@@ -1,0 +1,250 @@
+{
+  "platform": "LeetCode",
+  "number": 177,
+  "code": "177",
+  "title": "Nth Highest Salary",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "subquery",
+    "window"
+  ],
+  "url": "https://leetcode.com/problems/nth-highest-salary/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Report the <b>third highest distinct salary</b> from <code>Employee</code> (here N is fixed at 3). Equal salaries form one level: for 80, 80, 60, 40 the third highest is 40.</p><p>Return one row with one column named <code>ThirdHighestSalary</code>. If fewer than three distinct salaries exist, return <code>NULL</code> in that column.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Employee</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>salary</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Employee</code></p><table class=\"ex\"><thead><tr><th>id</th><th>salary</th></tr></thead><tbody><tr><td>1</td><td>80</td></tr><tr><td>2</td><td>80</td></tr><tr><td>3</td><td>60</td></tr><tr><td>4</td><td>40</td></tr><tr><td>5</td><td>20</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>ThirdHighestSalary</th></tr></thead><tbody><tr><td>40</td></tr></tbody></table>\n<p>Distinct salaries: 80, 60, 40, 20. The third highest is 40.</p>\n<p><b>Example 2</b></p>\n<p>Input: <code>Employee</code></p><table class=\"ex\"><thead><tr><th>id</th><th>salary</th></tr></thead><tbody><tr><td>1</td><td>80</td></tr><tr><td>2</td><td>60</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>ThirdHighestSalary</th></tr></thead><tbody><tr><td>NULL</td></tr></tbody></table>\n<p>Only two distinct salaries, so the answer is NULL.</p>",
+  "hints": [
+    "First reduce the salaries to a distinct, descending list.",
+    "Skip two entries with OFFSET 2 and keep one with LIMIT 1.",
+    "Select that query as a scalar subquery so an empty result becomes a single NULL row. A DENSE_RANK() = 3 filter works too, but then wrap it in MAX or a scalar subquery."
+  ],
+  "starter": "-- One row, column ThirdHighestSalary (NULL if fewer than 3 distinct salaries)\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, salary INTEGER NOT NULL);\nINSERT INTO Employee VALUES\n  (1, 80),\n  (2, 80),\n  (3, 60),\n  (4, 40),\n  (5, 20);\n",
+      "expected": {
+        "columns": [
+          "ThirdHighestSalary"
+        ],
+        "rows": [
+          [
+            40
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, salary INTEGER NOT NULL);\nINSERT INTO Employee VALUES\n  (1, 80),\n  (2, 60);\n",
+      "expected": {
+        "columns": [
+          "ThirdHighestSalary"
+        ],
+        "rows": [
+          [
+            null
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, salary INTEGER NOT NULL);\n",
+      "expected": {
+        "columns": [
+          "ThirdHighestSalary"
+        ],
+        "rows": [
+          [
+            null
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, salary INTEGER NOT NULL);\nINSERT INTO Employee VALUES\n  (1, 3),\n  (2, 3),\n  (3, 3);\n",
+      "expected": {
+        "columns": [
+          "ThirdHighestSalary"
+        ],
+        "rows": [
+          [
+            null
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, salary INTEGER NOT NULL);\nINSERT INTO Employee VALUES\n  (1, 1),\n  (2, 2),\n  (3, 3);\n",
+      "expected": {
+        "columns": [
+          "ThirdHighestSalary"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, salary INTEGER NOT NULL);\nINSERT INTO Employee VALUES\n  (1, 7),\n  (2, 7),\n  (3, 5),\n  (4, 5);\n",
+      "expected": {
+        "columns": [
+          "ThirdHighestSalary"
+        ],
+        "rows": [
+          [
+            null
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, salary INTEGER NOT NULL);\nINSERT INTO Employee VALUES\n  (1, 300),\n  (2, 400),\n  (3, 100),\n  (4, 200),\n  (5, 200),\n  (6, 100),\n  (7, 500),\n  (8, 400),\n  (9, 100),\n  (10, 100),\n  (11, 500),\n  (12, 100);\n",
+      "expected": {
+        "columns": [
+          "ThirdHighestSalary"
+        ],
+        "rows": [
+          [
+            300
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, salary INTEGER NOT NULL);\nINSERT INTO Employee VALUES\n  (1, 400),\n  (2, 100),\n  (3, 100),\n  (4, 400),\n  (5, 100),\n  (6, 200),\n  (7, 100);\n",
+      "expected": {
+        "columns": [
+          "ThirdHighestSalary"
+        ],
+        "rows": [
+          [
+            100
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, salary INTEGER NOT NULL);\nINSERT INTO Employee VALUES\n  (1, 300),\n  (2, 100),\n  (3, 100),\n  (4, 300),\n  (5, 100),\n  (6, 100),\n  (7, 400);\n",
+      "expected": {
+        "columns": [
+          "ThirdHighestSalary"
+        ],
+        "rows": [
+          [
+            100
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, salary INTEGER NOT NULL);\nINSERT INTO Employee VALUES\n  (1, 100),\n  (2, 100),\n  (3, 100),\n  (4, 200),\n  (5, 200),\n  (6, 100);\n",
+      "expected": {
+        "columns": [
+          "ThirdHighestSalary"
+        ],
+        "rows": [
+          [
+            null
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, salary INTEGER NOT NULL);\nINSERT INTO Employee VALUES\n  (1, 100),\n  (2, 100),\n  (3, 100),\n  (4, 200),\n  (5, 300),\n  (6, 100),\n  (7, 100),\n  (8, 100),\n  (9, 100);\n",
+      "expected": {
+        "columns": [
+          "ThirdHighestSalary"
+        ],
+        "rows": [
+          [
+            100
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, salary INTEGER NOT NULL);\nINSERT INTO Employee VALUES\n  (1, 300),\n  (2, 200),\n  (3, 100),\n  (4, 300),\n  (5, 400),\n  (6, 100),\n  (7, 100),\n  (8, 100),\n  (9, 300);\n",
+      "expected": {
+        "columns": [
+          "ThirdHighestSalary"
+        ],
+        "rows": [
+          [
+            200
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, salary INTEGER NOT NULL);\nINSERT INTO Employee VALUES\n  (1, 300),\n  (2, 300),\n  (3, 100),\n  (4, 300),\n  (5, 400),\n  (6, 100),\n  (7, 100),\n  (8, 500);\n",
+      "expected": {
+        "columns": [
+          "ThirdHighestSalary"
+        ],
+        "rows": [
+          [
+            300
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, salary INTEGER NOT NULL);\nINSERT INTO Employee VALUES\n  (1, 100),\n  (2, 200),\n  (3, 100),\n  (4, 100),\n  (5, 200),\n  (6, 100),\n  (7, 100),\n  (8, 300),\n  (9, 100),\n  (10, 300),\n  (11, 100),\n  (12, 100);\n",
+      "expected": {
+        "columns": [
+          "ThirdHighestSalary"
+        ],
+        "rows": [
+          [
+            100
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Scalar subquery with OFFSET",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Distinct salaries sorted descending; skip the first two and take the next. Wrapped in a scalar subquery so a missing row becomes NULL.",
+      "code": "SELECT (\n  SELECT DISTINCT salary\n  FROM Employee\n  ORDER BY salary DESC\n  LIMIT 1 OFFSET 2\n) AS ThirdHighestSalary;\n"
+    },
+    {
+      "name": "DENSE_RANK",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Rank salaries without gaps; the salary whose dense rank is 3 is the answer. MAX over zero rows gives NULL.",
+      "code": "WITH ranked AS (\n  SELECT salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS rnk\n  FROM Employee\n)\nSELECT MAX(salary) AS ThirdHighestSalary\nFROM ranked\nWHERE rnk = 3;\n"
+    }
+  ]
+}

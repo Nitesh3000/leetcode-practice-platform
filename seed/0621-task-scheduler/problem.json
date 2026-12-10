@@ -1,0 +1,582 @@
+{
+  "platform": "LeetCode",
+  "number": 621,
+  "code": "621",
+  "title": "Task Scheduler",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "hash-table",
+    "greedy",
+    "sorting",
+    "heap-priority-queue",
+    "counting"
+  ],
+  "url": "https://leetcode.com/problems/task-scheduler/",
+  "style": "solution",
+  "function": "leastInterval",
+  "statement": "<p>A CPU must run a list of tasks, each labelled by a capital letter. One task runs per time unit (or the CPU idles). Tasks can be run in any order, but two runs of the <b>same</b> letter must be separated by at least <code>n</code> time units in between.</p>\n<p>Return the minimum number of time units needed to finish every task, counting idle units.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: tasks = [\"A\",\"A\",\"A\",\"B\",\"B\",\"B\"], n = 2\nOutput: 8\nExplanation: A B idle A B idle A B.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: tasks = [\"A\",\"A\",\"A\",\"B\",\"B\",\"B\"], n = 0\nOutput: 6</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: tasks = [\"A\",\"A\",\"A\",\"A\",\"A\",\"A\",\"B\",\"C\",\"D\",\"E\",\"F\",\"G\"], n = 2\nOutput: 16</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= tasks.length &lt;= 10^4\ntasks[i] is an uppercase English letter\n0 &lt;= n &lt;= 100</pre>",
+  "hints": [
+    "The most frequent task is the bottleneck: its runs must be spaced out, and other tasks can fill the gaps.",
+    "Picture the most frequent task A running max_count times, with each gap n slots long. Other tasks go into those slots; leftover slots become idle time.",
+    "The answer is max(len(tasks), (max_count - 1) * (n + 1) + number_of_tasks_with_max_count). Or simulate greedily with a max-heap and a cooldown queue."
+  ],
+  "starter": "class Solution:\n    def leastInterval(self, tasks: List[str], n: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          "A",
+          "A",
+          "A",
+          "B",
+          "B",
+          "B"
+        ],
+        2
+      ],
+      "expected": 8,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "A",
+          "A",
+          "A",
+          "B",
+          "B",
+          "B"
+        ],
+        0
+      ],
+      "expected": 6,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "A",
+          "A",
+          "A",
+          "A",
+          "A",
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G"
+        ],
+        2
+      ],
+      "expected": 16,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "A"
+        ],
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "A",
+          "A"
+        ],
+        0
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "A",
+          "A"
+        ],
+        3
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          "A",
+          "B",
+          "C"
+        ],
+        2
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "A",
+          "A",
+          "B",
+          "B"
+        ],
+        1
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          "A",
+          "A",
+          "A",
+          "A",
+          "A",
+          "B",
+          "B",
+          "B",
+          "B",
+          "B"
+        ],
+        1
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          "A",
+          "A",
+          "A",
+          "B",
+          "B",
+          "B",
+          "C",
+          "C",
+          "C",
+          "D"
+        ],
+        2
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          "A",
+          "A",
+          "A",
+          "A",
+          "B",
+          "B"
+        ],
+        3
+      ],
+      "expected": 13
+    },
+    {
+      "args": [
+        [
+          "C",
+          "B",
+          "A",
+          "A",
+          "A",
+          "B",
+          "A",
+          "B"
+        ],
+        2
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          "A",
+          "A",
+          "A",
+          "A",
+          "A",
+          "A",
+          "A",
+          "A",
+          "A",
+          "A",
+          "A",
+          "A",
+          "A"
+        ],
+        5
+      ],
+      "expected": 73
+    },
+    {
+      "args": [
+        [
+          "C"
+        ],
+        0
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "C",
+          "B",
+          "C",
+          "C",
+          "A",
+          "C",
+          "C"
+        ],
+        0
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          "A"
+        ],
+        2
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "D",
+          "A",
+          "A",
+          "A",
+          "C",
+          "B",
+          "C",
+          "D",
+          "C",
+          "C"
+        ],
+        1
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          "A",
+          "A",
+          "B",
+          "B",
+          "A",
+          "A",
+          "C",
+          "A",
+          "B",
+          "B",
+          "A",
+          "A",
+          "B",
+          "B",
+          "A"
+        ],
+        3
+      ],
+      "expected": 29
+    },
+    {
+      "args": [
+        [
+          "B",
+          "A",
+          "C",
+          "B",
+          "B",
+          "C",
+          "A",
+          "C",
+          "B",
+          "C",
+          "B",
+          "B"
+        ],
+        3
+      ],
+      "expected": 21
+    },
+    {
+      "args": [
+        [
+          "A"
+        ],
+        0
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "D",
+          "A",
+          "B"
+        ],
+        3
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "A",
+          "C",
+          "A",
+          "A",
+          "C",
+          "B",
+          "A",
+          "A",
+          "A"
+        ],
+        4
+      ],
+      "expected": 26
+    },
+    {
+      "args": [
+        [
+          "A",
+          "B",
+          "A",
+          "B",
+          "A",
+          "B",
+          "B",
+          "A",
+          "A",
+          "A"
+        ],
+        5
+      ],
+      "expected": 31
+    },
+    {
+      "args": [
+        [
+          "A",
+          "A",
+          "A",
+          "A",
+          "A"
+        ],
+        0
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          "A"
+        ],
+        3
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "B",
+          "B",
+          "B"
+        ],
+        3
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          "A",
+          "A",
+          "A",
+          "A",
+          "A",
+          "A"
+        ],
+        3
+      ],
+      "expected": 21
+    },
+    {
+      "args": [
+        [
+          "A",
+          "A",
+          "A",
+          "A",
+          "A",
+          "A"
+        ],
+        1
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        [
+          "C",
+          "C",
+          "C",
+          "A",
+          "B",
+          "A",
+          "A",
+          "C",
+          "B",
+          "B",
+          "C",
+          "C"
+        ],
+        5
+      ],
+      "expected": 31
+    },
+    {
+      "args": [
+        [
+          "B",
+          "B",
+          "B",
+          "A",
+          "B"
+        ],
+        0
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          "C",
+          "A",
+          "A"
+        ],
+        2
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          "B",
+          "B",
+          "C",
+          "D",
+          "D",
+          "C",
+          "C",
+          "C"
+        ],
+        4
+      ],
+      "expected": 16
+    },
+    {
+      "args": [
+        [
+          "A",
+          "B",
+          "A",
+          "A"
+        ],
+        1
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          "A",
+          "A",
+          "A",
+          "A",
+          "A"
+        ],
+        3
+      ],
+      "expected": 17
+    },
+    {
+      "args": [
+        [
+          "A",
+          "B",
+          "B",
+          "B",
+          "B",
+          "A",
+          "B"
+        ],
+        0
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          "A",
+          "A",
+          "A",
+          "A",
+          "A",
+          "A",
+          "A",
+          "A"
+        ],
+        3
+      ],
+      "expected": 29
+    },
+    {
+      "args": [
+        [
+          "B",
+          "C",
+          "A",
+          "A",
+          "B",
+          "B",
+          "A",
+          "A",
+          "C",
+          "C",
+          "C"
+        ],
+        2
+      ],
+      "expected": 11
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Counting formula",
+      "time": "O(T)",
+      "space": "O(1)",
+      "explanation": "Let m be the highest frequency and c the number of letters with that frequency. The m-1 gaps before the last block of A-like tasks each span n+1 slots, giving (m-1)*(n+1) + c slots. If there are more tasks than that, no idling is needed, so the answer is max(len(tasks), that value).",
+      "code": "from collections import Counter\n\n\nclass Solution:\n    def leastInterval(self, tasks: List[str], n: int) -> int:\n        counts = Counter(tasks)\n        most = max(counts.values())\n        ties = sum(1 for v in counts.values() if v == most)\n        return max(len(tasks), (most - 1) * (n + 1) + ties)\n"
+    },
+    {
+      "name": "Greedy simulation with heap and cooldown queue",
+      "time": "O(T log 26)",
+      "space": "O(1)",
+      "explanation": "Each time unit, run the available task with the most remaining runs (max-heap). After running it, park it in a queue with the time it becomes available again. If nothing is available, jump forward in time (idle).",
+      "code": "import heapq\nfrom collections import Counter, deque\n\n\nclass Solution:\n    def leastInterval(self, tasks: List[str], n: int) -> int:\n        heap = [-c for c in Counter(tasks).values()]\n        heapq.heapify(heap)\n        cooling = deque()  # (ready_time, remaining_count)\n        time = 0\n        while heap or cooling:\n            time += 1\n            if heap:\n                remaining = 1 + heapq.heappop(heap)  # counts are negative\n                if remaining:\n                    cooling.append((time + n, remaining))\n            elif cooling:\n                time = cooling[0][0]\n            if cooling and cooling[0][0] == time:\n                heapq.heappush(heap, cooling.popleft()[1])\n        return time\n"
+    }
+  ],
+  "lab": {
+    "week": 7,
+    "star": false
+  }
+}

@@ -1,0 +1,237 @@
+{
+  "platform": "LeetCode",
+  "number": 1143,
+  "code": "1143",
+  "title": "Longest Common Subsequence",
+  "difficulty": "Medium",
+  "tags": [
+    "string",
+    "dynamic-programming"
+  ],
+  "url": "https://leetcode.com/problems/longest-common-subsequence/",
+  "style": "solution",
+  "function": "longestCommonSubsequence",
+  "statement": "<p>A subsequence keeps some of a string's characters in their original order (it may skip characters, and may be empty). Return the length of the longest string that is a subsequence of both <code>text1</code> and <code>text2</code>, or 0 if they share none.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: text1 = \"abcde\", text2 = \"ace\"\nOutput: 3\nExplanation: \"ace\" appears in both.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: text1 = \"xyz\", text2 = \"pqr\"\nOutput: 0</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= text1.length, text2.length &lt;= 1000\nBoth strings are lowercase English letters.</pre>",
+  "hints": [
+    "Compare the last characters. If they are equal, they can both be part of a common subsequence.",
+    "Let dp[i][j] be the answer for the first i and first j characters. Equal ends: 1 + dp[i-1][j-1]. Otherwise max(dp[i-1][j], dp[i][j-1]).",
+    "Each row only needs the previous row, so you can store two rows."
+  ],
+  "starter": "class Solution:\n    def longestCommonSubsequence(self, text1: str, text2: str) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "abcde",
+        "ace"
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        "xyz",
+        "pqr"
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        "a",
+        "a"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "a",
+        "b"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "abc",
+        "abc"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "abc",
+        "def"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "abcba",
+        "abcbcba"
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "aaaa",
+        "aa"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "bsbininm",
+        "jmjkbkjkv"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "ababababababababababababababab",
+        "bababababababababababababababa"
+      ],
+      "expected": 29
+    },
+    {
+      "args": [
+        "aabab",
+        "aabba"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "baac",
+        "aaabacbaba"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "af",
+        "ebe"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "bbaaabbbabb",
+        "babba"
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "ab",
+        "cbbbd"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "ebfbcdadcaffbcfffcccfbecee",
+        "deaaafececeebeaddedcd"
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        "baaa",
+        "b"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "aaabaaaabbaabaaababbaabaaababb",
+        "bbaabaabbbaaaaabba"
+      ],
+      "expected": 17
+    },
+    {
+      "args": [
+        "ccacbbcabbaccbabcc",
+        "acbbbaaaabbbacbb"
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        "baaabaaaaaabbabbbbbbabaa",
+        "bbbbbabbbaabaabbb"
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        "a",
+        "baabab"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "dc",
+        "cb"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "cca",
+        "da"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "ac",
+        "adcd"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "aacaac",
+        "aabca"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "adbacb",
+        "dddc"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "bbbab",
+        "baabbbaa"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "acba",
+        "dca"
+      ],
+      "expected": 2
+    }
+  ],
+  "solutions": [
+    {
+      "name": "2D DP table",
+      "time": "O(m * n)",
+      "space": "O(m * n)",
+      "explanation": "dp[i][j] is the LCS length of text1[:i] and text2[:j]. If the last characters match, extend the diagonal; otherwise take the better of dropping one character from either string.",
+      "code": "class Solution:\n    def longestCommonSubsequence(self, text1: str, text2: str) -> int:\n        m, n = len(text1), len(text2)\n        dp = [[0] * (n + 1) for _ in range(m + 1)]\n        for i in range(1, m + 1):\n            for j in range(1, n + 1):\n                if text1[i - 1] == text2[j - 1]:\n                    dp[i][j] = dp[i - 1][j - 1] + 1\n                else:\n                    dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])\n        return dp[m][n]\n"
+    },
+    {
+      "name": "Two rolling rows",
+      "time": "O(m * n)",
+      "space": "O(min(m, n))",
+      "explanation": "Row i only reads row i-1, so keep a previous and a current row, using the shorter string as the row width.",
+      "code": "class Solution:\n    def longestCommonSubsequence(self, text1: str, text2: str) -> int:\n        if len(text2) > len(text1):\n            text1, text2 = text2, text1\n        prev = [0] * (len(text2) + 1)\n        for ch in text1:\n            cur = [0]\n            for j, c2 in enumerate(text2, 1):\n                cur.append(prev[j - 1] + 1 if ch == c2 else max(prev[j], cur[j - 1]))\n            prev = cur\n        return prev[-1]\n"
+    }
+  ]
+}

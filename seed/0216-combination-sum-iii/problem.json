@@ -1,0 +1,674 @@
+{
+  "platform": "LeetCode",
+  "number": 216,
+  "code": "216",
+  "title": "Combination Sum III",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "backtracking"
+  ],
+  "url": "https://leetcode.com/problems/combination-sum-iii/",
+  "style": "solution",
+  "function": "combinationSum3",
+  "statement": "<p>Find every set of exactly <code>k</code> different digits from 1 to 9 whose sum is <code>n</code>. A digit may be used at most once in a set. Return all such sets (no set twice) in any order. If there are none, return an empty list.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: k = 3, n = 7\nOutput: [[1,2,4]]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: k = 3, n = 9\nOutput: [[1,2,6],[1,3,5],[2,3,4]]</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: k = 4, n = 1\nOutput: []\nExplanation: Four different digits already sum to at least 10.</pre>\n<p><b>Constraints:</b></p>\n<pre>2 &lt;= k &lt;= 9\n1 &lt;= n &lt;= 60</pre>",
+  "hints": [
+    "There are only 9 candidate digits, so the search space is small.",
+    "Pick digits in increasing order to avoid listing the same set twice.",
+    "Stop as soon as the running sum exceeds n or you have chosen k digits."
+  ],
+  "starter": "class Solution:\n    def combinationSum3(self, k: int, n: int) -> List[List[int]]:\n        pass\n",
+  "compare": "unordered_nested",
+  "tests": [
+    {
+      "args": [
+        3,
+        7
+      ],
+      "expected": [
+        [
+          1,
+          2,
+          4
+        ]
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        3,
+        9
+      ],
+      "expected": [
+        [
+          1,
+          2,
+          6
+        ],
+        [
+          1,
+          3,
+          5
+        ],
+        [
+          2,
+          3,
+          4
+        ]
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        4,
+        1
+      ],
+      "expected": [],
+      "example": true
+    },
+    {
+      "args": [
+        2,
+        3
+      ],
+      "expected": [
+        [
+          1,
+          2
+        ]
+      ]
+    },
+    {
+      "args": [
+        2,
+        17
+      ],
+      "expected": [
+        [
+          8,
+          9
+        ]
+      ]
+    },
+    {
+      "args": [
+        2,
+        18
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        9,
+        45
+      ],
+      "expected": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ]
+      ]
+    },
+    {
+      "args": [
+        9,
+        44
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        3,
+        24
+      ],
+      "expected": [
+        [
+          7,
+          8,
+          9
+        ]
+      ]
+    },
+    {
+      "args": [
+        5,
+        25
+      ],
+      "expected": [
+        [
+          1,
+          2,
+          5,
+          8,
+          9
+        ],
+        [
+          1,
+          2,
+          6,
+          7,
+          9
+        ],
+        [
+          1,
+          3,
+          4,
+          8,
+          9
+        ],
+        [
+          1,
+          3,
+          5,
+          7,
+          9
+        ],
+        [
+          1,
+          3,
+          6,
+          7,
+          8
+        ],
+        [
+          1,
+          4,
+          5,
+          6,
+          9
+        ],
+        [
+          1,
+          4,
+          5,
+          7,
+          8
+        ],
+        [
+          2,
+          3,
+          4,
+          7,
+          9
+        ],
+        [
+          2,
+          3,
+          5,
+          6,
+          9
+        ],
+        [
+          2,
+          3,
+          5,
+          7,
+          8
+        ],
+        [
+          2,
+          4,
+          5,
+          6,
+          8
+        ],
+        [
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      ]
+    },
+    {
+      "args": [
+        7,
+        28
+      ],
+      "expected": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      ]
+    },
+    {
+      "args": [
+        2,
+        60
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        6,
+        12
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        7,
+        17
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        2,
+        20
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        5,
+        40
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        4,
+        17
+      ],
+      "expected": [
+        [
+          1,
+          2,
+          5,
+          9
+        ],
+        [
+          1,
+          2,
+          6,
+          8
+        ],
+        [
+          1,
+          3,
+          4,
+          9
+        ],
+        [
+          1,
+          3,
+          5,
+          8
+        ],
+        [
+          1,
+          3,
+          6,
+          7
+        ],
+        [
+          1,
+          4,
+          5,
+          7
+        ],
+        [
+          2,
+          3,
+          4,
+          8
+        ],
+        [
+          2,
+          3,
+          5,
+          7
+        ],
+        [
+          2,
+          4,
+          5,
+          6
+        ]
+      ]
+    },
+    {
+      "args": [
+        6,
+        25
+      ],
+      "expected": [
+        [
+          1,
+          2,
+          3,
+          4,
+          6,
+          9
+        ],
+        [
+          1,
+          2,
+          3,
+          4,
+          7,
+          8
+        ],
+        [
+          1,
+          2,
+          3,
+          5,
+          6,
+          8
+        ],
+        [
+          1,
+          2,
+          4,
+          5,
+          6,
+          7
+        ]
+      ]
+    },
+    {
+      "args": [
+        9,
+        5
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        6,
+        41
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        8,
+        21
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        8,
+        5
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        7,
+        34
+      ],
+      "expected": [
+        [
+          1,
+          2,
+          3,
+          4,
+          7,
+          8,
+          9
+        ],
+        [
+          1,
+          2,
+          3,
+          5,
+          6,
+          8,
+          9
+        ],
+        [
+          1,
+          2,
+          4,
+          5,
+          6,
+          7,
+          9
+        ],
+        [
+          1,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ]
+      ]
+    },
+    {
+      "args": [
+        5,
+        27
+      ],
+      "expected": [
+        [
+          1,
+          2,
+          7,
+          8,
+          9
+        ],
+        [
+          1,
+          3,
+          6,
+          8,
+          9
+        ],
+        [
+          1,
+          4,
+          5,
+          8,
+          9
+        ],
+        [
+          1,
+          4,
+          6,
+          7,
+          9
+        ],
+        [
+          1,
+          5,
+          6,
+          7,
+          8
+        ],
+        [
+          2,
+          3,
+          5,
+          8,
+          9
+        ],
+        [
+          2,
+          3,
+          6,
+          7,
+          9
+        ],
+        [
+          2,
+          4,
+          5,
+          7,
+          9
+        ],
+        [
+          2,
+          4,
+          6,
+          7,
+          8
+        ],
+        [
+          3,
+          4,
+          5,
+          6,
+          9
+        ],
+        [
+          3,
+          4,
+          5,
+          7,
+          8
+        ]
+      ]
+    },
+    {
+      "args": [
+        3,
+        28
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        8,
+        11
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        9,
+        32
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        8,
+        26
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        5,
+        6
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        3,
+        19
+      ],
+      "expected": [
+        [
+          2,
+          8,
+          9
+        ],
+        [
+          3,
+          7,
+          9
+        ],
+        [
+          4,
+          6,
+          9
+        ],
+        [
+          4,
+          7,
+          8
+        ],
+        [
+          5,
+          6,
+          8
+        ]
+      ]
+    },
+    {
+      "args": [
+        5,
+        33
+      ],
+      "expected": [
+        [
+          3,
+          6,
+          7,
+          8,
+          9
+        ],
+        [
+          4,
+          5,
+          7,
+          8,
+          9
+        ]
+      ]
+    },
+    {
+      "args": [
+        6,
+        11
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        4,
+        44
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        5,
+        9
+      ],
+      "expected": []
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Backtracking",
+      "time": "O(C(9, k) * k)",
+      "space": "O(k)",
+      "explanation": "Build the set in increasing order, subtracting from the remaining target. Record it when exactly k digits sum to n.",
+      "code": "class Solution:\n    def combinationSum3(self, k: int, n: int) -> List[List[int]]:\n        res, path = [], []\n\n        def dfs(start, remain):\n            if len(path) == k:\n                if remain == 0:\n                    res.append(path[:])\n                return\n            for d in range(start, 10):\n                if d > remain:\n                    break\n                path.append(d)\n                dfs(d + 1, remain - d)\n                path.pop()\n\n        dfs(1, n)\n        return res\n"
+    },
+    {
+      "name": "Enumerate all 512 subsets with bitmasks",
+      "time": "O(2^9 * 9)",
+      "space": "O(k)",
+      "explanation": "Every subset of the nine digits is a bitmask from 0 to 511. Keep masks with exactly k bits and digit sum n.",
+      "code": "class Solution:\n    def combinationSum3(self, k: int, n: int) -> List[List[int]]:\n        res = []\n        for mask in range(1 << 9):\n            digits = [d + 1 for d in range(9) if mask >> d & 1]\n            if len(digits) == k and sum(digits) == n:\n                res.append(digits)\n        return res\n"
+    }
+  ],
+  "lab": {
+    "week": 4,
+    "star": false
+  }
+}

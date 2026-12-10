@@ -1,0 +1,251 @@
+{
+  "platform": "LeetCode",
+  "number": 72,
+  "code": "72",
+  "title": "Edit Distance",
+  "difficulty": "Hard",
+  "tags": [
+    "string",
+    "dynamic-programming"
+  ],
+  "url": "https://leetcode.com/problems/edit-distance/",
+  "style": "solution",
+  "function": "minDistance",
+  "statement": "<p>Find the smallest number of single-character edits that turn <code>word1</code> into <code>word2</code>. One edit is one of: insert a character, delete a character, or replace a character with another.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: word1 = \"cat\", word2 = \"cut\"\nOutput: 1\nExplanation: Replace 'a' with 'u'.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: word1 = \"sunday\", word2 = \"saturday\"\nOutput: 3\nExplanation: Insert 'a', insert 't', and replace 'n' with 'r'.</pre>\n<p><b>Constraints:</b></p>\n<pre>0 &lt;= word1.length, word2.length &lt;= 500\nBoth words consist of lowercase English letters.</pre>",
+  "hints": [
+    "Look at the first (or last) characters of both words. If they match, no edit is needed for them.",
+    "If they differ you must pay 1 for an insert, a delete or a replace, which leaves a smaller sub-problem each time.",
+    "dp[i][j] = dp[i-1][j-1] if the letters match, else 1 + min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]). Base rows: dp[i][0] = i, dp[0][j] = j."
+  ],
+  "starter": "class Solution:\n    def minDistance(self, word1: str, word2: str) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "cat",
+        "cut"
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        "sunday",
+        "saturday"
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        "",
+        ""
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "",
+        "abc"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "abc",
+        ""
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "a",
+        "a"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "a",
+        "b"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "abc",
+        "abc"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "kitten",
+        "sitting"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "intention",
+        "execution"
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "abcdef",
+        "azced"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "aaaaaaaaaaaa",
+        "bbbbbbbbbbbb"
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        "babba",
+        "babbbbaabbb"
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "caaaacbcbcb",
+        "bbbacbcccbaacb"
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        "cbb",
+        ""
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "abaabababbabaa",
+        "aaabbaaaaab"
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "cbbbaba",
+        "cbcacbcccabbb"
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        "bcb",
+        "ababc"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "ab",
+        "cbba"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "dbdbdd",
+        "baabbccbcda"
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        "bdabc",
+        "cb"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "babbabbbbbab",
+        "bbaabbbb"
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "cadad",
+        "cabc"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "ccd",
+        "bdbaaa"
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "c",
+        "c"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "abbb",
+        "abab"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "acbacacac",
+        "abacaaabb"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "bababaaa",
+        "aaaaabbaaabbba"
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        "ccc",
+        "a"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "bbaaaaabb",
+        "bbbbb"
+      ],
+      "expected": 5
+    }
+  ],
+  "solutions": [
+    {
+      "name": "2D DP table",
+      "time": "O(m * n)",
+      "space": "O(m * n)",
+      "explanation": "dp[i][j] is the distance between the first i letters of word1 and the first j of word2. A match copies the diagonal; otherwise one edit is added to the best of delete (up), insert (left) or replace (diagonal).",
+      "code": "class Solution:\n    def minDistance(self, word1: str, word2: str) -> int:\n        m, n = len(word1), len(word2)\n        dp = [[0] * (n + 1) for _ in range(m + 1)]\n        for i in range(m + 1):\n            dp[i][0] = i\n        for j in range(n + 1):\n            dp[0][j] = j\n        for i in range(1, m + 1):\n            for j in range(1, n + 1):\n                if word1[i - 1] == word2[j - 1]:\n                    dp[i][j] = dp[i - 1][j - 1]\n                else:\n                    dp[i][j] = 1 + min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1])\n        return dp[m][n]\n"
+    },
+    {
+      "name": "Two rolling rows",
+      "time": "O(m * n)",
+      "space": "O(n)",
+      "explanation": "Each row depends only on the one above, so keep the previous row and build the next row from it.",
+      "code": "class Solution:\n    def minDistance(self, word1: str, word2: str) -> int:\n        n = len(word2)\n        prev = list(range(n + 1))\n        for i in range(1, len(word1) + 1):\n            cur = [i] + [0] * n\n            for j in range(1, n + 1):\n                if word1[i - 1] == word2[j - 1]:\n                    cur[j] = prev[j - 1]\n                else:\n                    cur[j] = 1 + min(prev[j], cur[j - 1], prev[j - 1])\n            prev = cur\n        return prev[n]\n"
+    }
+  ]
+}

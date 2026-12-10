@@ -1,0 +1,475 @@
+{
+  "platform": "LeetCode",
+  "number": 108,
+  "code": "108",
+  "title": "Convert Sorted Array to Binary Search Tree",
+  "difficulty": "Easy",
+  "tags": [
+    "array",
+    "divide-and-conquer",
+    "tree",
+    "binary-search-tree",
+    "binary-tree"
+  ],
+  "url": "https://leetcode.com/problems/convert-sorted-array-to-binary-search-tree/",
+  "style": "solution",
+  "function": "sortedArrayToBST",
+  "statement": "<p>Given an array of distinct integers sorted in increasing order, build a <b>height-balanced</b> binary search tree that contains exactly these values, and return its root. Height-balanced means that at every node the heights of the two subtrees differ by at most 1.</p>\n<p>Several different trees can be valid. The judge accepts any tree whose inorder sequence equals <code>nums</code> and which is height-balanced at every node. The tree is shown in level order, so your output may differ from the examples.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [-10,-3,0,5,9]\nOutput: [0,-3,9,-10,null,5] (any valid answer, such as [0,-10,5,null,-3,null,9], is accepted)</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [1,3]\nOutput: [3,1] or [1,null,3]</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 10^4\n-10^4 &lt;= nums[i] &lt;= 10^4\nnums is sorted in strictly increasing order</pre>",
+  "hints": [
+    "The root should split the values into two halves of nearly equal size so that the tree stays balanced.",
+    "Choose the middle element as the root. Everything to its left builds the left subtree, everything to its right builds the right subtree.",
+    "Recurse on index ranges (lo, hi) instead of slicing; an empty range returns None."
+  ],
+  "starter": "# Definition for a binary tree node (provided by the judge):\n# class TreeNode:\n#     def __init__(self, val=0, left=None, right=None):\n#         self.val = val\n#         self.left = left\n#         self.right = right\nclass Solution:\n    def sortedArrayToBST(self, nums: List[int]) -> Optional[TreeNode]:\n        pass\n",
+  "return_type": "tree_node",
+  "tests": [
+    {
+      "args": [
+        [
+          -10,
+          -3,
+          0,
+          5,
+          9
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          3
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -5,
+          -1,
+          0,
+          7,
+          8,
+          9,
+          20
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -29,
+          -22,
+          -2,
+          2,
+          20
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -29,
+          -26,
+          -21,
+          -13,
+          -12,
+          -11,
+          -7,
+          -4,
+          -1,
+          15,
+          29,
+          30
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -23,
+          -6,
+          1,
+          5,
+          12,
+          17
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -30,
+          -27,
+          -9,
+          -5,
+          5,
+          9,
+          10,
+          25,
+          28,
+          29
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -8
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -29,
+          -28,
+          -13,
+          -5,
+          -2,
+          11,
+          12,
+          23
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -14,
+          -3
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -24,
+          -16,
+          -11,
+          -6,
+          -5,
+          1,
+          13,
+          26,
+          29,
+          30
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -28,
+          -26,
+          -22,
+          -17,
+          -15,
+          -11,
+          -10,
+          -6,
+          0,
+          7,
+          8,
+          19,
+          26,
+          28
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -16,
+          -4,
+          4,
+          23,
+          27
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -13,
+          0
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -29,
+          -22,
+          -17,
+          -6,
+          -4,
+          12,
+          19
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -30,
+          -29,
+          -25,
+          -22,
+          -19,
+          -18,
+          -11,
+          -7,
+          -6,
+          -2,
+          15,
+          16,
+          20,
+          23
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -30,
+          -1,
+          6,
+          9,
+          11,
+          12,
+          16,
+          19
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -22,
+          -15,
+          -14,
+          -9,
+          9,
+          19
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -30,
+          -25,
+          20,
+          22
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -29,
+          -16,
+          -15,
+          -10,
+          -7,
+          6,
+          12,
+          20,
+          21
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -10,
+          -3,
+          13,
+          19,
+          23,
+          28
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -20,
+          -15,
+          -10,
+          -1,
+          3,
+          9,
+          22
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -30,
+          -25,
+          -16,
+          -15,
+          -9,
+          -8,
+          -6,
+          -5,
+          1,
+          6,
+          13,
+          17,
+          19,
+          25
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -25,
+          -19,
+          -17,
+          -6,
+          8,
+          13,
+          22,
+          26,
+          28
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -26,
+          -22,
+          -20,
+          -5,
+          4,
+          6,
+          8,
+          12,
+          16,
+          21
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -29,
+          -28,
+          -22,
+          -1,
+          9,
+          12,
+          18,
+          19,
+          25
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    },
+    {
+      "args": [
+        [
+          -30,
+          -25,
+          2,
+          8,
+          9,
+          12,
+          19,
+          25,
+          27,
+          29,
+          30
+        ]
+      ],
+      "check": "(lambda R: (lambda r: r[2] and r[1] == nums)(R(R, tree_from_list(result))))(lambda R, n: (0, [], True) if n is None else (lambda a, b: (1 + max(a[0], b[0]), a[1] + [n.val] + b[1], a[2] and b[2] and abs(a[0] - b[0]) <= 1))(R(R, n.left), R(R, n.right)))"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Recursive middle split",
+      "time": "O(n)",
+      "space": "O(log n)",
+      "explanation": "Use the middle index of the current range as the root, then build the left subtree from the part before it and the right subtree from the part after it.",
+      "code": "class Solution:\n    def sortedArrayToBST(self, nums: List[int]) -> Optional[TreeNode]:\n        def build(lo, hi):\n            if lo > hi:\n                return None\n            mid = (lo + hi) // 2\n            return TreeNode(nums[mid], build(lo, mid - 1), build(mid + 1, hi))\n\n        return build(0, len(nums) - 1)\n"
+    },
+    {
+      "name": "Iterative with an explicit stack",
+      "time": "O(n)",
+      "space": "O(log n)",
+      "explanation": "Same splitting without recursion: each stack entry holds a node together with the index range it must cover; popping an entry creates its children for the two halves.",
+      "code": "class Solution:\n    def sortedArrayToBST(self, nums: List[int]) -> Optional[TreeNode]:\n        if not nums:\n            return None\n        mid = (len(nums) - 1) // 2\n        root = TreeNode(nums[mid])\n        stack = [(root, 0, len(nums) - 1)]\n        while stack:\n            node, lo, hi = stack.pop()\n            m = (lo + hi) // 2\n            if lo <= m - 1:\n                lm = (lo + m - 1) // 2\n                node.left = TreeNode(nums[lm])\n                stack.append((node.left, lo, m - 1))\n            if m + 1 <= hi:\n                rm = (m + 1 + hi) // 2\n                node.right = TreeNode(nums[rm])\n                stack.append((node.right, m + 1, hi))\n        return root\n"
+    }
+  ]
+}

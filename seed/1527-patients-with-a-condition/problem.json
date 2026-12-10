@@ -1,0 +1,318 @@
+{
+  "platform": "LeetCode",
+  "number": 1527,
+  "code": "1527",
+  "title": "Patients With a Condition",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "string",
+    "like"
+  ],
+  "url": "https://leetcode.com/problems/patients-with-a-condition/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Each row of <code>Patients</code> has a <code>conditions</code> text: zero or more condition codes separated by single spaces (it can also be empty or <code>NULL</code>). Codes are upper case.</p><p>Return <code>patient_id</code>, <code>patient_name</code> and <code>conditions</code> for every patient who has <b>at least one code that starts with <code>DIAB1</code></b>. The prefix must be at the start of a code, so <code>XDIAB1</code> does not count while <code>DIAB100</code> does. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Patients</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>patient_id</code></td><td>integer (primary key)</td></tr><tr><td><code>patient_name</code></td><td>text</td></tr><tr><td><code>conditions</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Patients</code></p><table class=\"ex\"><thead><tr><th>patient_id</th><th>patient_name</th><th>conditions</th></tr></thead><tbody><tr><td>1</td><td>Daniel</td><td>YFEV COUGH</td></tr><tr><td>2</td><td>Alice</td><td></td></tr><tr><td>3</td><td>Bob</td><td>DIAB100 MYOP</td></tr><tr><td>4</td><td>George</td><td>ACNE DIAB100</td></tr><tr><td>5</td><td>Alain</td><td>DIAB201</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>patient_id</th><th>patient_name</th><th>conditions</th></tr></thead><tbody><tr><td>3</td><td>Bob</td><td>DIAB100 MYOP</td></tr><tr><td>4</td><td>George</td><td>ACNE DIAB100</td></tr></tbody></table>",
+  "hints": [
+    "Use LIKE with the % wildcard. Where in the string can the DIAB1 code appear?",
+    "It is either the very first code ('DIAB1%') or it follows a space ('% DIAB1%').",
+    "Combine both patterns with OR. NULL conditions never match LIKE, so they drop out on their own."
+  ],
+  "starter": "-- Patients with a condition code starting with DIAB1\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Patients (patient_id INTEGER PRIMARY KEY, patient_name TEXT, conditions TEXT);\nINSERT INTO Patients VALUES\n  (1, 'Daniel', 'YFEV COUGH'),\n  (2, 'Alice', ''),\n  (3, 'Bob', 'DIAB100 MYOP'),\n  (4, 'George', 'ACNE DIAB100'),\n  (5, 'Alain', 'DIAB201');\n",
+      "expected": {
+        "columns": [
+          "patient_id",
+          "patient_name",
+          "conditions"
+        ],
+        "rows": [
+          [
+            3,
+            "Bob",
+            "DIAB100 MYOP"
+          ],
+          [
+            4,
+            "George",
+            "ACNE DIAB100"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Patients (patient_id INTEGER PRIMARY KEY, patient_name TEXT, conditions TEXT);\n",
+      "expected": {
+        "columns": [
+          "patient_id",
+          "patient_name",
+          "conditions"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Patients (patient_id INTEGER PRIMARY KEY, patient_name TEXT, conditions TEXT);\nINSERT INTO Patients VALUES\n  (1, 'A', NULL),\n  (2, 'B', '');\n",
+      "expected": {
+        "columns": [
+          "patient_id",
+          "patient_name",
+          "conditions"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Patients (patient_id INTEGER PRIMARY KEY, patient_name TEXT, conditions TEXT);\nINSERT INTO Patients VALUES\n  (1, 'A', 'XDIAB1'),\n  (2, 'B', 'SDIAB100 DIAB');\n",
+      "expected": {
+        "columns": [
+          "patient_id",
+          "patient_name",
+          "conditions"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Patients (patient_id INTEGER PRIMARY KEY, patient_name TEXT, conditions TEXT);\nINSERT INTO Patients VALUES\n  (1, 'A', 'DIAB1'),\n  (2, 'B', 'FLU DIAB10 ACNE');\n",
+      "expected": {
+        "columns": [
+          "patient_id",
+          "patient_name",
+          "conditions"
+        ],
+        "rows": [
+          [
+            1,
+            "A",
+            "DIAB1"
+          ],
+          [
+            2,
+            "B",
+            "FLU DIAB10 ACNE"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Patients (patient_id INTEGER PRIMARY KEY, patient_name TEXT, conditions TEXT);\nINSERT INTO Patients VALUES\n  (1, 'Ivan', ''),\n  (2, 'Mo', ''),\n  (3, 'Raj', ''),\n  (4, 'Cara', 'DIAB10 DIAB10'),\n  (5, 'Gus', 'DIAB100 DIAB10 ACNE'),\n  (6, 'Ana', ''),\n  (7, 'Omar', 'DIAB10 DIAB'),\n  (8, 'Mo', '');\n",
+      "expected": {
+        "columns": [
+          "patient_id",
+          "patient_name",
+          "conditions"
+        ],
+        "rows": [
+          [
+            4,
+            "Cara",
+            "DIAB10 DIAB10"
+          ],
+          [
+            5,
+            "Gus",
+            "DIAB100 DIAB10 ACNE"
+          ],
+          [
+            7,
+            "Omar",
+            "DIAB10 DIAB"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Patients (patient_id INTEGER PRIMARY KEY, patient_name TEXT, conditions TEXT);\nINSERT INTO Patients VALUES\n  (1, 'Nia', ''),\n  (2, 'Nia', ''),\n  (3, 'Omar', 'DIAB ACNE');\n",
+      "expected": {
+        "columns": [
+          "patient_id",
+          "patient_name",
+          "conditions"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Patients (patient_id INTEGER PRIMARY KEY, patient_name TEXT, conditions TEXT);\nINSERT INTO Patients VALUES\n  (1, 'Gus', 'ACNE'),\n  (2, 'Mo', ''),\n  (3, 'Sia', 'DIAB10 ACNE'),\n  (4, 'Eli', 'XDIAB1 HYPE DIAB'),\n  (5, 'Eli', 'FLU ACNE'),\n  (6, 'Cara', 'SDIAB100 DIAB200 DIAB10'),\n  (7, 'Tom', '');\n",
+      "expected": {
+        "columns": [
+          "patient_id",
+          "patient_name",
+          "conditions"
+        ],
+        "rows": [
+          [
+            3,
+            "Sia",
+            "DIAB10 ACNE"
+          ],
+          [
+            6,
+            "Cara",
+            "SDIAB100 DIAB200 DIAB10"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Patients (patient_id INTEGER PRIMARY KEY, patient_name TEXT, conditions TEXT);\nINSERT INTO Patients VALUES\n  (1, 'Dev', 'DIAB100 SDIAB100 XDIAB1'),\n  (2, 'Jo', 'DIAB10 ACNE'),\n  (3, 'Pia', 'SDIAB100 DIAB10 DIAB100');\n",
+      "expected": {
+        "columns": [
+          "patient_id",
+          "patient_name",
+          "conditions"
+        ],
+        "rows": [
+          [
+            1,
+            "Dev",
+            "DIAB100 SDIAB100 XDIAB1"
+          ],
+          [
+            2,
+            "Jo",
+            "DIAB10 ACNE"
+          ],
+          [
+            3,
+            "Pia",
+            "SDIAB100 DIAB10 DIAB100"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Patients (patient_id INTEGER PRIMARY KEY, patient_name TEXT, conditions TEXT);\nINSERT INTO Patients VALUES\n  (1, 'Jo', 'DIAB10 HYPE'),\n  (2, 'Gus', 'FLU'),\n  (3, 'Mo', 'FLU');\n",
+      "expected": {
+        "columns": [
+          "patient_id",
+          "patient_name",
+          "conditions"
+        ],
+        "rows": [
+          [
+            1,
+            "Jo",
+            "DIAB10 HYPE"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Patients (patient_id INTEGER PRIMARY KEY, patient_name TEXT, conditions TEXT);\nINSERT INTO Patients VALUES\n  (1, 'Eli', 'XDIAB1'),\n  (2, 'Ana', 'DIAB200 DIAB10 FLU'),\n  (3, 'Eli', 'SDIAB100 XDIAB1'),\n  (4, 'Omar', 'SDIAB100'),\n  (5, 'Dev', 'DIAB10');\n",
+      "expected": {
+        "columns": [
+          "patient_id",
+          "patient_name",
+          "conditions"
+        ],
+        "rows": [
+          [
+            2,
+            "Ana",
+            "DIAB200 DIAB10 FLU"
+          ],
+          [
+            5,
+            "Dev",
+            "DIAB10"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Patients (patient_id INTEGER PRIMARY KEY, patient_name TEXT, conditions TEXT);\nINSERT INTO Patients VALUES\n  (1, 'Eli', ''),\n  (2, 'Hana', 'ACNE XDIAB1 ACNE'),\n  (3, 'Cara', 'SDIAB100 DIAB10'),\n  (4, 'Tom', 'DIAB100'),\n  (5, 'Tom', 'DIAB'),\n  (6, 'Omar', 'DIAB200 ACNE'),\n  (7, 'Ana', 'ACNE'),\n  (8, 'Kai', '');\n",
+      "expected": {
+        "columns": [
+          "patient_id",
+          "patient_name",
+          "conditions"
+        ],
+        "rows": [
+          [
+            3,
+            "Cara",
+            "SDIAB100 DIAB10"
+          ],
+          [
+            4,
+            "Tom",
+            "DIAB100"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Patients (patient_id INTEGER PRIMARY KEY, patient_name TEXT, conditions TEXT);\nINSERT INTO Patients VALUES\n  (1, 'Pia', 'ACNE'),\n  (2, 'Quin', ''),\n  (3, 'Kai', 'DIAB200'),\n  (4, 'Pia', 'DIAB HYPE ACNE'),\n  (5, 'Nia', 'DIAB100 HYPE DIAB200'),\n  (6, 'Quin', 'DIAB200 XDIAB1'),\n  (7, 'Ana', 'DIAB10 HYPE'),\n  (8, 'Eli', 'FLU DIAB100'),\n  (9, 'Quin', 'DIAB DIAB200 DIAB200');\n",
+      "expected": {
+        "columns": [
+          "patient_id",
+          "patient_name",
+          "conditions"
+        ],
+        "rows": [
+          [
+            5,
+            "Nia",
+            "DIAB100 HYPE DIAB200"
+          ],
+          [
+            7,
+            "Ana",
+            "DIAB10 HYPE"
+          ],
+          [
+            8,
+            "Eli",
+            "FLU DIAB100"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Two LIKE patterns",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "A matching code is either at the start of the text or right after a space.",
+      "code": "SELECT patient_id, patient_name, conditions\nFROM Patients\nWHERE conditions LIKE 'DIAB1%'\n   OR conditions LIKE '% DIAB1%';\n"
+    },
+    {
+      "name": "Pad with a space",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Put a space in front of the text so every code, including the first, is preceded by a space; then one pattern is enough.",
+      "code": "SELECT patient_id, patient_name, conditions\nFROM Patients\nWHERE (' ' || conditions) LIKE '% DIAB1%';\n"
+    }
+  ]
+}

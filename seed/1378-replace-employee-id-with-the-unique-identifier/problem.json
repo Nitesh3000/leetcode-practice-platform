@@ -1,0 +1,440 @@
+{
+  "platform": "LeetCode",
+  "number": 1378,
+  "code": "1378",
+  "title": "Replace Employee ID With The Unique Identifier",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "join"
+  ],
+  "url": "https://leetcode.com/problems/replace-employee-id-with-the-unique-identifier/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Show every employee's <code>unique_id</code> next to their <code>name</code>. Some employees have no row in <code>EmployeeUNI</code>; they must still be listed, with <code>NULL</code> as the unique id. Return the columns <code>unique_id</code> and <code>name</code>, in that order. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Employees</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>name</code></td><td>text</td></tr></tbody></table>\n<p><b>Table <code>EmployeeUNI</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>unique_id</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Employees</code></p><table class=\"ex\"><thead><tr><th>id</th><th>name</th></tr></thead><tbody><tr><td>1</td><td>Alice</td></tr><tr><td>7</td><td>Bob</td></tr><tr><td>11</td><td>Meir</td></tr></tbody></table>\n<p>Input: <code>EmployeeUNI</code></p><table class=\"ex\"><thead><tr><th>id</th><th>unique_id</th></tr></thead><tbody><tr><td>3</td><td>101</td></tr><tr><td>11</td><td>102</td></tr><tr><td>90</td><td>103</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>unique_id</th><th>name</th></tr></thead><tbody><tr><td>NULL</td><td>Alice</td></tr><tr><td>NULL</td><td>Bob</td></tr><tr><td>102</td><td>Meir</td></tr></tbody></table>\n<p>Meir has unique id 102. Alice and Bob have none, so they get NULL.</p>",
+  "hints": [
+    "No employee may disappear from the result.",
+    "Use the join type that keeps every row of Employees.",
+    "SELECT u.unique_id, e.name FROM Employees e LEFT JOIN EmployeeUNI u ON u.id = e.id."
+  ],
+  "starter": "-- unique_id, name for every employee (NULL unique_id if none)\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Employees (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE EmployeeUNI (id INTEGER PRIMARY KEY, unique_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Alice'),\n  (7, 'Bob'),\n  (11, 'Meir');\nINSERT INTO EmployeeUNI VALUES\n  (3, 101),\n  (11, 102),\n  (90, 103);\n",
+      "expected": {
+        "columns": [
+          "unique_id",
+          "name"
+        ],
+        "rows": [
+          [
+            null,
+            "Alice"
+          ],
+          [
+            null,
+            "Bob"
+          ],
+          [
+            102,
+            "Meir"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Employees (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE EmployeeUNI (id INTEGER PRIMARY KEY, unique_id INTEGER);\n",
+      "expected": {
+        "columns": [
+          "unique_id",
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE EmployeeUNI (id INTEGER PRIMARY KEY, unique_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'A');\n",
+      "expected": {
+        "columns": [
+          "unique_id",
+          "name"
+        ],
+        "rows": [
+          [
+            null,
+            "A"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE EmployeeUNI (id INTEGER PRIMARY KEY, unique_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'A'),\n  (2, 'A');\nINSERT INTO EmployeeUNI VALUES\n  (1, 5),\n  (2, 6);\n",
+      "expected": {
+        "columns": [
+          "unique_id",
+          "name"
+        ],
+        "rows": [
+          [
+            5,
+            "A"
+          ],
+          [
+            6,
+            "A"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE EmployeeUNI (id INTEGER PRIMARY KEY, unique_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'A'),\n  (2, 'B');\nINSERT INTO EmployeeUNI VALUES\n  (2, 8);\n",
+      "expected": {
+        "columns": [
+          "unique_id",
+          "name"
+        ],
+        "rows": [
+          [
+            null,
+            "A"
+          ],
+          [
+            8,
+            "B"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE EmployeeUNI (id INTEGER PRIMARY KEY, unique_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Cara'),\n  (2, 'Dev'),\n  (3, 'Gus'),\n  (4, 'Fay'),\n  (5, 'Fay'),\n  (6, 'Cara'),\n  (7, 'Fay');\nINSERT INTO EmployeeUNI VALUES\n  (2, 26),\n  (4, 75),\n  (5, 78),\n  (7, 20);\n",
+      "expected": {
+        "columns": [
+          "unique_id",
+          "name"
+        ],
+        "rows": [
+          [
+            null,
+            "Cara"
+          ],
+          [
+            26,
+            "Dev"
+          ],
+          [
+            null,
+            "Gus"
+          ],
+          [
+            75,
+            "Fay"
+          ],
+          [
+            78,
+            "Fay"
+          ],
+          [
+            null,
+            "Cara"
+          ],
+          [
+            20,
+            "Fay"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE EmployeeUNI (id INTEGER PRIMARY KEY, unique_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Ana'),\n  (2, 'Gus'),\n  (3, 'Gus'),\n  (4, 'Fay'),\n  (5, 'Gus'),\n  (6, 'Ben');\nINSERT INTO EmployeeUNI VALUES\n  (1, 4),\n  (2, 66),\n  (3, 21),\n  (4, 9),\n  (5, 29),\n  (6, 61);\n",
+      "expected": {
+        "columns": [
+          "unique_id",
+          "name"
+        ],
+        "rows": [
+          [
+            4,
+            "Ana"
+          ],
+          [
+            66,
+            "Gus"
+          ],
+          [
+            21,
+            "Gus"
+          ],
+          [
+            9,
+            "Fay"
+          ],
+          [
+            29,
+            "Gus"
+          ],
+          [
+            61,
+            "Ben"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE EmployeeUNI (id INTEGER PRIMARY KEY, unique_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Gus'),\n  (2, 'Gus'),\n  (3, 'Eli'),\n  (4, 'Gus'),\n  (5, 'Gus'),\n  (6, 'Ben'),\n  (7, 'Gus'),\n  (8, 'Dev');\nINSERT INTO EmployeeUNI VALUES\n  (1, 48),\n  (2, 4),\n  (4, 42),\n  (5, 71),\n  (6, 64),\n  (7, 15),\n  (8, 36);\n",
+      "expected": {
+        "columns": [
+          "unique_id",
+          "name"
+        ],
+        "rows": [
+          [
+            48,
+            "Gus"
+          ],
+          [
+            4,
+            "Gus"
+          ],
+          [
+            null,
+            "Eli"
+          ],
+          [
+            42,
+            "Gus"
+          ],
+          [
+            71,
+            "Gus"
+          ],
+          [
+            64,
+            "Ben"
+          ],
+          [
+            15,
+            "Gus"
+          ],
+          [
+            36,
+            "Dev"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE EmployeeUNI (id INTEGER PRIMARY KEY, unique_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Cara'),\n  (2, 'Cara'),\n  (3, 'Dev'),\n  (4, 'Gus'),\n  (5, 'Gus'),\n  (6, 'Fay'),\n  (7, 'Eli');\nINSERT INTO EmployeeUNI VALUES\n  (1, 16),\n  (2, 5),\n  (3, 40),\n  (5, 43),\n  (7, 79);\n",
+      "expected": {
+        "columns": [
+          "unique_id",
+          "name"
+        ],
+        "rows": [
+          [
+            16,
+            "Cara"
+          ],
+          [
+            5,
+            "Cara"
+          ],
+          [
+            40,
+            "Dev"
+          ],
+          [
+            null,
+            "Gus"
+          ],
+          [
+            43,
+            "Gus"
+          ],
+          [
+            null,
+            "Fay"
+          ],
+          [
+            79,
+            "Eli"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE EmployeeUNI (id INTEGER PRIMARY KEY, unique_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Hana'),\n  (2, 'Gus'),\n  (3, 'Ana'),\n  (4, 'Hana'),\n  (5, 'Ben'),\n  (6, 'Fay'),\n  (7, 'Cara');\nINSERT INTO EmployeeUNI VALUES\n  (1, 70),\n  (2, 1),\n  (3, 96),\n  (5, 54),\n  (6, 78);\n",
+      "expected": {
+        "columns": [
+          "unique_id",
+          "name"
+        ],
+        "rows": [
+          [
+            70,
+            "Hana"
+          ],
+          [
+            1,
+            "Gus"
+          ],
+          [
+            96,
+            "Ana"
+          ],
+          [
+            null,
+            "Hana"
+          ],
+          [
+            54,
+            "Ben"
+          ],
+          [
+            78,
+            "Fay"
+          ],
+          [
+            null,
+            "Cara"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE EmployeeUNI (id INTEGER PRIMARY KEY, unique_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Hana'),\n  (2, 'Fay'),\n  (3, 'Eli'),\n  (4, 'Ana'),\n  (5, 'Ben');\nINSERT INTO EmployeeUNI VALUES\n  (2, 37),\n  (3, 44);\n",
+      "expected": {
+        "columns": [
+          "unique_id",
+          "name"
+        ],
+        "rows": [
+          [
+            null,
+            "Hana"
+          ],
+          [
+            37,
+            "Fay"
+          ],
+          [
+            44,
+            "Eli"
+          ],
+          [
+            null,
+            "Ana"
+          ],
+          [
+            null,
+            "Ben"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE EmployeeUNI (id INTEGER PRIMARY KEY, unique_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Fay'),\n  (2, 'Dev'),\n  (3, 'Fay'),\n  (4, 'Cara'),\n  (5, 'Cara');\nINSERT INTO EmployeeUNI VALUES\n  (1, 31),\n  (3, 14);\n",
+      "expected": {
+        "columns": [
+          "unique_id",
+          "name"
+        ],
+        "rows": [
+          [
+            31,
+            "Fay"
+          ],
+          [
+            null,
+            "Dev"
+          ],
+          [
+            14,
+            "Fay"
+          ],
+          [
+            null,
+            "Cara"
+          ],
+          [
+            null,
+            "Cara"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE EmployeeUNI (id INTEGER PRIMARY KEY, unique_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Ana'),\n  (2, 'Ben'),\n  (3, 'Dev'),\n  (4, 'Hana'),\n  (5, 'Hana'),\n  (6, 'Eli'),\n  (7, 'Gus');\nINSERT INTO EmployeeUNI VALUES\n  (1, 49),\n  (2, 72),\n  (3, 41),\n  (4, 24),\n  (5, 57),\n  (6, 2),\n  (7, 84);\n",
+      "expected": {
+        "columns": [
+          "unique_id",
+          "name"
+        ],
+        "rows": [
+          [
+            49,
+            "Ana"
+          ],
+          [
+            72,
+            "Ben"
+          ],
+          [
+            41,
+            "Dev"
+          ],
+          [
+            24,
+            "Hana"
+          ],
+          [
+            57,
+            "Hana"
+          ],
+          [
+            2,
+            "Eli"
+          ],
+          [
+            84,
+            "Gus"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "LEFT JOIN",
+      "time": "O(n+m)",
+      "space": "O(1)",
+      "explanation": "Start from Employees and attach the unique id where one exists.",
+      "code": "SELECT u.unique_id, e.name\nFROM Employees e\nLEFT JOIN EmployeeUNI u ON u.id = e.id;\n"
+    }
+  ]
+}

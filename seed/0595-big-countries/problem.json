@@ -1,0 +1,399 @@
+{
+  "platform": "LeetCode",
+  "number": 595,
+  "code": "595",
+  "title": "Big Countries",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "filter"
+  ],
+  "url": "https://leetcode.com/problems/big-countries/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>A country is <b>big</b> if its <code>area</code> is at least 3,000,000 square km, <b>or</b> its <code>population</code> is at least 25,000,000 (either condition is enough, and the limits themselves count). Return the <code>name</code>, <code>population</code> and <code>area</code> of every big country, in that column order. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>World</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>name</code></td><td>text (primary key)</td></tr><tr><td><code>continent</code></td><td>text</td></tr><tr><td><code>area</code></td><td>integer</td></tr><tr><td><code>population</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>World</code></p><table class=\"ex\"><thead><tr><th>name</th><th>continent</th><th>area</th><th>population</th></tr></thead><tbody><tr><td>Aland</td><td>Europe</td><td>1500</td><td>30000</td></tr><tr><td>Borel</td><td>Asia</td><td>4000000</td><td>1200000</td></tr><tr><td>Cinta</td><td>Africa</td><td>900000</td><td>26000000</td></tr><tr><td>Doru</td><td>Asia</td><td>20000</td><td>500</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>name</th><th>population</th><th>area</th></tr></thead><tbody><tr><td>Borel</td><td>1200000</td><td>4000000</td></tr><tr><td>Cinta</td><td>26000000</td><td>900000</td></tr></tbody></table>\n<p>Borel qualifies by area, Cinta by population, the others by neither.</p>",
+  "hints": [
+    "Two conditions, and only one of them has to hold.",
+    "Combine them with OR; the thresholds are inclusive, so use >=.",
+    "SELECT name, population, area FROM World WHERE area >= 3000000 OR population >= 25000000. A UNION of two queries also works."
+  ],
+  "starter": "-- name, population, area of the big countries\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE World (name TEXT PRIMARY KEY, continent TEXT, area INTEGER, population INTEGER);\nINSERT INTO World VALUES\n  ('Aland', 'Europe', 1500, 30000),\n  ('Borel', 'Asia', 4000000, 1200000),\n  ('Cinta', 'Africa', 900000, 26000000),\n  ('Doru', 'Asia', 20000, 500);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "population",
+          "area"
+        ],
+        "rows": [
+          [
+            "Borel",
+            1200000,
+            4000000
+          ],
+          [
+            "Cinta",
+            26000000,
+            900000
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE World (name TEXT PRIMARY KEY, continent TEXT, area INTEGER, population INTEGER);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "population",
+          "area"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE World (name TEXT PRIMARY KEY, continent TEXT, area INTEGER, population INTEGER);\nINSERT INTO World VALUES\n  ('X', 'A', 3000000, 1);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "population",
+          "area"
+        ],
+        "rows": [
+          [
+            "X",
+            1,
+            3000000
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE World (name TEXT PRIMARY KEY, continent TEXT, area INTEGER, population INTEGER);\nINSERT INTO World VALUES\n  ('X', 'A', 1, 25000000);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "population",
+          "area"
+        ],
+        "rows": [
+          [
+            "X",
+            25000000,
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE World (name TEXT PRIMARY KEY, continent TEXT, area INTEGER, population INTEGER);\nINSERT INTO World VALUES\n  ('X', 'A', 2999999, 24999999);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "population",
+          "area"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE World (name TEXT PRIMARY KEY, continent TEXT, area INTEGER, population INTEGER);\nINSERT INTO World VALUES\n  ('Country1', 'Asia', 100, 90000000),\n  ('Country2', 'Africa', 2999999, 90000000),\n  ('Country3', 'Asia', 5000000, 1000),\n  ('Country4', 'Europe', 5000000, 1000),\n  ('Country5', 'Europe', 3000000, 1000),\n  ('Country6', 'Europe', 5000000, 25000000);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "population",
+          "area"
+        ],
+        "rows": [
+          [
+            "Country1",
+            90000000,
+            100
+          ],
+          [
+            "Country2",
+            90000000,
+            2999999
+          ],
+          [
+            "Country3",
+            1000,
+            5000000
+          ],
+          [
+            "Country4",
+            1000,
+            5000000
+          ],
+          [
+            "Country5",
+            1000,
+            3000000
+          ],
+          [
+            "Country6",
+            25000000,
+            5000000
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE World (name TEXT PRIMARY KEY, continent TEXT, area INTEGER, population INTEGER);\nINSERT INTO World VALUES\n  ('Country1', 'Europe', 100, 24999999),\n  ('Country2', 'Africa', 3000000, 24999999),\n  ('Country3', 'Europe', 5000000, 25000000),\n  ('Country4', 'Asia', 3000000, 24999999),\n  ('Country5', 'Europe', 3000000, 24999999);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "population",
+          "area"
+        ],
+        "rows": [
+          [
+            "Country2",
+            24999999,
+            3000000
+          ],
+          [
+            "Country3",
+            25000000,
+            5000000
+          ],
+          [
+            "Country4",
+            24999999,
+            3000000
+          ],
+          [
+            "Country5",
+            24999999,
+            3000000
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE World (name TEXT PRIMARY KEY, continent TEXT, area INTEGER, population INTEGER);\nINSERT INTO World VALUES\n  ('Country1', 'Europe', 100, 24999999),\n  ('Country2', 'Europe', 5000000, 25000000),\n  ('Country3', 'Asia', 5000000, 25000000),\n  ('Country4', 'Africa', 100, 24999999);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "population",
+          "area"
+        ],
+        "rows": [
+          [
+            "Country2",
+            25000000,
+            5000000
+          ],
+          [
+            "Country3",
+            25000000,
+            5000000
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE World (name TEXT PRIMARY KEY, continent TEXT, area INTEGER, population INTEGER);\nINSERT INTO World VALUES\n  ('Country1', 'Europe', 5000000, 90000000),\n  ('Country2', 'Africa', 3000000, 90000000),\n  ('Country3', 'Europe', 100, 90000000);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "population",
+          "area"
+        ],
+        "rows": [
+          [
+            "Country1",
+            90000000,
+            5000000
+          ],
+          [
+            "Country2",
+            90000000,
+            3000000
+          ],
+          [
+            "Country3",
+            90000000,
+            100
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE World (name TEXT PRIMARY KEY, continent TEXT, area INTEGER, population INTEGER);\nINSERT INTO World VALUES\n  ('Country1', 'Europe', 100, 90000000),\n  ('Country2', 'Africa', 100, 24999999),\n  ('Country3', 'Europe', 2999999, 1000);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "population",
+          "area"
+        ],
+        "rows": [
+          [
+            "Country1",
+            90000000,
+            100
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE World (name TEXT PRIMARY KEY, continent TEXT, area INTEGER, population INTEGER);\nINSERT INTO World VALUES\n  ('Country1', 'Europe', 3000000, 90000000),\n  ('Country2', 'Africa', 2999999, 90000000),\n  ('Country3', 'Europe', 2999999, 1000),\n  ('Country4', 'Africa', 5000000, 1000),\n  ('Country5', 'Africa', 3000000, 24999999),\n  ('Country6', 'Africa', 100, 90000000),\n  ('Country7', 'Africa', 5000000, 24999999),\n  ('Country8', 'Africa', 3000000, 90000000),\n  ('Country9', 'Europe', 5000000, 25000000),\n  ('Country10', 'Europe', 3000000, 24999999);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "population",
+          "area"
+        ],
+        "rows": [
+          [
+            "Country1",
+            90000000,
+            3000000
+          ],
+          [
+            "Country2",
+            90000000,
+            2999999
+          ],
+          [
+            "Country4",
+            1000,
+            5000000
+          ],
+          [
+            "Country5",
+            24999999,
+            3000000
+          ],
+          [
+            "Country6",
+            90000000,
+            100
+          ],
+          [
+            "Country7",
+            24999999,
+            5000000
+          ],
+          [
+            "Country8",
+            90000000,
+            3000000
+          ],
+          [
+            "Country9",
+            25000000,
+            5000000
+          ],
+          [
+            "Country10",
+            24999999,
+            3000000
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE World (name TEXT PRIMARY KEY, continent TEXT, area INTEGER, population INTEGER);\nINSERT INTO World VALUES\n  ('Country1', 'Africa', 100, 24999999),\n  ('Country2', 'Europe', 2999999, 1000),\n  ('Country3', 'Asia', 3000000, 90000000),\n  ('Country4', 'Africa', 5000000, 1000);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "population",
+          "area"
+        ],
+        "rows": [
+          [
+            "Country3",
+            90000000,
+            3000000
+          ],
+          [
+            "Country4",
+            1000,
+            5000000
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE World (name TEXT PRIMARY KEY, continent TEXT, area INTEGER, population INTEGER);\nINSERT INTO World VALUES\n  ('Country1', 'Asia', 100, 1000),\n  ('Country2', 'Asia', 100, 1000),\n  ('Country3', 'Africa', 3000000, 1000),\n  ('Country4', 'Asia', 5000000, 1000),\n  ('Country5', 'Asia', 3000000, 25000000),\n  ('Country6', 'Africa', 2999999, 25000000),\n  ('Country7', 'Europe', 2999999, 90000000);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "population",
+          "area"
+        ],
+        "rows": [
+          [
+            "Country3",
+            1000,
+            3000000
+          ],
+          [
+            "Country4",
+            1000,
+            5000000
+          ],
+          [
+            "Country5",
+            25000000,
+            3000000
+          ],
+          [
+            "Country6",
+            25000000,
+            2999999
+          ],
+          [
+            "Country7",
+            90000000,
+            2999999
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "OR filter",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Filter rows where either threshold is reached.",
+      "code": "SELECT name, population, area\nFROM World\nWHERE area >= 3000000 OR population >= 25000000;\n"
+    },
+    {
+      "name": "UNION",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Two separate filters whose results are merged; UNION removes the overlap.",
+      "code": "SELECT name, population, area FROM World WHERE area >= 3000000\nUNION\nSELECT name, population, area FROM World WHERE population >= 25000000;\n"
+    }
+  ]
+}

@@ -1,0 +1,230 @@
+{
+  "platform": "LeetCode",
+  "number": 596,
+  "code": "596",
+  "title": "Classes With At Least 5 Students",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "group-by",
+    "having"
+  ],
+  "url": "https://leetcode.com/problems/classes-more-than-5-students/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>The <code>Courses</code> table lists which student takes which class. List every class that has <b>at least 5 distinct students</b>. Count each student once per class.</p><p>Return one column, <code>class</code>. Any order.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Courses</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>student</code></td><td>text (primary key)</td></tr><tr><td><code>class</code></td><td>text (primary key)</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Courses</code></p><table class=\"ex\"><thead><tr><th>student</th><th>class</th></tr></thead><tbody><tr><td>Ann</td><td>Math</td></tr><tr><td>Bo</td><td>Math</td></tr><tr><td>Cy</td><td>Math</td></tr><tr><td>Di</td><td>Math</td></tr><tr><td>Ed</td><td>Math</td></tr><tr><td>Ann</td><td>Art</td></tr><tr><td>Bo</td><td>Art</td></tr><tr><td>Cy</td><td>Bio</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>class</th></tr></thead><tbody><tr><td>Math</td></tr></tbody></table>",
+  "hints": [
+    "Group the rows by class.",
+    "Count students per group; HAVING filters groups after counting.",
+    "Use COUNT(DISTINCT student) >= 5."
+  ],
+  "starter": "-- classes with 5 or more distinct students\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Courses (student TEXT, class TEXT, PRIMARY KEY (student, class));\nINSERT INTO Courses VALUES\n  ('Ann', 'Math'),\n  ('Bo', 'Math'),\n  ('Cy', 'Math'),\n  ('Di', 'Math'),\n  ('Ed', 'Math'),\n  ('Ann', 'Art'),\n  ('Bo', 'Art'),\n  ('Cy', 'Bio');\n",
+      "expected": {
+        "columns": [
+          "class"
+        ],
+        "rows": [
+          [
+            "Math"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Courses (student TEXT, class TEXT, PRIMARY KEY (student, class));\n",
+      "expected": {
+        "columns": [
+          "class"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Courses (student TEXT, class TEXT, PRIMARY KEY (student, class));\nINSERT INTO Courses VALUES\n  ('S0', 'Math'),\n  ('S1', 'Math'),\n  ('S2', 'Math'),\n  ('S3', 'Math');\n",
+      "expected": {
+        "columns": [
+          "class"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Courses (student TEXT, class TEXT, PRIMARY KEY (student, class));\nINSERT INTO Courses VALUES\n  ('S0', 'Math'),\n  ('S1', 'Math'),\n  ('S2', 'Math'),\n  ('S3', 'Math'),\n  ('S4', 'Math');\n",
+      "expected": {
+        "columns": [
+          "class"
+        ],
+        "rows": [
+          [
+            "Math"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Courses (student TEXT, class TEXT, PRIMARY KEY (student, class));\nINSERT INTO Courses VALUES\n  ('S0', 'Math'),\n  ('S1', 'Math'),\n  ('S2', 'Math'),\n  ('S3', 'Math'),\n  ('S4', 'Math'),\n  ('S0', 'Art'),\n  ('S1', 'Art'),\n  ('S2', 'Art'),\n  ('S3', 'Art'),\n  ('S4', 'Art'),\n  ('S5', 'Art'),\n  ('S0', 'Bio'),\n  ('S1', 'Bio');\n",
+      "expected": {
+        "columns": [
+          "class"
+        ],
+        "rows": [
+          [
+            "Math"
+          ],
+          [
+            "Art"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Courses (student TEXT, class TEXT, PRIMARY KEY (student, class));\nINSERT INTO Courses VALUES\n  ('S1', 'Math'),\n  ('S8', 'Math'),\n  ('S6', 'Math'),\n  ('S4', 'Bio'),\n  ('S7', 'Bio'),\n  ('S8', 'Bio'),\n  ('S1', 'Bio'),\n  ('S6', 'Art');\n",
+      "expected": {
+        "columns": [
+          "class"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Courses (student TEXT, class TEXT, PRIMARY KEY (student, class));\nINSERT INTO Courses VALUES\n  ('S1', 'Art'),\n  ('S7', 'Art'),\n  ('S4', 'Art'),\n  ('S1', 'Math'),\n  ('S3', 'Art'),\n  ('S4', 'Math'),\n  ('S8', 'Art'),\n  ('S3', 'Math'),\n  ('S8', 'Bio'),\n  ('S1', 'Bio'),\n  ('S6', 'Bio'),\n  ('S2', 'Bio'),\n  ('S6', 'Art'),\n  ('S8', 'Math'),\n  ('S2', 'Art'),\n  ('S5', 'Art'),\n  ('S7', 'Bio');\n",
+      "expected": {
+        "columns": [
+          "class"
+        ],
+        "rows": [
+          [
+            "Art"
+          ],
+          [
+            "Bio"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Courses (student TEXT, class TEXT, PRIMARY KEY (student, class));\nINSERT INTO Courses VALUES\n  ('S5', 'Bio'),\n  ('S5', 'Art'),\n  ('S7', 'Art'),\n  ('S1', 'Bio'),\n  ('S1', 'Art'),\n  ('S3', 'Math'),\n  ('S3', 'Bio'),\n  ('S8', 'Art'),\n  ('S6', 'Bio'),\n  ('S7', 'Bio'),\n  ('S5', 'Math'),\n  ('S8', 'Math'),\n  ('S8', 'Bio'),\n  ('S4', 'Art'),\n  ('S6', 'Math'),\n  ('S4', 'Bio'),\n  ('S7', 'Math');\n",
+      "expected": {
+        "columns": [
+          "class"
+        ],
+        "rows": [
+          [
+            "Bio"
+          ],
+          [
+            "Art"
+          ],
+          [
+            "Math"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Courses (student TEXT, class TEXT, PRIMARY KEY (student, class));\nINSERT INTO Courses VALUES\n  ('S6', 'Math'),\n  ('S2', 'Art'),\n  ('S1', 'Math'),\n  ('S7', 'Art'),\n  ('S4', 'Math'),\n  ('S8', 'Bio'),\n  ('S3', 'Art'),\n  ('S8', 'Art'),\n  ('S6', 'Art'),\n  ('S3', 'Math'),\n  ('S4', 'Bio'),\n  ('S7', 'Math'),\n  ('S5', 'Art'),\n  ('S6', 'Bio'),\n  ('S7', 'Bio');\n",
+      "expected": {
+        "columns": [
+          "class"
+        ],
+        "rows": [
+          [
+            "Math"
+          ],
+          [
+            "Art"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Courses (student TEXT, class TEXT, PRIMARY KEY (student, class));\nINSERT INTO Courses VALUES\n  ('S2', 'Math'),\n  ('S6', 'Bio'),\n  ('S8', 'Art'),\n  ('S7', 'Bio'),\n  ('S4', 'Art'),\n  ('S7', 'Math'),\n  ('S8', 'Math');\n",
+      "expected": {
+        "columns": [
+          "class"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Courses (student TEXT, class TEXT, PRIMARY KEY (student, class));\nINSERT INTO Courses VALUES\n  ('S3', 'Art'),\n  ('S1', 'Art'),\n  ('S5', 'Art'),\n  ('S8', 'Art'),\n  ('S2', 'Art'),\n  ('S4', 'Math'),\n  ('S3', 'Math'),\n  ('S4', 'Art'),\n  ('S6', 'Bio'),\n  ('S5', 'Math'),\n  ('S7', 'Art'),\n  ('S2', 'Math'),\n  ('S2', 'Bio');\n",
+      "expected": {
+        "columns": [
+          "class"
+        ],
+        "rows": [
+          [
+            "Art"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Courses (student TEXT, class TEXT, PRIMARY KEY (student, class));\nINSERT INTO Courses VALUES\n  ('S8', 'Bio'),\n  ('S8', 'Art'),\n  ('S5', 'Bio'),\n  ('S3', 'Math'),\n  ('S1', 'Math'),\n  ('S6', 'Art'),\n  ('S4', 'Math'),\n  ('S2', 'Art'),\n  ('S8', 'Math'),\n  ('S7', 'Bio'),\n  ('S6', 'Bio'),\n  ('S1', 'Art'),\n  ('S7', 'Art'),\n  ('S2', 'Math'),\n  ('S3', 'Art');\n",
+      "expected": {
+        "columns": [
+          "class"
+        ],
+        "rows": [
+          [
+            "Art"
+          ],
+          [
+            "Math"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Courses (student TEXT, class TEXT, PRIMARY KEY (student, class));\nINSERT INTO Courses VALUES\n  ('S1', 'Art'),\n  ('S6', 'Art'),\n  ('S8', 'Bio'),\n  ('S8', 'Art'),\n  ('S7', 'Bio'),\n  ('S6', 'Bio'),\n  ('S6', 'Math'),\n  ('S3', 'Bio'),\n  ('S5', 'Bio'),\n  ('S4', 'Math');\n",
+      "expected": {
+        "columns": [
+          "class"
+        ],
+        "rows": [
+          [
+            "Bio"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "GROUP BY + HAVING",
+      "time": "O(n)",
+      "space": "O(c)",
+      "explanation": "Group by class and keep groups with at least five distinct students.",
+      "code": "SELECT class\nFROM Courses\nGROUP BY class\nHAVING COUNT(DISTINCT student) >= 5;\n"
+    }
+  ]
+}

@@ -1,0 +1,427 @@
+{
+  "platform": "LeetCode",
+  "number": 184,
+  "code": "184",
+  "title": "Department Highest Salary",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "join",
+    "cte",
+    "window"
+  ],
+  "url": "https://leetcode.com/problems/department-highest-salary/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>For every department find the employee(s) with the <b>highest salary in that department</b>. If several employees share the top salary of a department, report all of them.</p><p>Return three columns: <code>Department</code> (the department name), <code>Employee</code> (the employee name) and <code>Salary</code>. Row order does not matter. Departments with no employees do not appear.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Employee</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>name</code></td><td>text</td></tr><tr><td><code>salary</code></td><td>integer</td></tr><tr><td><code>departmentId</code></td><td>integer</td></tr></tbody></table>\n<p><b>Table <code>Department</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>name</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Employee</code></p><table class=\"ex\"><thead><tr><th>id</th><th>name</th><th>salary</th><th>departmentId</th></tr></thead><tbody><tr><td>1</td><td>Uma</td><td>80</td><td>1</td></tr><tr><td>2</td><td>Vik</td><td>60</td><td>1</td></tr><tr><td>3</td><td>Wen</td><td>80</td><td>1</td></tr><tr><td>4</td><td>Xia</td><td>95</td><td>2</td></tr></tbody></table>\n<p>Input: <code>Department</code></p><table class=\"ex\"><thead><tr><th>id</th><th>name</th></tr></thead><tbody><tr><td>1</td><td>Sales</td></tr><tr><td>2</td><td>IT</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>Department</th><th>Employee</th><th>Salary</th></tr></thead><tbody><tr><td>Sales</td><td>Uma</td><td>80</td></tr><tr><td>Sales</td><td>Wen</td><td>80</td></tr><tr><td>IT</td><td>Xia</td><td>95</td></tr></tbody></table>\n<p>Uma and Wen tie for the top of Sales, so both are returned.</p>",
+  "hints": [
+    "First work out the maximum salary of each department.",
+    "Either compute it with MAX(salary) per departmentId and join back, or rank salaries inside each department.",
+    "RANK() OVER (PARTITION BY departmentId ORDER BY salary DESC) = 1 keeps all ties; then join Department to get the name."
+  ],
+  "starter": "-- Department, Employee, Salary of the top earner(s) in each department\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, departmentId INTEGER);\nCREATE TABLE Department (id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Employee VALUES\n  (1, 'Uma', 80, 1),\n  (2, 'Vik', 60, 1),\n  (3, 'Wen', 80, 1),\n  (4, 'Xia', 95, 2);\nINSERT INTO Department VALUES\n  (1, 'Sales'),\n  (2, 'IT');\n",
+      "expected": {
+        "columns": [
+          "Department",
+          "Employee",
+          "Salary"
+        ],
+        "rows": [
+          [
+            "Sales",
+            "Uma",
+            80
+          ],
+          [
+            "Sales",
+            "Wen",
+            80
+          ],
+          [
+            "IT",
+            "Xia",
+            95
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, departmentId INTEGER);\nCREATE TABLE Department (id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Department VALUES\n  (1, 'Sales');\n",
+      "expected": {
+        "columns": [
+          "Department",
+          "Employee",
+          "Salary"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, departmentId INTEGER);\nCREATE TABLE Department (id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Employee VALUES\n  (1, 'A', 10, 1);\nINSERT INTO Department VALUES\n  (1, 'HR');\n",
+      "expected": {
+        "columns": [
+          "Department",
+          "Employee",
+          "Salary"
+        ],
+        "rows": [
+          [
+            "HR",
+            "A",
+            10
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, departmentId INTEGER);\nCREATE TABLE Department (id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Employee VALUES\n  (1, 'A', 10, 1),\n  (2, 'B', 10, 1),\n  (3, 'C', 10, 1);\nINSERT INTO Department VALUES\n  (1, 'HR');\n",
+      "expected": {
+        "columns": [
+          "Department",
+          "Employee",
+          "Salary"
+        ],
+        "rows": [
+          [
+            "HR",
+            "A",
+            10
+          ],
+          [
+            "HR",
+            "B",
+            10
+          ],
+          [
+            "HR",
+            "C",
+            10
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, departmentId INTEGER);\nCREATE TABLE Department (id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Employee VALUES\n  (1, 'A', 5, 1),\n  (2, 'B', 9, 2),\n  (3, 'C', 7, 2);\nINSERT INTO Department VALUES\n  (1, 'X'),\n  (2, 'Y'),\n  (3, 'Z');\n",
+      "expected": {
+        "columns": [
+          "Department",
+          "Employee",
+          "Salary"
+        ],
+        "rows": [
+          [
+            "X",
+            "A",
+            5
+          ],
+          [
+            "Y",
+            "B",
+            9
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, departmentId INTEGER);\nCREATE TABLE Department (id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Employee VALUES\n  (1, 'Sia', 60, 2),\n  (2, 'Raj', 40, 2),\n  (3, 'Pia', 40, 1),\n  (4, 'Omar', 20, 1),\n  (5, 'Lena', 60, 2),\n  (6, 'Kai', 40, 1),\n  (7, 'Fay', 20, 2),\n  (8, 'Mo', 50, 1),\n  (9, 'Gus', 30, 2),\n  (10, 'Dev', 40, 1),\n  (11, 'Quin', 60, 1),\n  (12, 'Nia', 50, 2);\nINSERT INTO Department VALUES\n  (1, 'IT'),\n  (2, 'Sales');\n",
+      "expected": {
+        "columns": [
+          "Department",
+          "Employee",
+          "Salary"
+        ],
+        "rows": [
+          [
+            "Sales",
+            "Sia",
+            60
+          ],
+          [
+            "Sales",
+            "Lena",
+            60
+          ],
+          [
+            "IT",
+            "Quin",
+            60
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, departmentId INTEGER);\nCREATE TABLE Department (id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Employee VALUES\n  (1, 'Ben', 10, 1),\n  (2, 'Sia', 20, 2),\n  (3, 'Fay', 20, 4),\n  (4, 'Hana', 10, 4);\nINSERT INTO Department VALUES\n  (1, 'IT'),\n  (2, 'Sales'),\n  (3, 'HR'),\n  (4, 'Ops');\n",
+      "expected": {
+        "columns": [
+          "Department",
+          "Employee",
+          "Salary"
+        ],
+        "rows": [
+          [
+            "IT",
+            "Ben",
+            10
+          ],
+          [
+            "Sales",
+            "Sia",
+            20
+          ],
+          [
+            "Ops",
+            "Fay",
+            20
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, departmentId INTEGER);\nCREATE TABLE Department (id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Employee VALUES\n  (1, 'Ben', 40, 2),\n  (2, 'Gus', 60, 1),\n  (3, 'Eli', 40, 3),\n  (4, 'Dev', 60, 3),\n  (5, 'Nia', 50, 2),\n  (6, 'Fay', 60, 2),\n  (7, 'Kai', 60, 3),\n  (8, 'Mo', 60, 4),\n  (9, 'Tom', 40, 4),\n  (10, 'Pia', 50, 3),\n  (11, 'Lena', 30, 2),\n  (12, 'Omar', 20, 2),\n  (13, 'Quin', 20, 4);\nINSERT INTO Department VALUES\n  (1, 'Ops'),\n  (2, 'Sales'),\n  (3, 'IT'),\n  (4, 'HR');\n",
+      "expected": {
+        "columns": [
+          "Department",
+          "Employee",
+          "Salary"
+        ],
+        "rows": [
+          [
+            "Ops",
+            "Gus",
+            60
+          ],
+          [
+            "IT",
+            "Dev",
+            60
+          ],
+          [
+            "Sales",
+            "Fay",
+            60
+          ],
+          [
+            "IT",
+            "Kai",
+            60
+          ],
+          [
+            "HR",
+            "Mo",
+            60
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, departmentId INTEGER);\nCREATE TABLE Department (id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Employee VALUES\n  (1, 'Pia', 10, 3),\n  (2, 'Ivan', 40, 3),\n  (3, 'Kai', 40, 3),\n  (4, 'Gus', 60, 2),\n  (5, 'Fay', 50, 4),\n  (6, 'Nia', 50, 2),\n  (7, 'Dev', 50, 1),\n  (8, 'Sia', 50, 3);\nINSERT INTO Department VALUES\n  (1, 'IT'),\n  (2, 'Sales'),\n  (3, 'HR'),\n  (4, 'Ops');\n",
+      "expected": {
+        "columns": [
+          "Department",
+          "Employee",
+          "Salary"
+        ],
+        "rows": [
+          [
+            "Sales",
+            "Gus",
+            60
+          ],
+          [
+            "Ops",
+            "Fay",
+            50
+          ],
+          [
+            "IT",
+            "Dev",
+            50
+          ],
+          [
+            "HR",
+            "Sia",
+            50
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, departmentId INTEGER);\nCREATE TABLE Department (id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Employee VALUES\n  (1, 'Pia', 20, 1),\n  (2, 'Tom', 60, 2),\n  (3, 'Cara', 60, 2),\n  (4, 'Mo', 40, 1),\n  (5, 'Kai', 40, 1),\n  (6, 'Lena', 40, 2),\n  (7, 'Omar', 10, 2),\n  (8, 'Eli', 50, 2),\n  (9, 'Ivan', 40, 2),\n  (10, 'Ben', 60, 1),\n  (11, 'Sia', 60, 1);\nINSERT INTO Department VALUES\n  (1, 'HR'),\n  (2, 'Ops');\n",
+      "expected": {
+        "columns": [
+          "Department",
+          "Employee",
+          "Salary"
+        ],
+        "rows": [
+          [
+            "Ops",
+            "Tom",
+            60
+          ],
+          [
+            "Ops",
+            "Cara",
+            60
+          ],
+          [
+            "HR",
+            "Ben",
+            60
+          ],
+          [
+            "HR",
+            "Sia",
+            60
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, departmentId INTEGER);\nCREATE TABLE Department (id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Employee VALUES\n  (1, 'Kai', 60, 2),\n  (2, 'Gus', 10, 2),\n  (3, 'Cara', 40, 1),\n  (4, 'Nia', 10, 2),\n  (5, 'Ben', 20, 2),\n  (6, 'Omar', 10, 2),\n  (7, 'Fay', 50, 1),\n  (8, 'Sia', 50, 1),\n  (9, 'Tom', 40, 1);\nINSERT INTO Department VALUES\n  (1, 'Sales'),\n  (2, 'HR');\n",
+      "expected": {
+        "columns": [
+          "Department",
+          "Employee",
+          "Salary"
+        ],
+        "rows": [
+          [
+            "HR",
+            "Kai",
+            60
+          ],
+          [
+            "Sales",
+            "Fay",
+            50
+          ],
+          [
+            "Sales",
+            "Sia",
+            50
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, departmentId INTEGER);\nCREATE TABLE Department (id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Employee VALUES\n  (1, 'Quin', 30, 3),\n  (2, 'Gus', 10, 1),\n  (3, 'Cara', 10, 1),\n  (4, 'Kai', 40, 3),\n  (5, 'Sia', 10, 1),\n  (6, 'Fay', 50, 3),\n  (7, 'Lena', 30, 3),\n  (8, 'Eli', 10, 2),\n  (9, 'Ana', 40, 1),\n  (10, 'Hana', 10, 1),\n  (11, 'Nia', 50, 1),\n  (12, 'Dev', 50, 3),\n  (13, 'Ivan', 10, 3);\nINSERT INTO Department VALUES\n  (1, 'HR'),\n  (2, 'IT'),\n  (3, 'Sales');\n",
+      "expected": {
+        "columns": [
+          "Department",
+          "Employee",
+          "Salary"
+        ],
+        "rows": [
+          [
+            "Sales",
+            "Fay",
+            50
+          ],
+          [
+            "IT",
+            "Eli",
+            10
+          ],
+          [
+            "HR",
+            "Nia",
+            50
+          ],
+          [
+            "Sales",
+            "Dev",
+            50
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, departmentId INTEGER);\nCREATE TABLE Department (id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Employee VALUES\n  (1, 'Nia', 20, 1),\n  (2, 'Ivan', 40, 4),\n  (3, 'Pia', 40, 1),\n  (4, 'Ben', 20, 3),\n  (5, 'Kai', 10, 2),\n  (6, 'Sia', 20, 3),\n  (7, 'Dev', 60, 2),\n  (8, 'Fay', 20, 2),\n  (9, 'Omar', 40, 2),\n  (10, 'Mo', 50, 4),\n  (11, 'Jo', 20, 3);\nINSERT INTO Department VALUES\n  (1, 'HR'),\n  (2, 'IT'),\n  (3, 'Sales'),\n  (4, 'Ops');\n",
+      "expected": {
+        "columns": [
+          "Department",
+          "Employee",
+          "Salary"
+        ],
+        "rows": [
+          [
+            "HR",
+            "Pia",
+            40
+          ],
+          [
+            "Sales",
+            "Ben",
+            20
+          ],
+          [
+            "Sales",
+            "Sia",
+            20
+          ],
+          [
+            "IT",
+            "Dev",
+            60
+          ],
+          [
+            "Ops",
+            "Mo",
+            50
+          ],
+          [
+            "Sales",
+            "Jo",
+            20
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "RANK per department",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Rank employees by salary inside each department; RANK gives tied top earners rank 1.",
+      "code": "WITH ranked AS (\n  SELECT name, salary, departmentId,\n         RANK() OVER (PARTITION BY departmentId ORDER BY salary DESC) AS rnk\n  FROM Employee\n)\nSELECT d.name AS Department, r.name AS Employee, r.salary AS Salary\nFROM ranked r\nJOIN Department d ON d.id = r.departmentId\nWHERE r.rnk = 1;\n"
+    },
+    {
+      "name": "Join to per-department MAX",
+      "time": "O(n)",
+      "space": "O(d)",
+      "explanation": "Compute each department's maximum salary, then keep employees who match it.",
+      "code": "SELECT d.name AS Department, e.name AS Employee, e.salary AS Salary\nFROM Employee e\nJOIN Department d ON d.id = e.departmentId\nJOIN (\n  SELECT departmentId, MAX(salary) AS top\n  FROM Employee\n  GROUP BY departmentId\n) m ON m.departmentId = e.departmentId AND m.top = e.salary;\n"
+    }
+  ]
+}

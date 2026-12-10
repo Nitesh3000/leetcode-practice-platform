@@ -1,0 +1,424 @@
+{
+  "platform": "LeetCode",
+  "number": 312,
+  "code": "312",
+  "title": "Burst Balloons",
+  "difficulty": "Hard",
+  "tags": [
+    "array",
+    "dynamic-programming"
+  ],
+  "url": "https://leetcode.com/problems/burst-balloons/",
+  "style": "solution",
+  "function": "maxCoins",
+  "statement": "<p>There are <code>n</code> balloons in a row, balloon <code>i</code> carrying the number <code>nums[i]</code>. Bursting balloon <code>i</code> earns <code>left * nums[i] * right</code> coins, where <code>left</code> and <code>right</code> are the numbers on its current neighbours (after earlier bursts have closed up the row).</p>\n<p>Past either end of the row, imagine a balloon numbered 1 (it cannot be burst). Burst every balloon in the best possible order and return the maximum coins.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [2,5]\nOutput: 15\nExplanation: Burst 2 first: 1*2*5 = 10, then 5: 1*5*1 = 5.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [3,1,5,8]\nOutput: 167\nExplanation: Burst 1 (3*1*5=15), 5 (3*5*8=120), 3 (1*3*8=24), 8 (1*8*1=8).</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 300\n0 &lt;= nums[i] &lt;= 100</pre>",
+  "hints": [
+    "Thinking about which balloon to burst first is hard, because neighbours keep changing.",
+    "Flip it: for the range (l, r) of balloons, pick the balloon k that is burst LAST in that range. Its neighbours are then fixed: nums[l] and nums[r] (the boundaries).",
+    "dp[l][r] = max over k in (l, r) of dp[l][k] + dp[k][r] + nums[l] * nums[k] * nums[r]. Pad nums with 1 at both ends and fill by increasing range length."
+  ],
+  "starter": "class Solution:\n    def maxCoins(self, nums: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          2,
+          5
+        ]
+      ],
+      "expected": 15,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          3,
+          1,
+          5,
+          8
+        ]
+      ],
+      "expected": 167,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          7
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          0
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1,
+          1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          9,
+          76,
+          64,
+          21
+        ]
+      ],
+      "expected": 116718
+    },
+    {
+      "args": [
+        [
+          1,
+          5
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          4,
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": 40
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          3,
+          1,
+          5,
+          8,
+          2,
+          6,
+          4,
+          7
+        ]
+      ],
+      "expected": 1028
+    },
+    {
+      "args": [
+        [
+          1,
+          0,
+          2,
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": 28
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          1,
+          3,
+          3,
+          1
+        ]
+      ],
+      "expected": 48
+    },
+    {
+      "args": [
+        [
+          9,
+          1,
+          9,
+          4,
+          4,
+          7,
+          6,
+          9,
+          5,
+          4,
+          0,
+          3
+        ]
+      ],
+      "expected": 2880
+    },
+    {
+      "args": [
+        [
+          8,
+          20,
+          23,
+          24,
+          12,
+          20
+        ]
+      ],
+      "expected": 29780
+    },
+    {
+      "args": [
+        [
+          19,
+          24,
+          6,
+          6,
+          9,
+          6,
+          23,
+          10
+        ]
+      ],
+      "expected": 23437
+    },
+    {
+      "args": [
+        [
+          23,
+          0,
+          4,
+          0,
+          16,
+          1,
+          3,
+          1,
+          2,
+          13,
+          30,
+          11
+        ]
+      ],
+      "expected": 27374
+    },
+    {
+      "args": [
+        [
+          26,
+          14,
+          3,
+          5,
+          26,
+          7
+        ]
+      ],
+      "expected": 16434
+    },
+    {
+      "args": [
+        [
+          12,
+          29,
+          5,
+          5,
+          11,
+          5,
+          11,
+          5
+        ]
+      ],
+      "expected": 10994
+    },
+    {
+      "args": [
+        [
+          8,
+          1,
+          0,
+          7,
+          9,
+          4,
+          2,
+          0,
+          1,
+          1
+        ]
+      ],
+      "expected": 952
+    },
+    {
+      "args": [
+        [
+          30,
+          2,
+          19,
+          11,
+          13,
+          26,
+          23,
+          26
+        ]
+      ],
+      "expected": 61802
+    },
+    {
+      "args": [
+        [
+          9,
+          2,
+          5,
+          9,
+          1,
+          1,
+          8,
+          3,
+          1
+        ]
+      ],
+      "expected": 1485
+    },
+    {
+      "args": [
+        [
+          2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          2,
+          3,
+          1,
+          1
+        ]
+      ],
+      "expected": 31
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          0,
+          2,
+          2,
+          3,
+          3,
+          0,
+          3,
+          1,
+          0
+        ]
+      ],
+      "expected": 84
+    },
+    {
+      "args": [
+        [
+          4,
+          19,
+          27
+        ]
+      ],
+      "expected": 2187
+    },
+    {
+      "args": [
+        [
+          8,
+          8,
+          7,
+          2,
+          0,
+          2
+        ]
+      ],
+      "expected": 616
+    },
+    {
+      "args": [
+        [
+          4,
+          5,
+          26,
+          25,
+          24,
+          15,
+          27,
+          26,
+          5,
+          28,
+          20,
+          2
+        ]
+      ],
+      "expected": 104154
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          7,
+          6,
+          4,
+          1,
+          0,
+          2,
+          7
+        ]
+      ],
+      "expected": 953
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Interval DP (last balloon to burst)",
+      "time": "O(n^3)",
+      "space": "O(n^2)",
+      "explanation": "Pad with 1 on both sides. dp[l][r] is the best score for the balloons strictly between l and r. If k is burst last among them, its neighbours are l and r, and the two sides are independent sub-problems.",
+      "code": "class Solution:\n    def maxCoins(self, nums: list[int]) -> int:\n        a = [1] + nums + [1]\n        n = len(a)\n        dp = [[0] * n for _ in range(n)]\n        for length in range(2, n):\n            for l in range(n - length):\n                r = l + length\n                dp[l][r] = max(dp[l][k] + dp[k][r] + a[l] * a[k] * a[r] for k in range(l + 1, r))\n        return dp[0][n - 1]\n"
+    },
+    {
+      "name": "Memoised recursion",
+      "time": "O(n^3)",
+      "space": "O(n^2)",
+      "explanation": "Same recurrence written top-down: best(l, r) tries each balloon k in (l, r) as the last one and caches results.",
+      "code": "class Solution:\n    def maxCoins(self, nums: list[int]) -> int:\n        a = [1] + nums + [1]\n        memo = {}\n\n        def best(l, r):\n            if r - l < 2:\n                return 0\n            if (l, r) not in memo:\n                memo[(l, r)] = max(best(l, k) + best(k, r) + a[l] * a[k] * a[r] for k in range(l + 1, r))\n            return memo[(l, r)]\n\n        return best(0, len(a) - 1)\n"
+    }
+  ]
+}

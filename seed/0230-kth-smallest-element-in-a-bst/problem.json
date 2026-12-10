@@ -1,0 +1,571 @@
+{
+  "platform": "LeetCode",
+  "number": 230,
+  "code": "230",
+  "title": "Kth Smallest Element in a BST",
+  "difficulty": "Medium",
+  "tags": [
+    "tree",
+    "depth-first-search",
+    "binary-search-tree",
+    "binary-tree"
+  ],
+  "url": "https://leetcode.com/problems/kth-smallest-element-in-a-bst/",
+  "style": "solution",
+  "function": "kthSmallest",
+  "statement": "<p>Given the root of a binary search tree and an integer <code>k</code>, return the k-th smallest value stored in the tree, counting from 1.</p>\n<p>In the examples a tree is written in level order with <code>null</code> for a missing child; the judge builds real <code>TreeNode</code> objects for you.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: root = [3,1,4,null,2], k = 1\nOutput: 1</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: root = [5,3,6,2,4,null,null,1], k = 3\nOutput: 3</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= k &lt;= number of nodes &lt;= 10^4\n0 &lt;= Node.val &lt;= 10^4</pre>",
+  "hints": [
+    "An in-order traversal of a BST visits the values in increasing order.",
+    "You do not need to collect everything: stop as soon as you have visited k nodes.",
+    "Use an explicit stack for an iterative in-order walk, decrementing k at each visited node."
+  ],
+  "starter": "# Definition for a binary tree node (provided by the judge):\n# class TreeNode:\n#     def __init__(self, val=0, left=None, right=None):\n#         self.val = val\n#         self.left = left\n#         self.right = right\nclass Solution:\n    def kthSmallest(self, root: Optional[TreeNode], k: int) -> int:\n        pass\n",
+  "arg_types": [
+    "tree_node",
+    null
+  ],
+  "tests": [
+    {
+      "args": [
+        [
+          3,
+          1,
+          4,
+          null,
+          2
+        ],
+        1
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          5,
+          3,
+          6,
+          2,
+          4,
+          null,
+          null,
+          1
+        ],
+        3
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          3
+        ],
+        2
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          3
+        ],
+        3
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          3,
+          2,
+          null,
+          1
+        ],
+        3
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          1,
+          null,
+          2,
+          null,
+          3
+        ],
+        2
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          3,
+          -3,
+          23,
+          -14,
+          2,
+          12,
+          30,
+          -15,
+          null,
+          null,
+          null,
+          10,
+          null,
+          27,
+          null,
+          -16
+        ],
+        10
+      ],
+      "expected": 27
+    },
+    {
+      "args": [
+        [
+          18,
+          12,
+          24,
+          -9
+        ],
+        2
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          14,
+          null,
+          29,
+          26
+        ],
+        3
+      ],
+      "expected": 29
+    },
+    {
+      "args": [
+        [
+          23,
+          14,
+          30,
+          -2,
+          19,
+          null,
+          null,
+          null,
+          null,
+          17,
+          21
+        ],
+        4
+      ],
+      "expected": 19
+    },
+    {
+      "args": [
+        [
+          0,
+          null,
+          6
+        ],
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          -8,
+          null,
+          -1,
+          -4,
+          7,
+          null,
+          null,
+          0,
+          22,
+          null,
+          null,
+          9,
+          27
+        ],
+        6
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          5
+        ],
+        1
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          9,
+          -7,
+          17,
+          null,
+          0,
+          12,
+          null,
+          null,
+          7
+        ],
+        2
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1,
+          -2,
+          21
+        ],
+        1
+      ],
+      "expected": -2
+    },
+    {
+      "args": [
+        [
+          27,
+          18
+        ],
+        2
+      ],
+      "expected": 27
+    },
+    {
+      "args": [
+        [
+          4,
+          -20,
+          7,
+          null,
+          -13,
+          null,
+          10,
+          null,
+          -6,
+          null,
+          20
+        ],
+        1
+      ],
+      "expected": -20
+    },
+    {
+      "args": [
+        [
+          18,
+          7,
+          21,
+          0,
+          16,
+          null,
+          null,
+          null,
+          4,
+          12,
+          null,
+          null,
+          6
+        ],
+        2
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          1,
+          -12,
+          6,
+          -19,
+          -6,
+          null,
+          18,
+          null,
+          -14,
+          null,
+          -1,
+          null,
+          27,
+          null,
+          null,
+          null,
+          null,
+          26,
+          null,
+          23
+        ],
+        7
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          -1,
+          -18,
+          3,
+          null,
+          -4,
+          0,
+          11,
+          null,
+          null,
+          null,
+          null,
+          7,
+          28,
+          null,
+          null,
+          18,
+          null,
+          null,
+          26
+        ],
+        9
+      ],
+      "expected": 26
+    },
+    {
+      "args": [
+        [
+          -1,
+          -7,
+          12,
+          -12,
+          null,
+          7,
+          21,
+          -15,
+          -11,
+          null,
+          null,
+          16,
+          27,
+          null,
+          null,
+          null,
+          null,
+          null,
+          19
+        ],
+        6
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          -15,
+          null,
+          6,
+          -14,
+          13,
+          null,
+          -9,
+          null,
+          14,
+          null,
+          null,
+          null,
+          25,
+          24,
+          null,
+          17,
+          null,
+          null,
+          18
+        ],
+        6
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          6,
+          2,
+          19,
+          -19,
+          4,
+          17
+        ],
+        4
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          2,
+          -7,
+          27,
+          -11,
+          -3,
+          12,
+          30
+        ],
+        3
+      ],
+      "expected": -3
+    },
+    {
+      "args": [
+        [
+          -19,
+          null,
+          -13,
+          -16,
+          -12,
+          null,
+          null,
+          null,
+          10
+        ],
+        4
+      ],
+      "expected": -12
+    },
+    {
+      "args": [
+        [
+          21,
+          null,
+          30
+        ],
+        1
+      ],
+      "expected": 21
+    },
+    {
+      "args": [
+        [
+          22
+        ],
+        1
+      ],
+      "expected": 22
+    },
+    {
+      "args": [
+        [
+          -16,
+          null,
+          0,
+          null,
+          25,
+          10
+        ],
+        3
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          -6,
+          -10,
+          8,
+          -18,
+          null,
+          0,
+          11,
+          null,
+          -13
+        ],
+        2
+      ],
+      "expected": -13
+    },
+    {
+      "args": [
+        [
+          25,
+          8,
+          null,
+          null,
+          14
+        ],
+        1
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          8,
+          -12,
+          28
+        ],
+        2
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          -20,
+          null,
+          14,
+          -6,
+          16,
+          null,
+          -5,
+          null,
+          23,
+          null,
+          3
+        ],
+        5
+      ],
+      "expected": 14
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Iterative in-order, stop early",
+      "time": "O(h + k)",
+      "space": "O(h)",
+      "explanation": "Simulate in-order recursion with a stack: go as far left as possible, pop a node (that is the next smallest), then move to its right child. Return when the k-th node is popped.",
+      "code": "class Solution:\n    def kthSmallest(self, root: Optional[TreeNode], k: int) -> int:\n        stack, node = [], root\n        while True:\n            while node:\n                stack.append(node)\n                node = node.left\n            node = stack.pop()\n            k -= 1\n            if k == 0:\n                return node.val\n            node = node.right\n"
+    },
+    {
+      "name": "Full in-order list",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Collect all values with a recursive in-order walk (which yields them sorted) and index the list.",
+      "code": "class Solution:\n    def kthSmallest(self, root: Optional[TreeNode], k: int) -> int:\n        values = []\n\n        def inorder(node):\n            if node:\n                inorder(node.left)\n                values.append(node.val)\n                inorder(node.right)\n\n        inorder(root)\n        return values[k - 1]\n"
+    }
+  ],
+  "lab": {
+    "week": 8,
+    "star": true
+  }
+}

@@ -1,0 +1,247 @@
+{
+  "platform": "LeetCode",
+  "number": 197,
+  "code": "197",
+  "title": "Rising Temperature",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "self-join",
+    "date",
+    "window",
+    "cte"
+  ],
+  "url": "https://leetcode.com/problems/rising-temperature/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p><code>Weather</code> holds one reading per calendar date (<code>recordDate</code> as <code>YYYY-MM-DD</code>). Some dates may be missing. Return the <code>id</code> of every row whose temperature is <b>strictly higher than on the day immediately before</b> it. If the previous calendar day has no reading, the row does not qualify.</p><p>Return a single column <code>id</code>. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Weather</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>recordDate</code></td><td>text</td></tr><tr><td><code>temperature</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Weather</code></p><table class=\"ex\"><thead><tr><th>id</th><th>recordDate</th><th>temperature</th></tr></thead><tbody><tr><td>1</td><td>2024-03-01</td><td>10</td></tr><tr><td>2</td><td>2024-03-02</td><td>14</td></tr><tr><td>3</td><td>2024-03-03</td><td>12</td></tr><tr><td>4</td><td>2024-03-05</td><td>20</td></tr><tr><td>5</td><td>2024-03-06</td><td>21</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>id</th></tr></thead><tbody><tr><td>2</td></tr><tr><td>5</td></tr></tbody></table>\n<p>Id 2 is warmer than Mar 1; id 3 is cooler; id 4 follows a missing day (Mar 4) so it does not count; id 5 is warmer than Mar 5.</p>",
+  "hints": [
+    "Compare each row with another row of the same table: the one dated exactly one day earlier.",
+    "date(recordDate, '-1 day') gives yesterday's date in SQLite; join on it.",
+    "Join Weather today to Weather yest ON yest.recordDate = date(today.recordDate, '-1 day') and keep today.temperature > yest.temperature."
+  ],
+  "starter": "-- ids of days warmer than the previous calendar day\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Weather (id INTEGER PRIMARY KEY, recordDate TEXT, temperature INTEGER);\nINSERT INTO Weather VALUES\n  (1, '2024-03-01', 10),\n  (2, '2024-03-02', 14),\n  (3, '2024-03-03', 12),\n  (4, '2024-03-05', 20),\n  (5, '2024-03-06', 21);\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            5
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Weather (id INTEGER PRIMARY KEY, recordDate TEXT, temperature INTEGER);\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Weather (id INTEGER PRIMARY KEY, recordDate TEXT, temperature INTEGER);\nINSERT INTO Weather VALUES\n  (1, '2024-01-01', 5);\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Weather (id INTEGER PRIMARY KEY, recordDate TEXT, temperature INTEGER);\nINSERT INTO Weather VALUES\n  (1, '2024-02-28', 1),\n  (2, '2024-02-29', 2),\n  (3, '2024-03-01', 3);\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Weather (id INTEGER PRIMARY KEY, recordDate TEXT, temperature INTEGER);\nINSERT INTO Weather VALUES\n  (3, '2024-01-03', 9),\n  (1, '2024-01-01', 5),\n  (2, '2024-01-02', 5);\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            3
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Weather (id INTEGER PRIMARY KEY, recordDate TEXT, temperature INTEGER);\nINSERT INTO Weather VALUES\n  (3, '2024-03-01', 10),\n  (8, '2024-03-02', 13),\n  (6, '2024-03-03', 12),\n  (7, '2024-03-04', 14),\n  (4, '2024-03-05', 8),\n  (10, '2024-03-08', 10),\n  (9, '2024-03-10', 9),\n  (5, '2024-03-11', 9),\n  (1, '2024-03-12', 14),\n  (2, '2024-03-14', 14);\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            8
+          ],
+          [
+            7
+          ],
+          [
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Weather (id INTEGER PRIMARY KEY, recordDate TEXT, temperature INTEGER);\nINSERT INTO Weather VALUES\n  (1, '2024-03-01', 9),\n  (3, '2024-03-04', 14),\n  (2, '2024-03-05', 10),\n  (6, '2024-03-07', 10),\n  (5, '2024-03-10', 13),\n  (4, '2024-03-11', 9),\n  (7, '2024-03-13', 13);\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Weather (id INTEGER PRIMARY KEY, recordDate TEXT, temperature INTEGER);\nINSERT INTO Weather VALUES\n  (3, '2024-03-06', 13),\n  (1, '2024-03-08', 11),\n  (2, '2024-03-09', 10);\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Weather (id INTEGER PRIMARY KEY, recordDate TEXT, temperature INTEGER);\nINSERT INTO Weather VALUES\n  (7, '2024-03-01', 9),\n  (4, '2024-03-02', 10),\n  (8, '2024-03-03', 11),\n  (5, '2024-03-05', 10),\n  (2, '2024-03-08', 12),\n  (6, '2024-03-09', 11),\n  (10, '2024-03-11', 12),\n  (9, '2024-03-12', 12),\n  (3, '2024-03-13', 9),\n  (1, '2024-03-14', 10);\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            4
+          ],
+          [
+            8
+          ],
+          [
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Weather (id INTEGER PRIMARY KEY, recordDate TEXT, temperature INTEGER);\nINSERT INTO Weather VALUES\n  (6, '2024-03-04', 13),\n  (5, '2024-03-05', 11),\n  (4, '2024-03-06', 11),\n  (8, '2024-03-07', 11),\n  (1, '2024-03-09', 12),\n  (7, '2024-03-10', 12),\n  (3, '2024-03-12', 8),\n  (2, '2024-03-13', 8);\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Weather (id INTEGER PRIMARY KEY, recordDate TEXT, temperature INTEGER);\nINSERT INTO Weather VALUES\n  (7, '2024-03-01', 9),\n  (5, '2024-03-02', 10),\n  (3, '2024-03-03', 12),\n  (1, '2024-03-05', 12),\n  (8, '2024-03-06', 13),\n  (4, '2024-03-08', 11),\n  (6, '2024-03-11', 12),\n  (9, '2024-03-13', 8),\n  (2, '2024-03-14', 12);\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            5
+          ],
+          [
+            3
+          ],
+          [
+            8
+          ],
+          [
+            2
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Weather (id INTEGER PRIMARY KEY, recordDate TEXT, temperature INTEGER);\nINSERT INTO Weather VALUES\n  (5, '2024-03-01', 13),\n  (2, '2024-03-08', 8),\n  (1, '2024-03-09', 10),\n  (4, '2024-03-10', 14),\n  (3, '2024-03-14', 8);\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            1
+          ],
+          [
+            4
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Weather (id INTEGER PRIMARY KEY, recordDate TEXT, temperature INTEGER);\nINSERT INTO Weather VALUES\n  (1, '2024-03-05', 10),\n  (4, '2024-03-06', 10),\n  (6, '2024-03-07', 8),\n  (5, '2024-03-08', 9),\n  (3, '2024-03-10', 10),\n  (2, '2024-03-13', 12);\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            5
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Self join on previous date",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Join each day to the row dated one day before and compare temperatures.",
+      "code": "SELECT t.id\nFROM Weather t\nJOIN Weather y ON y.recordDate = date(t.recordDate, '-1 day')\nWHERE t.temperature > y.temperature;\n"
+    },
+    {
+      "name": "LAG with a date-gap check",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "LAG fetches the previous row in date order; only count it when exactly one day separates the two rows.",
+      "code": "WITH w AS (\n  SELECT id, recordDate, temperature,\n         LAG(recordDate) OVER (ORDER BY recordDate) AS prevDate,\n         LAG(temperature) OVER (ORDER BY recordDate) AS prevTemp\n  FROM Weather\n)\nSELECT id\nFROM w\nWHERE julianday(recordDate) - julianday(prevDate) = 1\n  AND temperature > prevTemp;\n"
+    }
+  ]
+}

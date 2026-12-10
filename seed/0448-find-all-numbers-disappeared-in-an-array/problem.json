@@ -1,0 +1,485 @@
+{
+  "platform": "LeetCode",
+  "number": 448,
+  "code": "448",
+  "title": "Find All Numbers Disappeared in an Array",
+  "difficulty": "Easy",
+  "tags": [
+    "array",
+    "hash-table"
+  ],
+  "url": "https://leetcode.com/problems/find-all-numbers-disappeared-in-an-array/",
+  "style": "solution",
+  "function": "findDisappearedNumbers",
+  "statement": "<p><code>nums</code> holds <code>n</code> integers and every value is between 1 and <code>n</code> (repeats are allowed). Return every number in the range <code>[1, n]</code> that never appears in <code>nums</code>. The order of the answer does not matter.</p>\n<p>Try to do it without an extra set or array (the returned list does not count as extra space).</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [4,3,2,7,8,2,3,1]\nOutput: [5,6]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [1,1]\nOutput: [2]</pre>\n<p><b>Constraints:</b></p>\n<pre>n == nums.length\n1 &lt;= n &lt;= 10^5\n1 &lt;= nums[i] &lt;= n</pre>",
+  "hints": [
+    "Because every value is in [1, n], each value can be treated as an index (value - 1).",
+    "A set of seen values makes the answer easy; the stretch goal is to remember 'seen' inside nums itself.",
+    "When you meet value v, make nums[abs(v) - 1] negative. Afterwards the positions that are still positive are the missing numbers."
+  ],
+  "starter": "class Solution:\n    def findDisappearedNumbers(self, nums: List[int]) -> List[int]:\n        pass\n",
+  "compare": "unordered",
+  "tests": [
+    {
+      "args": [
+        [
+          4,
+          3,
+          2,
+          7,
+          8,
+          2,
+          3,
+          1
+        ]
+      ],
+      "expected": [
+        5,
+        6
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          1
+        ]
+      ],
+      "expected": [
+        2
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          2
+        ]
+      ],
+      "expected": [
+        1,
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          5,
+          5,
+          5,
+          5
+        ]
+      ],
+      "expected": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          3,
+          3,
+          3
+        ]
+      ],
+      "expected": [
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          7,
+          7,
+          5,
+          4,
+          7,
+          2,
+          3,
+          2
+        ]
+      ],
+      "expected": [
+        6,
+        8,
+        9
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          3,
+          1
+        ]
+      ],
+      "expected": [
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          6,
+          1,
+          7,
+          4,
+          1,
+          2,
+          1
+        ]
+      ],
+      "expected": [
+        3,
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          5,
+          3,
+          1,
+          4,
+          6,
+          3
+        ]
+      ],
+      "expected": [
+        2,
+        7
+      ]
+    },
+    {
+      "args": [
+        [
+          9,
+          3,
+          3,
+          5,
+          3,
+          3,
+          4,
+          3,
+          3
+        ]
+      ],
+      "expected": [
+        1,
+        2,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "args": [
+        [
+          6,
+          7,
+          5,
+          1,
+          3,
+          4,
+          7
+        ]
+      ],
+      "expected": [
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          6,
+          7,
+          8,
+          7,
+          1,
+          5,
+          8
+        ]
+      ],
+      "expected": [
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          8,
+          7,
+          3,
+          5,
+          8,
+          6,
+          4,
+          4
+        ]
+      ],
+      "expected": [
+        1,
+        9,
+        10
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          2,
+          1,
+          2
+        ]
+      ],
+      "expected": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          5,
+          4,
+          3,
+          3,
+          2
+        ]
+      ],
+      "expected": [
+        1,
+        6
+      ]
+    },
+    {
+      "args": [
+        [
+          9,
+          9,
+          10,
+          9,
+          4,
+          2,
+          6,
+          1,
+          8,
+          2
+        ]
+      ],
+      "expected": [
+        3,
+        5,
+        7
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          2
+        ]
+      ],
+      "expected": [
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          1,
+          5,
+          4
+        ]
+      ],
+      "expected": [
+        2,
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          2
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          2,
+          2
+        ]
+      ],
+      "expected": [
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          3,
+          3
+        ]
+      ],
+      "expected": [
+        2,
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          4,
+          4,
+          4
+        ]
+      ],
+      "expected": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          8,
+          4,
+          9,
+          2,
+          1,
+          6,
+          7
+        ]
+      ],
+      "expected": [
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          4,
+          1
+        ]
+      ],
+      "expected": [
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          7,
+          2,
+          1,
+          4,
+          7
+        ]
+      ],
+      "expected": [
+        3,
+        5,
+        6
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          4,
+          1,
+          5,
+          1
+        ]
+      ],
+      "expected": [
+        2
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Hash set",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Put all values in a set, then list the numbers from 1 to n that are not in it.",
+      "code": "class Solution:\n    def findDisappearedNumbers(self, nums: List[int]) -> List[int]:\n        seen = set(nums)\n        return [i for i in range(1, len(nums) + 1) if i not in seen]\n"
+    },
+    {
+      "name": "Negative marking in place",
+      "time": "O(n)",
+      "space": "O(1) extra",
+      "explanation": "Use the sign of nums[v - 1] as a 'v was seen' flag. After one pass, any index that is still positive means index + 1 never appeared.",
+      "code": "class Solution:\n    def findDisappearedNumbers(self, nums: List[int]) -> List[int]:\n        for x in nums:\n            i = abs(x) - 1\n            if nums[i] > 0:\n                nums[i] = -nums[i]\n        return [i + 1 for i, v in enumerate(nums) if v > 0]\n"
+    }
+  ],
+  "lab": {
+    "week": 1,
+    "star": false
+  }
+}

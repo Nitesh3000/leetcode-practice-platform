@@ -1,0 +1,307 @@
+{
+  "platform": "LeetCode",
+  "number": 1581,
+  "code": "1581",
+  "title": "Customer Who Visited but Did Not Make Any Transactions",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "join",
+    "group-by"
+  ],
+  "url": "https://leetcode.com/problems/customer-who-visited-but-did-not-make-any-transactions/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>A visit is <b>empty</b> if no row in <code>Transactions</code> refers to it (a visit with several transactions is not empty). For every customer who has at least one empty visit, report how many empty visits they had.</p><p>Return <code>customer_id</code> and <code>count_no_trans</code>. Customers with no empty visits are not listed. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Visits</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>visit_id</code></td><td>integer (primary key)</td></tr><tr><td><code>customer_id</code></td><td>integer</td></tr></tbody></table>\n<p><b>Table <code>Transactions</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>transaction_id</code></td><td>integer (primary key)</td></tr><tr><td><code>visit_id</code></td><td>integer</td></tr><tr><td><code>amount</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Visits</code></p><table class=\"ex\"><thead><tr><th>visit_id</th><th>customer_id</th></tr></thead><tbody><tr><td>1</td><td>23</td></tr><tr><td>2</td><td>9</td></tr><tr><td>4</td><td>30</td></tr><tr><td>5</td><td>54</td></tr><tr><td>6</td><td>96</td></tr><tr><td>7</td><td>54</td></tr><tr><td>8</td><td>54</td></tr></tbody></table>\n<p>Input: <code>Transactions</code></p><table class=\"ex\"><thead><tr><th>transaction_id</th><th>visit_id</th><th>amount</th></tr></thead><tbody><tr><td>2</td><td>5</td><td>310</td></tr><tr><td>3</td><td>5</td><td>300</td></tr><tr><td>9</td><td>5</td><td>200</td></tr><tr><td>12</td><td>1</td><td>910</td></tr><tr><td>13</td><td>2</td><td>970</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>customer_id</th><th>count_no_trans</th></tr></thead><tbody><tr><td>30</td><td>1</td></tr><tr><td>96</td><td>1</td></tr><tr><td>54</td><td>2</td></tr></tbody></table>\n<p>Customer 54 has visits 5, 7 and 8; visit 5 has transactions, so 2 are empty. Customers 30 and 96 have one empty visit each. Customers 23 and 9 have no empty visits.</p>",
+  "hints": [
+    "First find the visits that have no transaction at all.",
+    "LEFT JOIN Transactions to Visits and keep rows where the transaction side is NULL (or use NOT EXISTS).",
+    "Then GROUP BY customer_id and COUNT(*) AS count_no_trans over those empty visits."
+  ],
+  "starter": "-- customer_id, count_no_trans (number of visits without any transaction)\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Visits (visit_id INTEGER PRIMARY KEY, customer_id INTEGER);\nCREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, visit_id INTEGER, amount INTEGER);\nINSERT INTO Visits VALUES\n  (1, 23),\n  (2, 9),\n  (4, 30),\n  (5, 54),\n  (6, 96),\n  (7, 54),\n  (8, 54);\nINSERT INTO Transactions VALUES\n  (2, 5, 310),\n  (3, 5, 300),\n  (9, 5, 200),\n  (12, 1, 910),\n  (13, 2, 970);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "count_no_trans"
+        ],
+        "rows": [
+          [
+            30,
+            1
+          ],
+          [
+            96,
+            1
+          ],
+          [
+            54,
+            2
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Visits (visit_id INTEGER PRIMARY KEY, customer_id INTEGER);\nCREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, visit_id INTEGER, amount INTEGER);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "count_no_trans"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Visits (visit_id INTEGER PRIMARY KEY, customer_id INTEGER);\nCREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, visit_id INTEGER, amount INTEGER);\nINSERT INTO Visits VALUES\n  (1, 1);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "count_no_trans"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Visits (visit_id INTEGER PRIMARY KEY, customer_id INTEGER);\nCREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, visit_id INTEGER, amount INTEGER);\nINSERT INTO Visits VALUES\n  (1, 1),\n  (2, 1);\nINSERT INTO Transactions VALUES\n  (1, 1, 10),\n  (2, 2, 20);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "count_no_trans"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Visits (visit_id INTEGER PRIMARY KEY, customer_id INTEGER);\nCREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, visit_id INTEGER, amount INTEGER);\nINSERT INTO Visits VALUES\n  (1, 7),\n  (2, 7),\n  (3, 8);\nINSERT INTO Transactions VALUES\n  (1, 2, 5),\n  (2, 2, 6);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "count_no_trans"
+        ],
+        "rows": [
+          [
+            7,
+            1
+          ],
+          [
+            8,
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Visits (visit_id INTEGER PRIMARY KEY, customer_id INTEGER);\nCREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, visit_id INTEGER, amount INTEGER);\nINSERT INTO Visits VALUES\n  (1, 3),\n  (2, 2),\n  (3, 1),\n  (4, 1),\n  (5, 1),\n  (6, 4),\n  (7, 3),\n  (8, 2);\nINSERT INTO Transactions VALUES\n  (101, 3, 200),\n  (102, 3, 100),\n  (103, 5, 100),\n  (104, 7, 200),\n  (105, 8, 200),\n  (106, 8, 100);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "count_no_trans"
+        ],
+        "rows": [
+          [
+            3,
+            1
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            4,
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Visits (visit_id INTEGER PRIMARY KEY, customer_id INTEGER);\nCREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, visit_id INTEGER, amount INTEGER);\nINSERT INTO Visits VALUES\n  (1, 3),\n  (2, 1),\n  (3, 4),\n  (4, 3);\nINSERT INTO Transactions VALUES\n  (101, 3, 200),\n  (102, 3, 100);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "count_no_trans"
+        ],
+        "rows": [
+          [
+            3,
+            2
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Visits (visit_id INTEGER PRIMARY KEY, customer_id INTEGER);\nCREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, visit_id INTEGER, amount INTEGER);\nINSERT INTO Visits VALUES\n  (1, 3),\n  (2, 3),\n  (3, 1),\n  (4, 4),\n  (5, 2),\n  (6, 1),\n  (7, 4),\n  (8, 2),\n  (9, 3);\nINSERT INTO Transactions VALUES\n  (101, 1, 100),\n  (102, 1, 100),\n  (103, 2, 50),\n  (104, 3, 50),\n  (105, 3, 200),\n  (106, 5, 50),\n  (107, 5, 100),\n  (108, 6, 100),\n  (109, 8, 100);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "count_no_trans"
+        ],
+        "rows": [
+          [
+            4,
+            2
+          ],
+          [
+            3,
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Visits (visit_id INTEGER PRIMARY KEY, customer_id INTEGER);\nCREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, visit_id INTEGER, amount INTEGER);\nINSERT INTO Visits VALUES\n  (1, 2),\n  (2, 2),\n  (3, 1),\n  (4, 3),\n  (5, 2);\nINSERT INTO Transactions VALUES\n  (101, 1, 100),\n  (102, 2, 50),\n  (103, 3, 100),\n  (104, 5, 200);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "count_no_trans"
+        ],
+        "rows": [
+          [
+            3,
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Visits (visit_id INTEGER PRIMARY KEY, customer_id INTEGER);\nCREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, visit_id INTEGER, amount INTEGER);\nINSERT INTO Visits VALUES\n  (1, 4),\n  (2, 1),\n  (3, 4),\n  (4, 3),\n  (5, 4),\n  (6, 3),\n  (7, 3),\n  (8, 3),\n  (9, 1);\nINSERT INTO Transactions VALUES\n  (101, 1, 100),\n  (102, 1, 100),\n  (103, 2, 100),\n  (104, 3, 100),\n  (105, 4, 100),\n  (106, 4, 50),\n  (107, 5, 100),\n  (108, 5, 100),\n  (109, 7, 100),\n  (110, 7, 100),\n  (111, 9, 100),\n  (112, 9, 200);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "count_no_trans"
+        ],
+        "rows": [
+          [
+            3,
+            2
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Visits (visit_id INTEGER PRIMARY KEY, customer_id INTEGER);\nCREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, visit_id INTEGER, amount INTEGER);\nINSERT INTO Visits VALUES\n  (1, 1),\n  (2, 3),\n  (3, 2),\n  (4, 1),\n  (5, 4),\n  (6, 2),\n  (7, 1),\n  (8, 4),\n  (9, 2);\nINSERT INTO Transactions VALUES\n  (101, 4, 100),\n  (102, 7, 200),\n  (103, 8, 200),\n  (104, 8, 100),\n  (105, 9, 50);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "count_no_trans"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            4,
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Visits (visit_id INTEGER PRIMARY KEY, customer_id INTEGER);\nCREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, visit_id INTEGER, amount INTEGER);\nINSERT INTO Visits VALUES\n  (1, 1),\n  (2, 4),\n  (3, 1),\n  (4, 1),\n  (5, 3),\n  (6, 4);\nINSERT INTO Transactions VALUES\n  (101, 1, 50),\n  (102, 1, 50),\n  (103, 5, 100),\n  (104, 5, 200),\n  (105, 6, 200);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "count_no_trans"
+        ],
+        "rows": [
+          [
+            4,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Visits (visit_id INTEGER PRIMARY KEY, customer_id INTEGER);\nCREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, visit_id INTEGER, amount INTEGER);\nINSERT INTO Visits VALUES\n  (1, 4),\n  (2, 4),\n  (3, 3),\n  (4, 2),\n  (5, 1),\n  (6, 4);\nINSERT INTO Transactions VALUES\n  (101, 3, 200),\n  (102, 3, 200),\n  (103, 6, 200),\n  (104, 6, 100);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "count_no_trans"
+        ],
+        "rows": [
+          [
+            4,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "LEFT JOIN anti-join + GROUP BY",
+      "time": "O(n+m)",
+      "space": "O(n)",
+      "explanation": "Attach transactions to visits, keep visits with none, then count per customer.",
+      "code": "SELECT v.customer_id, COUNT(*) AS count_no_trans\nFROM Visits v\nLEFT JOIN Transactions t ON t.visit_id = v.visit_id\nWHERE t.transaction_id IS NULL\nGROUP BY v.customer_id;\n"
+    },
+    {
+      "name": "NOT EXISTS",
+      "time": "O(n+m)",
+      "space": "O(n)",
+      "explanation": "Count visits for which no transaction row exists.",
+      "code": "SELECT customer_id, COUNT(*) AS count_no_trans\nFROM Visits v\nWHERE NOT EXISTS (SELECT 1 FROM Transactions t WHERE t.visit_id = v.visit_id)\nGROUP BY customer_id;\n"
+    }
+  ]
+}

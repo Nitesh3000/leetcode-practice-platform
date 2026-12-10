@@ -1,0 +1,523 @@
+{
+  "platform": "LeetCode",
+  "number": 27,
+  "code": "27",
+  "title": "Remove Element",
+  "difficulty": "Easy",
+  "tags": [
+    "array",
+    "two-pointers"
+  ],
+  "url": "https://leetcode.com/problems/remove-element/",
+  "style": "solution",
+  "function": "removeElement",
+  "statement": "<p>Delete every occurrence of <code>val</code> from <code>nums</code> <b>in place</b>. Let <code>k</code> be how many elements are left. Put those <code>k</code> elements in the first <code>k</code> slots of <code>nums</code> (their order may change) and return <code>k</code>. Whatever sits beyond index <code>k</code> is ignored.</p>\n<p>The judge verifies the returned <code>k</code> and that <code>nums[:k]</code> contains exactly the elements that were not equal to <code>val</code>.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [3,2,2,3], val = 3\nOutput: 2, nums = [2,2,_,_]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [0,1,2,2,3,0,4,2], val = 2\nOutput: 5, nums = [0,1,4,0,3,_,_,_] (any order of the first five)</pre>\n<p><b>Constraints:</b></p>\n<pre>0 &lt;= nums.length &lt;= 100\n0 &lt;= nums[i] &lt;= 50\n0 &lt;= val &lt;= 100</pre>",
+  "hints": [
+    "Building a new list is easy, but the goal is to reuse nums.",
+    "Keep a write index k. Scan the list; whenever a value is not val, store it at nums[k] and increase k.",
+    "If val is rare, you can instead overwrite a found val with the last element and shrink the length, doing fewer writes."
+  ],
+  "starter": "class Solution:\n    def removeElement(self, nums: list[int], val: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          3,
+          2,
+          2,
+          3
+        ],
+        3
+      ],
+      "expected": 2,
+      "check": "sorted(nums[:result]) == [2, 2]",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          2,
+          2,
+          3,
+          0,
+          4,
+          2
+        ],
+        2
+      ],
+      "expected": 5,
+      "check": "sorted(nums[:result]) == [0, 0, 1, 3, 4]",
+      "example": true
+    },
+    {
+      "args": [
+        [],
+        1
+      ],
+      "expected": 0,
+      "check": "sorted(nums[:result]) == []"
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        1
+      ],
+      "expected": 0,
+      "check": "sorted(nums[:result]) == []"
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        2
+      ],
+      "expected": 1,
+      "check": "sorted(nums[:result]) == [1]"
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          2
+        ],
+        2
+      ],
+      "expected": 0,
+      "check": "sorted(nums[:result]) == []"
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        4
+      ],
+      "expected": 3,
+      "check": "sorted(nums[:result]) == [1, 2, 3]"
+    },
+    {
+      "args": [
+        [
+          4,
+          4,
+          1,
+          4
+        ],
+        4
+      ],
+      "expected": 1,
+      "check": "sorted(nums[:result]) == [1]"
+    },
+    {
+      "args": [
+        [
+          1,
+          4,
+          4,
+          4
+        ],
+        4
+      ],
+      "expected": 1,
+      "check": "sorted(nums[:result]) == [1]"
+    },
+    {
+      "args": [
+        [
+          4,
+          5,
+          5
+        ],
+        3
+      ],
+      "expected": 3,
+      "check": "sorted(nums[:result]) == [4, 5, 5]"
+    },
+    {
+      "args": [
+        [
+          5,
+          2,
+          4,
+          5,
+          4,
+          0,
+          6,
+          5,
+          1,
+          5,
+          6,
+          3,
+          5
+        ],
+        3
+      ],
+      "expected": 12,
+      "check": "sorted(nums[:result]) == [0, 1, 2, 4, 4, 5, 5, 5, 5, 5, 6, 6]"
+    },
+    {
+      "args": [
+        [
+          2,
+          0,
+          0,
+          1,
+          6,
+          1,
+          0,
+          0,
+          6
+        ],
+        1
+      ],
+      "expected": 7,
+      "check": "sorted(nums[:result]) == [0, 0, 0, 0, 2, 6, 6]"
+    },
+    {
+      "args": [
+        [
+          4,
+          3,
+          5,
+          4,
+          1,
+          6
+        ],
+        0
+      ],
+      "expected": 6,
+      "check": "sorted(nums[:result]) == [1, 3, 4, 4, 5, 6]"
+    },
+    {
+      "args": [
+        [
+          2,
+          0,
+          6,
+          5,
+          1,
+          5,
+          1,
+          5,
+          5
+        ],
+        1
+      ],
+      "expected": 7,
+      "check": "sorted(nums[:result]) == [0, 2, 5, 5, 5, 5, 6]"
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          6,
+          1,
+          2,
+          5
+        ],
+        7
+      ],
+      "expected": 6,
+      "check": "sorted(nums[:result]) == [1, 2, 2, 2, 5, 6]"
+    },
+    {
+      "args": [
+        [
+          5,
+          6,
+          4,
+          0,
+          0,
+          2,
+          2,
+          5,
+          5,
+          2,
+          2,
+          0,
+          4
+        ],
+        5
+      ],
+      "expected": 10,
+      "check": "sorted(nums[:result]) == [0, 0, 0, 2, 2, 2, 2, 4, 4, 6]"
+    },
+    {
+      "args": [
+        [
+          6,
+          1,
+          4,
+          6,
+          5,
+          4,
+          4,
+          5
+        ],
+        5
+      ],
+      "expected": 6,
+      "check": "sorted(nums[:result]) == [1, 4, 4, 4, 6, 6]"
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          5,
+          0,
+          4,
+          1,
+          1,
+          4,
+          4
+        ],
+        5
+      ],
+      "expected": 8,
+      "check": "sorted(nums[:result]) == [0, 1, 1, 1, 1, 4, 4, 4]"
+    },
+    {
+      "args": [
+        [
+          5,
+          5,
+          4,
+          0,
+          3,
+          6,
+          1,
+          1,
+          3,
+          0
+        ],
+        1
+      ],
+      "expected": 8,
+      "check": "sorted(nums[:result]) == [0, 0, 3, 3, 4, 5, 5, 6]"
+    },
+    {
+      "args": [
+        [
+          5,
+          2
+        ],
+        0
+      ],
+      "expected": 2,
+      "check": "sorted(nums[:result]) == [2, 5]"
+    },
+    {
+      "args": [
+        [
+          6,
+          0,
+          6,
+          1,
+          2,
+          1,
+          1,
+          5,
+          4,
+          4,
+          3,
+          2,
+          3
+        ],
+        7
+      ],
+      "expected": 13,
+      "check": "sorted(nums[:result]) == [0, 1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 6]"
+    },
+    {
+      "args": [
+        [
+          0,
+          2,
+          4,
+          1,
+          4,
+          4,
+          3,
+          1,
+          2,
+          2
+        ],
+        7
+      ],
+      "expected": 10,
+      "check": "sorted(nums[:result]) == [0, 1, 1, 2, 2, 2, 3, 4, 4, 4]"
+    },
+    {
+      "args": [
+        [
+          2,
+          5,
+          2,
+          6,
+          0,
+          1,
+          1,
+          2
+        ],
+        3
+      ],
+      "expected": 8,
+      "check": "sorted(nums[:result]) == [0, 1, 1, 2, 2, 2, 5, 6]"
+    },
+    {
+      "args": [
+        [
+          5,
+          5,
+          6,
+          6
+        ],
+        3
+      ],
+      "expected": 4,
+      "check": "sorted(nums[:result]) == [5, 5, 6, 6]"
+    },
+    {
+      "args": [
+        [
+          5,
+          3,
+          0,
+          1,
+          1,
+          4,
+          1,
+          4,
+          6,
+          4,
+          5,
+          0
+        ],
+        1
+      ],
+      "expected": 9,
+      "check": "sorted(nums[:result]) == [0, 0, 3, 4, 4, 4, 5, 5, 6]"
+    },
+    {
+      "args": [
+        [
+          5,
+          5,
+          1
+        ],
+        7
+      ],
+      "expected": 3,
+      "check": "sorted(nums[:result]) == [1, 5, 5]"
+    },
+    {
+      "args": [
+        [
+          0,
+          5,
+          2,
+          5,
+          1,
+          2,
+          2,
+          2
+        ],
+        7
+      ],
+      "expected": 8,
+      "check": "sorted(nums[:result]) == [0, 1, 2, 2, 2, 2, 5, 5]"
+    },
+    {
+      "args": [
+        [
+          1,
+          5,
+          5,
+          0,
+          2,
+          1
+        ],
+        5
+      ],
+      "expected": 4,
+      "check": "sorted(nums[:result]) == [0, 1, 1, 2]"
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          1
+        ],
+        4
+      ],
+      "expected": 3,
+      "check": "sorted(nums[:result]) == [1, 1, 3]"
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          1,
+          3,
+          1,
+          2,
+          3,
+          5
+        ],
+        6
+      ],
+      "expected": 8,
+      "check": "sorted(nums[:result]) == [1, 1, 1, 2, 3, 3, 3, 5]"
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          2,
+          3,
+          1,
+          1,
+          0,
+          1,
+          2,
+          3,
+          4,
+          0,
+          5
+        ],
+        5
+      ],
+      "expected": 11,
+      "check": "sorted(nums[:result]) == [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 4]"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Rebuild with a filter",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Collect the values not equal to val and copy them into the front of nums.",
+      "code": "class Solution:\n    def removeElement(self, nums: list[int], val: int) -> int:\n        keep = [x for x in nums if x != val]\n        nums[:len(keep)] = keep\n        return len(keep)\n"
+    },
+    {
+      "name": "Two pointers",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "A write index k marks the next free slot. Each non-val value met during the scan is written at k.",
+      "code": "class Solution:\n    def removeElement(self, nums: list[int], val: int) -> int:\n        k = 0\n        for x in nums:\n            if x != val:\n                nums[k] = x\n                k += 1\n        return k\n"
+    }
+  ]
+}

@@ -1,0 +1,460 @@
+{
+  "platform": "LeetCode",
+  "number": 175,
+  "code": "175",
+  "title": "Combine Two Tables",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "join"
+  ],
+  "url": "https://leetcode.com/problems/combine-two-tables/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Every person must appear in the result, whether or not we know where they live. For each person report the first name, last name, city and country. If a person has no address row, show <code>NULL</code> for both city and country.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Person</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>personId</code></td><td>integer (primary key)</td></tr><tr><td><code>firstName</code></td><td>text</td></tr><tr><td><code>lastName</code></td><td>text</td></tr></tbody></table>\n<p><b>Table <code>Address</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>addressId</code></td><td>integer (primary key)</td></tr><tr><td><code>personId</code></td><td>integer</td></tr><tr><td><code>city</code></td><td>text</td></tr><tr><td><code>country</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Person</code></p><table class=\"ex\"><thead><tr><th>personId</th><th>firstName</th><th>lastName</th></tr></thead><tbody><tr><td>1</td><td>Wang</td><td>Allen</td></tr><tr><td>2</td><td>Alice</td><td>Bob</td></tr></tbody></table>\n<p>Input: <code>Address</code></p><table class=\"ex\"><thead><tr><th>addressId</th><th>personId</th><th>city</th><th>country</th></tr></thead><tbody><tr><td>1</td><td>2</td><td>New York City</td><td>New York</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>firstName</th><th>lastName</th><th>city</th><th>country</th></tr></thead><tbody><tr><td>Wang</td><td>Allen</td><td>NULL</td><td>NULL</td></tr><tr><td>Alice</td><td>Bob</td><td>New York City</td><td>New York</td></tr></tbody></table>",
+  "hints": [
+    "An inner join drops people without an address. Which join keeps every row of the left table?",
+    "Put Person on the left, join Address ON the personId, and select the four columns."
+  ],
+  "starter": "-- Return firstName, lastName, city, country for every person\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Person (personId INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);\nCREATE TABLE Address (addressId INTEGER PRIMARY KEY, personId INTEGER, city TEXT, country TEXT);\nINSERT INTO Person VALUES\n  (1, 'Wang', 'Allen'),\n  (2, 'Alice', 'Bob');\nINSERT INTO Address VALUES\n  (1, 2, 'New York City', 'New York');\n",
+      "expected": {
+        "columns": [
+          "firstName",
+          "lastName",
+          "city",
+          "country"
+        ],
+        "rows": [
+          [
+            "Wang",
+            "Allen",
+            null,
+            null
+          ],
+          [
+            "Alice",
+            "Bob",
+            "New York City",
+            "New York"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Person (personId INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);\nCREATE TABLE Address (addressId INTEGER PRIMARY KEY, personId INTEGER, city TEXT, country TEXT);\nINSERT INTO Person VALUES\n  (1, 'A', 'B');\n",
+      "expected": {
+        "columns": [
+          "firstName",
+          "lastName",
+          "city",
+          "country"
+        ],
+        "rows": [
+          [
+            "A",
+            "B",
+            null,
+            null
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (personId INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);\nCREATE TABLE Address (addressId INTEGER PRIMARY KEY, personId INTEGER, city TEXT, country TEXT);\nINSERT INTO Person VALUES\n  (1, 'A', 'B'),\n  (2, 'C', 'D');\nINSERT INTO Address VALUES\n  (1, 1, 'X', 'Y'),\n  (2, 2, 'Z', 'W');\n",
+      "expected": {
+        "columns": [
+          "firstName",
+          "lastName",
+          "city",
+          "country"
+        ],
+        "rows": [
+          [
+            "A",
+            "B",
+            "X",
+            "Y"
+          ],
+          [
+            "C",
+            "D",
+            "Z",
+            "W"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (personId INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);\nCREATE TABLE Address (addressId INTEGER PRIMARY KEY, personId INTEGER, city TEXT, country TEXT);\nINSERT INTO Person VALUES\n  (1, 'Ivan', 'Khan'),\n  (2, 'Mo', 'Lee'),\n  (3, 'Pia', 'Smith');\nINSERT INTO Address VALUES\n  (100, 1, 'Lima', 'PE'),\n  (101, 2, 'Pune', 'UA'),\n  (102, 3, 'Lima', 'UA');\n",
+      "expected": {
+        "columns": [
+          "firstName",
+          "lastName",
+          "city",
+          "country"
+        ],
+        "rows": [
+          [
+            "Ivan",
+            "Khan",
+            "Lima",
+            "PE"
+          ],
+          [
+            "Mo",
+            "Lee",
+            "Pune",
+            "UA"
+          ],
+          [
+            "Pia",
+            "Smith",
+            "Lima",
+            "UA"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (personId INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);\nCREATE TABLE Address (addressId INTEGER PRIMARY KEY, personId INTEGER, city TEXT, country TEXT);\nINSERT INTO Person VALUES\n  (1, 'Tom', 'Lee'),\n  (2, 'Lena', 'Rossi'),\n  (3, 'Dev', 'Khan'),\n  (4, 'Tom', 'Khan'),\n  (5, 'Quin', 'Khan'),\n  (6, 'Quin', 'Khan'),\n  (7, 'Lena', 'Lee');\nINSERT INTO Address VALUES\n  (102, 3, 'Lima', 'PE'),\n  (105, 6, 'Oslo', 'IN'),\n  (106, 7, 'Kyiv', 'PE');\n",
+      "expected": {
+        "columns": [
+          "firstName",
+          "lastName",
+          "city",
+          "country"
+        ],
+        "rows": [
+          [
+            "Tom",
+            "Lee",
+            null,
+            null
+          ],
+          [
+            "Lena",
+            "Rossi",
+            null,
+            null
+          ],
+          [
+            "Dev",
+            "Khan",
+            "Lima",
+            "PE"
+          ],
+          [
+            "Tom",
+            "Khan",
+            null,
+            null
+          ],
+          [
+            "Quin",
+            "Khan",
+            null,
+            null
+          ],
+          [
+            "Quin",
+            "Khan",
+            "Oslo",
+            "IN"
+          ],
+          [
+            "Lena",
+            "Lee",
+            "Kyiv",
+            "PE"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (personId INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);\nCREATE TABLE Address (addressId INTEGER PRIMARY KEY, personId INTEGER, city TEXT, country TEXT);\nINSERT INTO Person VALUES\n  (1, 'Pia', 'Lee'),\n  (2, 'Fay', 'Lee'),\n  (3, 'Kai', 'Rossi'),\n  (4, 'Ben', 'Lee'),\n  (5, 'Sia', 'Khan'),\n  (6, 'Ana', 'Lee');\nINSERT INTO Address VALUES\n  (100, 1, 'Kyiv', 'PE'),\n  (101, 2, 'Lima', 'PE'),\n  (103, 4, 'Kyiv', 'IN'),\n  (105, 6, 'Kyiv', 'IN');\n",
+      "expected": {
+        "columns": [
+          "firstName",
+          "lastName",
+          "city",
+          "country"
+        ],
+        "rows": [
+          [
+            "Pia",
+            "Lee",
+            "Kyiv",
+            "PE"
+          ],
+          [
+            "Fay",
+            "Lee",
+            "Lima",
+            "PE"
+          ],
+          [
+            "Kai",
+            "Rossi",
+            null,
+            null
+          ],
+          [
+            "Ben",
+            "Lee",
+            "Kyiv",
+            "IN"
+          ],
+          [
+            "Sia",
+            "Khan",
+            null,
+            null
+          ],
+          [
+            "Ana",
+            "Lee",
+            "Kyiv",
+            "IN"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (personId INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);\nCREATE TABLE Address (addressId INTEGER PRIMARY KEY, personId INTEGER, city TEXT, country TEXT);\nINSERT INTO Person VALUES\n  (1, 'Pia', 'Smith');\nINSERT INTO Address VALUES\n  (100, 1, 'Lima', 'PE');\n",
+      "expected": {
+        "columns": [
+          "firstName",
+          "lastName",
+          "city",
+          "country"
+        ],
+        "rows": [
+          [
+            "Pia",
+            "Smith",
+            "Lima",
+            "PE"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (personId INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);\nCREATE TABLE Address (addressId INTEGER PRIMARY KEY, personId INTEGER, city TEXT, country TEXT);\nINSERT INTO Person VALUES\n  (1, 'Dev', 'Khan'),\n  (2, 'Sia', 'Smith');\nINSERT INTO Address VALUES\n  (100, 1, 'Pune', 'IN'),\n  (101, 2, 'Pune', 'IN');\n",
+      "expected": {
+        "columns": [
+          "firstName",
+          "lastName",
+          "city",
+          "country"
+        ],
+        "rows": [
+          [
+            "Dev",
+            "Khan",
+            "Pune",
+            "IN"
+          ],
+          [
+            "Sia",
+            "Smith",
+            "Pune",
+            "IN"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (personId INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);\nCREATE TABLE Address (addressId INTEGER PRIMARY KEY, personId INTEGER, city TEXT, country TEXT);\nINSERT INTO Person VALUES\n  (1, 'Cara', 'Rossi'),\n  (2, 'Mo', 'Smith'),\n  (3, 'Fay', 'Khan'),\n  (4, 'Omar', 'Rossi'),\n  (5, 'Hana', 'Rossi'),\n  (6, 'Omar', 'Rossi'),\n  (7, 'Hana', 'Rossi');\nINSERT INTO Address VALUES\n  (101, 2, 'Kyiv', 'IN'),\n  (103, 4, 'Kyiv', 'PE'),\n  (104, 5, 'Oslo', 'UA');\n",
+      "expected": {
+        "columns": [
+          "firstName",
+          "lastName",
+          "city",
+          "country"
+        ],
+        "rows": [
+          [
+            "Cara",
+            "Rossi",
+            null,
+            null
+          ],
+          [
+            "Mo",
+            "Smith",
+            "Kyiv",
+            "IN"
+          ],
+          [
+            "Fay",
+            "Khan",
+            null,
+            null
+          ],
+          [
+            "Omar",
+            "Rossi",
+            "Kyiv",
+            "PE"
+          ],
+          [
+            "Hana",
+            "Rossi",
+            "Oslo",
+            "UA"
+          ],
+          [
+            "Omar",
+            "Rossi",
+            null,
+            null
+          ],
+          [
+            "Hana",
+            "Rossi",
+            null,
+            null
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (personId INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);\nCREATE TABLE Address (addressId INTEGER PRIMARY KEY, personId INTEGER, city TEXT, country TEXT);\nINSERT INTO Person VALUES\n  (1, 'Lena', 'Khan'),\n  (2, 'Mo', 'Rossi'),\n  (3, 'Jo', 'Rossi'),\n  (4, 'Gus', 'Smith'),\n  (5, 'Lena', 'Lee'),\n  (6, 'Sia', 'Khan');\nINSERT INTO Address VALUES\n  (100, 1, 'Lima', 'PE'),\n  (101, 2, 'Kyiv', 'IN'),\n  (102, 3, 'Lima', 'UA'),\n  (104, 5, 'Lima', 'PE');\n",
+      "expected": {
+        "columns": [
+          "firstName",
+          "lastName",
+          "city",
+          "country"
+        ],
+        "rows": [
+          [
+            "Lena",
+            "Khan",
+            "Lima",
+            "PE"
+          ],
+          [
+            "Mo",
+            "Rossi",
+            "Kyiv",
+            "IN"
+          ],
+          [
+            "Jo",
+            "Rossi",
+            "Lima",
+            "UA"
+          ],
+          [
+            "Gus",
+            "Smith",
+            null,
+            null
+          ],
+          [
+            "Lena",
+            "Lee",
+            "Lima",
+            "PE"
+          ],
+          [
+            "Sia",
+            "Khan",
+            null,
+            null
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (personId INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);\nCREATE TABLE Address (addressId INTEGER PRIMARY KEY, personId INTEGER, city TEXT, country TEXT);\nINSERT INTO Person VALUES\n  (1, 'Ivan', 'Lee'),\n  (2, 'Tom', 'Rossi'),\n  (3, 'Cara', 'Rossi'),\n  (4, 'Ben', 'Khan'),\n  (5, 'Gus', 'Khan'),\n  (6, 'Pia', 'Rossi'),\n  (7, 'Eli', 'Khan');\nINSERT INTO Address VALUES\n  (100, 1, 'Pune', 'NO'),\n  (103, 4, 'Pune', 'PE'),\n  (104, 5, 'Kyiv', 'PE'),\n  (105, 6, 'Oslo', 'IN');\n",
+      "expected": {
+        "columns": [
+          "firstName",
+          "lastName",
+          "city",
+          "country"
+        ],
+        "rows": [
+          [
+            "Ivan",
+            "Lee",
+            "Pune",
+            "NO"
+          ],
+          [
+            "Tom",
+            "Rossi",
+            null,
+            null
+          ],
+          [
+            "Cara",
+            "Rossi",
+            null,
+            null
+          ],
+          [
+            "Ben",
+            "Khan",
+            "Pune",
+            "PE"
+          ],
+          [
+            "Gus",
+            "Khan",
+            "Kyiv",
+            "PE"
+          ],
+          [
+            "Pia",
+            "Rossi",
+            "Oslo",
+            "IN"
+          ],
+          [
+            "Eli",
+            "Khan",
+            null,
+            null
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "LEFT JOIN",
+      "time": "O(n+m)",
+      "space": "O(1)",
+      "explanation": "Start from Person and attach the matching Address; people with no match keep NULLs.",
+      "code": "SELECT p.firstName, p.lastName, a.city, a.country\nFROM Person p LEFT JOIN Address a ON a.personId = p.personId;\n"
+    }
+  ]
+}

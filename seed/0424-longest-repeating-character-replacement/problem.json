@@ -1,0 +1,292 @@
+{
+  "platform": "LeetCode",
+  "number": 424,
+  "code": "424",
+  "title": "Longest Repeating Character Replacement",
+  "difficulty": "Medium",
+  "tags": [
+    "string",
+    "sliding-window",
+    "hash-table"
+  ],
+  "url": "https://leetcode.com/problems/longest-repeating-character-replacement/",
+  "style": "solution",
+  "function": "characterReplacement",
+  "statement": "<p>You have a string <code>s</code> of uppercase letters and may change at most <code>k</code> characters to any other uppercase letter. After doing so, what is the length of the longest substring made of a single repeated letter?</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"ABAB\", k = 2\nOutput: 4\nExplanation: Change both A's to B (or both B's to A) to get four equal letters.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"AABABBA\", k = 1\nOutput: 4\nExplanation: Changing one letter turns \"AABA\" into \"AAAA\".</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: s = \"AAAA\", k = 0\nOutput: 4</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s.length &lt;= 10^5\ns consists of uppercase English letters\n0 &lt;= k &lt;= s.length</pre>",
+  "hints": [
+    "For a window, how many changes do you need to make all its letters equal?",
+    "You keep the most common letter in the window and change the rest: changes = window size - (count of the most common letter).",
+    "Slide a window; expand right always, and shrink from the left while changes > k. Tracking a running 'max count seen' is enough because the answer only grows when that max grows."
+  ],
+  "starter": "class Solution:\n    def characterReplacement(self, s: str, k: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "ABAB",
+        2
+      ],
+      "expected": 4,
+      "example": true
+    },
+    {
+      "args": [
+        "AABABBA",
+        1
+      ],
+      "expected": 4,
+      "example": true
+    },
+    {
+      "args": [
+        "AAAA",
+        0
+      ],
+      "expected": 4,
+      "example": true
+    },
+    {
+      "args": [
+        "A",
+        0
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "A",
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "AB",
+        0
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "AB",
+        1
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "ABC",
+        1
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "ABC",
+        3
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "AAAB",
+        0
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "ABBB",
+        2
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "ABCDE",
+        2
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "AABBAABB",
+        2
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "AACABBAB",
+        2
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "BACBCCBAACAA",
+        3
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        "BBBABCCCCAC",
+        3
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        "BAAACBABABBB",
+        4
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        "BBBABAA",
+        2
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "BBAA",
+        1
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "B",
+        2
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "BACACBACB",
+        4
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        "ABCCBBBCB",
+        2
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "BCABBAABCC",
+        3
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "BAACBACB",
+        0
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "AAB",
+        0
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "CAACB",
+        0
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "CBBACC",
+        2
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "CACCBCCBCABB",
+        3
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        "AA",
+        0
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "BCACBABACB",
+        0
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "ABACABACCABCC",
+        4
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        "AABBBCACAB",
+        3
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "BB",
+        0
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "CCCBACAABBA",
+        2
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "BC",
+        2
+      ],
+      "expected": 2
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Check every substring",
+      "time": "O(n^2 * 26)",
+      "space": "O(1)",
+      "explanation": "For every substring count the letters; it is valid when length minus the largest count is at most k.",
+      "code": "from collections import Counter\n\n\nclass Solution:\n    def characterReplacement(self, s: str, k: int) -> int:\n        best = 0\n        for i in range(len(s)):\n            count = Counter()\n            top = 0\n            for j in range(i, len(s)):\n                count[s[j]] += 1\n                top = max(top, count[s[j]])\n                if (j - i + 1) - top <= k:\n                    best = max(best, j - i + 1)\n        return best\n"
+    },
+    {
+      "name": "Sliding window",
+      "time": "O(n)",
+      "space": "O(26)",
+      "explanation": "Grow the window to the right, counting letters. If the window needs more than k changes, slide its left edge one step. The window never shrinks in size, only the max-count can let it grow, so a stale max-count does no harm.",
+      "code": "class Solution:\n    def characterReplacement(self, s: str, k: int) -> int:\n        count = {}\n        left = top = 0\n        for right, ch in enumerate(s):\n            count[ch] = count.get(ch, 0) + 1\n            top = max(top, count[ch])\n            if (right - left + 1) - top > k:\n                count[s[left]] -= 1\n                left += 1\n        return len(s) - left\n"
+    }
+  ],
+  "lab": {
+    "week": 8,
+    "star": false
+  }
+}

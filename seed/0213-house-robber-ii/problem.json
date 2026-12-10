@@ -1,0 +1,760 @@
+{
+  "platform": "LeetCode",
+  "number": 213,
+  "code": "213",
+  "title": "House Robber II",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "dynamic-programming"
+  ],
+  "url": "https://leetcode.com/problems/house-robber-ii/",
+  "style": "solution",
+  "function": "rob",
+  "statement": "<p>This time the houses form a circle, so the first and the last house are neighbours as well. Robbing two neighbouring houses sets off the alarm.</p>\n<p>Given the coins in each house, return the most you can steal without touching two adjacent houses.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [4,1,2,7]\nOutput: 8\nExplanation: Houses 0 and 3 touch in the circle, so 4 + 7 is not allowed. Rob the houses worth 1 and 7.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [1,2,3,1]\nOutput: 4\nExplanation: Take the houses worth 1 and 3.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 100\n0 &lt;= nums[i] &lt;= 1000</pre>",
+  "hints": [
+    "With a single house there is nothing to worry about. Otherwise house 0 and the last house can never both be robbed.",
+    "So the answer is the better of two plain-row problems: houses 0..n-2, or houses 1..n-1.",
+    "Solve the plain-row problem with the two-variable DP and run it twice."
+  ],
+  "starter": "class Solution:\n    def rob(self, nums: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          4,
+          1,
+          2,
+          7
+        ]
+      ],
+      "expected": 8,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          1
+        ]
+      ],
+      "expected": 4,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          9
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          3,
+          8
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          2
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          5,
+          1,
+          1,
+          5
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          6,
+          6,
+          6
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 50
+    },
+    {
+      "args": [
+        [
+          0,
+          3,
+          4,
+          0,
+          3,
+          0
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          0,
+          16,
+          4,
+          1,
+          5,
+          22,
+          27,
+          12,
+          17,
+          16,
+          27,
+          24,
+          16,
+          9,
+          15,
+          11,
+          2,
+          12,
+          28,
+          6,
+          6,
+          12,
+          24
+        ]
+      ],
+      "expected": 183
+    },
+    {
+      "args": [
+        [
+          1,
+          14,
+          22,
+          20,
+          8,
+          23,
+          14,
+          3,
+          26,
+          4,
+          1,
+          13,
+          16,
+          5,
+          8,
+          8,
+          27,
+          1,
+          7,
+          14,
+          23,
+          17,
+          18,
+          10,
+          16,
+          12,
+          9,
+          17,
+          1,
+          11,
+          8,
+          3,
+          25,
+          15,
+          18,
+          1,
+          20,
+          18,
+          30,
+          25,
+          6,
+          6,
+          26,
+          9
+        ]
+      ],
+      "expected": 352
+    },
+    {
+      "args": [
+        [
+          369,
+          186,
+          25,
+          105,
+          1,
+          181,
+          205,
+          214,
+          86,
+          236,
+          333,
+          304,
+          117,
+          33,
+          280,
+          86,
+          144,
+          220,
+          136,
+          127,
+          260,
+          76,
+          214,
+          236,
+          57,
+          381,
+          42,
+          206,
+          144,
+          220,
+          304,
+          362,
+          378,
+          229,
+          13,
+          367,
+          374,
+          286,
+          72,
+          3,
+          321,
+          389,
+          118,
+          164,
+          178,
+          359,
+          228,
+          26
+        ]
+      ],
+      "expected": 5431
+    },
+    {
+      "args": [
+        [
+          126,
+          30,
+          177,
+          97,
+          115,
+          27,
+          304,
+          298
+        ]
+      ],
+      "expected": 722
+    },
+    {
+      "args": [
+        [
+          122,
+          127,
+          24,
+          399,
+          67,
+          278,
+          385,
+          3
+        ]
+      ],
+      "expected": 911
+    },
+    {
+      "args": [
+        [
+          286,
+          185,
+          273,
+          267,
+          201,
+          281,
+          50,
+          175,
+          386,
+          23,
+          148,
+          233,
+          359,
+          51,
+          18,
+          372,
+          129,
+          309,
+          252,
+          299,
+          349,
+          290,
+          343,
+          266,
+          314,
+          86,
+          168,
+          254,
+          285,
+          59,
+          281,
+          207,
+          58,
+          354,
+          13,
+          351,
+          44,
+          362,
+          0,
+          378,
+          60,
+          207,
+          278,
+          218,
+          400,
+          281,
+          122
+        ]
+      ],
+      "expected": 6305
+    },
+    {
+      "args": [
+        [
+          330,
+          277,
+          52,
+          231,
+          136
+        ]
+      ],
+      "expected": 561
+    },
+    {
+      "args": [
+        [
+          5,
+          1,
+          4,
+          2,
+          2,
+          5,
+          4,
+          0,
+          5,
+          5,
+          0,
+          5,
+          4,
+          1,
+          5,
+          2,
+          5,
+          0,
+          1,
+          3,
+          3,
+          1,
+          5,
+          3,
+          1,
+          0,
+          2,
+          0,
+          0,
+          3,
+          2,
+          4,
+          1,
+          0,
+          0,
+          2,
+          5,
+          5,
+          3,
+          1,
+          3,
+          3,
+          5,
+          2,
+          3,
+          3,
+          2,
+          4,
+          1,
+          1,
+          2,
+          2,
+          5,
+          1,
+          3
+        ]
+      ],
+      "expected": 84
+    },
+    {
+      "args": [
+        [
+          2,
+          23,
+          24,
+          0,
+          19,
+          11,
+          11,
+          12,
+          28,
+          23,
+          4,
+          1,
+          1,
+          22,
+          15,
+          4,
+          8,
+          8,
+          24
+        ]
+      ],
+      "expected": 140
+    },
+    {
+      "args": [
+        [
+          13,
+          8,
+          19,
+          1,
+          29,
+          13,
+          21,
+          1,
+          23,
+          7,
+          20
+        ]
+      ],
+      "expected": 112
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          4,
+          1,
+          0,
+          3,
+          2,
+          5,
+          4,
+          2,
+          1,
+          4,
+          2,
+          2,
+          0,
+          4,
+          5,
+          5,
+          3,
+          5,
+          0,
+          5,
+          0,
+          1,
+          3,
+          5,
+          5,
+          4,
+          5,
+          1,
+          5,
+          1,
+          5,
+          5,
+          3,
+          1,
+          3,
+          0,
+          2,
+          3,
+          5,
+          3,
+          4,
+          2,
+          4,
+          3,
+          5,
+          2,
+          1,
+          0,
+          5,
+          3,
+          1,
+          5,
+          5,
+          4,
+          4,
+          5
+        ]
+      ],
+      "expected": 108
+    },
+    {
+      "args": [
+        [
+          29,
+          17,
+          23,
+          12,
+          10,
+          0,
+          18,
+          28,
+          23,
+          6
+        ]
+      ],
+      "expected": 103
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          5,
+          1,
+          3,
+          2,
+          0,
+          0,
+          4,
+          2,
+          1,
+          3,
+          0,
+          1
+        ]
+      ],
+      "expected": 16
+    },
+    {
+      "args": [
+        [
+          0,
+          3,
+          3
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          372,
+          169,
+          143,
+          282
+        ]
+      ],
+      "expected": 515
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          2,
+          1
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          0,
+          10,
+          24,
+          25,
+          15,
+          26,
+          7,
+          6,
+          1,
+          8,
+          14,
+          26,
+          2,
+          3,
+          17,
+          26,
+          9,
+          18,
+          29,
+          7,
+          4,
+          1,
+          14,
+          5,
+          7,
+          20,
+          2,
+          6,
+          17,
+          25,
+          15,
+          2,
+          4,
+          26,
+          11,
+          16,
+          11
+        ]
+      ],
+      "expected": 272
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Two linear runs",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Run the straight-line House Robber DP on nums without the last house, and again on nums without the first. The circle forces at least one of them to stay untouched.",
+      "code": "class Solution:\n    def rob(self, nums: list[int]) -> int:\n        if len(nums) == 1:\n            return nums[0]\n\n        def line(arr):\n            two_back, one_back = 0, 0\n            for x in arr:\n                two_back, one_back = one_back, max(one_back, two_back + x)\n            return one_back\n\n        return max(line(nums[1:]), line(nums[:-1]))\n"
+    },
+    {
+      "name": "DP with a 'first house taken' flag",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Try both cases explicitly: first house robbed (then the last is forbidden and the second is skipped) or first house skipped. Each case is a rolling DP over the allowed range.",
+      "code": "class Solution:\n    def rob(self, nums: list[int]) -> int:\n        n = len(nums)\n        if n == 1:\n            return nums[0]\n        # case A: rob house 0 (house 1 is then skipped), houses 2..n-2 are free\n        a2, a1 = nums[0], nums[0]\n        for i in range(2, n - 1):\n            a2, a1 = a1, max(a1, a2 + nums[i])\n        # case B: skip house 0, houses 1..n-1 are free\n        b2, b1 = 0, 0\n        for i in range(1, n):\n            b2, b1 = b1, max(b1, b2 + nums[i])\n        return max(a1, b1)\n"
+    }
+  ],
+  "lab": {
+    "week": 4,
+    "star": false
+  }
+}

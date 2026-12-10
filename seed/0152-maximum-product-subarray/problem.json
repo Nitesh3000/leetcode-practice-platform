@@ -1,0 +1,619 @@
+{
+  "platform": "LeetCode",
+  "number": 152,
+  "code": "152",
+  "title": "Maximum Product Subarray",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "dynamic-programming"
+  ],
+  "url": "https://leetcode.com/problems/maximum-product-subarray/",
+  "style": "solution",
+  "function": "maxProduct",
+  "statement": "<p>Among all non-empty contiguous slices of <code>nums</code>, find the one whose elements have the largest product and return that product.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [2,3,-2,4]\nOutput: 6\nExplanation: The slice [2, 3] has product 6.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [-3,0,-4]\nOutput: 0\nExplanation: Any slice using -3 or -4 alone is negative, and the zero is the best available.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 2 * 10^4\n-10 &lt;= nums[i] &lt;= 10\nThe product of any slice fits in a 32-bit integer.</pre>",
+  "hints": [
+    "Unlike sums, a very negative product can become the largest after multiplying by another negative number.",
+    "Track both the largest and the smallest product of a slice ending at the current index.",
+    "A zero resets both trackers; a negative number swaps their roles."
+  ],
+  "starter": "class Solution:\n    def maxProduct(self, nums: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          2,
+          3,
+          -2,
+          4
+        ]
+      ],
+      "expected": 6,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          -3,
+          0,
+          -4
+        ]
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          -5
+        ]
+      ],
+      "expected": -5
+    },
+    {
+      "args": [
+        [
+          -2,
+          0,
+          -1
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          -2,
+          3,
+          -4
+        ]
+      ],
+      "expected": 24
+    },
+    {
+      "args": [
+        [
+          0,
+          2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          2,
+          -5,
+          -2,
+          -4,
+          3
+        ]
+      ],
+      "expected": 24
+    },
+    {
+      "args": [
+        [
+          -1,
+          -1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          2,
+          -1,
+          2,
+          2,
+          -2,
+          1,
+          1,
+          2,
+          -2,
+          0,
+          0,
+          2,
+          -1,
+          1,
+          -1,
+          1,
+          0,
+          2,
+          -2,
+          -1,
+          2,
+          1,
+          2,
+          0,
+          2,
+          0,
+          2,
+          0,
+          1,
+          1,
+          -2,
+          1,
+          -2,
+          -2,
+          -2
+        ]
+      ],
+      "expected": 64
+    },
+    {
+      "args": [
+        [
+          0,
+          -1,
+          -3,
+          3,
+          2,
+          -1,
+          0,
+          -3,
+          3,
+          -1,
+          3
+        ]
+      ],
+      "expected": 27
+    },
+    {
+      "args": [
+        [
+          1,
+          4,
+          -3,
+          0,
+          0,
+          -2,
+          4
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          3,
+          -4,
+          0,
+          -3,
+          4,
+          -2,
+          0,
+          -2,
+          1,
+          -1,
+          0,
+          2,
+          -4,
+          4
+        ]
+      ],
+      "expected": 24
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          -2,
+          0,
+          1,
+          2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          -2,
+          2,
+          -2
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          -1,
+          -3,
+          1,
+          -1,
+          -2,
+          2,
+          0,
+          4,
+          1,
+          -4,
+          1,
+          -1,
+          -3,
+          0,
+          -4,
+          3,
+          -2,
+          -4,
+          -1,
+          0,
+          3,
+          -4,
+          -1,
+          -3,
+          -2,
+          4,
+          -3,
+          3,
+          0,
+          -2,
+          -4,
+          4,
+          3,
+          2,
+          1,
+          2,
+          -1,
+          4
+        ]
+      ],
+      "expected": 768
+    },
+    {
+      "args": [
+        [
+          1,
+          -2,
+          1,
+          2,
+          0,
+          -2,
+          0,
+          0,
+          -1,
+          0,
+          2,
+          -2,
+          2,
+          -1,
+          2,
+          -2,
+          1,
+          2
+        ]
+      ],
+      "expected": 16
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          -2,
+          0,
+          -1,
+          2,
+          -2,
+          0,
+          -1,
+          0,
+          2,
+          -2,
+          2,
+          0,
+          1,
+          -2,
+          0,
+          1,
+          2,
+          0,
+          0
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          1,
+          -1,
+          -2,
+          2,
+          3,
+          1,
+          2,
+          1,
+          -3,
+          -2,
+          4,
+          -3,
+          3,
+          -4,
+          1,
+          -1
+        ]
+      ],
+      "expected": 20736
+    },
+    {
+      "args": [
+        [
+          -2,
+          1,
+          1,
+          -2,
+          2,
+          -2,
+          1,
+          -1,
+          0,
+          -2,
+          -2,
+          0,
+          1,
+          1,
+          0,
+          -1,
+          1,
+          -2,
+          0,
+          -2,
+          0,
+          -2,
+          -1,
+          0,
+          0,
+          2,
+          -1,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "expected": 16
+    },
+    {
+      "args": [
+        [
+          4,
+          1,
+          -1,
+          4,
+          2,
+          0,
+          -2,
+          -1,
+          -2,
+          4,
+          3,
+          -3,
+          -1,
+          2,
+          -1,
+          -1,
+          -4,
+          1,
+          4,
+          -2,
+          1
+        ]
+      ],
+      "expected": 4608
+    },
+    {
+      "args": [
+        [
+          2,
+          -1,
+          -1,
+          0,
+          2,
+          -3,
+          -3,
+          4,
+          -3,
+          -2,
+          -3,
+          0,
+          2,
+          4,
+          2,
+          -2,
+          -3,
+          0,
+          -2,
+          1,
+          4,
+          -4,
+          1,
+          -1,
+          -3,
+          -3
+        ]
+      ],
+      "expected": 432
+    },
+    {
+      "args": [
+        [
+          2,
+          -1,
+          0
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          2,
+          4,
+          -4,
+          0,
+          -2,
+          3,
+          0,
+          0,
+          3,
+          1,
+          1,
+          -1,
+          -3,
+          3,
+          -1,
+          -2,
+          2,
+          1,
+          -3,
+          1,
+          3,
+          3,
+          -4,
+          -3,
+          3,
+          2,
+          2,
+          0,
+          -3,
+          3
+        ]
+      ],
+      "expected": 139968
+    },
+    {
+      "args": [
+        [
+          3,
+          -3,
+          -1
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          4,
+          4,
+          -1,
+          -4,
+          -3,
+          -1,
+          0,
+          3,
+          -1,
+          2,
+          0
+        ]
+      ],
+      "expected": 192
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Track max and min ending here",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "At each element the best slice ending there is the largest of: the element alone, element * previous max, element * previous min. Keep the matching minimum as well.",
+      "code": "class Solution:\n    def maxProduct(self, nums: list[int]) -> int:\n        hi = lo = best = nums[0]\n        for x in nums[1:]:\n            a, b = hi * x, lo * x\n            hi = max(x, a, b)\n            lo = min(x, a, b)\n            best = max(best, hi)\n        return best\n"
+    },
+    {
+      "name": "Prefix and suffix products",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "In any best slice with no zero, either the negatives pair up or the slice extends to an end of its zero-free block. Scanning products from the left and from the right (restarting after zeros) always covers it.",
+      "code": "class Solution:\n    def maxProduct(self, nums: list[int]) -> int:\n        best = max(nums)\n        left = right = 1\n        for i in range(len(nums)):\n            left = (left or 1) * nums[i]\n            right = (right or 1) * nums[-1 - i]\n            best = max(best, left, right)\n        return best\n"
+    }
+  ],
+  "lab": {
+    "week": 4,
+    "star": true
+  }
+}

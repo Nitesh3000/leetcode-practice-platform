@@ -1,0 +1,338 @@
+{
+  "platform": "LeetCode",
+  "number": 139,
+  "code": "139",
+  "title": "Word Break",
+  "difficulty": "Medium",
+  "tags": [
+    "string",
+    "dynamic-programming",
+    "hash-table"
+  ],
+  "url": "https://leetcode.com/problems/word-break/",
+  "style": "solution",
+  "function": "wordBreak",
+  "statement": "<p>You are given a string <code>s</code> and a list of words <code>wordDict</code>. Decide whether <code>s</code> can be cut into pieces so that every piece is a word from the list. Words may be used any number of times, including zero.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"catsand\", wordDict = [\"cat\",\"sand\",\"dog\"]\nOutput: true\nExplanation: \"cat\" + \"sand\".</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"aaaab\", wordDict = [\"a\",\"aa\",\"aaa\"]\nOutput: false\nExplanation: No word contains a 'b', so the last letter can never be covered.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s.length &lt;= 300\n1 &lt;= wordDict.length &lt;= 1000\n1 &lt;= wordDict[i].length &lt;= 20\nAll words are lowercase and distinct.</pre>",
+  "hints": [
+    "Ask which prefixes of s can be built from words. If a prefix ends at i, and a word fits at position i, then a longer prefix is reachable.",
+    "Let ok[i] be true when s[:i] can be split. ok[0] = true, and ok[j] = true if some i < j has ok[i] and s[i:j] is a word.",
+    "Put the words in a set for O(1) lookups, and limit j - i to the maximum word length."
+  ],
+  "starter": "class Solution:\n    def wordBreak(self, s: str, wordDict: list[str]) -> bool:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "catsand",
+        [
+          "cat",
+          "sand",
+          "dog"
+        ]
+      ],
+      "expected": true,
+      "example": true
+    },
+    {
+      "args": [
+        "aaaab",
+        [
+          "a",
+          "aa",
+          "aaa"
+        ]
+      ],
+      "expected": false,
+      "example": true
+    },
+    {
+      "args": [
+        "a",
+        [
+          "a"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "a",
+        [
+          "b"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "ab",
+        [
+          "a",
+          "b"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "abab",
+        [
+          "ab"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "aaaaaaa",
+        [
+          "aaaa",
+          "aaa"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "aaaaaab",
+        [
+          "a",
+          "aa"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        [
+          "b",
+          "bb",
+          "bbb"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "ababababababababababababababababababababa",
+        [
+          "ab"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "bb",
+        [
+          "a",
+          "b",
+          "abb"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "aabbb",
+        [
+          "ab",
+          "b",
+          "ba"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "bbaaa",
+        [
+          "aaa",
+          "ab",
+          "bba",
+          "aa",
+          "abb"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "bba",
+        [
+          "aab",
+          "bba",
+          "aa",
+          "aba"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "aaa",
+        [
+          "aaa"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "baaaa",
+        [
+          "a",
+          "b",
+          "bb",
+          "aba"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "aabbbabbbaab",
+        [
+          "ab",
+          "b",
+          "aab",
+          "aba"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "babbbba",
+        [
+          "a",
+          "b"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "ba",
+        [
+          "a",
+          "bbb",
+          "abb"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "aaabaaaaaa",
+        [
+          "aa"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "ba",
+        [
+          "b"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "bababbab",
+        [
+          "a",
+          "b",
+          "bb"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "aaa",
+        [
+          "ab",
+          "a",
+          "aa"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "aab",
+        [
+          "b",
+          "aa"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "abbba",
+        [
+          "a",
+          "ba"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "a",
+        [
+          "aa"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "ababbbbbbaabbbbb",
+        [
+          "a",
+          "bb",
+          "aab",
+          "aba"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "bba",
+        [
+          "ab",
+          "b",
+          "bbb"
+        ]
+      ],
+      "expected": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "DP over prefixes",
+      "time": "O(n * L)",
+      "space": "O(n + total word chars)",
+      "explanation": "ok[j] is True when some word ends at j and the position where it starts is also reachable. Only try word lengths up to the longest word.",
+      "code": "class Solution:\n    def wordBreak(self, s: str, wordDict: list[str]) -> bool:\n        words = set(wordDict)\n        longest = max(len(w) for w in words)\n        ok = [False] * (len(s) + 1)\n        ok[0] = True\n        for j in range(1, len(s) + 1):\n            for i in range(max(0, j - longest), j):\n                if ok[i] and s[i:j] in words:\n                    ok[j] = True\n                    break\n        return ok[len(s)]\n"
+    },
+    {
+      "name": "BFS over cut positions",
+      "time": "O(n * L)",
+      "space": "O(n)",
+      "explanation": "Treat each index as a graph node. From a reachable index, jump to i + len(w) for every word w that matches there. Reaching len(s) means success.",
+      "code": "from collections import deque\n\n\nclass Solution:\n    def wordBreak(self, s: str, wordDict: list[str]) -> bool:\n        seen = {0}\n        queue = deque([0])\n        while queue:\n            i = queue.popleft()\n            if i == len(s):\n                return True\n            for w in wordDict:\n                j = i + len(w)\n                if j <= len(s) and j not in seen and s.startswith(w, i):\n                    seen.add(j)\n                    queue.append(j)\n        return False\n"
+    }
+  ],
+  "lab": {
+    "week": 5,
+    "star": false
+  }
+}

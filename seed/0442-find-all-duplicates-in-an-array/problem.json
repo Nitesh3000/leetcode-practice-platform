@@ -1,0 +1,511 @@
+{
+  "platform": "LeetCode",
+  "number": 442,
+  "code": "442",
+  "title": "Find All Duplicates in an Array",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "hash-table"
+  ],
+  "url": "https://leetcode.com/problems/find-all-duplicates-in-an-array/",
+  "style": "solution",
+  "function": "findDuplicates",
+  "statement": "<p><code>nums</code> has <code>n</code> integers, each between 1 and <code>n</code>, and every value occurs either once or twice. Return all values that occur twice, in any order.</p>\n<p>A linear-time solution that uses no extra space (apart from the output) is possible.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [4,3,2,7,8,2,3,1]\nOutput: [2,3]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [1,1,2]\nOutput: [1]</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: nums = [1]\nOutput: []</pre>\n<p><b>Constraints:</b></p>\n<pre>n == nums.length\n1 &lt;= n &lt;= 10^5\n1 &lt;= nums[i] &lt;= n\nEach value appears once or twice.</pre>",
+  "hints": [
+    "Counting occurrences with a dictionary is easy but uses O(n) memory.",
+    "Values are in [1, n], so each value can point to the index value - 1.",
+    "When visiting value v, flip the sign of nums[abs(v) - 1]. If it was already negative, v is a duplicate."
+  ],
+  "starter": "class Solution:\n    def findDuplicates(self, nums: List[int]) -> List[int]:\n        pass\n",
+  "compare": "unordered",
+  "tests": [
+    {
+      "args": [
+        [
+          4,
+          3,
+          2,
+          7,
+          8,
+          2,
+          3,
+          1
+        ]
+      ],
+      "expected": [
+        2,
+        3
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          2
+        ]
+      ],
+      "expected": [
+        1
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": [],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          1
+        ]
+      ],
+      "expected": [
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          2
+        ]
+      ],
+      "expected": [
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          2,
+          2
+        ]
+      ],
+      "expected": [
+        1,
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          1,
+          3,
+          1,
+          2,
+          4
+        ]
+      ],
+      "expected": [
+        3,
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          5,
+          3,
+          1,
+          8,
+          9,
+          2,
+          8,
+          7,
+          10,
+          9
+        ]
+      ],
+      "expected": [
+        8,
+        9
+      ]
+    },
+    {
+      "args": [
+        [
+          4,
+          2,
+          3,
+          4
+        ]
+      ],
+      "expected": [
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          4,
+          1,
+          2,
+          1,
+          5
+        ]
+      ],
+      "expected": [
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          5,
+          6,
+          2,
+          2,
+          5
+        ]
+      ],
+      "expected": [
+        5,
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          4,
+          1,
+          6,
+          3,
+          3
+        ]
+      ],
+      "expected": [
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          2,
+          2,
+          10,
+          8,
+          7,
+          6,
+          8,
+          3
+        ]
+      ],
+      "expected": [
+        2,
+        8
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          3,
+          1,
+          5,
+          9,
+          2,
+          6,
+          1,
+          4,
+          7
+        ]
+      ],
+      "expected": [
+        5,
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          7,
+          7,
+          4,
+          2,
+          5,
+          9,
+          3,
+          9,
+          8
+        ]
+      ],
+      "expected": [
+        3,
+        7,
+        9
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          1
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          3,
+          2,
+          1,
+          1,
+          3,
+          6
+        ]
+      ],
+      "expected": [
+        3,
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          7,
+          2,
+          6,
+          3,
+          5,
+          3
+        ]
+      ],
+      "expected": [
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          7,
+          3,
+          2,
+          2,
+          4,
+          5,
+          5
+        ]
+      ],
+      "expected": [
+        2,
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          6,
+          5,
+          5,
+          1,
+          2,
+          4,
+          3
+        ]
+      ],
+      "expected": [
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          3,
+          1
+        ]
+      ],
+      "expected": [
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          4,
+          1,
+          6,
+          6,
+          7,
+          3,
+          8,
+          9,
+          3
+        ]
+      ],
+      "expected": [
+        6,
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          7,
+          6,
+          3,
+          5,
+          5,
+          4
+        ]
+      ],
+      "expected": [
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          5,
+          1,
+          7,
+          7,
+          4
+        ]
+      ],
+      "expected": [
+        7
+      ]
+    },
+    {
+      "args": [
+        [
+          6,
+          3,
+          7,
+          4,
+          1,
+          6,
+          1,
+          8
+        ]
+      ],
+      "expected": [
+        6,
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          4,
+          6,
+          2,
+          8,
+          8,
+          7,
+          6
+        ]
+      ],
+      "expected": [
+        6,
+        8
+      ]
+    },
+    {
+      "args": [
+        [
+          6,
+          9,
+          2,
+          3,
+          1,
+          5,
+          9,
+          3,
+          6,
+          2
+        ]
+      ],
+      "expected": [
+        6,
+        9,
+        2,
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          5,
+          9,
+          8,
+          1,
+          1,
+          3,
+          7,
+          9
+        ]
+      ],
+      "expected": [
+        9,
+        1
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Counter",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Count each value and keep the ones seen twice.",
+      "code": "class Solution:\n    def findDuplicates(self, nums: List[int]) -> List[int]:\n        return [v for v, c in Counter(nums).items() if c == 2]\n"
+    },
+    {
+      "name": "Sign marking in place",
+      "time": "O(n)",
+      "space": "O(1) extra",
+      "explanation": "Use the sign of nums[v - 1] as a 'v seen once' flag. Meeting a value whose slot is already negative proves it is a duplicate.",
+      "code": "class Solution:\n    def findDuplicates(self, nums: List[int]) -> List[int]:\n        res = []\n        for x in nums:\n            i = abs(x) - 1\n            if nums[i] < 0:\n                res.append(i + 1)\n            else:\n                nums[i] = -nums[i]\n        return res\n"
+    }
+  ],
+  "lab": {
+    "week": 3,
+    "star": false
+  }
+}

@@ -1,0 +1,361 @@
+{
+  "platform": "LeetCode",
+  "number": 1934,
+  "code": "1934",
+  "title": "Confirmation Rate",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "join",
+    "group-by",
+    "aggregate"
+  ],
+  "url": "https://leetcode.com/problems/confirmation-rate/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Every user in <code>Signups</code> may have requested confirmation messages; each request is a row in <code>Confirmations</code> whose <code>action</code> is <code>'confirmed'</code> or <code>'timeout'</code>. A user's <b>confirmation rate</b> is the number of <code>'confirmed'</code> requests divided by their total requests, rounded to <b>2 decimals</b>. A user with no requests has rate <code>0</code>.</p><p>Return <code>user_id</code> and <code>confirmation_rate</code> for every user in <code>Signups</code>. Any order.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Signups</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>user_id</code></td><td>integer (primary key)</td></tr><tr><td><code>time_stamp</code></td><td>text</td></tr></tbody></table>\n<p><b>Table <code>Confirmations</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>user_id</code></td><td>integer (primary key)</td></tr><tr><td><code>time_stamp</code></td><td>text (primary key)</td></tr><tr><td><code>action</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Signups</code></p><table class=\"ex\"><thead><tr><th>user_id</th><th>time_stamp</th></tr></thead><tbody><tr><td>1</td><td>2024-01-01 00:00:00</td></tr><tr><td>2</td><td>2024-01-01 00:00:00</td></tr><tr><td>3</td><td>2024-01-01 00:00:00</td></tr></tbody></table>\n<p>Input: <code>Confirmations</code></p><table class=\"ex\"><thead><tr><th>user_id</th><th>time_stamp</th><th>action</th></tr></thead><tbody><tr><td>1</td><td>2024-02-01 10:00:00</td><td>confirmed</td></tr><tr><td>1</td><td>2024-02-01 11:00:00</td><td>timeout</td></tr><tr><td>1</td><td>2024-02-01 12:00:00</td><td>timeout</td></tr><tr><td>2</td><td>2024-02-01 10:00:00</td><td>confirmed</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>user_id</th><th>confirmation_rate</th></tr></thead><tbody><tr><td>1</td><td>0.33</td></tr><tr><td>2</td><td>1.0</td></tr><tr><td>3</td><td>0.0</td></tr></tbody></table>\n<p>User 1 confirmed 1 of 3 (0.33), user 2 confirmed 1 of 1 (1.00), user 3 never asked (0.00).</p>",
+  "hints": [
+    "Users without any confirmation rows must still appear, so start from Signups with a LEFT JOIN.",
+    "A 1/0 flag for action = 'confirmed' averages to the rate.",
+    "AVG over a LEFT JOIN ignores nothing here, but it is NULL for no requests: wrap with IFNULL(..., 0) and ROUND(..., 2)."
+  ],
+  "starter": "-- user_id and confirmation_rate (2 decimals, 0 if no requests)\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Signups (user_id INTEGER PRIMARY KEY, time_stamp TEXT);\nCREATE TABLE Confirmations (user_id INTEGER, time_stamp TEXT, action TEXT, PRIMARY KEY (user_id, time_stamp));\nINSERT INTO Signups VALUES\n  (1, '2024-01-01 00:00:00'),\n  (2, '2024-01-01 00:00:00'),\n  (3, '2024-01-01 00:00:00');\nINSERT INTO Confirmations VALUES\n  (1, '2024-02-01 10:00:00', 'confirmed'),\n  (1, '2024-02-01 11:00:00', 'timeout'),\n  (1, '2024-02-01 12:00:00', 'timeout'),\n  (2, '2024-02-01 10:00:00', 'confirmed');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "confirmation_rate"
+        ],
+        "rows": [
+          [
+            1,
+            0.33
+          ],
+          [
+            2,
+            1.0
+          ],
+          [
+            3,
+            0.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Signups (user_id INTEGER PRIMARY KEY, time_stamp TEXT);\nCREATE TABLE Confirmations (user_id INTEGER, time_stamp TEXT, action TEXT, PRIMARY KEY (user_id, time_stamp));\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "confirmation_rate"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Signups (user_id INTEGER PRIMARY KEY, time_stamp TEXT);\nCREATE TABLE Confirmations (user_id INTEGER, time_stamp TEXT, action TEXT, PRIMARY KEY (user_id, time_stamp));\nINSERT INTO Signups VALUES\n  (1, 'x');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "confirmation_rate"
+        ],
+        "rows": [
+          [
+            1,
+            0.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Signups (user_id INTEGER PRIMARY KEY, time_stamp TEXT);\nCREATE TABLE Confirmations (user_id INTEGER, time_stamp TEXT, action TEXT, PRIMARY KEY (user_id, time_stamp));\nINSERT INTO Signups VALUES\n  (1, 'x'),\n  (2, 'x');\nINSERT INTO Confirmations VALUES\n  (1, 't1', 'timeout'),\n  (2, 't1', 'confirmed'),\n  (2, 't2', 'confirmed');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "confirmation_rate"
+        ],
+        "rows": [
+          [
+            1,
+            0.0
+          ],
+          [
+            2,
+            1.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Signups (user_id INTEGER PRIMARY KEY, time_stamp TEXT);\nCREATE TABLE Confirmations (user_id INTEGER, time_stamp TEXT, action TEXT, PRIMARY KEY (user_id, time_stamp));\nINSERT INTO Signups VALUES\n  (1, 'x');\nINSERT INTO Confirmations VALUES\n  (1, 't1', 'confirmed'),\n  (1, 't2', 'timeout');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "confirmation_rate"
+        ],
+        "rows": [
+          [
+            1,
+            0.5
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Signups (user_id INTEGER PRIMARY KEY, time_stamp TEXT);\nCREATE TABLE Confirmations (user_id INTEGER, time_stamp TEXT, action TEXT, PRIMARY KEY (user_id, time_stamp));\nINSERT INTO Signups VALUES\n  (1, '2024-01-01 00:00:00'),\n  (2, '2024-01-01 00:00:00'),\n  (3, '2024-01-01 00:00:00');\nINSERT INTO Confirmations VALUES\n  (1, '2024-02-01 15:00:00', 'timeout'),\n  (2, '2024-02-01 16:00:00', 'confirmed'),\n  (3, '2024-02-01 14:00:00', 'timeout'),\n  (3, '2024-02-01 17:00:00', 'timeout');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "confirmation_rate"
+        ],
+        "rows": [
+          [
+            1,
+            0.0
+          ],
+          [
+            2,
+            1.0
+          ],
+          [
+            3,
+            0.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Signups (user_id INTEGER PRIMARY KEY, time_stamp TEXT);\nCREATE TABLE Confirmations (user_id INTEGER, time_stamp TEXT, action TEXT, PRIMARY KEY (user_id, time_stamp));\nINSERT INTO Signups VALUES\n  (1, '2024-01-01 00:00:00'),\n  (2, '2024-01-01 00:00:00'),\n  (3, '2024-01-01 00:00:00'),\n  (4, '2024-01-01 00:00:00'),\n  (5, '2024-01-01 00:00:00');\nINSERT INTO Confirmations VALUES\n  (1, '2024-02-01 15:00:00', 'timeout'),\n  (1, '2024-02-01 10:00:00', 'timeout'),\n  (1, '2024-02-01 17:00:00', 'confirmed'),\n  (1, '2024-02-01 11:00:00', 'timeout'),\n  (1, '2024-02-01 14:00:00', 'timeout'),\n  (2, '2024-02-01 11:00:00', 'confirmed'),\n  (2, '2024-02-01 10:00:00', 'timeout'),\n  (3, '2024-02-01 12:00:00', 'timeout'),\n  (3, '2024-02-01 10:00:00', 'timeout'),\n  (3, '2024-02-01 16:00:00', 'timeout'),\n  (4, '2024-02-01 16:00:00', 'confirmed'),\n  (4, '2024-02-01 10:00:00', 'timeout'),\n  (4, '2024-02-01 14:00:00', 'confirmed');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "confirmation_rate"
+        ],
+        "rows": [
+          [
+            1,
+            0.2
+          ],
+          [
+            2,
+            0.5
+          ],
+          [
+            3,
+            0.0
+          ],
+          [
+            4,
+            0.67
+          ],
+          [
+            5,
+            0.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Signups (user_id INTEGER PRIMARY KEY, time_stamp TEXT);\nCREATE TABLE Confirmations (user_id INTEGER, time_stamp TEXT, action TEXT, PRIMARY KEY (user_id, time_stamp));\nINSERT INTO Signups VALUES\n  (1, '2024-01-01 00:00:00'),\n  (2, '2024-01-01 00:00:00'),\n  (3, '2024-01-01 00:00:00');\nINSERT INTO Confirmations VALUES\n  (1, '2024-02-01 15:00:00', 'timeout'),\n  (1, '2024-02-01 14:00:00', 'confirmed'),\n  (1, '2024-02-01 11:00:00', 'confirmed'),\n  (1, '2024-02-01 17:00:00', 'confirmed'),\n  (2, '2024-02-01 15:00:00', 'confirmed'),\n  (2, '2024-02-01 18:00:00', 'timeout'),\n  (2, '2024-02-01 11:00:00', 'confirmed'),\n  (2, '2024-02-01 12:00:00', 'timeout'),\n  (3, '2024-02-01 19:00:00', 'confirmed'),\n  (3, '2024-02-01 16:00:00', 'timeout'),\n  (3, '2024-02-01 13:00:00', 'confirmed');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "confirmation_rate"
+        ],
+        "rows": [
+          [
+            1,
+            0.75
+          ],
+          [
+            2,
+            0.5
+          ],
+          [
+            3,
+            0.67
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Signups (user_id INTEGER PRIMARY KEY, time_stamp TEXT);\nCREATE TABLE Confirmations (user_id INTEGER, time_stamp TEXT, action TEXT, PRIMARY KEY (user_id, time_stamp));\nINSERT INTO Signups VALUES\n  (1, '2024-01-01 00:00:00'),\n  (2, '2024-01-01 00:00:00'),\n  (3, '2024-01-01 00:00:00'),\n  (4, '2024-01-01 00:00:00'),\n  (5, '2024-01-01 00:00:00'),\n  (6, '2024-01-01 00:00:00');\nINSERT INTO Confirmations VALUES\n  (1, '2024-02-01 11:00:00', 'timeout'),\n  (1, '2024-02-01 18:00:00', 'confirmed'),\n  (1, '2024-02-01 10:00:00', 'confirmed'),\n  (2, '2024-02-01 13:00:00', 'confirmed'),\n  (2, '2024-02-01 15:00:00', 'confirmed'),\n  (2, '2024-02-01 19:00:00', 'confirmed'),\n  (4, '2024-02-01 12:00:00', 'timeout'),\n  (4, '2024-02-01 19:00:00', 'confirmed'),\n  (5, '2024-02-01 16:00:00', 'timeout'),\n  (6, '2024-02-01 16:00:00', 'timeout'),\n  (6, '2024-02-01 19:00:00', 'timeout'),\n  (6, '2024-02-01 10:00:00', 'confirmed'),\n  (6, '2024-02-01 13:00:00', 'timeout'),\n  (6, '2024-02-01 18:00:00', 'confirmed');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "confirmation_rate"
+        ],
+        "rows": [
+          [
+            1,
+            0.67
+          ],
+          [
+            2,
+            1.0
+          ],
+          [
+            3,
+            0.0
+          ],
+          [
+            4,
+            0.5
+          ],
+          [
+            5,
+            0.0
+          ],
+          [
+            6,
+            0.4
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Signups (user_id INTEGER PRIMARY KEY, time_stamp TEXT);\nCREATE TABLE Confirmations (user_id INTEGER, time_stamp TEXT, action TEXT, PRIMARY KEY (user_id, time_stamp));\nINSERT INTO Signups VALUES\n  (1, '2024-01-01 00:00:00'),\n  (2, '2024-01-01 00:00:00'),\n  (3, '2024-01-01 00:00:00');\nINSERT INTO Confirmations VALUES\n  (1, '2024-02-01 15:00:00', 'confirmed'),\n  (1, '2024-02-01 19:00:00', 'timeout'),\n  (1, '2024-02-01 16:00:00', 'confirmed'),\n  (2, '2024-02-01 15:00:00', 'confirmed'),\n  (3, '2024-02-01 19:00:00', 'confirmed'),\n  (3, '2024-02-01 18:00:00', 'confirmed'),\n  (3, '2024-02-01 10:00:00', 'confirmed'),\n  (3, '2024-02-01 12:00:00', 'confirmed');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "confirmation_rate"
+        ],
+        "rows": [
+          [
+            1,
+            0.67
+          ],
+          [
+            2,
+            1.0
+          ],
+          [
+            3,
+            1.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Signups (user_id INTEGER PRIMARY KEY, time_stamp TEXT);\nCREATE TABLE Confirmations (user_id INTEGER, time_stamp TEXT, action TEXT, PRIMARY KEY (user_id, time_stamp));\nINSERT INTO Signups VALUES\n  (1, '2024-01-01 00:00:00'),\n  (2, '2024-01-01 00:00:00'),\n  (3, '2024-01-01 00:00:00');\nINSERT INTO Confirmations VALUES\n  (1, '2024-02-01 11:00:00', 'timeout');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "confirmation_rate"
+        ],
+        "rows": [
+          [
+            1,
+            0.0
+          ],
+          [
+            2,
+            0.0
+          ],
+          [
+            3,
+            0.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Signups (user_id INTEGER PRIMARY KEY, time_stamp TEXT);\nCREATE TABLE Confirmations (user_id INTEGER, time_stamp TEXT, action TEXT, PRIMARY KEY (user_id, time_stamp));\nINSERT INTO Signups VALUES\n  (1, '2024-01-01 00:00:00'),\n  (2, '2024-01-01 00:00:00'),\n  (3, '2024-01-01 00:00:00'),\n  (4, '2024-01-01 00:00:00');\nINSERT INTO Confirmations VALUES\n  (1, '2024-02-01 17:00:00', 'timeout'),\n  (1, '2024-02-01 15:00:00', 'confirmed'),\n  (1, '2024-02-01 13:00:00', 'timeout'),\n  (2, '2024-02-01 10:00:00', 'timeout'),\n  (2, '2024-02-01 11:00:00', 'confirmed'),\n  (2, '2024-02-01 17:00:00', 'confirmed'),\n  (2, '2024-02-01 18:00:00', 'timeout'),\n  (2, '2024-02-01 12:00:00', 'timeout'),\n  (3, '2024-02-01 14:00:00', 'confirmed'),\n  (3, '2024-02-01 15:00:00', 'timeout'),\n  (3, '2024-02-01 13:00:00', 'confirmed'),\n  (3, '2024-02-01 16:00:00', 'confirmed'),\n  (3, '2024-02-01 18:00:00', 'confirmed'),\n  (4, '2024-02-01 17:00:00', 'confirmed'),\n  (4, '2024-02-01 19:00:00', 'confirmed');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "confirmation_rate"
+        ],
+        "rows": [
+          [
+            1,
+            0.33
+          ],
+          [
+            2,
+            0.4
+          ],
+          [
+            3,
+            0.8
+          ],
+          [
+            4,
+            1.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Signups (user_id INTEGER PRIMARY KEY, time_stamp TEXT);\nCREATE TABLE Confirmations (user_id INTEGER, time_stamp TEXT, action TEXT, PRIMARY KEY (user_id, time_stamp));\nINSERT INTO Signups VALUES\n  (1, '2024-01-01 00:00:00'),\n  (2, '2024-01-01 00:00:00'),\n  (3, '2024-01-01 00:00:00'),\n  (4, '2024-01-01 00:00:00');\nINSERT INTO Confirmations VALUES\n  (1, '2024-02-01 13:00:00', 'timeout'),\n  (1, '2024-02-01 18:00:00', 'confirmed'),\n  (1, '2024-02-01 16:00:00', 'confirmed'),\n  (1, '2024-02-01 15:00:00', 'timeout'),\n  (2, '2024-02-01 14:00:00', 'confirmed'),\n  (2, '2024-02-01 12:00:00', 'confirmed'),\n  (2, '2024-02-01 16:00:00', 'timeout'),\n  (2, '2024-02-01 18:00:00', 'confirmed'),\n  (3, '2024-02-01 15:00:00', 'timeout'),\n  (3, '2024-02-01 18:00:00', 'timeout'),\n  (3, '2024-02-01 12:00:00', 'timeout'),\n  (3, '2024-02-01 19:00:00', 'timeout'),\n  (3, '2024-02-01 14:00:00', 'confirmed'),\n  (4, '2024-02-01 13:00:00', 'confirmed'),\n  (4, '2024-02-01 18:00:00', 'confirmed');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "confirmation_rate"
+        ],
+        "rows": [
+          [
+            1,
+            0.5
+          ],
+          [
+            2,
+            0.75
+          ],
+          [
+            3,
+            0.2
+          ],
+          [
+            4,
+            1.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "LEFT JOIN + AVG flag",
+      "time": "O(n+m)",
+      "space": "O(n)",
+      "explanation": "Join each user to their requests; the average of a confirmed flag is the rate, and NULL becomes 0.",
+      "code": "SELECT s.user_id,\n       ROUND(IFNULL(AVG(c.action = 'confirmed'), 0), 2) AS confirmation_rate\nFROM Signups s\nLEFT JOIN Confirmations c ON c.user_id = s.user_id\nGROUP BY s.user_id;\n"
+    },
+    {
+      "name": "Pre-aggregate then join",
+      "time": "O(n+m)",
+      "space": "O(n)",
+      "explanation": "Count confirmed and total requests per user in a CTE, then divide.",
+      "code": "WITH per AS (\n  SELECT user_id,\n         SUM(action = 'confirmed') AS ok,\n         COUNT(*) AS total\n  FROM Confirmations\n  GROUP BY user_id\n)\nSELECT s.user_id,\n       CASE WHEN p.total IS NULL THEN 0.0 ELSE ROUND(1.0 * p.ok / p.total, 2) END AS confirmation_rate\nFROM Signups s\nLEFT JOIN per p ON p.user_id = s.user_id;\n"
+    }
+  ]
+}

@@ -1,0 +1,671 @@
+{
+  "platform": "LeetCode",
+  "number": 236,
+  "code": "236",
+  "title": "Lowest Common Ancestor of a Binary Tree",
+  "difficulty": "Medium",
+  "tags": [
+    "tree",
+    "depth-first-search",
+    "binary-tree"
+  ],
+  "url": "https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/",
+  "style": "solution",
+  "function": "lowestCommonAncestor",
+  "statement": "<p>In a binary tree where every value is distinct, <code>p</code> and <code>q</code> are the <b>values</b> of two different nodes that are present in the tree. Return the value of their lowest common ancestor: the deepest node that has both of them in its subtree. A node counts as being in its own subtree, so a node may be its own descendant's ancestor.</p>\n<p>A tree is written as a level-order list in which <code>null</code> marks a missing child (for example <code>[1,null,2]</code>); the judge turns it into real <code>TreeNode</code> objects for you.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: root = [3,5,1,6,2,0,8,null,null,7,4], p = 5, q = 1\nOutput: 3</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: root = [3,5,1,6,2,0,8,null,null,7,4], p = 5, q = 4\nOutput: 5\nExplanation: 5 is an ancestor of 4 and counts as an ancestor of itself.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: root = [1,2], p = 1, q = 2\nOutput: 1</pre>\n<p><b>Constraints:</b></p>\n<pre>2 &lt;= number of nodes &lt;= 10^5\n-10^9 &lt;= Node.val &lt;= 10^9\nAll values are unique\np != q and both exist in the tree</pre>",
+  "hints": [
+    "Think about what the recursion could return for a subtree: 'I found p', 'I found q', 'I found both' or nothing.",
+    "If a node's left and right subtrees both report a find, that node is the answer.",
+    "Return the node itself if it equals p or q; otherwise return whichever side is non-null."
+  ],
+  "starter": "# Definition for a binary tree node (provided by the judge):\n# class TreeNode:\n#     def __init__(self, val=0, left=None, right=None):\n#         self.val = val\n#         self.left = left\n#         self.right = right\nclass Solution:\n    def lowestCommonAncestor(self, root: TreeNode, p: int, q: int) -> int:\n        pass\n",
+  "arg_types": [
+    "tree_node",
+    null,
+    null
+  ],
+  "tests": [
+    {
+      "args": [
+        [
+          3,
+          5,
+          1,
+          6,
+          2,
+          0,
+          8,
+          null,
+          null,
+          7,
+          4
+        ],
+        5,
+        1
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          3,
+          5,
+          1,
+          6,
+          2,
+          0,
+          8,
+          null,
+          null,
+          7,
+          4
+        ],
+        5,
+        4
+      ],
+      "expected": 5,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ],
+        1,
+        2
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ],
+        2,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        2,
+        3
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          null,
+          3,
+          null,
+          4
+        ],
+        4,
+        3
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          3,
+          0,
+          null,
+          null,
+          4
+        ],
+        0,
+        4
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          38,
+          79,
+          21,
+          58,
+          30,
+          5,
+          null,
+          null,
+          74,
+          null,
+          1,
+          4,
+          66,
+          null,
+          null,
+          null,
+          null,
+          null,
+          29
+        ],
+        1,
+        29
+      ],
+      "expected": 38
+    },
+    {
+      "args": [
+        [
+          1,
+          null,
+          35,
+          78,
+          null,
+          41,
+          64,
+          45,
+          null,
+          null,
+          62
+        ],
+        62,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          49,
+          1,
+          null,
+          24,
+          11,
+          3,
+          null,
+          null,
+          14,
+          40,
+          2,
+          21,
+          45,
+          null,
+          null,
+          28,
+          null,
+          79,
+          30
+        ],
+        45,
+        40
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          25,
+          34,
+          28,
+          null,
+          null,
+          null,
+          23,
+          65,
+          46,
+          null,
+          75
+        ],
+        65,
+        34
+      ],
+      "expected": 25
+    },
+    {
+      "args": [
+        [
+          29,
+          66,
+          0,
+          42,
+          null,
+          74,
+          17,
+          44,
+          null,
+          28,
+          null,
+          null,
+          59,
+          null,
+          null,
+          null,
+          7,
+          null,
+          null,
+          null,
+          45
+        ],
+        66,
+        28
+      ],
+      "expected": 29
+    },
+    {
+      "args": [
+        [
+          44,
+          27,
+          null,
+          18,
+          64,
+          5,
+          0,
+          4,
+          71,
+          null,
+          null,
+          null,
+          39
+        ],
+        18,
+        0
+      ],
+      "expected": 18
+    },
+    {
+      "args": [
+        [
+          26,
+          1,
+          62,
+          77,
+          null,
+          44,
+          33,
+          null,
+          null,
+          76,
+          11,
+          38,
+          null,
+          null,
+          null,
+          30,
+          42,
+          12,
+          null,
+          null,
+          null,
+          55,
+          null,
+          null,
+          13
+        ],
+        30,
+        26
+      ],
+      "expected": 26
+    },
+    {
+      "args": [
+        [
+          60,
+          5,
+          null,
+          7,
+          9,
+          52,
+          44,
+          null,
+          47,
+          null,
+          null,
+          null,
+          null,
+          null,
+          17
+        ],
+        5,
+        9
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          59,
+          null,
+          5
+        ],
+        5,
+        59
+      ],
+      "expected": 59
+    },
+    {
+      "args": [
+        [
+          34,
+          69,
+          0,
+          null,
+          null,
+          null,
+          50
+        ],
+        34,
+        50
+      ],
+      "expected": 34
+    },
+    {
+      "args": [
+        [
+          44,
+          68,
+          null,
+          50,
+          null,
+          null,
+          11
+        ],
+        68,
+        50
+      ],
+      "expected": 68
+    },
+    {
+      "args": [
+        [
+          18,
+          null,
+          3,
+          30,
+          null,
+          23,
+          17,
+          5,
+          32,
+          null,
+          77,
+          null,
+          null,
+          null,
+          null,
+          60
+        ],
+        60,
+        77
+      ],
+      "expected": 77
+    },
+    {
+      "args": [
+        [
+          27,
+          7,
+          30,
+          26,
+          14,
+          44,
+          null,
+          null,
+          null,
+          54,
+          43,
+          null,
+          78,
+          40
+        ],
+        78,
+        26
+      ],
+      "expected": 27
+    },
+    {
+      "args": [
+        [
+          78,
+          null,
+          31
+        ],
+        78,
+        31
+      ],
+      "expected": 78
+    },
+    {
+      "args": [
+        [
+          42,
+          21,
+          32,
+          null,
+          null,
+          null,
+          22,
+          null,
+          30,
+          49
+        ],
+        49,
+        32
+      ],
+      "expected": 32
+    },
+    {
+      "args": [
+        [
+          71,
+          0,
+          65,
+          null,
+          57,
+          null,
+          62,
+          null,
+          null,
+          11
+        ],
+        57,
+        71
+      ],
+      "expected": 71
+    },
+    {
+      "args": [
+        [
+          35,
+          3,
+          11,
+          null,
+          68
+        ],
+        35,
+        68
+      ],
+      "expected": 35
+    },
+    {
+      "args": [
+        [
+          6,
+          68,
+          64,
+          24,
+          null,
+          null,
+          47
+        ],
+        6,
+        64
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          1,
+          21,
+          null,
+          58
+        ],
+        21,
+        58
+      ],
+      "expected": 21
+    },
+    {
+      "args": [
+        [
+          64,
+          74,
+          68,
+          36,
+          null,
+          2,
+          null,
+          null,
+          null,
+          8,
+          null,
+          76,
+          6,
+          null,
+          27,
+          38,
+          60
+        ],
+        68,
+        74
+      ],
+      "expected": 64
+    },
+    {
+      "args": [
+        [
+          30,
+          null,
+          10,
+          22,
+          35,
+          32,
+          64,
+          65,
+          59,
+          null,
+          17,
+          null,
+          null,
+          null,
+          null,
+          null,
+          68,
+          null,
+          78,
+          47,
+          null,
+          null,
+          60,
+          null,
+          null,
+          70
+        ],
+        64,
+        35
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          13,
+          61,
+          null,
+          null,
+          71,
+          null,
+          38,
+          null,
+          12,
+          66,
+          43,
+          80,
+          55,
+          null,
+          31,
+          20,
+          null,
+          null,
+          52,
+          null,
+          63,
+          null,
+          null,
+          null,
+          null,
+          null,
+          33
+        ],
+        52,
+        12
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          4,
+          11,
+          67,
+          30
+        ],
+        30,
+        4
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          80,
+          null,
+          51,
+          48
+        ],
+        80,
+        51
+      ],
+      "expected": 80
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Single recursion",
+      "time": "O(n)",
+      "space": "O(h)",
+      "explanation": "go(node) returns the node if it is p or q, otherwise combines the two subtree results: both non-null means this node is the LCA.",
+      "code": "class Solution:\n    def lowestCommonAncestor(self, root: TreeNode, p: int, q: int) -> int:\n        def go(node):\n            if not node or node.val == p or node.val == q:\n                return node\n            left = go(node.left)\n            right = go(node.right)\n            if left and right:\n                return node\n            return left or right\n\n        return go(root).val\n"
+    },
+    {
+      "name": "Parent pointers + ancestor set",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Record every node's parent, collect all ancestors of p (including p) in a set, then climb from q until a node in the set is met.",
+      "code": "class Solution:\n    def lowestCommonAncestor(self, root: TreeNode, p: int, q: int) -> int:\n        parent = {root.val: None}\n        stack = [root]\n        while stack:\n            node = stack.pop()\n            for child in (node.left, node.right):\n                if child:\n                    parent[child.val] = node.val\n                    stack.append(child)\n        ancestors = set()\n        x = p\n        while x is not None:\n            ancestors.add(x)\n            x = parent[x]\n        x = q\n        while x not in ancestors:\n            x = parent[x]\n        return x\n"
+    }
+  ],
+  "lab": {
+    "week": 9,
+    "star": true
+  }
+}

@@ -1,0 +1,927 @@
+{
+  "platform": "LeetCode",
+  "number": 336,
+  "code": "336",
+  "title": "Palindrome Pairs",
+  "difficulty": "Hard",
+  "tags": [
+    "array",
+    "hash-table",
+    "string",
+    "trie"
+  ],
+  "url": "https://leetcode.com/problems/palindrome-pairs/",
+  "style": "solution",
+  "function": "palindromePairs",
+  "statement": "<p><code>words</code> contains distinct strings (an empty string is allowed). Find all ordered pairs of different indices <code>[i, j]</code> for which the concatenation <code>words[i] + words[j]</code> reads the same forwards and backwards.</p>\n<p>Return the pairs in any order. Order inside a pair matters: <code>[i, j]</code> and <code>[j, i]</code> are different pairs.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: words = [\"abcd\",\"dcba\",\"lls\",\"s\",\"sssll\"]\nOutput: [[0,1],[1,0],[3,2],[2,4]]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: words = [\"bat\",\"tab\",\"cat\"]\nOutput: [[0,1],[1,0]]</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: words = [\"a\",\"\"]\nOutput: [[0,1],[1,0]]\nExplanation: \"a\" + \"\" and \"\" + \"a\" are both palindromes.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= words.length &lt;= 5000\n0 &lt;= words[i].length &lt;= 300\nwords[i] consists of lowercase English letters\nwords[i] are distinct</pre>",
+  "hints": [
+    "Checking every ordered pair costs O(n^2 * L). Can you instead generate the partners of a word?",
+    "If words[i] + words[j] is a palindrome, split words[i] into prefix and suffix at some point: one of them is a palindrome and the other is the reverse of (part of) words[j].",
+    "Put all words in a dictionary. For each word and each split (a, b): if a is a palindrome, look up reverse(b) to put in front; if b is a palindrome, look up reverse(a) to put behind. Take care with the empty string and not to count pairs twice."
+  ],
+  "starter": "class Solution:\n    def palindromePairs(self, words: List[str]) -> List[List[int]]:\n        pass\n",
+  "compare": "unordered",
+  "tests": [
+    {
+      "args": [
+        [
+          "abcd",
+          "dcba",
+          "lls",
+          "s",
+          "sssll"
+        ]
+      ],
+      "expected": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          2,
+          4
+        ]
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "bat",
+          "tab",
+          "cat"
+        ]
+      ],
+      "expected": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "a",
+          ""
+        ]
+      ],
+      "expected": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "a",
+          "b"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "",
+          "a"
+        ]
+      ],
+      "expected": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "",
+          "aa",
+          "b"
+        ]
+      ],
+      "expected": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "ab",
+          "ba",
+          "abc",
+          "cba",
+          "c"
+        ]
+      ],
+      "expected": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          2
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "a",
+          "aa",
+          "aaa"
+        ]
+      ],
+      "expected": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          2,
+          1
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "abc"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "ab",
+          "a"
+        ]
+      ],
+      "expected": [
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "",
+          "bba",
+          "aaab",
+          "aaaa"
+        ]
+      ],
+      "expected": [
+        [
+          0,
+          3
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "bbb",
+          "aa"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "bbb",
+          "aaaa",
+          "abba",
+          "aaab"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "abaa",
+          "bbbb",
+          "aa",
+          "bab",
+          "bbab",
+          "bb"
+        ]
+      ],
+      "expected": [
+        [
+          1,
+          5
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          5,
+          1
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "abaa",
+          "baaa",
+          "bbbb",
+          "baba",
+          "abb",
+          "bbb",
+          "aba",
+          "aaba"
+        ]
+      ],
+      "expected": [
+        [
+          0,
+          6
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          6,
+          3
+        ],
+        [
+          6,
+          7
+        ],
+        [
+          7,
+          0
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "aaba",
+          "abaa",
+          "aabb",
+          "baba",
+          "aba",
+          "bbaa",
+          "baa",
+          "aaa"
+        ]
+      ],
+      "expected": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          5,
+          2
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "aaba",
+          "abaa",
+          "aba",
+          "baba",
+          "baab",
+          "aaa"
+        ]
+      ],
+      "expected": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          2,
+          3
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "aba",
+          "aaab",
+          "bb",
+          "baba"
+        ]
+      ],
+      "expected": [
+        [
+          0,
+          3
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "aaab",
+          "aaaa",
+          "",
+          "bab",
+          "babb"
+        ]
+      ],
+      "expected": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          3
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "baaa",
+          "aabb",
+          "baba",
+          "abbb",
+          "aba",
+          "bab",
+          "ab",
+          "aaba"
+        ]
+      ],
+      "expected": [
+        [
+          0,
+          6
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          6,
+          7
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "ab",
+          "aab",
+          "aaa",
+          "aa"
+        ]
+      ],
+      "expected": [
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          2
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "abb",
+          "aaab",
+          "ab",
+          "abab",
+          ""
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "aba",
+          "aab",
+          "",
+          "aaba",
+          "bab"
+        ]
+      ],
+      "expected": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          4,
+          2
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "baab",
+          "aab"
+        ]
+      ],
+      "expected": [
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "babb",
+          "a",
+          "bbaa",
+          "aba"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "abaa",
+          "abab",
+          "abba",
+          "baaa"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "aaab",
+          "bbb",
+          "bab"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "",
+          "aab",
+          "bba",
+          "aaab",
+          "aa"
+        ]
+      ],
+      "expected": [
+        [
+          0,
+          4
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          4,
+          0
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "abba",
+          "aa",
+          "babb",
+          "aab",
+          "bbaa",
+          "bb"
+        ]
+      ],
+      "expected": [
+        [
+          1,
+          4
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "ab",
+          "aaba",
+          "aa",
+          "bbba",
+          "abab"
+        ]
+      ],
+      "expected": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          3
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "babb",
+          "abaa",
+          "aaab",
+          "aaa"
+        ]
+      ],
+      "expected": [
+        [
+          2,
+          3
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "bab",
+          "baaa",
+          "bb",
+          "abba",
+          "aabb",
+          "aa",
+          "bbaa"
+        ]
+      ],
+      "expected": [
+        [
+          2,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          2
+        ],
+        [
+          6,
+          4
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "babb",
+          "abaa",
+          "bbab",
+          "",
+          "bbb",
+          "aaba",
+          "a",
+          "aaa"
+        ]
+      ],
+      "expected": [
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          3,
+          7
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          6,
+          3
+        ],
+        [
+          6,
+          7
+        ],
+        [
+          7,
+          3
+        ],
+        [
+          7,
+          6
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "abbb",
+          "bba",
+          "bbaa",
+          "bab",
+          "aabb",
+          "a"
+        ]
+      ],
+      "expected": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          5,
+          1
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "bbaa",
+          "babb"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "aaab",
+          "aa",
+          "bba"
+        ]
+      ],
+      "expected": []
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Try every ordered pair",
+      "time": "O(n^2 * L)",
+      "space": "O(L)",
+      "explanation": "Concatenate every ordered pair of different words and test whether the result is a palindrome. Correct but slow when n is large.",
+      "code": "class Solution:\n    def palindromePairs(self, words: List[str]) -> List[List[int]]:\n        res = []\n        for i in range(len(words)):\n            for j in range(len(words)):\n                if i != j:\n                    t = words[i] + words[j]\n                    if t == t[::-1]:\n                        res.append([i, j])\n        return res\n"
+    },
+    {
+      "name": "Split each word and look up the partner",
+      "time": "O(n * L^2)",
+      "space": "O(n * L)",
+      "explanation": "For every cut of a word w = a + b: a palindromic a needs reverse(b) in front; a palindromic non-empty b needs reverse(a) behind. A dictionary of words finds partners in O(L).",
+      "code": "class Solution:\n    def palindromePairs(self, words: List[str]) -> List[List[int]]:\n        index = {w: i for i, w in enumerate(words)}\n        res = []\n        for i, w in enumerate(words):\n            for cut in range(len(w) + 1):\n                a, b = w[:cut], w[cut:]\n                if a == a[::-1]:\n                    j = index.get(b[::-1])\n                    if j is not None and j != i:\n                        res.append([j, i])\n                if b and b == b[::-1]:\n                    j = index.get(a[::-1])\n                    if j is not None and j != i:\n                        res.append([i, j])\n        return res\n"
+    }
+  ],
+  "lab": {
+    "week": 0,
+    "star": false
+  }
+}

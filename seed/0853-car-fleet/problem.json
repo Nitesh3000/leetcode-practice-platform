@@ -1,0 +1,596 @@
+{
+  "platform": "LeetCode",
+  "number": 853,
+  "code": "853",
+  "title": "Car Fleet",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "stack",
+    "sorting",
+    "monotonic-stack"
+  ],
+  "url": "https://leetcode.com/problems/car-fleet/",
+  "style": "solution",
+  "function": "carFleet",
+  "statement": "<p>Cars drive on a one-lane road toward a destination <code>target</code> miles from the start. Car <code>i</code> starts at <code>position[i]</code> and travels at constant speed <code>speed[i]</code> (miles per hour).</p>\n<p>A car can never pass another one. If a faster car catches up to a slower car ahead of it, it must slow down and follow at the same speed, and from then on they travel as a <b>fleet</b>. A car that catches another exactly at the destination still joins that fleet. A single car is also a fleet.</p>\n<p>Return how many separate fleets arrive at the destination.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: target = 12, position = [10,8,0,5,3], speed = [2,4,1,1,3]\nOutput: 3\nExplanation: The cars at 10 and 8 merge at 12; 0 and 5 merge at 6 and reach 12 together; 3 arrives alone.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: target = 10, position = [3], speed = [3]\nOutput: 1</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: target = 100, position = [0,2,4], speed = [4,2,1]\nOutput: 1\nExplanation: All three cars end up in one fleet behind the slowest, leading car.</pre>\n<p><b>Constraints:</b></p>\n<pre>n == position.length == speed.length\n1 &lt;= n &lt;= 10^5\n0 &lt; target &lt;= 10^6\n0 &lt;= position[i] &lt; target\nAll position values are distinct.\n0 &lt; speed[i] &lt;= 10^6</pre>",
+  "hints": [
+    "Think about each car alone: how long would it take to reach the target if nothing were in front?",
+    "Process cars from the one closest to the target backwards. A car whose solo time is no larger than the fleet ahead of it merges into that fleet.",
+    "Sort by position descending, compute times, and count how many times a car's time is strictly greater than every time before it in that order."
+  ],
+  "starter": "class Solution:\n    def carFleet(self, target: int, position: list[int], speed: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        12,
+        [
+          10,
+          8,
+          0,
+          5,
+          3
+        ],
+        [
+          2,
+          4,
+          1,
+          1,
+          3
+        ]
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        10,
+        [
+          3
+        ],
+        [
+          3
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        100,
+        [
+          0,
+          2,
+          4
+        ],
+        [
+          4,
+          2,
+          1
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        10,
+        [
+          0
+        ],
+        [
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        10,
+        [
+          0,
+          4
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        10,
+        [
+          6,
+          8
+        ],
+        [
+          3,
+          2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        20,
+        [
+          0,
+          5,
+          10
+        ],
+        [
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        10,
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          1,
+          2,
+          4
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        10,
+        [
+          0,
+          2,
+          4
+        ],
+        [
+          4,
+          2,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        6,
+        [
+          5,
+          2
+        ],
+        [
+          6,
+          2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        22,
+        [
+          8,
+          9
+        ],
+        [
+          5,
+          6
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        8,
+        [
+          4,
+          3,
+          5,
+          1
+        ],
+        [
+          1,
+          2,
+          4,
+          3
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        25,
+        [
+          15,
+          1,
+          22,
+          12,
+          4,
+          18,
+          2
+        ],
+        [
+          2,
+          2,
+          1,
+          3,
+          2,
+          2,
+          6
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        26,
+        [
+          6,
+          13
+        ],
+        [
+          6,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        24,
+        [
+          20
+        ],
+        [
+          4
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        13,
+        [
+          1,
+          10,
+          12,
+          2,
+          11,
+          7,
+          0,
+          8,
+          9
+        ],
+        [
+          3,
+          4,
+          6,
+          4,
+          2,
+          6,
+          4,
+          3,
+          4
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        15,
+        [
+          4
+        ],
+        [
+          6
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        26,
+        [
+          17,
+          10,
+          0,
+          2,
+          18,
+          14,
+          6
+        ],
+        [
+          5,
+          3,
+          5,
+          4,
+          3,
+          1,
+          3
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        22,
+        [
+          16,
+          21,
+          20,
+          3
+        ],
+        [
+          1,
+          6,
+          1,
+          4
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        16,
+        [
+          14,
+          11,
+          13,
+          10,
+          9,
+          1
+        ],
+        [
+          6,
+          3,
+          3,
+          6,
+          1,
+          3
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        18,
+        [
+          17
+        ],
+        [
+          5
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        28,
+        [
+          26,
+          5,
+          7,
+          4,
+          21,
+          15,
+          8,
+          12
+        ],
+        [
+          3,
+          4,
+          6,
+          3,
+          4,
+          3,
+          1,
+          5
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        10,
+        [
+          7,
+          8,
+          3,
+          2,
+          4,
+          5,
+          1,
+          9,
+          6
+        ],
+        [
+          3,
+          2,
+          1,
+          4,
+          4,
+          4,
+          2,
+          1,
+          2
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        15,
+        [
+          14,
+          4,
+          2,
+          5,
+          12,
+          6,
+          1
+        ],
+        [
+          3,
+          5,
+          4,
+          6,
+          2,
+          2,
+          1
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        17,
+        [
+          1,
+          6
+        ],
+        [
+          1,
+          6
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        19,
+        [
+          14,
+          18,
+          15,
+          0,
+          2,
+          3,
+          9
+        ],
+        [
+          4,
+          2,
+          4,
+          1,
+          3,
+          6,
+          3
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        25,
+        [
+          16,
+          2,
+          3,
+          0,
+          10,
+          6
+        ],
+        [
+          2,
+          1,
+          1,
+          1,
+          1,
+          2
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        16,
+        [
+          1,
+          2,
+          15,
+          9,
+          3,
+          13,
+          0
+        ],
+        [
+          4,
+          1,
+          2,
+          6,
+          6,
+          3,
+          1
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        16,
+        [
+          13,
+          9,
+          2
+        ],
+        [
+          4,
+          4,
+          4
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        16,
+        [
+          13,
+          4
+        ],
+        [
+          3,
+          6
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        2,
+        [
+          0
+        ],
+        [
+          1
+        ]
+      ],
+      "expected": 1
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Compare against every car ahead",
+      "time": "O(n^2)",
+      "space": "O(n)",
+      "explanation": "Work out each car's solo arrival time as an exact fraction. A car starts a new fleet only if every car ahead of it arrives strictly earlier.",
+      "code": "from fractions import Fraction\n\n\nclass Solution:\n    def carFleet(self, target: int, position: list[int], speed: list[int]) -> int:\n        times = [Fraction(target - p, s) for p, s in zip(position, speed)]\n        fleets = 0\n        for i in range(len(times)):\n            if all(times[j] < times[i] for j in range(len(times)) if position[j] > position[i]):\n                fleets += 1\n        return fleets\n"
+    },
+    {
+      "name": "Sort and sweep",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Sort cars from nearest to the target to farthest. Keep the arrival time of the most recent fleet. A car that would arrive later than that fleet cannot catch it, so it forms a new fleet; otherwise it merges.",
+      "code": "class Solution:\n    def carFleet(self, target: int, position: list[int], speed: list[int]) -> int:\n        fleets = 0\n        slowest = 0.0\n        for p, s in sorted(zip(position, speed), reverse=True):\n            arrive = (target - p) / s\n            if arrive > slowest:\n                fleets += 1\n                slowest = arrive\n        return fleets\n"
+    }
+  ]
+}

@@ -1,0 +1,332 @@
+{
+  "platform": "LeetCode",
+  "number": 1407,
+  "code": "1407",
+  "title": "Top Travellers",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "join",
+    "group-by"
+  ],
+  "url": "https://leetcode.com/problems/top-travellers/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Rank all users by how far they have travelled in total. Return <code>name</code> and <code>travelled_distance</code> (the sum of <code>distance</code> over that user's rides, <b>0</b> for users with no rides).</p><p>Order by <code>travelled_distance</code> descending; users with equal distance are ordered by <code>name</code> ascending. User names are unique. Rides that point to an unknown user are ignored.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Users</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>name</code></td><td>text</td></tr></tbody></table>\n<p><b>Table <code>Rides</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>user_id</code></td><td>integer</td></tr><tr><td><code>distance</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows matters here.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Users</code></p><table class=\"ex\"><thead><tr><th>id</th><th>name</th></tr></thead><tbody><tr><td>1</td><td>Alice</td></tr><tr><td>2</td><td>Bob</td></tr><tr><td>3</td><td>Alex</td></tr><tr><td>4</td><td>Donald</td></tr></tbody></table>\n<p>Input: <code>Rides</code></p><table class=\"ex\"><thead><tr><th>id</th><th>user_id</th><th>distance</th></tr></thead><tbody><tr><td>1</td><td>1</td><td>120</td></tr><tr><td>2</td><td>2</td><td>317</td></tr><tr><td>3</td><td>3</td><td>222</td></tr><tr><td>4</td><td>7</td><td>100</td></tr><tr><td>5</td><td>3</td><td>230</td></tr><tr><td>6</td><td>4</td><td>150</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>name</th><th>travelled_distance</th></tr></thead><tbody><tr><td>Alex</td><td>452</td></tr><tr><td>Bob</td><td>317</td></tr><tr><td>Donald</td><td>150</td></tr><tr><td>Alice</td><td>120</td></tr></tbody></table>",
+  "hints": [
+    "Users without rides must still appear, so start from Users and LEFT JOIN Rides.",
+    "GROUP BY the user and SUM(distance); a user with no rides gets NULL from SUM, so wrap it in COALESCE or IFNULL.",
+    "ORDER BY travelled_distance DESC, name ASC."
+  ],
+  "starter": "-- name and total travelled distance, best first\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Users (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Rides (id INTEGER PRIMARY KEY, user_id INTEGER, distance INTEGER);\nINSERT INTO Users VALUES\n  (1, 'Alice'),\n  (2, 'Bob'),\n  (3, 'Alex'),\n  (4, 'Donald');\nINSERT INTO Rides VALUES\n  (1, 1, 120),\n  (2, 2, 317),\n  (3, 3, 222),\n  (4, 7, 100),\n  (5, 3, 230),\n  (6, 4, 150);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "travelled_distance"
+        ],
+        "rows": [
+          [
+            "Alex",
+            452
+          ],
+          [
+            "Bob",
+            317
+          ],
+          [
+            "Donald",
+            150
+          ],
+          [
+            "Alice",
+            120
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Users (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Rides (id INTEGER PRIMARY KEY, user_id INTEGER, distance INTEGER);\nINSERT INTO Users VALUES\n  (1, 'Ana');\n",
+      "expected": {
+        "columns": [
+          "name",
+          "travelled_distance"
+        ],
+        "rows": [
+          [
+            "Ana",
+            0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Rides (id INTEGER PRIMARY KEY, user_id INTEGER, distance INTEGER);\nINSERT INTO Users VALUES\n  (1, 'Zed'),\n  (2, 'Amy');\nINSERT INTO Rides VALUES\n  (1, 1, 50),\n  (2, 2, 50);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "travelled_distance"
+        ],
+        "rows": [
+          [
+            "Amy",
+            50
+          ],
+          [
+            "Zed",
+            50
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Rides (id INTEGER PRIMARY KEY, user_id INTEGER, distance INTEGER);\nINSERT INTO Users VALUES\n  (1, 'Ana'),\n  (2, 'Ben'),\n  (3, 'Cy');\nINSERT INTO Rides VALUES\n  (1, 3, 10),\n  (2, 3, 5);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "travelled_distance"
+        ],
+        "rows": [
+          [
+            "Cy",
+            15
+          ],
+          [
+            "Ana",
+            0
+          ],
+          [
+            "Ben",
+            0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Rides (id INTEGER PRIMARY KEY, user_id INTEGER, distance INTEGER);\nINSERT INTO Users VALUES\n  (1, 'Tom'),\n  (2, 'Kai'),\n  (3, 'Sia');\nINSERT INTO Rides VALUES\n  (100, 2, 100),\n  (101, 3, 70),\n  (102, 3, 50),\n  (103, 1, 50),\n  (104, 2, 100);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "travelled_distance"
+        ],
+        "rows": [
+          [
+            "Kai",
+            200
+          ],
+          [
+            "Sia",
+            120
+          ],
+          [
+            "Tom",
+            50
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Rides (id INTEGER PRIMARY KEY, user_id INTEGER, distance INTEGER);\nINSERT INTO Users VALUES\n  (1, 'Omar');\nINSERT INTO Rides VALUES\n  (100, 1, 10),\n  (101, 1, 10),\n  (102, 1, 100),\n  (103, 1, 10),\n  (104, 1, 70),\n  (105, 1, 100),\n  (106, 1, 70),\n  (107, 1, 10),\n  (108, 1, 70);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "travelled_distance"
+        ],
+        "rows": [
+          [
+            "Omar",
+            450
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Rides (id INTEGER PRIMARY KEY, user_id INTEGER, distance INTEGER);\nINSERT INTO Users VALUES\n  (1, 'Ben'),\n  (2, 'Sia'),\n  (3, 'Nia'),\n  (4, 'Kai');\nINSERT INTO Rides VALUES\n  (100, 4, 10),\n  (101, 2, 10),\n  (102, 3, 10),\n  (103, 1, 20),\n  (104, 2, 20),\n  (105, 1, 100);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "travelled_distance"
+        ],
+        "rows": [
+          [
+            "Ben",
+            120
+          ],
+          [
+            "Sia",
+            30
+          ],
+          [
+            "Kai",
+            10
+          ],
+          [
+            "Nia",
+            10
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Rides (id INTEGER PRIMARY KEY, user_id INTEGER, distance INTEGER);\nINSERT INTO Users VALUES\n  (1, 'Mo');\nINSERT INTO Rides VALUES\n  (100, 1, 50),\n  (101, 1, 100),\n  (102, 1, 50);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "travelled_distance"
+        ],
+        "rows": [
+          [
+            "Mo",
+            200
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Rides (id INTEGER PRIMARY KEY, user_id INTEGER, distance INTEGER);\nINSERT INTO Users VALUES\n  (1, 'Mo'),\n  (2, 'Hana'),\n  (3, 'Cara'),\n  (4, 'Lena');\nINSERT INTO Rides VALUES\n  (100, 4, 100),\n  (101, 4, 100),\n  (102, 3, 70),\n  (103, 3, 100),\n  (104, 4, 100),\n  (105, 2, 70),\n  (106, 3, 50),\n  (107, 2, 70);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "travelled_distance"
+        ],
+        "rows": [
+          [
+            "Lena",
+            300
+          ],
+          [
+            "Cara",
+            220
+          ],
+          [
+            "Hana",
+            140
+          ],
+          [
+            "Mo",
+            0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Rides (id INTEGER PRIMARY KEY, user_id INTEGER, distance INTEGER);\nINSERT INTO Users VALUES\n  (1, 'Raj'),\n  (2, 'Gus'),\n  (3, 'Kai'),\n  (4, 'Eli');\nINSERT INTO Rides VALUES\n  (100, 3, 100),\n  (101, 4, 10),\n  (102, 4, 70),\n  (103, 2, 50),\n  (104, 1, 100),\n  (105, 2, 20);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "travelled_distance"
+        ],
+        "rows": [
+          [
+            "Kai",
+            100
+          ],
+          [
+            "Raj",
+            100
+          ],
+          [
+            "Eli",
+            80
+          ],
+          [
+            "Gus",
+            70
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Rides (id INTEGER PRIMARY KEY, user_id INTEGER, distance INTEGER);\nINSERT INTO Users VALUES\n  (1, 'Hana');\n",
+      "expected": {
+        "columns": [
+          "name",
+          "travelled_distance"
+        ],
+        "rows": [
+          [
+            "Hana",
+            0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Rides (id INTEGER PRIMARY KEY, user_id INTEGER, distance INTEGER);\nINSERT INTO Users VALUES\n  (1, 'Omar'),\n  (2, 'Ben'),\n  (3, 'Fay'),\n  (4, 'Hana'),\n  (5, 'Dev'),\n  (6, 'Gus');\nINSERT INTO Rides VALUES\n  (100, 6, 70),\n  (101, 4, 20);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "travelled_distance"
+        ],
+        "rows": [
+          [
+            "Gus",
+            70
+          ],
+          [
+            "Hana",
+            20
+          ],
+          [
+            "Ben",
+            0
+          ],
+          [
+            "Dev",
+            0
+          ],
+          [
+            "Fay",
+            0
+          ],
+          [
+            "Omar",
+            0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "LEFT JOIN + SUM",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Keep all users, add up their rides, replace the NULL sum with 0, then sort by distance and name.",
+      "code": "SELECT u.name, IFNULL(SUM(r.distance), 0) AS travelled_distance\nFROM Users u\nLEFT JOIN Rides r ON r.user_id = u.id\nGROUP BY u.id, u.name\nORDER BY travelled_distance DESC, u.name ASC;\n"
+    },
+    {
+      "name": "Correlated subquery",
+      "time": "O(n*m)",
+      "space": "O(n)",
+      "explanation": "Compute each user's total with a scalar subquery.",
+      "code": "SELECT u.name,\n       COALESCE((SELECT SUM(r.distance) FROM Rides r WHERE r.user_id = u.id), 0) AS travelled_distance\nFROM Users u\nORDER BY travelled_distance DESC, u.name ASC;\n"
+    }
+  ]
+}

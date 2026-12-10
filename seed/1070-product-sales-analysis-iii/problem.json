@@ -1,0 +1,496 @@
+{
+  "platform": "LeetCode",
+  "number": 1070,
+  "code": "1070",
+  "title": "Product Sales Analysis III",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "join",
+    "subquery",
+    "window"
+  ],
+  "url": "https://leetcode.com/problems/product-sales-analysis-iii/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>The <code>Sales</code> table has one row per sale line. A product may have several lines in the same year.</p><p>For every product find the <b>earliest year</b> in which it was sold, then return <b>every sale row of that product from that year</b> with the columns <code>product_id</code>, <code>first_year</code> (that earliest year), <code>quantity</code> and <code>price</code>. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Sales</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>sale_id</code></td><td>integer (primary key)</td></tr><tr><td><code>product_id</code></td><td>integer</td></tr><tr><td><code>year</code></td><td>integer</td></tr><tr><td><code>quantity</code></td><td>integer</td></tr><tr><td><code>price</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Sales</code></p><table class=\"ex\"><thead><tr><th>sale_id</th><th>product_id</th><th>year</th><th>quantity</th><th>price</th></tr></thead><tbody><tr><td>1</td><td>100</td><td>2008</td><td>10</td><td>5000</td></tr><tr><td>2</td><td>100</td><td>2009</td><td>12</td><td>5000</td></tr><tr><td>7</td><td>200</td><td>2011</td><td>15</td><td>9000</td></tr><tr><td>8</td><td>200</td><td>2011</td><td>3</td><td>8500</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>product_id</th><th>first_year</th><th>quantity</th><th>price</th></tr></thead><tbody><tr><td>100</td><td>2008</td><td>10</td><td>5000</td></tr><tr><td>200</td><td>2011</td><td>15</td><td>9000</td></tr><tr><td>200</td><td>2011</td><td>3</td><td>8500</td></tr></tbody></table>",
+  "hints": [
+    "Per product, the first year is MIN(year). Compute that in its own query or CTE.",
+    "Join Sales back to those (product_id, first_year) pairs on both columns so only first-year rows survive.",
+    "Alternative: RANK() OVER (PARTITION BY product_id ORDER BY year) and keep rank 1; RANK keeps ties, ROW_NUMBER would not."
+  ],
+  "starter": "-- All sale rows of each product in its first year\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Sales VALUES\n  (1, 100, 2008, 10, 5000),\n  (2, 100, 2009, 12, 5000),\n  (7, 200, 2011, 15, 9000),\n  (8, 200, 2011, 3, 8500);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "first_year",
+          "quantity",
+          "price"
+        ],
+        "rows": [
+          [
+            100,
+            2008,
+            10,
+            5000
+          ],
+          [
+            200,
+            2011,
+            15,
+            9000
+          ],
+          [
+            200,
+            2011,
+            3,
+            8500
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "first_year",
+          "quantity",
+          "price"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Sales VALUES\n  (1, 1, 2020, 5, 100);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "first_year",
+          "quantity",
+          "price"
+        ],
+        "rows": [
+          [
+            1,
+            2020,
+            5,
+            100
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Sales VALUES\n  (1, 1, 2021, 5, 100),\n  (2, 1, 2019, 2, 100),\n  (3, 1, 2019, 3, 120),\n  (4, 2, 2020, 1, 10);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "first_year",
+          "quantity",
+          "price"
+        ],
+        "rows": [
+          [
+            1,
+            2019,
+            2,
+            100
+          ],
+          [
+            1,
+            2019,
+            3,
+            120
+          ],
+          [
+            2,
+            2020,
+            1,
+            10
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Sales VALUES\n  (1, 3, 2021, 1, 400),\n  (2, 2, 2019, 10, 900),\n  (3, 3, 2019, 2, 400),\n  (4, 4, 2020, 2, 400),\n  (5, 4, 2021, 1, 400),\n  (6, 1, 2021, 5, 250),\n  (7, 3, 2021, 1, 400);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "first_year",
+          "quantity",
+          "price"
+        ],
+        "rows": [
+          [
+            2,
+            2019,
+            10,
+            900
+          ],
+          [
+            3,
+            2019,
+            2,
+            400
+          ],
+          [
+            4,
+            2020,
+            2,
+            400
+          ],
+          [
+            1,
+            2021,
+            5,
+            250
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Sales VALUES\n  (1, 2, 2021, 2, 100),\n  (2, 3, 2021, 10, 100),\n  (3, 3, 2019, 5, 400),\n  (4, 2, 2020, 1, 100),\n  (5, 2, 2019, 2, 100),\n  (6, 1, 2021, 2, 400),\n  (7, 2, 2019, 2, 400),\n  (8, 4, 2019, 2, 900);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "first_year",
+          "quantity",
+          "price"
+        ],
+        "rows": [
+          [
+            3,
+            2019,
+            5,
+            400
+          ],
+          [
+            2,
+            2019,
+            2,
+            100
+          ],
+          [
+            1,
+            2021,
+            2,
+            400
+          ],
+          [
+            2,
+            2019,
+            2,
+            400
+          ],
+          [
+            4,
+            2019,
+            2,
+            900
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Sales VALUES\n  (1, 2, 2019, 5, 400),\n  (2, 4, 2021, 2, 250),\n  (3, 1, 2019, 10, 250),\n  (4, 4, 2019, 2, 400),\n  (5, 4, 2019, 2, 400),\n  (6, 4, 2019, 5, 400),\n  (7, 3, 2020, 1, 900),\n  (8, 1, 2020, 1, 400),\n  (9, 2, 2020, 2, 900),\n  (10, 3, 2020, 10, 250);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "first_year",
+          "quantity",
+          "price"
+        ],
+        "rows": [
+          [
+            2,
+            2019,
+            5,
+            400
+          ],
+          [
+            1,
+            2019,
+            10,
+            250
+          ],
+          [
+            4,
+            2019,
+            2,
+            400
+          ],
+          [
+            4,
+            2019,
+            2,
+            400
+          ],
+          [
+            4,
+            2019,
+            5,
+            400
+          ],
+          [
+            3,
+            2020,
+            1,
+            900
+          ],
+          [
+            3,
+            2020,
+            10,
+            250
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Sales VALUES\n  (1, 1, 2021, 1, 400),\n  (2, 1, 2020, 1, 250),\n  (3, 1, 2020, 2, 900),\n  (4, 3, 2021, 1, 100),\n  (5, 4, 2019, 2, 400),\n  (6, 4, 2020, 2, 900);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "first_year",
+          "quantity",
+          "price"
+        ],
+        "rows": [
+          [
+            1,
+            2020,
+            1,
+            250
+          ],
+          [
+            1,
+            2020,
+            2,
+            900
+          ],
+          [
+            3,
+            2021,
+            1,
+            100
+          ],
+          [
+            4,
+            2019,
+            2,
+            400
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Sales VALUES\n  (1, 1, 2019, 2, 250),\n  (2, 2, 2021, 1, 100),\n  (3, 3, 2019, 1, 400),\n  (4, 1, 2020, 1, 900),\n  (5, 3, 2020, 2, 400),\n  (6, 1, 2020, 5, 400),\n  (7, 1, 2020, 10, 900),\n  (8, 4, 2020, 1, 900),\n  (9, 2, 2020, 5, 100);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "first_year",
+          "quantity",
+          "price"
+        ],
+        "rows": [
+          [
+            1,
+            2019,
+            2,
+            250
+          ],
+          [
+            3,
+            2019,
+            1,
+            400
+          ],
+          [
+            4,
+            2020,
+            1,
+            900
+          ],
+          [
+            2,
+            2020,
+            5,
+            100
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Sales VALUES\n  (1, 4, 2019, 1, 900),\n  (2, 3, 2019, 5, 100),\n  (3, 1, 2021, 1, 100),\n  (4, 1, 2021, 1, 400),\n  (5, 2, 2019, 5, 100),\n  (6, 1, 2019, 2, 400),\n  (7, 4, 2021, 1, 100),\n  (8, 3, 2019, 10, 250),\n  (9, 2, 2021, 2, 100),\n  (10, 2, 2020, 5, 900),\n  (11, 3, 2019, 5, 400);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "first_year",
+          "quantity",
+          "price"
+        ],
+        "rows": [
+          [
+            4,
+            2019,
+            1,
+            900
+          ],
+          [
+            3,
+            2019,
+            5,
+            100
+          ],
+          [
+            2,
+            2019,
+            5,
+            100
+          ],
+          [
+            1,
+            2019,
+            2,
+            400
+          ],
+          [
+            3,
+            2019,
+            10,
+            250
+          ],
+          [
+            3,
+            2019,
+            5,
+            400
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Sales VALUES\n  (1, 3, 2021, 10, 100),\n  (2, 3, 2021, 1, 400),\n  (3, 1, 2019, 10, 400),\n  (4, 2, 2019, 10, 400),\n  (5, 3, 2019, 5, 900),\n  (6, 1, 2019, 10, 400),\n  (7, 3, 2021, 2, 100),\n  (8, 3, 2020, 5, 900),\n  (9, 3, 2021, 5, 900);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "first_year",
+          "quantity",
+          "price"
+        ],
+        "rows": [
+          [
+            1,
+            2019,
+            10,
+            400
+          ],
+          [
+            2,
+            2019,
+            10,
+            400
+          ],
+          [
+            3,
+            2019,
+            5,
+            900
+          ],
+          [
+            1,
+            2019,
+            10,
+            400
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Sales VALUES\n  (1, 1, 2020, 5, 900),\n  (2, 3, 2019, 5, 400),\n  (3, 2, 2021, 2, 100),\n  (4, 3, 2021, 2, 400),\n  (5, 3, 2020, 1, 400),\n  (6, 4, 2020, 10, 900),\n  (7, 2, 2021, 1, 250);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "first_year",
+          "quantity",
+          "price"
+        ],
+        "rows": [
+          [
+            1,
+            2020,
+            5,
+            900
+          ],
+          [
+            3,
+            2019,
+            5,
+            400
+          ],
+          [
+            2,
+            2021,
+            2,
+            100
+          ],
+          [
+            4,
+            2020,
+            10,
+            900
+          ],
+          [
+            2,
+            2021,
+            1,
+            250
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Join to MIN(year)",
+      "time": "O(n)",
+      "space": "O(p)",
+      "explanation": "Find each product's first year, then join back on product and year to fetch all rows from that year.",
+      "code": "WITH firsts AS (\n  SELECT product_id, MIN(year) AS first_year\n  FROM Sales\n  GROUP BY product_id\n)\nSELECT s.product_id, f.first_year, s.quantity, s.price\nFROM Sales s\nJOIN firsts f ON f.product_id = s.product_id AND f.first_year = s.year;\n"
+    },
+    {
+      "name": "RANK window",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Rank sales by year inside each product; rank 1 includes every tied row of the earliest year.",
+      "code": "WITH ranked AS (\n  SELECT product_id, year, quantity, price,\n         RANK() OVER (PARTITION BY product_id ORDER BY year) AS rnk\n  FROM Sales\n)\nSELECT product_id, year AS first_year, quantity, price\nFROM ranked\nWHERE rnk = 1;\n"
+    }
+  ]
+}

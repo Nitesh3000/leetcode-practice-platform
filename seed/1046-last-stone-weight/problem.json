@@ -1,0 +1,445 @@
+{
+  "platform": "LeetCode",
+  "number": 1046,
+  "code": "1046",
+  "title": "Last Stone Weight",
+  "difficulty": "Easy",
+  "tags": [
+    "array",
+    "heap-priority-queue"
+  ],
+  "url": "https://leetcode.com/problems/last-stone-weight/",
+  "style": "solution",
+  "function": "lastStoneWeight",
+  "statement": "<p>You have a pile of stones with positive integer weights. Each round, take the two heaviest stones and smash them together. If they weigh the same, both are destroyed. Otherwise the lighter one is destroyed and the heavier one shrinks to the difference of the two weights.</p>\n<p>Repeat until at most one stone is left. Return the weight of the remaining stone, or 0 if none remains.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: stones = [2,7,4,1,8,1]\nOutput: 1\nExplanation: 8 and 7 give 1; then 4 and 2 give 2; then 2 and 1 give 1; then 1 and 1 vanish, leaving a single 1.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: stones = [1]\nOutput: 1</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= stones.length &lt;= 30\n1 &lt;= stones[i] &lt;= 1000</pre>",
+  "hints": [
+    "Each round needs the current largest two elements, and the pile changes after every smash.",
+    "Re-sorting every round works for this size. A max-heap does it more elegantly.",
+    "Python's heapq is a min-heap: store negated weights. Pop two, and push back the difference if it is non-zero."
+  ],
+  "starter": "class Solution:\n    def lastStoneWeight(self, stones: List[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          2,
+          7,
+          4,
+          1,
+          8,
+          1
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          5
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          3,
+          3
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          10,
+          4,
+          4
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          9,
+          3,
+          2,
+          10
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          19,
+          4,
+          5,
+          19,
+          6,
+          4,
+          10,
+          15
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          4,
+          14
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          15,
+          7
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          13,
+          18,
+          15,
+          8,
+          18
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          2,
+          12,
+          17
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          12,
+          7,
+          6,
+          9,
+          6,
+          17,
+          12,
+          19
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          7,
+          16,
+          14,
+          6,
+          3,
+          14,
+          18,
+          13,
+          16
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          13,
+          13,
+          15,
+          6,
+          17
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          13,
+          11,
+          20,
+          2,
+          10,
+          14,
+          2,
+          19,
+          12
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          4,
+          12,
+          3
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          12,
+          8,
+          1,
+          16,
+          2,
+          8,
+          5,
+          6,
+          4
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          20,
+          9,
+          4,
+          15,
+          18,
+          4,
+          19
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          19,
+          15,
+          2,
+          7
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          14,
+          8,
+          2,
+          10,
+          8,
+          9,
+          3,
+          7
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          6,
+          19,
+          10
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          9,
+          4,
+          6,
+          18,
+          16
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          4,
+          11
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          14
+        ]
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          16,
+          20,
+          14,
+          16,
+          18
+        ]
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          17
+        ]
+      ],
+      "expected": 17
+    },
+    {
+      "args": [
+        [
+          1,
+          18,
+          20,
+          13
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          3,
+          6,
+          15,
+          19,
+          3,
+          3,
+          9,
+          14
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          17,
+          3,
+          11,
+          7,
+          3,
+          8,
+          4
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          13,
+          4,
+          14
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          16,
+          18,
+          3,
+          8,
+          16,
+          11
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          4,
+          7,
+          2,
+          12,
+          18,
+          20,
+          14,
+          6,
+          2
+        ]
+      ],
+      "expected": 1
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Max-heap (negated min-heap)",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Store negative weights in heapq. Pop the two most negative (heaviest) stones, and if they differ push back the difference.",
+      "code": "import heapq\n\n\nclass Solution:\n    def lastStoneWeight(self, stones: List[int]) -> int:\n        heap = [-s for s in stones]\n        heapq.heapify(heap)\n        while len(heap) > 1:\n            a = -heapq.heappop(heap)\n            b = -heapq.heappop(heap)\n            if a != b:\n                heapq.heappush(heap, -(a - b))\n        return -heap[0] if heap else 0\n"
+    },
+    {
+      "name": "Sort every round",
+      "time": "O(n^2 log n)",
+      "space": "O(1) extra",
+      "explanation": "Sort the list, take the last two, put back the difference. Slower but trivially correct for 30 stones.",
+      "code": "class Solution:\n    def lastStoneWeight(self, stones: List[int]) -> int:\n        stones = sorted(stones)\n        while len(stones) > 1:\n            a = stones.pop()\n            b = stones.pop()\n            if a != b:\n                stones.append(a - b)\n                stones.sort()\n        return stones[0] if stones else 0\n"
+    }
+  ]
+}

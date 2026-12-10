@@ -1,0 +1,437 @@
+{
+  "platform": "LeetCode",
+  "number": 713,
+  "code": "713",
+  "title": "Subarray Product Less Than K",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "sliding-window"
+  ],
+  "url": "https://leetcode.com/problems/subarray-product-less-than-k/",
+  "style": "solution",
+  "function": "numSubarrayProductLessThanK",
+  "statement": "<p>Given an array of positive integers <code>nums</code> and an integer <code>k</code>, count the contiguous subarrays whose elements multiply to a value strictly smaller than <code>k</code>.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [10,5,2,6], k = 100\nOutput: 8\nExplanation: The valid subarrays are [10], [5], [2], [6], [10,5], [5,2], [2,6], [5,2,6].</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [1,2,3], k = 0\nOutput: 0</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 3 * 10^4\n1 &lt;= nums[i] &lt;= 1000\n0 &lt;= k &lt;= 10^6</pre>",
+  "hints": [
+    "Because every number is at least 1, extending a subarray never lowers its product.",
+    "For each right end, the valid left ends form a contiguous range that starts at some pointer `left`.",
+    "Keep a running product; while it is >= k divide out nums[left] and advance. Then there are right - left + 1 valid subarrays ending at right. Handle k <= 1 separately."
+  ],
+  "starter": "class Solution:\n    def numSubarrayProductLessThanK(self, nums: List[int], k: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          10,
+          5,
+          2,
+          6
+        ],
+        100
+      ],
+      "expected": 8,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        0
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        2
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1
+        ],
+        2
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          5
+        ],
+        5
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1000,
+          1000
+        ],
+        999999
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          2,
+          2
+        ],
+        9
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        2
+      ],
+      "expected": 78
+    },
+    {
+      "args": [
+        [
+          1,
+          6,
+          2,
+          6,
+          3,
+          4,
+          4
+        ],
+        50
+      ],
+      "expected": 16
+    },
+    {
+      "args": [
+        [
+          1,
+          5,
+          2,
+          3,
+          1,
+          1,
+          6,
+          3
+        ],
+        48
+      ],
+      "expected": 30
+    },
+    {
+      "args": [
+        [
+          5
+        ],
+        19
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          4,
+          2,
+          4,
+          4,
+          3
+        ],
+        56
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          2,
+          6,
+          6,
+          5,
+          4,
+          4,
+          2,
+          3,
+          1,
+          5
+        ],
+        57
+      ],
+      "expected": 25
+    },
+    {
+      "args": [
+        [
+          1,
+          3
+        ],
+        44
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          3,
+          4,
+          1,
+          6
+        ],
+        60
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          5
+        ],
+        31
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          4,
+          5
+        ],
+        17
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          6,
+          1,
+          2,
+          4,
+          5
+        ],
+        38
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        [
+          3,
+          4,
+          5,
+          6,
+          6
+        ],
+        2
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          3,
+          1,
+          3,
+          1,
+          6
+        ],
+        56
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          4,
+          1,
+          4,
+          5,
+          5,
+          4,
+          5,
+          5
+        ],
+        25
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          5,
+          6,
+          4,
+          3,
+          6,
+          1,
+          4,
+          3
+        ],
+        41
+      ],
+      "expected": 18
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          1,
+          4
+        ],
+        28
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          6,
+          5
+        ],
+        50
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          1,
+          6,
+          2
+        ],
+        9
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          6,
+          2,
+          6
+        ],
+        38
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          4,
+          1,
+          1,
+          1
+        ],
+        40
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          6,
+          3,
+          1,
+          3,
+          2,
+          3,
+          2,
+          1,
+          2,
+          5
+        ],
+        32
+      ],
+      "expected": 33
+    },
+    {
+      "args": [
+        [
+          5,
+          6,
+          3,
+          2,
+          6,
+          3
+        ],
+        12
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          1,
+          5,
+          6,
+          1,
+          2,
+          5,
+          3,
+          4,
+          2,
+          5
+        ],
+        35
+      ],
+      "expected": 27
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Brute force with early break",
+      "time": "O(n^2)",
+      "space": "O(1)",
+      "explanation": "From each start extend while the product stays below k; every extension is one valid subarray. Stop at the first failure since products only grow.",
+      "code": "class Solution:\n    def numSubarrayProductLessThanK(self, nums: List[int], k: int) -> int:\n        count = 0\n        for i in range(len(nums)):\n            prod = 1\n            for j in range(i, len(nums)):\n                prod *= nums[j]\n                if prod >= k:\n                    break\n                count += 1\n        return count\n"
+    },
+    {
+      "name": "Sliding window",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Maintain the product of nums[left..right] and shrink from the left while it reaches k. All subarrays ending at right and starting in [left, right] are valid.",
+      "code": "class Solution:\n    def numSubarrayProductLessThanK(self, nums: List[int], k: int) -> int:\n        if k <= 1:\n            return 0\n        prod, left, count = 1, 0, 0\n        for right, x in enumerate(nums):\n            prod *= x\n            while prod >= k:\n                prod //= nums[left]\n                left += 1\n            count += right - left + 1\n        return count\n"
+    }
+  ],
+  "lab": {
+    "week": 10,
+    "star": true
+  }
+}

@@ -1,0 +1,362 @@
+{
+  "platform": "LeetCode",
+  "number": 14,
+  "code": "14",
+  "title": "Longest Common Prefix",
+  "difficulty": "Easy",
+  "tags": [
+    "string",
+    "trie"
+  ],
+  "url": "https://leetcode.com/problems/longest-common-prefix/",
+  "style": "solution",
+  "function": "longestCommonPrefix",
+  "statement": "<p>Find the longest string that is a prefix of every string in <code>strs</code>. Return an empty string <code>\"\"</code> if there is none.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: strs = [\"flower\",\"flow\",\"flight\"]\nOutput: \"fl\"</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: strs = [\"dog\",\"racecar\",\"car\"]\nOutput: \"\"\nExplanation: The words share no prefix.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= strs.length &lt;= 200\n0 &lt;= strs[i].length &lt;= 200\nstrs[i] consists of lowercase English letters if it is non-empty.</pre>",
+  "hints": [
+    "The common prefix can be at most as long as the shortest word.",
+    "Compare column by column: the i-th character must match in all words.",
+    "Stop at the first column where a word is too short or has a different character. (Or sort and compare only the first and last word.)"
+  ],
+  "starter": "class Solution:\n    def longestCommonPrefix(self, strs: list[str]) -> str:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          "flower",
+          "flow",
+          "flight"
+        ]
+      ],
+      "expected": "fl",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "dog",
+          "racecar",
+          "car"
+        ]
+      ],
+      "expected": "",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          ""
+        ]
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        [
+          "a"
+        ]
+      ],
+      "expected": "a"
+    },
+    {
+      "args": [
+        [
+          "ab",
+          "a"
+        ]
+      ],
+      "expected": "a"
+    },
+    {
+      "args": [
+        [
+          "",
+          "b"
+        ]
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        [
+          "same",
+          "same"
+        ]
+      ],
+      "expected": "same"
+    },
+    {
+      "args": [
+        [
+          "abc",
+          "abd",
+          "abe"
+        ]
+      ],
+      "expected": "ab"
+    },
+    {
+      "args": [
+        [
+          "b",
+          "a",
+          ""
+        ]
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        [
+          "bba",
+          "bbab",
+          "bba",
+          "bbaaa",
+          "bbaaaa"
+        ]
+      ],
+      "expected": "bba"
+    },
+    {
+      "args": [
+        [
+          "aab",
+          "aa",
+          "aab",
+          "aaab"
+        ]
+      ],
+      "expected": "aa"
+    },
+    {
+      "args": [
+        [
+          "a",
+          "abb",
+          "a",
+          "abb"
+        ]
+      ],
+      "expected": "a"
+    },
+    {
+      "args": [
+        [
+          "b",
+          "b",
+          "abb",
+          "ab",
+          "bb"
+        ]
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        [
+          "abb",
+          "abab",
+          "abb",
+          "abaab"
+        ]
+      ],
+      "expected": "ab"
+    },
+    {
+      "args": [
+        [
+          "bb"
+        ]
+      ],
+      "expected": "bb"
+    },
+    {
+      "args": [
+        [
+          "aaa",
+          "bbb",
+          "",
+          ""
+        ]
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        [
+          "bbbba"
+        ]
+      ],
+      "expected": "bbbba"
+    },
+    {
+      "args": [
+        [
+          "bba"
+        ]
+      ],
+      "expected": "bba"
+    },
+    {
+      "args": [
+        [
+          "baaa",
+          "baaab",
+          "baa",
+          "baaa",
+          "baa"
+        ]
+      ],
+      "expected": "baa"
+    },
+    {
+      "args": [
+        [
+          "a",
+          "aba",
+          "a"
+        ]
+      ],
+      "expected": "a"
+    },
+    {
+      "args": [
+        [
+          "aba",
+          "ababab",
+          "aba",
+          "aba",
+          "ababb"
+        ]
+      ],
+      "expected": "aba"
+    },
+    {
+      "args": [
+        [
+          "abbbba"
+        ]
+      ],
+      "expected": "abbbba"
+    },
+    {
+      "args": [
+        [
+          "",
+          "b",
+          ""
+        ]
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        [
+          "abaaa"
+        ]
+      ],
+      "expected": "abaaa"
+    },
+    {
+      "args": [
+        [
+          "bbba",
+          "bbaa",
+          "bbab"
+        ]
+      ],
+      "expected": "bb"
+    },
+    {
+      "args": [
+        [
+          "bba",
+          "a",
+          "b"
+        ]
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        [
+          "b",
+          "aa",
+          "bbb"
+        ]
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        [
+          "ab",
+          "b",
+          "bba",
+          "bb"
+        ]
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        [
+          "baaabb",
+          "baab",
+          "baa"
+        ]
+      ],
+      "expected": "baa"
+    },
+    {
+      "args": [
+        [
+          "aa",
+          "a",
+          "aa"
+        ]
+      ],
+      "expected": "a"
+    },
+    {
+      "args": [
+        [
+          "bba",
+          "bbaa"
+        ]
+      ],
+      "expected": "bba"
+    },
+    {
+      "args": [
+        [
+          "babab"
+        ]
+      ],
+      "expected": "babab"
+    },
+    {
+      "args": [
+        [
+          "aaa"
+        ]
+      ],
+      "expected": "aaa"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Vertical scanning",
+      "time": "O(S)",
+      "space": "O(1)",
+      "explanation": "Take the first word as a reference. For each column i check that every other word has the same character at i; return the prefix before the first mismatch.",
+      "code": "class Solution:\n    def longestCommonPrefix(self, strs: list[str]) -> str:\n        for i, ch in enumerate(strs[0]):\n            for word in strs[1:]:\n                if i >= len(word) or word[i] != ch:\n                    return strs[0][:i]\n        return strs[0]\n"
+    },
+    {
+      "name": "Sort and compare first and last",
+      "time": "O(S + n log n)",
+      "space": "O(1)",
+      "explanation": "After sorting alphabetically, the two most different words are the first and the last. Their common prefix is the prefix shared by everything in between.",
+      "code": "class Solution:\n    def longestCommonPrefix(self, strs: list[str]) -> str:\n        ordered = sorted(strs)\n        first, last = ordered[0], ordered[-1]\n        i = 0\n        while i < len(first) and i < len(last) and first[i] == last[i]:\n            i += 1\n        return first[:i]\n"
+    }
+  ]
+}

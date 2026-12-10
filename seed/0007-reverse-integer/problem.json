@@ -1,0 +1,232 @@
+{
+  "platform": "LeetCode",
+  "number": 7,
+  "code": "7",
+  "title": "Reverse Integer",
+  "difficulty": "Medium",
+  "tags": [
+    "math"
+  ],
+  "url": "https://leetcode.com/problems/reverse-integer/",
+  "style": "solution",
+  "function": "reverse",
+  "statement": "<p>Reverse the decimal digits of the signed integer <code>x</code>, keeping its sign. If the reversed value does not fit in a signed 32-bit integer (below -2^31 or above 2^31 - 1), return 0 instead.</p>\n<p>Pretend your environment cannot store 64-bit integers.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: x = 1234\nOutput: 4321</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: x = -560\nOutput: -65\nExplanation: Trailing zeros disappear: 560 reversed is 065 = 65.</pre>\n<p><b>Constraints:</b></p>\n<pre>-2^31 &lt;= x &lt;= 2^31 - 1</pre>",
+  "hints": [
+    "Peel off digits with x % 10 and x // 10, and append them to a result with result * 10 + digit.",
+    "Handle the sign by working with abs(x) and restoring it at the end (careful with how % and // treat negatives).",
+    "Check the range of the result before returning it; 1534236469 reversed is 9646324351, which overflows."
+  ],
+  "starter": "class Solution:\n    def reverse(self, x: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        1234
+      ],
+      "expected": 4321,
+      "example": true
+    },
+    {
+      "args": [
+        -560
+      ],
+      "expected": -65,
+      "example": true
+    },
+    {
+      "args": [
+        0
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        7
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        -7
+      ],
+      "expected": -7
+    },
+    {
+      "args": [
+        10
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        120
+      ],
+      "expected": 21
+    },
+    {
+      "args": [
+        -120
+      ],
+      "expected": -21
+    },
+    {
+      "args": [
+        1534236469
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        -1534236469
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        2147483647
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        -2147483648
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        1463847412
+      ],
+      "expected": 2147483641
+    },
+    {
+      "args": [
+        1000000003
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        489280109
+      ],
+      "expected": 901082984
+    },
+    {
+      "args": [
+        95304460
+      ],
+      "expected": 6440359
+    },
+    {
+      "args": [
+        -2147483647
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        -530316518
+      ],
+      "expected": -815613035
+    },
+    {
+      "args": [
+        -8759422
+      ],
+      "expected": -2249578
+    },
+    {
+      "args": [
+        816613
+      ],
+      "expected": 316618
+    },
+    {
+      "args": [
+        5
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        -40130
+      ],
+      "expected": -3104
+    },
+    {
+      "args": [
+        353853
+      ],
+      "expected": 358353
+    },
+    {
+      "args": [
+        8629852
+      ],
+      "expected": 2589268
+    },
+    {
+      "args": [
+        -7206
+      ],
+      "expected": -6027
+    },
+    {
+      "args": [
+        -947556
+      ],
+      "expected": -655749
+    },
+    {
+      "args": [
+        595562740
+      ],
+      "expected": 47265595
+    },
+    {
+      "args": [
+        679982276
+      ],
+      "expected": 672289976
+    },
+    {
+      "args": [
+        -5
+      ],
+      "expected": -5
+    },
+    {
+      "args": [
+        -549301063
+      ],
+      "expected": -360103945
+    },
+    {
+      "args": [
+        370335995
+      ],
+      "expected": 599533073
+    },
+    {
+      "args": [
+        -3166835
+      ],
+      "expected": -5386613
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Digit popping",
+      "time": "O(log x)",
+      "space": "O(1)",
+      "explanation": "Work on abs(x): repeatedly move its last digit onto the end of the result. Restore the sign, and return 0 when the value leaves the 32-bit range.",
+      "code": "class Solution:\n    def reverse(self, x: int) -> int:\n        sign = -1 if x < 0 else 1\n        x = abs(x)\n        result = 0\n        while x:\n            x, d = divmod(x, 10)\n            result = result * 10 + d\n        result *= sign\n        if result < -2 ** 31 or result > 2 ** 31 - 1:\n            return 0\n        return result\n"
+    },
+    {
+      "name": "String reversal",
+      "time": "O(log x)",
+      "space": "O(log x)",
+      "explanation": "Reverse the digits of abs(x) as text, convert back, re-apply the sign, and range-check.",
+      "code": "class Solution:\n    def reverse(self, x: int) -> int:\n        r = int(str(abs(x))[::-1])\n        if x < 0:\n            r = -r\n        return r if -2 ** 31 <= r <= 2 ** 31 - 1 else 0\n"
+    }
+  ]
+}

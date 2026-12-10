@@ -1,0 +1,589 @@
+{
+  "platform": "LeetCode",
+  "number": 1448,
+  "code": "1448",
+  "title": "Count Good Nodes in Binary Tree",
+  "difficulty": "Medium",
+  "tags": [
+    "tree",
+    "depth-first-search",
+    "breadth-first-search",
+    "binary-tree"
+  ],
+  "url": "https://leetcode.com/problems/count-good-nodes-in-binary-tree/",
+  "style": "solution",
+  "function": "goodNodes",
+  "statement": "<p>In a binary tree, call a node <b>good</b> if no node on the path from the root down to it (the root and the node itself included) holds a larger value than the node. The root is always good. Return how many good nodes the tree has.</p>\n<p>In the examples a tree is written in level order with <code>null</code> for a missing child; the judge builds real <code>TreeNode</code> objects for you.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: root = [3,1,4,3,null,1,5]\nOutput: 4\nExplanation: Good nodes: the root 3, the 4, the 5, and the left-most 3.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: root = [3,3,null,4,2]\nOutput: 3</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: root = [1]\nOutput: 1</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= number of nodes &lt;= 10^5\n-10^4 &lt;= Node.val &lt;= 10^4</pre>",
+  "hints": [
+    "Whether a node is good depends only on the maximum value seen on its way down from the root.",
+    "Pass that running maximum as an extra argument to a DFS.",
+    "At each node: count 1 if node.val >= running max, then recurse into both children with max(running max, node.val)."
+  ],
+  "starter": "# Definition for a binary tree node (provided by the judge):\n# class TreeNode:\n#     def __init__(self, val=0, left=None, right=None):\n#         self.val = val\n#         self.left = left\n#         self.right = right\nclass Solution:\n    def goodNodes(self, root: TreeNode) -> int:\n        pass\n",
+  "arg_types": [
+    "tree_node"
+  ],
+  "tests": [
+    {
+      "args": [
+        [
+          3,
+          1,
+          4,
+          3,
+          null,
+          1,
+          5
+        ]
+      ],
+      "expected": 4,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          3,
+          3,
+          null,
+          4,
+          2
+        ]
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          5
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -1,
+          -2,
+          -3,
+          -4
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          1,
+          null,
+          1,
+          null,
+          1,
+          null,
+          1
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          1,
+          -1,
+          2,
+          null,
+          null,
+          -3,
+          5,
+          null,
+          -4,
+          3,
+          -3
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          0,
+          -6,
+          5,
+          null,
+          null,
+          4,
+          null,
+          -6
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          -2,
+          null,
+          4,
+          null,
+          6
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          0,
+          null,
+          1,
+          null,
+          -1,
+          null,
+          5
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          -6,
+          1,
+          -4,
+          null,
+          null,
+          5,
+          -1,
+          null,
+          null,
+          4,
+          0,
+          -3,
+          null,
+          null,
+          null,
+          -4
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -3
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -3,
+          null,
+          -6,
+          -5,
+          -2,
+          null,
+          -3,
+          null,
+          -3,
+          null,
+          null,
+          4
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          -2,
+          -6,
+          null,
+          2,
+          2
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          0,
+          null,
+          0,
+          3,
+          -5,
+          null,
+          2,
+          -2,
+          null,
+          null,
+          null,
+          4,
+          -2
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          4,
+          null,
+          4,
+          -3,
+          5,
+          null,
+          -5,
+          null,
+          null,
+          5,
+          -1,
+          null,
+          0,
+          null,
+          -6
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          6,
+          5,
+          -5,
+          -2,
+          null,
+          6,
+          -1,
+          null,
+          4,
+          null,
+          null,
+          -2,
+          null,
+          null,
+          null,
+          -1,
+          1,
+          null,
+          null,
+          null,
+          2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          5,
+          -6,
+          null,
+          -6,
+          3
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          4,
+          -6,
+          -6,
+          null,
+          5,
+          null,
+          null,
+          5,
+          -3,
+          null,
+          null,
+          -5,
+          null,
+          1,
+          null,
+          0,
+          null,
+          -5,
+          6,
+          null,
+          3
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          2,
+          -3,
+          -6,
+          -6,
+          null,
+          null,
+          null,
+          -4,
+          1,
+          null,
+          2,
+          0,
+          null,
+          -5,
+          2,
+          null,
+          null,
+          null,
+          null,
+          null,
+          -4,
+          null,
+          1
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          1,
+          -6,
+          1,
+          null,
+          0,
+          null,
+          null,
+          5,
+          -3,
+          2,
+          -5,
+          null,
+          3,
+          null,
+          null,
+          -4,
+          null,
+          -5
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          -6
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -5,
+          -5,
+          -6
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          1,
+          6,
+          -2,
+          null,
+          -5,
+          null,
+          -5,
+          null,
+          null,
+          null,
+          6
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          6,
+          -4,
+          null,
+          -3,
+          -6,
+          -3,
+          null,
+          0,
+          null,
+          6,
+          6
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          -1,
+          4,
+          -1,
+          -2,
+          null,
+          0,
+          1,
+          0,
+          -1,
+          null,
+          -6,
+          null,
+          null,
+          null,
+          null,
+          -5
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          -2,
+          2,
+          4
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          5,
+          1,
+          null,
+          -5,
+          null,
+          null,
+          -6,
+          -5,
+          4,
+          -3
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          6
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -4,
+          -5,
+          null,
+          null,
+          -1,
+          -5,
+          0,
+          null,
+          null,
+          1,
+          -3,
+          null,
+          null,
+          null,
+          -5,
+          -5
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          4,
+          -4,
+          3,
+          null,
+          4
+        ]
+      ],
+      "expected": 2
+    }
+  ],
+  "solutions": [
+    {
+      "name": "DFS with running maximum",
+      "time": "O(n)",
+      "space": "O(h)",
+      "explanation": "Carry the largest value seen so far on the path. A node is good if its value reaches it; recurse into the children with the updated maximum.",
+      "code": "class Solution:\n    def goodNodes(self, root: TreeNode) -> int:\n        def dfs(node, best):\n            if node is None:\n                return 0\n            count = 1 if node.val >= best else 0\n            best = max(best, node.val)\n            return count + dfs(node.left, best) + dfs(node.right, best)\n\n        return dfs(root, root.val)\n"
+    },
+    {
+      "name": "Iterative with a stack",
+      "time": "O(n)",
+      "space": "O(h)",
+      "explanation": "Same idea without recursion: the stack stores (node, maximum on the path to that node).",
+      "code": "class Solution:\n    def goodNodes(self, root: TreeNode) -> int:\n        count = 0\n        stack = [(root, root.val)]\n        while stack:\n            node, best = stack.pop()\n            if node.val >= best:\n                count += 1\n            best = max(best, node.val)\n            if node.left:\n                stack.append((node.left, best))\n            if node.right:\n                stack.append((node.right, best))\n        return count\n"
+    }
+  ]
+}

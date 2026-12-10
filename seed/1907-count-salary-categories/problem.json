@@ -1,0 +1,341 @@
+{
+  "platform": "LeetCode",
+  "number": 1907,
+  "code": "1907",
+  "title": "Count Salary Categories",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "group-by",
+    "set-ops",
+    "join"
+  ],
+  "url": "https://leetcode.com/problems/count-salary-categories/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Sort bank accounts into salary bands by <code>income</code>:</p><ul><li><code>'Low Salary'</code>: income strictly below 20000</li><li><code>'Average Salary'</code>: income from 20000 to 50000 inclusive</li><li><code>'High Salary'</code>: income strictly above 50000</li></ul><p>Return <code>category</code> and <code>accounts_count</code>. The result must <b>always contain all three categories</b>, with a count of 0 when no account falls in a band (even when the table is empty). Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Accounts</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>account_id</code></td><td>integer (primary key)</td></tr><tr><td><code>income</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Accounts</code></p><table class=\"ex\"><thead><tr><th>account_id</th><th>income</th></tr></thead><tbody><tr><td>3</td><td>108939</td></tr><tr><td>2</td><td>12747</td></tr><tr><td>8</td><td>87709</td></tr><tr><td>6</td><td>91796</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>category</th><th>accounts_count</th></tr></thead><tbody><tr><td>Low Salary</td><td>1</td></tr><tr><td>Average Salary</td><td>0</td></tr><tr><td>High Salary</td><td>3</td></tr></tbody></table>\n<p>No account earns between 20000 and 50000, but 'Average Salary' still appears with a count of 0.</p>",
+  "hints": [
+    "A plain GROUP BY only produces categories that actually occur, so an empty band would vanish.",
+    "Build the list of the three category names yourself (SELECT 'Low Salary' UNION ALL ...).",
+    "Either LEFT JOIN accounts onto that list and COUNT the matched account ids, or write three counting SELECTs joined by UNION ALL."
+  ],
+  "starter": "-- Three rows: Low / Average / High with counts\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Accounts (account_id INTEGER PRIMARY KEY, income INTEGER);\nINSERT INTO Accounts VALUES\n  (3, 108939),\n  (2, 12747),\n  (8, 87709),\n  (6, 91796);\n",
+      "expected": {
+        "columns": [
+          "category",
+          "accounts_count"
+        ],
+        "rows": [
+          [
+            "Low Salary",
+            1
+          ],
+          [
+            "Average Salary",
+            0
+          ],
+          [
+            "High Salary",
+            3
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Accounts (account_id INTEGER PRIMARY KEY, income INTEGER);\n",
+      "expected": {
+        "columns": [
+          "category",
+          "accounts_count"
+        ],
+        "rows": [
+          [
+            "Low Salary",
+            0
+          ],
+          [
+            "Average Salary",
+            0
+          ],
+          [
+            "High Salary",
+            0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (account_id INTEGER PRIMARY KEY, income INTEGER);\nINSERT INTO Accounts VALUES\n  (1, 19999),\n  (2, 20000),\n  (3, 50000),\n  (4, 50001);\n",
+      "expected": {
+        "columns": [
+          "category",
+          "accounts_count"
+        ],
+        "rows": [
+          [
+            "Low Salary",
+            1
+          ],
+          [
+            "Average Salary",
+            2
+          ],
+          [
+            "High Salary",
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (account_id INTEGER PRIMARY KEY, income INTEGER);\nINSERT INTO Accounts VALUES\n  (1, 30000),\n  (2, 31000);\n",
+      "expected": {
+        "columns": [
+          "category",
+          "accounts_count"
+        ],
+        "rows": [
+          [
+            "Low Salary",
+            0
+          ],
+          [
+            "Average Salary",
+            2
+          ],
+          [
+            "High Salary",
+            0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (account_id INTEGER PRIMARY KEY, income INTEGER);\nINSERT INTO Accounts VALUES\n  (1, 12000),\n  (2, 20000),\n  (3, 50000),\n  (4, 50000),\n  (5, 19999),\n  (6, 35000),\n  (7, 50000);\n",
+      "expected": {
+        "columns": [
+          "category",
+          "accounts_count"
+        ],
+        "rows": [
+          [
+            "Low Salary",
+            2
+          ],
+          [
+            "Average Salary",
+            5
+          ],
+          [
+            "High Salary",
+            0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (account_id INTEGER PRIMARY KEY, income INTEGER);\nINSERT INTO Accounts VALUES\n  (1, 20000),\n  (2, 80000),\n  (3, 5000),\n  (4, 80000),\n  (5, 19999);\n",
+      "expected": {
+        "columns": [
+          "category",
+          "accounts_count"
+        ],
+        "rows": [
+          [
+            "Low Salary",
+            2
+          ],
+          [
+            "Average Salary",
+            1
+          ],
+          [
+            "High Salary",
+            2
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (account_id INTEGER PRIMARY KEY, income INTEGER);\nINSERT INTO Accounts VALUES\n  (1, 20000),\n  (2, 5000),\n  (3, 50000),\n  (4, 19999),\n  (5, 5000),\n  (6, 50001),\n  (7, 20000);\n",
+      "expected": {
+        "columns": [
+          "category",
+          "accounts_count"
+        ],
+        "rows": [
+          [
+            "Low Salary",
+            3
+          ],
+          [
+            "Average Salary",
+            3
+          ],
+          [
+            "High Salary",
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (account_id INTEGER PRIMARY KEY, income INTEGER);\nINSERT INTO Accounts VALUES\n  (1, 80000),\n  (2, 50000),\n  (3, 80000),\n  (4, 80000),\n  (5, 80000),\n  (6, 35000),\n  (7, 50001),\n  (8, 35000),\n  (9, 20000),\n  (10, 80000);\n",
+      "expected": {
+        "columns": [
+          "category",
+          "accounts_count"
+        ],
+        "rows": [
+          [
+            "Low Salary",
+            0
+          ],
+          [
+            "Average Salary",
+            4
+          ],
+          [
+            "High Salary",
+            6
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (account_id INTEGER PRIMARY KEY, income INTEGER);\nINSERT INTO Accounts VALUES\n  (1, 35000),\n  (2, 5000),\n  (3, 5000),\n  (4, 12000),\n  (5, 20000);\n",
+      "expected": {
+        "columns": [
+          "category",
+          "accounts_count"
+        ],
+        "rows": [
+          [
+            "Low Salary",
+            3
+          ],
+          [
+            "Average Salary",
+            2
+          ],
+          [
+            "High Salary",
+            0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (account_id INTEGER PRIMARY KEY, income INTEGER);\nINSERT INTO Accounts VALUES\n  (1, 19999),\n  (2, 5000),\n  (3, 50000),\n  (4, 20000);\n",
+      "expected": {
+        "columns": [
+          "category",
+          "accounts_count"
+        ],
+        "rows": [
+          [
+            "Low Salary",
+            2
+          ],
+          [
+            "Average Salary",
+            2
+          ],
+          [
+            "High Salary",
+            0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (account_id INTEGER PRIMARY KEY, income INTEGER);\nINSERT INTO Accounts VALUES\n  (1, 20000);\n",
+      "expected": {
+        "columns": [
+          "category",
+          "accounts_count"
+        ],
+        "rows": [
+          [
+            "Low Salary",
+            0
+          ],
+          [
+            "Average Salary",
+            1
+          ],
+          [
+            "High Salary",
+            0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (account_id INTEGER PRIMARY KEY, income INTEGER);\nINSERT INTO Accounts VALUES\n  (1, 5000),\n  (2, 80000),\n  (3, 5000),\n  (4, 50000),\n  (5, 35000),\n  (6, 50000);\n",
+      "expected": {
+        "columns": [
+          "category",
+          "accounts_count"
+        ],
+        "rows": [
+          [
+            "Low Salary",
+            2
+          ],
+          [
+            "Average Salary",
+            3
+          ],
+          [
+            "High Salary",
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Category list LEFT JOIN",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Create the three categories as a tiny table, label each account with its band, and left join so empty bands survive with COUNT = 0.",
+      "code": "WITH cats AS (\n  SELECT 'Low Salary' AS category\n  UNION ALL SELECT 'Average Salary'\n  UNION ALL SELECT 'High Salary'\n),\nlabelled AS (\n  SELECT account_id,\n         CASE WHEN income < 20000 THEN 'Low Salary'\n              WHEN income <= 50000 THEN 'Average Salary'\n              ELSE 'High Salary' END AS category\n  FROM Accounts\n)\nSELECT c.category, COUNT(l.account_id) AS accounts_count\nFROM cats c\nLEFT JOIN labelled l ON l.category = c.category\nGROUP BY c.category;\n"
+    },
+    {
+      "name": "Three counts with UNION ALL",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Each category is its own aggregate query; an aggregate without GROUP BY always returns exactly one row, so zeros come for free.",
+      "code": "SELECT 'Low Salary' AS category, COUNT(*) AS accounts_count FROM Accounts WHERE income < 20000\nUNION ALL\nSELECT 'Average Salary', COUNT(*) FROM Accounts WHERE income BETWEEN 20000 AND 50000\nUNION ALL\nSELECT 'High Salary', COUNT(*) FROM Accounts WHERE income > 50000;\n"
+    }
+  ]
+}

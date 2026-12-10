@@ -1,0 +1,336 @@
+{
+  "platform": "LeetCode",
+  "number": 2356,
+  "code": "2356",
+  "title": "Number of Unique Subjects Taught by Each Teacher",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "group-by",
+    "aggregate"
+  ],
+  "url": "https://leetcode.com/problems/number-of-unique-subjects-taught-by-each-teacher/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>A teacher can teach the same subject in several departments, so a subject may appear in more than one row for the same teacher. For every teacher in <code>Teacher</code>, count how many <b>different subjects</b> they teach.</p><p>Return <code>teacher_id</code> and <code>cnt</code>. Any order.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Teacher</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>teacher_id</code></td><td>integer</td></tr><tr><td><code>subject_id</code></td><td>integer (primary key)</td></tr><tr><td><code>dept_id</code></td><td>integer (primary key)</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Teacher</code></p><table class=\"ex\"><thead><tr><th>teacher_id</th><th>subject_id</th><th>dept_id</th></tr></thead><tbody><tr><td>1</td><td>2</td><td>3</td></tr><tr><td>1</td><td>2</td><td>4</td></tr><tr><td>1</td><td>3</td><td>3</td></tr><tr><td>2</td><td>1</td><td>1</td></tr><tr><td>2</td><td>2</td><td>1</td></tr><tr><td>2</td><td>3</td><td>1</td></tr><tr><td>2</td><td>4</td><td>1</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>teacher_id</th><th>cnt</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr><tr><td>2</td><td>4</td></tr></tbody></table>",
+  "hints": [
+    "Group the rows by teacher.",
+    "Counting rows would count a subject once per department.",
+    "COUNT(DISTINCT subject_id) AS cnt."
+  ],
+  "starter": "-- teacher_id and the number of distinct subjects they teach (as cnt)\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Teacher (teacher_id INTEGER, subject_id INTEGER, dept_id INTEGER, PRIMARY KEY (subject_id, dept_id));\nINSERT INTO Teacher VALUES\n  (1, 2, 3),\n  (1, 2, 4),\n  (1, 3, 3),\n  (2, 1, 1),\n  (2, 2, 1),\n  (2, 3, 1),\n  (2, 4, 1);\n",
+      "expected": {
+        "columns": [
+          "teacher_id",
+          "cnt"
+        ],
+        "rows": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            4
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Teacher (teacher_id INTEGER, subject_id INTEGER, dept_id INTEGER, PRIMARY KEY (subject_id, dept_id));\n",
+      "expected": {
+        "columns": [
+          "teacher_id",
+          "cnt"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Teacher (teacher_id INTEGER, subject_id INTEGER, dept_id INTEGER, PRIMARY KEY (subject_id, dept_id));\nINSERT INTO Teacher VALUES\n  (1, 1, 1);\n",
+      "expected": {
+        "columns": [
+          "teacher_id",
+          "cnt"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Teacher (teacher_id INTEGER, subject_id INTEGER, dept_id INTEGER, PRIMARY KEY (subject_id, dept_id));\nINSERT INTO Teacher VALUES\n  (1, 5, 1),\n  (1, 5, 2),\n  (1, 5, 3);\n",
+      "expected": {
+        "columns": [
+          "teacher_id",
+          "cnt"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Teacher (teacher_id INTEGER, subject_id INTEGER, dept_id INTEGER, PRIMARY KEY (subject_id, dept_id));\nINSERT INTO Teacher VALUES\n  (1, 1, 1),\n  (2, 2, 1),\n  (3, 3, 1);\n",
+      "expected": {
+        "columns": [
+          "teacher_id",
+          "cnt"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            3,
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Teacher (teacher_id INTEGER, subject_id INTEGER, dept_id INTEGER, PRIMARY KEY (subject_id, dept_id));\nINSERT INTO Teacher VALUES\n  (4, 5, 1),\n  (3, 3, 3),\n  (4, 4, 1),\n  (3, 4, 2),\n  (2, 1, 1),\n  (2, 4, 3);\n",
+      "expected": {
+        "columns": [
+          "teacher_id",
+          "cnt"
+        ],
+        "rows": [
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            4,
+            2
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Teacher (teacher_id INTEGER, subject_id INTEGER, dept_id INTEGER, PRIMARY KEY (subject_id, dept_id));\nINSERT INTO Teacher VALUES\n  (1, 2, 1),\n  (2, 5, 1),\n  (2, 2, 3),\n  (3, 2, 2),\n  (4, 3, 3);\n",
+      "expected": {
+        "columns": [
+          "teacher_id",
+          "cnt"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Teacher (teacher_id INTEGER, subject_id INTEGER, dept_id INTEGER, PRIMARY KEY (subject_id, dept_id));\nINSERT INTO Teacher VALUES\n  (3, 5, 2),\n  (3, 1, 2);\n",
+      "expected": {
+        "columns": [
+          "teacher_id",
+          "cnt"
+        ],
+        "rows": [
+          [
+            3,
+            2
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Teacher (teacher_id INTEGER, subject_id INTEGER, dept_id INTEGER, PRIMARY KEY (subject_id, dept_id));\nINSERT INTO Teacher VALUES\n  (4, 3, 2),\n  (1, 4, 3),\n  (3, 3, 3),\n  (1, 1, 3),\n  (3, 5, 1),\n  (1, 4, 2),\n  (4, 5, 2);\n",
+      "expected": {
+        "columns": [
+          "teacher_id",
+          "cnt"
+        ],
+        "rows": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            4,
+            2
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Teacher (teacher_id INTEGER, subject_id INTEGER, dept_id INTEGER, PRIMARY KEY (subject_id, dept_id));\nINSERT INTO Teacher VALUES\n  (1, 1, 1),\n  (2, 1, 3),\n  (3, 4, 2);\n",
+      "expected": {
+        "columns": [
+          "teacher_id",
+          "cnt"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            3,
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Teacher (teacher_id INTEGER, subject_id INTEGER, dept_id INTEGER, PRIMARY KEY (subject_id, dept_id));\nINSERT INTO Teacher VALUES\n  (3, 4, 1),\n  (1, 3, 2),\n  (1, 1, 2),\n  (2, 3, 1),\n  (4, 1, 3),\n  (4, 2, 1);\n",
+      "expected": {
+        "columns": [
+          "teacher_id",
+          "cnt"
+        ],
+        "rows": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            2
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Teacher (teacher_id INTEGER, subject_id INTEGER, dept_id INTEGER, PRIMARY KEY (subject_id, dept_id));\nINSERT INTO Teacher VALUES\n  (2, 5, 2),\n  (3, 3, 2),\n  (4, 3, 1),\n  (3, 2, 2),\n  (4, 5, 3),\n  (2, 2, 3),\n  (3, 4, 3),\n  (3, 4, 2);\n",
+      "expected": {
+        "columns": [
+          "teacher_id",
+          "cnt"
+        ],
+        "rows": [
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            4,
+            2
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Teacher (teacher_id INTEGER, subject_id INTEGER, dept_id INTEGER, PRIMARY KEY (subject_id, dept_id));\nINSERT INTO Teacher VALUES\n  (4, 4, 1),\n  (3, 3, 3),\n  (1, 4, 2),\n  (2, 5, 3),\n  (4, 3, 2),\n  (3, 2, 2),\n  (1, 1, 3),\n  (4, 1, 1);\n",
+      "expected": {
+        "columns": [
+          "teacher_id",
+          "cnt"
+        ],
+        "rows": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            4,
+            3
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "COUNT DISTINCT",
+      "time": "O(n)",
+      "space": "O(t)",
+      "explanation": "Group by teacher and count distinct subject ids.",
+      "code": "SELECT teacher_id,\n       COUNT(DISTINCT subject_id) AS cnt\nFROM Teacher\nGROUP BY teacher_id;\n"
+    },
+    {
+      "name": "Distinct pairs then count",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Drop the department to get unique (teacher, subject) pairs and count them.",
+      "code": "WITH pairs AS (\n  SELECT DISTINCT teacher_id, subject_id FROM Teacher\n)\nSELECT teacher_id, COUNT(*) AS cnt\nFROM pairs\nGROUP BY teacher_id;\n"
+    }
+  ]
+}

@@ -1,0 +1,202 @@
+{
+  "platform": "LeetCode",
+  "number": 70,
+  "code": "70",
+  "title": "Climbing Stairs",
+  "difficulty": "Easy",
+  "tags": [
+    "math",
+    "dynamic-programming",
+    "memoization"
+  ],
+  "url": "https://leetcode.com/problems/climbing-stairs/",
+  "style": "solution",
+  "function": "climbStairs",
+  "statement": "<p>A staircase has <code>n</code> steps. Each move you climb either 1 or 2 steps. Return the number of distinct sequences of moves that take you exactly to the top.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: n = 2\nOutput: 2\nExplanation: 1+1 or 2.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: n = 3\nOutput: 3\nExplanation: 1+1+1, 1+2, 2+1.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= n &lt;= 45</pre>",
+  "hints": [
+    "Think about the very last move: you arrived from step n-1 or from step n-2.",
+    "So ways(n) = ways(n-1) + ways(n-2). Recomputing this recursively repeats a lot of work.",
+    "Cache results (memoization) or build from the bottom keeping just the last two values."
+  ],
+  "starter": "class Solution:\n    def climbStairs(self, n: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        2
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        3
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        4
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        10
+      ],
+      "expected": 89
+    },
+    {
+      "args": [
+        45
+      ],
+      "expected": 1836311903
+    },
+    {
+      "args": [
+        42
+      ],
+      "expected": 433494437
+    },
+    {
+      "args": [
+        8
+      ],
+      "expected": 34
+    },
+    {
+      "args": [
+        29
+      ],
+      "expected": 832040
+    },
+    {
+      "args": [
+        24
+      ],
+      "expected": 75025
+    },
+    {
+      "args": [
+        44
+      ],
+      "expected": 1134903170
+    },
+    {
+      "args": [
+        20
+      ],
+      "expected": 10946
+    },
+    {
+      "args": [
+        43
+      ],
+      "expected": 701408733
+    },
+    {
+      "args": [
+        22
+      ],
+      "expected": 28657
+    },
+    {
+      "args": [
+        30
+      ],
+      "expected": 1346269
+    },
+    {
+      "args": [
+        34
+      ],
+      "expected": 9227465
+    },
+    {
+      "args": [
+        38
+      ],
+      "expected": 63245986
+    },
+    {
+      "args": [
+        21
+      ],
+      "expected": 17711
+    },
+    {
+      "args": [
+        37
+      ],
+      "expected": 39088169
+    },
+    {
+      "args": [
+        27
+      ],
+      "expected": 317811
+    },
+    {
+      "args": [
+        25
+      ],
+      "expected": 121393
+    },
+    {
+      "args": [
+        41
+      ],
+      "expected": 267914296
+    },
+    {
+      "args": [
+        23
+      ],
+      "expected": 46368
+    },
+    {
+      "args": [
+        35
+      ],
+      "expected": 14930352
+    },
+    {
+      "args": [
+        9
+      ],
+      "expected": 55
+    },
+    {
+      "args": [
+        17
+      ],
+      "expected": 2584
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Top-down recursion with memo",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "ways(n) = ways(n - 1) + ways(n - 2) with ways(1) = 1 and ways(2) = 2. A dictionary stores answers so each n is solved once.",
+      "code": "class Solution:\n    def climbStairs(self, n: int) -> int:\n        memo = {1: 1, 2: 2}\n\n        def ways(k):\n            if k not in memo:\n                memo[k] = ways(k - 1) + ways(k - 2)\n            return memo[k]\n\n        return ways(n)\n"
+    },
+    {
+      "name": "Bottom-up with two variables",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Only the previous two values matter, so roll them forward instead of storing the whole table. This is the Fibonacci sequence.",
+      "code": "class Solution:\n    def climbStairs(self, n: int) -> int:\n        prev, curr = 1, 1\n        for _ in range(n - 1):\n            prev, curr = curr, prev + curr\n        return curr\n"
+    }
+  ],
+  "lab": {
+    "week": 1,
+    "star": true
+  }
+}

@@ -1,0 +1,530 @@
+{
+  "platform": "LeetCode",
+  "number": 1493,
+  "code": "1493",
+  "title": "Longest Subarray of 1's After Deleting One Element",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "dynamic-programming",
+    "sliding-window"
+  ],
+  "url": "https://leetcode.com/problems/longest-subarray-of-1s-after-deleting-one-element/",
+  "style": "solution",
+  "function": "longestSubarray",
+  "statement": "<p>You are given a binary array. You <b>must</b> delete exactly one element (the array shrinks by one and the neighbours close up). After that, find the longest subarray consisting only of 1s, and return its length. If no 1s remain, return 0.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [1,1,0,1]\nOutput: 3\nExplanation: Delete the 0 and the array becomes [1,1,1].</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [0,1,1,1,0,1,1,0,1]\nOutput: 5\nExplanation: Delete the 0 at index 4 to get 1,1,1,1,1 in the middle.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: nums = [1,1,1]\nOutput: 2\nExplanation: Deleting is mandatory, so one 1 must go.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 10^5\nnums[i] is 0 or 1</pre>",
+  "hints": [
+    "Deleting a 0 joins the run of 1s on its left with the run on its right.",
+    "So the answer is the longest window with at most one zero, minus one (the deleted element).",
+    "Alternatively precompute, for every index, the length of the run of 1s ending just before it and starting just after it; the best index maximises their sum."
+  ],
+  "starter": "class Solution:\n    def longestSubarray(self, nums: List[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          1,
+          0,
+          1
+        ]
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0,
+          1
+        ]
+      ],
+      "expected": 5,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          0
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          0,
+          0
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          0,
+          1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          1,
+          0,
+          0,
+          1,
+          1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          0,
+          1,
+          1,
+          0
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          1,
+          1
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          0,
+          1
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          1,
+          0,
+          0
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          1
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          1,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1,
+          0,
+          1,
+          0,
+          0
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1,
+          0
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          0,
+          0,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          0,
+          1,
+          0
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          1,
+          1,
+          1,
+          0
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ]
+      ],
+      "expected": 2
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Window with at most one zero",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Keep a window containing at most one zero; its length minus one is a candidate (one element, the zero or any 1 if there is no zero, gets deleted).",
+      "code": "class Solution:\n    def longestSubarray(self, nums: List[int]) -> int:\n        left = zeros = best = 0\n        for right, x in enumerate(nums):\n            zeros += x == 0\n            while zeros > 1:\n                zeros -= nums[left] == 0\n                left += 1\n            best = max(best, right - left)\n        return best\n"
+    },
+    {
+      "name": "Runs of ones on both sides",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "left[i] is the number of consecutive 1s ending right before i; right[i] the number starting right after i. Delete element i and the two runs join.",
+      "code": "class Solution:\n    def longestSubarray(self, nums: List[int]) -> int:\n        n = len(nums)\n        left = [0] * n\n        right = [0] * n\n        for i in range(1, n):\n            left[i] = left[i - 1] + 1 if nums[i - 1] == 1 else 0\n        for i in range(n - 2, -1, -1):\n            right[i] = right[i + 1] + 1 if nums[i + 1] == 1 else 0\n        return max(left[i] + right[i] for i in range(n))\n"
+    }
+  ],
+  "lab": {
+    "week": 10,
+    "star": false
+  }
+}

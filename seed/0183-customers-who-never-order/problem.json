@@ -1,0 +1,276 @@
+{
+  "platform": "LeetCode",
+  "number": 183,
+  "code": "183",
+  "title": "Customers Who Never Order",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "join",
+    "subquery"
+  ],
+  "url": "https://leetcode.com/problems/customers-who-never-order/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>List the <code>name</code> of every customer in <code>Customers</code> who has <b>no row at all</b> in <code>Orders</code> (the column <code>Orders.customerId</code> refers to <code>Customers.id</code>). Name the output column <code>Customers</code>. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Customers</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>name</code></td><td>text</td></tr></tbody></table>\n<p><b>Table <code>Orders</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>customerId</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Customers</code></p><table class=\"ex\"><thead><tr><th>id</th><th>name</th></tr></thead><tbody><tr><td>1</td><td>Rhea</td></tr><tr><td>2</td><td>Sam</td></tr><tr><td>3</td><td>Tara</td></tr></tbody></table>\n<p>Input: <code>Orders</code></p><table class=\"ex\"><thead><tr><th>id</th><th>customerId</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr><tr><td>2</td><td>2</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>Customers</th></tr></thead><tbody><tr><td>Rhea</td></tr><tr><td>Tara</td></tr></tbody></table>\n<p>Only Sam has orders, so Rhea and Tara are returned.</p>",
+  "hints": [
+    "You are looking for customers with nothing on the other side of the relationship.",
+    "Either LEFT JOIN Orders and keep rows where the order side is NULL, or use NOT EXISTS.",
+    "LEFT JOIN Orders o ON o.customerId = c.id WHERE o.id IS NULL, then select c.name AS Customers."
+  ],
+  "starter": "-- Names (column Customers) of customers with no orders\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Customers (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Orders (id INTEGER PRIMARY KEY, customerId INTEGER);\nINSERT INTO Customers VALUES\n  (1, 'Rhea'),\n  (2, 'Sam'),\n  (3, 'Tara');\nINSERT INTO Orders VALUES\n  (1, 2),\n  (2, 2);\n",
+      "expected": {
+        "columns": [
+          "Customers"
+        ],
+        "rows": [
+          [
+            "Rhea"
+          ],
+          [
+            "Tara"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Customers (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Orders (id INTEGER PRIMARY KEY, customerId INTEGER);\nINSERT INTO Customers VALUES\n  (1, 'A');\n",
+      "expected": {
+        "columns": [
+          "Customers"
+        ],
+        "rows": [
+          [
+            "A"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customers (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Orders (id INTEGER PRIMARY KEY, customerId INTEGER);\nINSERT INTO Customers VALUES\n  (1, 'A'),\n  (2, 'B');\nINSERT INTO Orders VALUES\n  (1, 1),\n  (2, 2);\n",
+      "expected": {
+        "columns": [
+          "Customers"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customers (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Orders (id INTEGER PRIMARY KEY, customerId INTEGER);\n",
+      "expected": {
+        "columns": [
+          "Customers"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customers (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Orders (id INTEGER PRIMARY KEY, customerId INTEGER);\nINSERT INTO Customers VALUES\n  (1, 'A'),\n  (2, 'B'),\n  (3, 'C');\nINSERT INTO Orders VALUES\n  (1, 1),\n  (2, 1),\n  (3, 3);\n",
+      "expected": {
+        "columns": [
+          "Customers"
+        ],
+        "rows": [
+          [
+            "B"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customers (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Orders (id INTEGER PRIMARY KEY, customerId INTEGER);\nINSERT INTO Customers VALUES\n  (1, 'Quin'),\n  (2, 'Ivan'),\n  (3, 'Dev'),\n  (4, 'Hana'),\n  (5, 'Ana');\nINSERT INTO Orders VALUES\n  (100, 5),\n  (101, 5),\n  (102, 2),\n  (103, 2),\n  (104, 1),\n  (105, 2),\n  (106, 5);\n",
+      "expected": {
+        "columns": [
+          "Customers"
+        ],
+        "rows": [
+          [
+            "Dev"
+          ],
+          [
+            "Hana"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customers (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Orders (id INTEGER PRIMARY KEY, customerId INTEGER);\nINSERT INTO Customers VALUES\n  (1, 'Mo'),\n  (2, 'Cara'),\n  (3, 'Raj');\nINSERT INTO Orders VALUES\n  (100, 2),\n  (101, 2),\n  (102, 3),\n  (103, 1),\n  (104, 2),\n  (105, 2),\n  (106, 2),\n  (107, 1);\n",
+      "expected": {
+        "columns": [
+          "Customers"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customers (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Orders (id INTEGER PRIMARY KEY, customerId INTEGER);\nINSERT INTO Customers VALUES\n  (1, 'Pia'),\n  (2, 'Ivan'),\n  (3, 'Cara'),\n  (4, 'Tom'),\n  (5, 'Mo'),\n  (6, 'Raj'),\n  (7, 'Jo');\nINSERT INTO Orders VALUES\n  (100, 3),\n  (101, 7);\n",
+      "expected": {
+        "columns": [
+          "Customers"
+        ],
+        "rows": [
+          [
+            "Pia"
+          ],
+          [
+            "Ivan"
+          ],
+          [
+            "Tom"
+          ],
+          [
+            "Mo"
+          ],
+          [
+            "Raj"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customers (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Orders (id INTEGER PRIMARY KEY, customerId INTEGER);\nINSERT INTO Customers VALUES\n  (1, 'Quin'),\n  (2, 'Jo'),\n  (3, 'Fay'),\n  (4, 'Raj'),\n  (5, 'Eli'),\n  (6, 'Lena'),\n  (7, 'Dev'),\n  (8, 'Ben');\nINSERT INTO Orders VALUES\n  (100, 5);\n",
+      "expected": {
+        "columns": [
+          "Customers"
+        ],
+        "rows": [
+          [
+            "Quin"
+          ],
+          [
+            "Jo"
+          ],
+          [
+            "Fay"
+          ],
+          [
+            "Raj"
+          ],
+          [
+            "Lena"
+          ],
+          [
+            "Dev"
+          ],
+          [
+            "Ben"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customers (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Orders (id INTEGER PRIMARY KEY, customerId INTEGER);\nINSERT INTO Customers VALUES\n  (1, 'Tom'),\n  (2, 'Cara'),\n  (3, 'Ana');\nINSERT INTO Orders VALUES\n  (100, 3);\n",
+      "expected": {
+        "columns": [
+          "Customers"
+        ],
+        "rows": [
+          [
+            "Tom"
+          ],
+          [
+            "Cara"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customers (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Orders (id INTEGER PRIMARY KEY, customerId INTEGER);\nINSERT INTO Customers VALUES\n  (1, 'Eli'),\n  (2, 'Pia'),\n  (3, 'Quin');\nINSERT INTO Orders VALUES\n  (100, 1),\n  (101, 3),\n  (102, 2),\n  (103, 1),\n  (104, 2),\n  (105, 3),\n  (106, 3),\n  (107, 1);\n",
+      "expected": {
+        "columns": [
+          "Customers"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customers (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Orders (id INTEGER PRIMARY KEY, customerId INTEGER);\nINSERT INTO Customers VALUES\n  (1, 'Dev'),\n  (2, 'Fay'),\n  (3, 'Raj'),\n  (4, 'Hana'),\n  (5, 'Lena'),\n  (6, 'Jo'),\n  (7, 'Quin');\nINSERT INTO Orders VALUES\n  (100, 5);\n",
+      "expected": {
+        "columns": [
+          "Customers"
+        ],
+        "rows": [
+          [
+            "Dev"
+          ],
+          [
+            "Fay"
+          ],
+          [
+            "Raj"
+          ],
+          [
+            "Hana"
+          ],
+          [
+            "Jo"
+          ],
+          [
+            "Quin"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customers (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Orders (id INTEGER PRIMARY KEY, customerId INTEGER);\nINSERT INTO Customers VALUES\n  (1, 'Fay'),\n  (2, 'Ben'),\n  (3, 'Dev'),\n  (4, 'Kai');\nINSERT INTO Orders VALUES\n  (100, 3),\n  (101, 3),\n  (102, 4);\n",
+      "expected": {
+        "columns": [
+          "Customers"
+        ],
+        "rows": [
+          [
+            "Fay"
+          ],
+          [
+            "Ben"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "LEFT JOIN anti-join",
+      "time": "O(n+m)",
+      "space": "O(1)",
+      "explanation": "Attach orders to customers and keep those where no order was found.",
+      "code": "SELECT c.name AS Customers\nFROM Customers c\nLEFT JOIN Orders o ON o.customerId = c.id\nWHERE o.id IS NULL;\n"
+    },
+    {
+      "name": "NOT EXISTS",
+      "time": "O(n+m)",
+      "space": "O(1)",
+      "explanation": "Keep customers for which no matching order row exists.",
+      "code": "SELECT name AS Customers\nFROM Customers c\nWHERE NOT EXISTS (SELECT 1 FROM Orders o WHERE o.customerId = c.id);\n"
+    }
+  ]
+}

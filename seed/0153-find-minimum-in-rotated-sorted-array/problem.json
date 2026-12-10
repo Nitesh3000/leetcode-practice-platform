@@ -1,0 +1,449 @@
+{
+  "platform": "LeetCode",
+  "number": 153,
+  "code": "153",
+  "title": "Find Minimum in Rotated Sorted Array",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "binary-search"
+  ],
+  "url": "https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/",
+  "style": "solution",
+  "function": "findMin",
+  "statement": "<p>A list of <b>distinct</b> integers was sorted in ascending order and then rotated: some number of elements from the front were moved to the back (for example <code>[0,1,2,4,5,6,7]</code> turned into <code>[4,5,6,7,0,1,2]</code>). A rotation by 0 leaves the list as it was.</p>\n<p>Return the smallest element. Your algorithm should run in O(log n) time.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [3,4,5,1,2]\nOutput: 1</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [4,5,6,7,0,1,2]\nOutput: 0</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: nums = [11,13,15,17]\nOutput: 11\nExplanation: Rotated zero times, so the first element is the minimum.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 5000\n-5000 &lt;= nums[i] &lt;= 5000\nAll values are distinct.\nnums is a sorted ascending array rotated between 0 and n times.</pre>",
+  "hints": [
+    "Scanning for the minimum is O(n). What does the rotation tell you about where the minimum sits?",
+    "Compare nums[mid] with nums[hi]. If nums[mid] > nums[hi], the drop (and the minimum) is to the right of mid.",
+    "Otherwise the minimum is at mid or to its left. Shrink the range with lo = mid + 1 or hi = mid until lo == hi."
+  ],
+  "starter": "class Solution:\n    def findMin(self, nums: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          3,
+          4,
+          5,
+          1,
+          2
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          4,
+          5,
+          6,
+          7,
+          0,
+          1,
+          2
+        ]
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          11,
+          13,
+          15,
+          17
+        ]
+      ],
+      "expected": 11,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          2,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          3,
+          1,
+          2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          5,
+          1,
+          2,
+          3,
+          4
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -1,
+          -5,
+          -3
+        ]
+      ],
+      "expected": -5
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          2,
+          3,
+          -4
+        ]
+      ],
+      "expected": -4
+    },
+    {
+      "args": [
+        [
+          16,
+          17,
+          25,
+          -23,
+          6,
+          12
+        ]
+      ],
+      "expected": -23
+    },
+    {
+      "args": [
+        [
+          20,
+          28,
+          -27,
+          -26,
+          8
+        ]
+      ],
+      "expected": -27
+    },
+    {
+      "args": [
+        [
+          29,
+          23
+        ]
+      ],
+      "expected": 23
+    },
+    {
+      "args": [
+        [
+          11,
+          -29,
+          -20,
+          -19,
+          -5,
+          -3,
+          6
+        ]
+      ],
+      "expected": -29
+    },
+    {
+      "args": [
+        [
+          26,
+          27,
+          -24,
+          -21,
+          -19,
+          -1,
+          8
+        ]
+      ],
+      "expected": -24
+    },
+    {
+      "args": [
+        [
+          -20,
+          -11,
+          2,
+          7,
+          10,
+          23,
+          26
+        ]
+      ],
+      "expected": -20
+    },
+    {
+      "args": [
+        [
+          -8,
+          10,
+          21,
+          28,
+          29,
+          -22
+        ]
+      ],
+      "expected": -22
+    },
+    {
+      "args": [
+        [
+          -14,
+          -5,
+          10,
+          23,
+          24,
+          -27,
+          -24,
+          -20
+        ]
+      ],
+      "expected": -27
+    },
+    {
+      "args": [
+        [
+          3
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          23
+        ]
+      ],
+      "expected": 23
+    },
+    {
+      "args": [
+        [
+          -3,
+          -2,
+          3,
+          15,
+          -30,
+          -29,
+          -28,
+          -19,
+          -15,
+          -13,
+          -8
+        ]
+      ],
+      "expected": -30
+    },
+    {
+      "args": [
+        [
+          29,
+          5
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          -4,
+          6,
+          28,
+          -19,
+          -18
+        ]
+      ],
+      "expected": -19
+    },
+    {
+      "args": [
+        [
+          12,
+          16,
+          -23,
+          -15
+        ]
+      ],
+      "expected": -23
+    },
+    {
+      "args": [
+        [
+          -6
+        ]
+      ],
+      "expected": -6
+    },
+    {
+      "args": [
+        [
+          18,
+          -27,
+          -26,
+          -25,
+          -21,
+          -18,
+          0
+        ]
+      ],
+      "expected": -27
+    },
+    {
+      "args": [
+        [
+          -24,
+          -19,
+          -17,
+          -16,
+          -12,
+          -7,
+          -6,
+          7,
+          -26
+        ]
+      ],
+      "expected": -26
+    },
+    {
+      "args": [
+        [
+          27,
+          -29,
+          -26,
+          -19,
+          -17,
+          -14,
+          -12,
+          4,
+          14,
+          16,
+          18,
+          25
+        ]
+      ],
+      "expected": -29
+    },
+    {
+      "args": [
+        [
+          1,
+          6,
+          25,
+          26,
+          -3
+        ]
+      ],
+      "expected": -3
+    },
+    {
+      "args": [
+        [
+          -27,
+          -18,
+          -6
+        ]
+      ],
+      "expected": -27
+    },
+    {
+      "args": [
+        [
+          -12,
+          -8,
+          -6,
+          13,
+          15,
+          24,
+          26,
+          28,
+          -26,
+          -21,
+          -20,
+          -13
+        ]
+      ],
+      "expected": -26
+    },
+    {
+      "args": [
+        [
+          -18
+        ]
+      ],
+      "expected": -18
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Linear scan",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Take the minimum of the list. It ignores the rotation entirely.",
+      "code": "class Solution:\n    def findMin(self, nums: list[int]) -> int:\n        return min(nums)\n"
+    },
+    {
+      "name": "Binary search",
+      "time": "O(log n)",
+      "space": "O(1)",
+      "explanation": "If the middle element is larger than the last one, the sorted order breaks somewhere to its right, so the minimum is there. Otherwise the middle is already in the minimum's sorted stretch and the minimum is at mid or earlier.",
+      "code": "class Solution:\n    def findMin(self, nums: list[int]) -> int:\n        lo, hi = 0, len(nums) - 1\n        while lo < hi:\n            mid = (lo + hi) // 2\n            if nums[mid] > nums[hi]:\n                lo = mid + 1\n            else:\n                hi = mid\n        return nums[lo]\n"
+    }
+  ],
+  "lab": {
+    "week": 7,
+    "star": true
+  }
+}

@@ -1,0 +1,600 @@
+{
+  "platform": "LeetCode",
+  "number": 437,
+  "code": "437",
+  "title": "Path Sum III",
+  "difficulty": "Medium",
+  "tags": [
+    "tree",
+    "depth-first-search",
+    "prefix-sum",
+    "binary-tree"
+  ],
+  "url": "https://leetcode.com/problems/path-sum-iii/",
+  "style": "solution",
+  "function": "pathSum",
+  "statement": "<p>Count the downward paths in a binary tree whose values add up to <code>targetSum</code>. A path may begin and end at any node, but it must always move from a parent to one of its children (no turning back up).</p>\n<p>A tree is written as a level-order list in which <code>null</code> marks a missing child (for example <code>[1,null,2]</code>); the judge turns it into real <code>TreeNode</code> objects for you.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: root = [10,5,-3,3,2,null,11,3,-2,null,1], targetSum = 8\nOutput: 3\nExplanation: The paths are 5-&gt;3, 5-&gt;2-&gt;1 and -3-&gt;11.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: root = [5,4,8,11,null,13,4,7,2,null,null,5,1], targetSum = 22\nOutput: 3</pre>\n<p><b>Constraints:</b></p>\n<pre>0 &lt;= number of nodes &lt;= 1000\n-10^9 &lt;= Node.val &lt;= 10^9\n-1000 &lt;= targetSum &lt;= 1000</pre>",
+  "hints": [
+    "For one fixed starting node, a DFS that keeps a running sum counts the matching paths. Do that from every node.",
+    "That is O(n^2) on a skewed tree. A path sum equals a difference of two root-to-node prefix sums.",
+    "Keep a hash map of prefix-sum counts along the current root-to-node path: the number of valid paths ending here is count[prefix - target]. Undo the update when leaving the node."
+  ],
+  "starter": "# Definition for a binary tree node (provided by the judge):\n# class TreeNode:\n#     def __init__(self, val=0, left=None, right=None):\n#         self.val = val\n#         self.left = left\n#         self.right = right\nclass Solution:\n    def pathSum(self, root: Optional[TreeNode], targetSum: int) -> int:\n        pass\n",
+  "arg_types": [
+    "tree_node",
+    null
+  ],
+  "tests": [
+    {
+      "args": [
+        [
+          10,
+          5,
+          -3,
+          3,
+          2,
+          null,
+          11,
+          3,
+          -2,
+          null,
+          1
+        ],
+        8
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          8,
+          11,
+          null,
+          13,
+          4,
+          7,
+          2,
+          null,
+          null,
+          5,
+          1
+        ],
+        22
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        [],
+        0
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          0
+        ],
+        0
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1
+        ],
+        2
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        0
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          1,
+          null,
+          1,
+          null,
+          1,
+          null,
+          1
+        ],
+        2
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          null,
+          7,
+          null,
+          5,
+          null,
+          5,
+          0,
+          1,
+          8,
+          null,
+          null,
+          -4,
+          null,
+          null,
+          4,
+          null,
+          null,
+          null,
+          3
+        ],
+        -1
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [],
+        -6
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          3,
+          -3,
+          8,
+          null,
+          1,
+          -2,
+          7,
+          null,
+          3,
+          3,
+          1,
+          -3,
+          null,
+          null,
+          null,
+          null,
+          null,
+          -4
+        ],
+        4
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          -4,
+          5,
+          -4,
+          8,
+          5,
+          4,
+          5,
+          null,
+          null,
+          null,
+          null,
+          7,
+          -1,
+          null,
+          null,
+          null,
+          null,
+          3
+        ],
+        12
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1,
+          null,
+          3,
+          2,
+          null,
+          1,
+          0,
+          null,
+          -3,
+          null,
+          5,
+          null,
+          -2,
+          -3,
+          8,
+          null,
+          null,
+          null,
+          null,
+          3
+        ],
+        -1
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          6,
+          null,
+          -3,
+          1,
+          null,
+          null,
+          8
+        ],
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -3
+        ],
+        2
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          2,
+          null,
+          4,
+          4,
+          null,
+          2
+        ],
+        5
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          -3
+        ],
+        12
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          8,
+          -1,
+          4,
+          5,
+          -4,
+          4,
+          0,
+          -3,
+          null,
+          2
+        ],
+        6
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          2,
+          4,
+          0,
+          7,
+          null,
+          6,
+          -1,
+          null,
+          null,
+          null,
+          -4,
+          -3,
+          null,
+          null,
+          null,
+          null,
+          -3
+        ],
+        7
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -2,
+          2,
+          -1,
+          null,
+          -2,
+          null,
+          null,
+          null,
+          3
+        ],
+        -3
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -2,
+          3,
+          1,
+          null,
+          null,
+          1,
+          -1,
+          null,
+          1,
+          null,
+          -1
+        ],
+        8
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          4,
+          6,
+          null,
+          3,
+          null,
+          -2,
+          -3
+        ],
+        8
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [],
+        11
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          -1
+        ],
+        10
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          -1,
+          6,
+          -3,
+          null,
+          2,
+          null,
+          2,
+          5,
+          null,
+          null,
+          null,
+          null,
+          -3
+        ],
+        7
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          6,
+          null,
+          4,
+          0
+        ],
+        10
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          4,
+          -1,
+          5,
+          6,
+          3,
+          null,
+          -4,
+          -4,
+          null,
+          null,
+          -4,
+          1,
+          0,
+          null,
+          null,
+          null,
+          7,
+          -1,
+          null,
+          3,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          -3
+        ],
+        9
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          0,
+          8,
+          1,
+          2,
+          null,
+          null,
+          -3,
+          1
+        ],
+        10
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          3,
+          -2,
+          -3,
+          6,
+          null,
+          7,
+          null,
+          -2,
+          null,
+          2,
+          1,
+          2,
+          null,
+          1,
+          null,
+          2,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          4,
+          null,
+          5
+        ],
+        6
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          -2,
+          2,
+          0,
+          3,
+          null,
+          null,
+          -3,
+          null,
+          null,
+          null,
+          6
+        ],
+        11
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          -4
+        ],
+        9
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          4,
+          7,
+          0,
+          2,
+          8,
+          null,
+          6,
+          -2,
+          -2,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          3,
+          3,
+          null,
+          2
+        ],
+        8
+      ],
+      "expected": 3
+    }
+  ],
+  "solutions": [
+    {
+      "name": "DFS from every node",
+      "time": "O(n^2) worst, O(n log n) balanced",
+      "space": "O(h)",
+      "explanation": "For each node, count the downward paths starting there with a plain DFS, then recurse into the children to try them as starting points.",
+      "code": "class Solution:\n    def pathSum(self, root: Optional[TreeNode], targetSum: int) -> int:\n        def from_node(node, total):\n            if not node:\n                return 0\n            total += node.val\n            return (total == targetSum) + from_node(node.left, total) + from_node(node.right, total)\n\n        def everywhere(node):\n            if not node:\n                return 0\n            return from_node(node, 0) + everywhere(node.left) + everywhere(node.right)\n\n        return everywhere(root)\n"
+    },
+    {
+      "name": "Prefix sums with a hash map",
+      "time": "O(n)",
+      "space": "O(h)",
+      "explanation": "A path from ancestor a to node v has sum prefix(v) - prefix(a's parent). Count how many ancestors on the current path have prefix equal to prefix(v) - target.",
+      "code": "class Solution:\n    def pathSum(self, root: Optional[TreeNode], targetSum: int) -> int:\n        seen = defaultdict(int)\n        seen[0] = 1\n\n        def dfs(node, prefix):\n            if not node:\n                return 0\n            prefix += node.val\n            found = seen[prefix - targetSum]\n            seen[prefix] += 1\n            found += dfs(node.left, prefix) + dfs(node.right, prefix)\n            seen[prefix] -= 1\n            return found\n\n        return dfs(root, 0)\n"
+    }
+  ],
+  "lab": {
+    "week": 9,
+    "star": false
+  }
+}

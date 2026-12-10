@@ -1,0 +1,242 @@
+{
+  "platform": "LeetCode",
+  "number": 451,
+  "code": "451",
+  "title": "Sort Characters By Frequency",
+  "difficulty": "Medium",
+  "tags": [
+    "hash-table",
+    "string",
+    "sort",
+    "heap",
+    "bucket-sort",
+    "counting"
+  ],
+  "url": "https://leetcode.com/problems/sort-characters-by-frequency/",
+  "style": "solution",
+  "function": "frequencySort",
+  "statement": "<p>Rearrange the characters of <code>s</code> so that characters that occur more often come first. All copies of one character must sit together. Uppercase and lowercase letters are different characters.</p>\n<p>If several arrangements satisfy this (for example when two characters have the same count), return any of them; the judge accepts every valid one.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"tree\"\nOutput: \"eert\"\nExplanation: 'e' occurs twice, 'r' and 't' once each, so \"eetr\" is accepted too.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"cccaaa\"\nOutput: \"aaaccc\"\nExplanation: \"cccaaa\" is accepted too.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: s = \"Aabb\"\nOutput: \"bbAa\"\nExplanation: 'b' comes first; 'A' and 'a' are different characters, so \"bbaA\" is also fine.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s.length &lt;= 5 * 10^5\ns consists of English letters and digits.</pre>",
+  "hints": [
+    "Count the occurrences of each character first.",
+    "Sort the distinct characters by count, descending, and repeat each one count times.",
+    "To avoid the O(k log k) sort, bucket characters by count: bucket[c] lists the characters occurring c times, then walk from c = n down to 1."
+  ],
+  "starter": "class Solution:\n    def frequencySort(self, s: str) -> str:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "tree"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])",
+      "example": true
+    },
+    {
+      "args": [
+        "cccaaa"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])",
+      "example": true
+    },
+    {
+      "args": [
+        "Aabb"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])",
+      "example": true
+    },
+    {
+      "args": [
+        "a"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "aaaa"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "abc"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "abab"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "AaAaBb"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "112233"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "zzzyyx"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "A1BcAA1cb"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "cBa"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "AcBcbB1A1ab"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "cbB1AAb11b"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "c1"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "AABA1Bc"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "a1AaA1AbABB"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "a1ba1b1bBAc1Ac"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "Bcba1aBA1"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "1aBaBBBaB1c"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "c1a1AcBaaAaA"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "bB1Ab"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "1BbAca1b"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "1AAb"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "bAabcabccA1c"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "aAAbcBb1AbbAAa"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "1"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "1ccabBcacA1a"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "aAbcB1bAc1B1Ba"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "AbB1a1c1BA1cAB"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "1aAbbAc1caB"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    },
+    {
+      "args": [
+        "bA"
+      ],
+      "check": "sorted(result) == sorted(s) and len({k for k, _ in groupby(result)}) == len(set(s)) and (lambda c: all(c[i] >= c[i + 1] for i in range(len(c) - 1)))([len(list(g)) for _, g in groupby(result)])"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Count and sort",
+      "time": "O(n + k log k)",
+      "space": "O(n)",
+      "explanation": "Counter gives the counts; sort the distinct characters by count and expand each.",
+      "code": "class Solution:\n    def frequencySort(self, s: str) -> str:\n        count = Counter(s)\n        return \"\".join(ch * cnt for ch, cnt in sorted(count.items(), key=lambda p: -p[1]))\n"
+    },
+    {
+      "name": "Bucket by frequency",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "A character can occur at most n times, so index buckets by count and read them from the highest count down.",
+      "code": "class Solution:\n    def frequencySort(self, s: str) -> str:\n        count = Counter(s)\n        buckets = [[] for _ in range(len(s) + 1)]\n        for ch, c in count.items():\n            buckets[c].append(ch)\n        out = []\n        for c in range(len(s), 0, -1):\n            for ch in buckets[c]:\n                out.append(ch * c)\n        return \"\".join(out)\n"
+    }
+  ],
+  "lab": {
+    "week": 8,
+    "star": false
+  }
+}

@@ -1,0 +1,816 @@
+{
+  "platform": "LeetCode",
+  "number": 662,
+  "code": "662",
+  "title": "Maximum Width of Binary Tree",
+  "difficulty": "Medium",
+  "tags": [
+    "tree",
+    "depth-first-search",
+    "breadth-first-search",
+    "binary-tree"
+  ],
+  "url": "https://leetcode.com/problems/maximum-width-of-binary-tree/",
+  "style": "solution",
+  "function": "widthOfBinaryTree",
+  "statement": "<p>The width of one level of a binary tree is the distance between its leftmost and rightmost <b>non-empty</b> nodes, counting the empty positions between them as if the tree were complete (every node having two child slots). Return the largest width over all levels.</p>\n<p>The answer fits in a signed 32-bit integer.</p>\n<p>A tree is written as a level-order list in which <code>null</code> marks a missing child (for example <code>[1,null,2]</code>); the judge turns it into real <code>TreeNode</code> objects for you.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: root = [1,3,2,5,3,null,9]\nOutput: 4\nExplanation: The last level holds 5, 3, (empty), 9 in positions 0..3, so its width is 4.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: root = [1,3,2,5,null,null,9,6,null,7]\nOutput: 7</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: root = [1,3,2,5]\nOutput: 2</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= number of nodes &lt;= 3000\n-100 &lt;= Node.val &lt;= 100</pre>",
+  "hints": [
+    "Number the nodes as in a heap: root = 0, children of i are 2i and 2i + 1.",
+    "With a BFS, the width of a level is (index of last) - (index of first) + 1.",
+    "Indices can grow very large on deep trees; subtracting the first index of the level keeps them small (Python integers do not overflow anyway)."
+  ],
+  "starter": "# Definition for a binary tree node (provided by the judge):\n# class TreeNode:\n#     def __init__(self, val=0, left=None, right=None):\n#         self.val = val\n#         self.left = left\n#         self.right = right\nclass Solution:\n    def widthOfBinaryTree(self, root: Optional[TreeNode]) -> int:\n        pass\n",
+  "arg_types": [
+    "tree_node"
+  ],
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          3,
+          2,
+          5,
+          3,
+          null,
+          9
+        ]
+      ],
+      "expected": 4,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          2,
+          5,
+          null,
+          null,
+          9,
+          6,
+          null,
+          7
+        ]
+      ],
+      "expected": 7,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          2,
+          5
+        ]
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          null,
+          2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          2,
+          null,
+          1,
+          4,
+          null,
+          null,
+          5,
+          null,
+          5,
+          null,
+          5,
+          8,
+          null,
+          null,
+          9,
+          1,
+          null,
+          9,
+          null,
+          8,
+          null,
+          null,
+          9,
+          8,
+          null,
+          9,
+          null,
+          null,
+          2,
+          null,
+          8,
+          7,
+          null,
+          6,
+          null,
+          null,
+          5,
+          2,
+          null,
+          null,
+          5,
+          null,
+          9,
+          null,
+          8,
+          8,
+          null,
+          6,
+          null,
+          3,
+          null,
+          null,
+          6,
+          null,
+          4,
+          null,
+          3,
+          null,
+          3
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          4,
+          null,
+          7,
+          8,
+          null,
+          5,
+          null,
+          7,
+          null,
+          null,
+          1,
+          4,
+          null,
+          null,
+          2,
+          null,
+          8,
+          4,
+          null,
+          5,
+          null,
+          7,
+          null,
+          null,
+          9,
+          null,
+          1,
+          null,
+          1,
+          6,
+          null,
+          8,
+          null,
+          8,
+          null,
+          4,
+          null,
+          4,
+          null,
+          5,
+          null,
+          null,
+          2,
+          null,
+          6,
+          null,
+          1,
+          8,
+          null,
+          null,
+          4,
+          4,
+          null,
+          9,
+          null,
+          null,
+          2,
+          4,
+          null,
+          9,
+          null,
+          null,
+          2,
+          6,
+          null,
+          null,
+          9,
+          null,
+          4,
+          5,
+          null,
+          null,
+          3,
+          null,
+          4,
+          9,
+          null,
+          null,
+          5,
+          null,
+          4,
+          3,
+          null,
+          null,
+          2,
+          null,
+          8,
+          null,
+          2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          7,
+          1,
+          4,
+          6,
+          4,
+          2,
+          null,
+          7,
+          7,
+          null,
+          null,
+          5,
+          2,
+          null,
+          null,
+          8,
+          null,
+          null,
+          null,
+          null,
+          8,
+          null,
+          null,
+          null,
+          2,
+          8,
+          6,
+          null,
+          null,
+          2
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          9,
+          3,
+          null,
+          4,
+          4,
+          2,
+          1,
+          null,
+          8,
+          7,
+          7,
+          8,
+          null,
+          null,
+          7,
+          1
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          3,
+          9,
+          null,
+          4,
+          null,
+          7,
+          null,
+          null,
+          2,
+          null,
+          6,
+          5,
+          null,
+          6,
+          null,
+          null,
+          7,
+          2,
+          null,
+          4,
+          7,
+          7,
+          null,
+          5,
+          null,
+          8
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          1,
+          6,
+          1,
+          6,
+          6,
+          2,
+          null,
+          4,
+          null,
+          9,
+          2,
+          null,
+          2,
+          null,
+          null,
+          null,
+          null,
+          6,
+          null,
+          null,
+          null,
+          7
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          3,
+          4,
+          4,
+          2,
+          8,
+          5,
+          1,
+          5,
+          4,
+          3,
+          null,
+          null,
+          null,
+          null,
+          7,
+          null,
+          9,
+          null,
+          7,
+          4,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          6
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          6,
+          null,
+          9
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          8,
+          null,
+          1,
+          6,
+          null,
+          null,
+          2,
+          null,
+          3,
+          6
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          3,
+          8,
+          1,
+          9,
+          7,
+          7,
+          null,
+          null,
+          3,
+          null,
+          null,
+          null,
+          null,
+          null,
+          2,
+          null,
+          8,
+          null,
+          6
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          2,
+          4,
+          null,
+          2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          4,
+          4,
+          null,
+          7,
+          8,
+          null,
+          null,
+          1,
+          9,
+          1,
+          null,
+          null,
+          7
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          1,
+          9,
+          3,
+          3,
+          null,
+          1,
+          null,
+          null,
+          null,
+          1
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          7,
+          null,
+          8,
+          2,
+          null,
+          2,
+          2,
+          null,
+          null,
+          null,
+          7,
+          null,
+          6,
+          null,
+          9,
+          null,
+          2,
+          4
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          9,
+          null,
+          4,
+          3,
+          4,
+          5,
+          null,
+          2,
+          null,
+          null,
+          4,
+          null,
+          8,
+          9,
+          9
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          7,
+          8,
+          4,
+          4,
+          null,
+          7,
+          5,
+          null,
+          9,
+          4,
+          5,
+          8,
+          4,
+          null,
+          null,
+          null,
+          null,
+          2,
+          null,
+          null,
+          6,
+          null,
+          null,
+          null,
+          null,
+          6,
+          6,
+          null,
+          6
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          3,
+          4,
+          null,
+          5,
+          8,
+          null,
+          4,
+          6,
+          8,
+          null,
+          null,
+          9,
+          null,
+          null,
+          null,
+          3
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          8,
+          5,
+          7,
+          7,
+          null,
+          6,
+          8,
+          null,
+          null,
+          4,
+          null,
+          5,
+          null,
+          null,
+          7,
+          6,
+          null,
+          null,
+          null,
+          7,
+          null,
+          7
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          4,
+          null,
+          9,
+          9,
+          null,
+          6,
+          1,
+          5,
+          6,
+          9,
+          null,
+          5,
+          null,
+          null,
+          null,
+          null,
+          null,
+          6
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          7,
+          1,
+          3,
+          1,
+          7,
+          null,
+          1,
+          null,
+          null,
+          2,
+          null,
+          7,
+          null,
+          null,
+          null,
+          null,
+          8
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          6,
+          3,
+          3,
+          null,
+          null,
+          null,
+          1,
+          7,
+          null,
+          1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          6,
+          9,
+          3,
+          null,
+          2,
+          1,
+          null,
+          null,
+          6,
+          null,
+          null,
+          null,
+          9
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          4,
+          9,
+          4,
+          6,
+          null,
+          6,
+          3,
+          null,
+          1,
+          1,
+          6,
+          null,
+          null,
+          null,
+          null,
+          null,
+          6,
+          8,
+          6,
+          3,
+          null,
+          null,
+          null,
+          5
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          7,
+          1
+        ]
+      ],
+      "expected": 1
+    }
+  ],
+  "solutions": [
+    {
+      "name": "BFS with heap-style indices",
+      "time": "O(n)",
+      "space": "O(w)",
+      "explanation": "Queue entries carry (node, index). At every level subtract the first index to keep numbers small, and take last - first + 1.",
+      "code": "class Solution:\n    def widthOfBinaryTree(self, root: Optional[TreeNode]) -> int:\n        best = 0\n        level = [(root, 0)]\n        while level:\n            first = level[0][1]\n            best = max(best, level[-1][1] - first + 1)\n            nxt = []\n            for node, i in level:\n                i -= first\n                if node.left:\n                    nxt.append((node.left, 2 * i))\n                if node.right:\n                    nxt.append((node.right, 2 * i + 1))\n            level = nxt\n        return best\n"
+    },
+    {
+      "name": "DFS remembering the first index per depth",
+      "time": "O(n)",
+      "space": "O(h)",
+      "explanation": "Visit left before right; the first time a depth is seen, store its index. Every later node on that depth gives a width of index - first + 1.",
+      "code": "class Solution:\n    def widthOfBinaryTree(self, root: Optional[TreeNode]) -> int:\n        first = {}\n        best = 0\n\n        def dfs(node, depth, idx):\n            nonlocal best\n            if not node:\n                return\n            first.setdefault(depth, idx)\n            best = max(best, idx - first[depth] + 1)\n            dfs(node.left, depth + 1, 2 * idx)\n            dfs(node.right, depth + 1, 2 * idx + 1)\n\n        dfs(root, 0, 0)\n        return best\n"
+    }
+  ],
+  "lab": {
+    "week": 9,
+    "star": true
+  }
+}

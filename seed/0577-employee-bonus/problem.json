@@ -1,0 +1,338 @@
+{
+  "platform": "LeetCode",
+  "number": 577,
+  "code": "577",
+  "title": "Employee Bonus",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "join"
+  ],
+  "url": "https://leetcode.com/problems/employee-bonus/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Not every employee has a row in <code>Bonus</code>. List the <code>name</code> and <code>bonus</code> of every employee whose bonus is <b>less than 1000</b>, including employees who have <b>no</b> bonus row at all (their bonus shows as <code>NULL</code>). Exactly 1000 does not qualify.</p><p>Return columns <code>name</code>, <code>bonus</code>. Any order.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Employee</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>empId</code></td><td>integer (primary key)</td></tr><tr><td><code>name</code></td><td>text</td></tr><tr><td><code>supervisor</code></td><td>integer</td></tr><tr><td><code>salary</code></td><td>integer</td></tr></tbody></table>\n<p><b>Table <code>Bonus</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>empId</code></td><td>integer (primary key)</td></tr><tr><td><code>bonus</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Employee</code></p><table class=\"ex\"><thead><tr><th>empId</th><th>name</th><th>supervisor</th><th>salary</th></tr></thead><tbody><tr><td>1</td><td>Dara</td><td>NULL</td><td>5000</td></tr><tr><td>2</td><td>Eko</td><td>1</td><td>4000</td></tr><tr><td>3</td><td>Fen</td><td>1</td><td>3000</td></tr><tr><td>4</td><td>Gil</td><td>2</td><td>2000</td></tr></tbody></table>\n<p>Input: <code>Bonus</code></p><table class=\"ex\"><thead><tr><th>empId</th><th>bonus</th></tr></thead><tbody><tr><td>2</td><td>2000</td></tr><tr><td>4</td><td>400</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>name</th><th>bonus</th></tr></thead><tbody><tr><td>Dara</td><td>NULL</td></tr><tr><td>Fen</td><td>NULL</td></tr><tr><td>Gil</td><td>400</td></tr></tbody></table>",
+  "hints": [
+    "Employees without a bonus row must still be listed, so an inner join is not enough.",
+    "LEFT JOIN Bonus from Employee.",
+    "A missing bonus is NULL and NULL < 1000 is not true, so test IS NULL explicitly with OR."
+  ],
+  "starter": "-- name and bonus of employees with bonus < 1000 or no bonus\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Employee (empId INTEGER PRIMARY KEY, name TEXT, supervisor INTEGER, salary INTEGER);\nCREATE TABLE Bonus (empId INTEGER PRIMARY KEY, bonus INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Dara', NULL, 5000),\n  (2, 'Eko', 1, 4000),\n  (3, 'Fen', 1, 3000),\n  (4, 'Gil', 2, 2000);\nINSERT INTO Bonus VALUES\n  (2, 2000),\n  (4, 400);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "bonus"
+        ],
+        "rows": [
+          [
+            "Dara",
+            null
+          ],
+          [
+            "Fen",
+            null
+          ],
+          [
+            "Gil",
+            400
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Employee (empId INTEGER PRIMARY KEY, name TEXT, supervisor INTEGER, salary INTEGER);\nCREATE TABLE Bonus (empId INTEGER PRIMARY KEY, bonus INTEGER);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "bonus"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (empId INTEGER PRIMARY KEY, name TEXT, supervisor INTEGER, salary INTEGER);\nCREATE TABLE Bonus (empId INTEGER PRIMARY KEY, bonus INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'A', NULL, 1);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "bonus"
+        ],
+        "rows": [
+          [
+            "A",
+            null
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (empId INTEGER PRIMARY KEY, name TEXT, supervisor INTEGER, salary INTEGER);\nCREATE TABLE Bonus (empId INTEGER PRIMARY KEY, bonus INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'A', NULL, 1),\n  (2, 'B', 1, 1);\nINSERT INTO Bonus VALUES\n  (1, 1000),\n  (2, 5000);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "bonus"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (empId INTEGER PRIMARY KEY, name TEXT, supervisor INTEGER, salary INTEGER);\nCREATE TABLE Bonus (empId INTEGER PRIMARY KEY, bonus INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'A', NULL, 1),\n  (2, 'B', 1, 1);\nINSERT INTO Bonus VALUES\n  (1, 0),\n  (2, 999);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "bonus"
+        ],
+        "rows": [
+          [
+            "A",
+            0
+          ],
+          [
+            "B",
+            999
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (empId INTEGER PRIMARY KEY, name TEXT, supervisor INTEGER, salary INTEGER);\nCREATE TABLE Bonus (empId INTEGER PRIMARY KEY, bonus INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Tom', 2, 2000),\n  (2, 'Eli', NULL, 1000);\nINSERT INTO Bonus VALUES\n  (1, 1000);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "bonus"
+        ],
+        "rows": [
+          [
+            "Eli",
+            null
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (empId INTEGER PRIMARY KEY, name TEXT, supervisor INTEGER, salary INTEGER);\nCREATE TABLE Bonus (empId INTEGER PRIMARY KEY, bonus INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Kai', NULL, 500),\n  (2, 'Hana', 1, 500),\n  (3, 'Ben', 1, 2000),\n  (4, 'Pia', 1, 2000),\n  (5, 'Sia', 2, 1000),\n  (6, 'Cara', 1, 500),\n  (7, 'Ana', 2, 1000);\nINSERT INTO Bonus VALUES\n  (1, 999),\n  (2, 0),\n  (4, 999),\n  (6, 300);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "bonus"
+        ],
+        "rows": [
+          [
+            "Kai",
+            999
+          ],
+          [
+            "Hana",
+            0
+          ],
+          [
+            "Ben",
+            null
+          ],
+          [
+            "Pia",
+            999
+          ],
+          [
+            "Sia",
+            null
+          ],
+          [
+            "Cara",
+            300
+          ],
+          [
+            "Ana",
+            null
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (empId INTEGER PRIMARY KEY, name TEXT, supervisor INTEGER, salary INTEGER);\nCREATE TABLE Bonus (empId INTEGER PRIMARY KEY, bonus INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Ben', NULL, 500);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "bonus"
+        ],
+        "rows": [
+          [
+            "Ben",
+            null
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (empId INTEGER PRIMARY KEY, name TEXT, supervisor INTEGER, salary INTEGER);\nCREATE TABLE Bonus (empId INTEGER PRIMARY KEY, bonus INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Quin', 1, 900),\n  (2, 'Kai', NULL, 500),\n  (3, 'Raj', 2, 1000),\n  (4, 'Fay', NULL, 900),\n  (5, 'Ana', 2, 1000);\nINSERT INTO Bonus VALUES\n  (1, 1500),\n  (3, 999),\n  (4, 0);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "bonus"
+        ],
+        "rows": [
+          [
+            "Kai",
+            null
+          ],
+          [
+            "Raj",
+            999
+          ],
+          [
+            "Fay",
+            0
+          ],
+          [
+            "Ana",
+            null
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (empId INTEGER PRIMARY KEY, name TEXT, supervisor INTEGER, salary INTEGER);\nCREATE TABLE Bonus (empId INTEGER PRIMARY KEY, bonus INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Sia', NULL, 2000),\n  (2, 'Ben', 1, 900),\n  (3, 'Quin', NULL, 900),\n  (4, 'Gus', 1, 500),\n  (5, 'Omar', 2, 2000);\nINSERT INTO Bonus VALUES\n  (1, 4000),\n  (3, 1500),\n  (5, 0);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "bonus"
+        ],
+        "rows": [
+          [
+            "Ben",
+            null
+          ],
+          [
+            "Gus",
+            null
+          ],
+          [
+            "Omar",
+            0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (empId INTEGER PRIMARY KEY, name TEXT, supervisor INTEGER, salary INTEGER);\nCREATE TABLE Bonus (empId INTEGER PRIMARY KEY, bonus INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Raj', 1, 2000),\n  (2, 'Lena', NULL, 500),\n  (3, 'Fay', NULL, 1000),\n  (4, 'Pia', NULL, 900),\n  (5, 'Tom', NULL, 900),\n  (6, 'Ana', NULL, 2000),\n  (7, 'Ivan', NULL, 900);\nINSERT INTO Bonus VALUES\n  (1, 4000),\n  (2, 300),\n  (4, 300),\n  (6, 1000);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "bonus"
+        ],
+        "rows": [
+          [
+            "Lena",
+            300
+          ],
+          [
+            "Fay",
+            null
+          ],
+          [
+            "Pia",
+            300
+          ],
+          [
+            "Tom",
+            null
+          ],
+          [
+            "Ivan",
+            null
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (empId INTEGER PRIMARY KEY, name TEXT, supervisor INTEGER, salary INTEGER);\nCREATE TABLE Bonus (empId INTEGER PRIMARY KEY, bonus INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Hana', NULL, 1000),\n  (2, 'Tom', 1, 1000),\n  (3, 'Quin', 1, 500),\n  (4, 'Jo', 2, 1000);\nINSERT INTO Bonus VALUES\n  (3, 1000);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "bonus"
+        ],
+        "rows": [
+          [
+            "Hana",
+            null
+          ],
+          [
+            "Tom",
+            null
+          ],
+          [
+            "Jo",
+            null
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (empId INTEGER PRIMARY KEY, name TEXT, supervisor INTEGER, salary INTEGER);\nCREATE TABLE Bonus (empId INTEGER PRIMARY KEY, bonus INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Pia', 1, 1000),\n  (2, 'Hana', 2, 1000),\n  (3, 'Raj', NULL, 1000);\nINSERT INTO Bonus VALUES\n  (2, 999);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "bonus"
+        ],
+        "rows": [
+          [
+            "Pia",
+            null
+          ],
+          [
+            "Hana",
+            999
+          ],
+          [
+            "Raj",
+            null
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "LEFT JOIN",
+      "time": "O(n+m)",
+      "space": "O(1)",
+      "explanation": "Keep all employees, attach their bonus if any, and filter on a small or missing bonus.",
+      "code": "SELECT e.name, b.bonus\nFROM Employee e\nLEFT JOIN Bonus b ON b.empId = e.empId\nWHERE b.bonus < 1000 OR b.bonus IS NULL;\n"
+    },
+    {
+      "name": "COALESCE",
+      "time": "O(n+m)",
+      "space": "O(1)",
+      "explanation": "Treat a missing bonus as 0 in the filter but still report NULL.",
+      "code": "SELECT e.name, b.bonus\nFROM Employee e\nLEFT JOIN Bonus b ON b.empId = e.empId\nWHERE COALESCE(b.bonus, 0) < 1000;\n"
+    }
+  ]
+}

@@ -1,0 +1,550 @@
+{
+  "platform": "LeetCode",
+  "number": 309,
+  "code": "309",
+  "title": "Best Time to Buy and Sell Stock with Cooldown",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "dynamic-programming"
+  ],
+  "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock-with-cooldown/",
+  "style": "solution",
+  "function": "maxProfit",
+  "statement": "<p><code>prices[i]</code> is a stock's price on day <code>i</code>. You may trade as often as you like, with two rules: you can hold at most one share at a time (sell before buying again), and after a sale you must wait one full day before buying.</p>\n<p>Return the maximum total profit.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: prices = [2,6,8,1,4]\nOutput: 7\nExplanation: Buy at 2, sell at 6 (+4); rest on the day priced 8; buy at 1, sell at 4 (+3).</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: prices = [6]\nOutput: 0</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= prices.length &lt;= 5000\n0 &lt;= prices[i] &lt;= 1000</pre>",
+  "hints": [
+    "On any day you are in one of three situations: holding a share, just sold (cooldown), or free to buy.",
+    "hold[i] = max(hold[i-1], free[i-1] - price), sold[i] = hold[i-1] + price, free[i] = max(free[i-1], sold[i-1]).",
+    "The answer is max(sold, free) on the last day. Only yesterday's three values are needed."
+  ],
+  "starter": "class Solution:\n    def maxProfit(self, prices: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          2,
+          6,
+          8,
+          1,
+          4
+        ]
+      ],
+      "expected": 7,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          6
+        ]
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          2,
+          1
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          0,
+          2
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          1,
+          4,
+          2
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          3,
+          3,
+          3,
+          3
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          0,
+          100,
+          0,
+          100,
+          0,
+          100
+        ]
+      ],
+      "expected": 200
+    },
+    {
+      "args": [
+        [
+          9,
+          8,
+          9,
+          2,
+          0,
+          3,
+          10,
+          7,
+          0,
+          3,
+          3,
+          11,
+          9,
+          7,
+          2,
+          7,
+          0,
+          7,
+          4,
+          1,
+          11,
+          0,
+          8,
+          1,
+          8,
+          6,
+          4,
+          12,
+          0
+        ]
+      ],
+      "expected": 54
+    },
+    {
+      "args": [
+        [
+          62,
+          68,
+          59,
+          36,
+          50,
+          43,
+          46,
+          5,
+          18,
+          5,
+          28,
+          79,
+          98,
+          33,
+          40,
+          69,
+          99,
+          97,
+          82,
+          73,
+          44,
+          56,
+          2
+        ]
+      ],
+      "expected": 184
+    },
+    {
+      "args": [
+        [
+          2,
+          8
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          9,
+          2,
+          1,
+          6,
+          1,
+          4,
+          11,
+          6,
+          8,
+          12,
+          0,
+          5,
+          2,
+          7,
+          9,
+          8,
+          8,
+          10,
+          5,
+          0,
+          6,
+          3,
+          0,
+          0,
+          4,
+          1,
+          9,
+          2,
+          4,
+          5,
+          0,
+          3,
+          1,
+          10,
+          8,
+          9,
+          7,
+          6,
+          3,
+          2
+        ]
+      ],
+      "expected": 50
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          4,
+          4,
+          3,
+          0,
+          5,
+          0,
+          3,
+          1,
+          5,
+          4,
+          4,
+          4,
+          2,
+          1,
+          4,
+          3
+        ]
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          2,
+          4,
+          11,
+          10,
+          2,
+          6,
+          10,
+          7,
+          4,
+          3,
+          12,
+          0,
+          1,
+          8,
+          0,
+          7,
+          5
+        ]
+      ],
+      "expected": 33
+    },
+    {
+      "args": [
+        [
+          52,
+          74,
+          10,
+          6,
+          13,
+          34
+        ]
+      ],
+      "expected": 50
+    },
+    {
+      "args": [
+        [
+          0,
+          2,
+          4,
+          4,
+          4
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          7,
+          8
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          13,
+          65,
+          86,
+          44,
+          4,
+          66,
+          55
+        ]
+      ],
+      "expected": 135
+    },
+    {
+      "args": [
+        [
+          96,
+          47,
+          38,
+          1,
+          8,
+          92,
+          68,
+          15,
+          5,
+          37,
+          1,
+          84,
+          23,
+          6,
+          81,
+          55,
+          11,
+          32,
+          88,
+          45,
+          86,
+          50,
+          96,
+          15,
+          59,
+          36,
+          8,
+          11,
+          92,
+          32,
+          83,
+          11,
+          98,
+          94,
+          43,
+          66,
+          18
+        ]
+      ],
+      "expected": 566
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          3,
+          4,
+          5,
+          4,
+          3,
+          3,
+          4,
+          1
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          2,
+          0,
+          3,
+          2,
+          0
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          42,
+          67,
+          18,
+          35,
+          13,
+          55,
+          47,
+          43,
+          40,
+          68,
+          54,
+          22,
+          86,
+          51,
+          85,
+          90,
+          2,
+          68,
+          27,
+          27,
+          67,
+          75,
+          65,
+          90,
+          69
+        ]
+      ],
+      "expected": 290
+    },
+    {
+      "args": [
+        [
+          3,
+          0,
+          2,
+          2,
+          4,
+          4,
+          2,
+          4
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          4,
+          1,
+          5,
+          3,
+          5,
+          5,
+          1,
+          1,
+          4
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          5,
+          3
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          12,
+          9,
+          1,
+          6,
+          10,
+          0,
+          11,
+          10,
+          6,
+          1,
+          9,
+          9,
+          9,
+          4,
+          8,
+          12,
+          3,
+          4
+        ]
+      ],
+      "expected": 32
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Three-state DP",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Track the best profit while holding a share, right after selling, and while free to buy. Each day's states are derived from yesterday's: buying needs to come from 'free', selling from 'hold', and a sale makes tomorrow 'sold'.",
+      "code": "class Solution:\n    def maxProfit(self, prices: list[int]) -> int:\n        hold, sold, free = float('-inf'), 0, 0\n        for p in prices:\n            hold, sold, free = max(hold, free - p), hold + p, max(free, sold)\n        return max(sold, free)\n"
+    },
+    {
+      "name": "Memoised recursion over (day, holding)",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "best(i, holding) is the best profit from day i on. When holding you may sell and jump to day i + 2 (the cooldown), or rest; when not holding you may buy or rest.",
+      "code": "class Solution:\n    def maxProfit(self, prices: list[int]) -> int:\n        n = len(prices)\n        memo = {}\n\n        def best(i, holding):\n            if i >= n:\n                return 0\n            if (i, holding) not in memo:\n                rest = best(i + 1, holding)\n                if holding:\n                    act = prices[i] + best(i + 2, False)\n                else:\n                    act = -prices[i] + best(i + 1, True)\n                memo[(i, holding)] = max(rest, act)\n            return memo[(i, holding)]\n\n        return best(0, False)\n"
+    }
+  ],
+  "lab": {
+    "week": 5,
+    "star": false
+  }
+}

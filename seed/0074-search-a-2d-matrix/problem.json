@@ -1,0 +1,688 @@
+{
+  "platform": "LeetCode",
+  "number": 74,
+  "code": "74",
+  "title": "Search a 2D Matrix",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "binary-search",
+    "matrix"
+  ],
+  "url": "https://leetcode.com/problems/search-a-2d-matrix/",
+  "style": "solution",
+  "function": "searchMatrix",
+  "statement": "<p><code>matrix</code> is an m x n grid of integers. Every row is sorted in non-decreasing order, and the first number of each row is larger than the last number of the row above it. Return <code>True</code> if <code>target</code> appears in the grid, otherwise <code>False</code>.</p>\n<p>Your solution should run in O(log(m * n)) time.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: matrix = [[1,3,5,7],[10,11,16,20],[23,30,34,60]], target = 3\nOutput: true</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: matrix = [[1,3,5,7],[10,11,16,20],[23,30,34,60]], target = 13\nOutput: false\nExplanation: 13 falls between 11 and 16 but is not present.</pre>\n<p><b>Constraints:</b></p>\n<pre>m == matrix.length\nn == matrix[i].length\n1 &lt;= m, n &lt;= 100\n-10^4 &lt;= matrix[i][j], target &lt;= 10^4\nRows are sorted and each row starts above the previous row's last value.</pre>",
+  "hints": [
+    "Rows are individually sorted, and the row order is also sorted. What does the whole grid look like if you read it row by row?",
+    "It is one long sorted list of m * n numbers, just folded into rows.",
+    "Binary search on index k from 0 to m*n - 1; the value is matrix[k // n][k % n]."
+  ],
+  "starter": "class Solution:\n    def searchMatrix(self, matrix: list[list[int]], target: int) -> bool:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          [
+            1,
+            3,
+            5,
+            7
+          ],
+          [
+            10,
+            11,
+            16,
+            20
+          ],
+          [
+            23,
+            30,
+            34,
+            60
+          ]
+        ],
+        3
+      ],
+      "expected": true,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            3,
+            5,
+            7
+          ],
+          [
+            10,
+            11,
+            16,
+            20
+          ],
+          [
+            23,
+            30,
+            34,
+            60
+          ]
+        ],
+        13
+      ],
+      "expected": false,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            1
+          ]
+        ],
+        1
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            1
+          ]
+        ],
+        2
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            3
+          ]
+        ],
+        3
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            1
+          ],
+          [
+            3
+          ]
+        ],
+        3
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            1
+          ],
+          [
+            3
+          ]
+        ],
+        0
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            3,
+            5
+          ],
+          [
+            7,
+            9,
+            11
+          ]
+        ],
+        11
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            -5,
+            -3
+          ],
+          [
+            0,
+            4
+          ]
+        ],
+        -5
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            3,
+            5
+          ],
+          [
+            7,
+            9,
+            11
+          ]
+        ],
+        12
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            -19,
+            -1,
+            12
+          ],
+          [
+            21,
+            22,
+            35
+          ]
+        ],
+        3
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            -9,
+            -7
+          ],
+          [
+            4,
+            24
+          ],
+          [
+            30,
+            32
+          ]
+        ],
+        32
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            -17,
+            -12,
+            -11,
+            -8
+          ],
+          [
+            -4,
+            1,
+            24,
+            26
+          ]
+        ],
+        -17
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            -20,
+            -17,
+            -14,
+            -11,
+            -10
+          ],
+          [
+            -5,
+            0,
+            5,
+            6,
+            12
+          ],
+          [
+            22,
+            23,
+            27,
+            31,
+            37
+          ]
+        ],
+        -17
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            -10,
+            -7,
+            -4
+          ],
+          [
+            -2,
+            -1,
+            1
+          ],
+          [
+            5,
+            7,
+            23
+          ]
+        ],
+        3
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            -19,
+            -12,
+            -10,
+            -9
+          ],
+          [
+            -7,
+            -4,
+            2,
+            3
+          ],
+          [
+            6,
+            8,
+            10,
+            13
+          ],
+          [
+            23,
+            29,
+            35,
+            39
+          ]
+        ],
+        19
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            -10
+          ],
+          [
+            2
+          ],
+          [
+            28
+          ],
+          [
+            37
+          ]
+        ],
+        2
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            -20
+          ],
+          [
+            19
+          ],
+          [
+            31
+          ]
+        ],
+        25
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            -16,
+            0,
+            2
+          ],
+          [
+            11,
+            23,
+            35
+          ]
+        ],
+        -8
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            -19,
+            -11,
+            0
+          ],
+          [
+            1,
+            3,
+            4
+          ],
+          [
+            9,
+            19,
+            21
+          ],
+          [
+            23,
+            26,
+            36
+          ]
+        ],
+        35
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            22,
+            28,
+            30,
+            36
+          ]
+        ],
+        -22
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            -19,
+            -18
+          ],
+          [
+            -4,
+            0
+          ],
+          [
+            3,
+            12
+          ],
+          [
+            26,
+            32
+          ]
+        ],
+        -17
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            -6,
+            -2,
+            -1,
+            11
+          ],
+          [
+            13,
+            21,
+            22,
+            39
+          ]
+        ],
+        -2
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            30
+          ],
+          [
+            38
+          ]
+        ],
+        -18
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            -20,
+            -13,
+            -6,
+            -4
+          ],
+          [
+            -2,
+            1,
+            4,
+            6
+          ],
+          [
+            8,
+            9,
+            10,
+            13
+          ],
+          [
+            14,
+            17,
+            24,
+            27
+          ],
+          [
+            30,
+            31,
+            35,
+            38
+          ]
+        ],
+        35
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            9
+          ],
+          [
+            10
+          ],
+          [
+            15
+          ]
+        ],
+        10
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            -16,
+            -13,
+            9,
+            16,
+            18
+          ],
+          [
+            19,
+            22,
+            24,
+            25,
+            31
+          ]
+        ],
+        -5
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            -2,
+            2,
+            3
+          ],
+          [
+            4,
+            5,
+            11
+          ],
+          [
+            12,
+            14,
+            15
+          ],
+          [
+            20,
+            23,
+            31
+          ],
+          [
+            34,
+            35,
+            38
+          ]
+        ],
+        11
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            -18,
+            -17,
+            -15,
+            -12,
+            -9
+          ],
+          [
+            -3,
+            4,
+            14,
+            19,
+            27
+          ],
+          [
+            28,
+            32,
+            34,
+            36,
+            37
+          ]
+        ],
+        -15
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            16
+          ]
+        ],
+        16
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            -14,
+            10,
+            19,
+            23,
+            31
+          ]
+        ],
+        31
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            -1,
+            25,
+            28,
+            34
+          ]
+        ],
+        28
+      ],
+      "expected": true
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Scan every row",
+      "time": "O(m * n)",
+      "space": "O(1)",
+      "explanation": "Check each row for the target with a plain membership test.",
+      "code": "class Solution:\n    def searchMatrix(self, matrix: list[list[int]], target: int) -> bool:\n        return any(target in row for row in matrix)\n"
+    },
+    {
+      "name": "Binary search over the flattened grid",
+      "time": "O(log(m * n))",
+      "space": "O(1)",
+      "explanation": "Treat index k as row k // n and column k % n. Because the grid is sorted row by row, this is an ordinary binary search on a sorted array of length m * n.",
+      "code": "class Solution:\n    def searchMatrix(self, matrix: list[list[int]], target: int) -> bool:\n        m, n = len(matrix), len(matrix[0])\n        lo, hi = 0, m * n - 1\n        while lo <= hi:\n            mid = (lo + hi) // 2\n            value = matrix[mid // n][mid % n]\n            if value == target:\n                return True\n            if value < target:\n                lo = mid + 1\n            else:\n                hi = mid - 1\n        return False\n"
+    }
+  ],
+  "lab": {
+    "week": 7,
+    "star": false
+  }
+}

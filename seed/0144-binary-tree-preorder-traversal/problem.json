@@ -1,0 +1,776 @@
+{
+  "platform": "LeetCode",
+  "number": 144,
+  "code": "144",
+  "title": "Binary Tree Preorder Traversal",
+  "difficulty": "Easy",
+  "tags": [
+    "stack",
+    "tree",
+    "depth-first-search",
+    "binary-tree"
+  ],
+  "url": "https://leetcode.com/problems/binary-tree-preorder-traversal/",
+  "style": "solution",
+  "function": "preorderTraversal",
+  "statement": "<p>Return the preorder traversal of a binary tree's values: the node itself first, then its left subtree, then its right subtree.</p>\n<p>In the examples a tree is written in level order with <code>null</code> for a missing child; the judge builds real <code>TreeNode</code> objects for you.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: root = [1,null,2,3]\nOutput: [1,2,3]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: root = [1,2,3,4,5,null,8,null,null,6,7,9]\nOutput: [1,2,4,5,6,7,3,8,9]</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: root = []\nOutput: []</pre>\n<p><b>Constraints:</b></p>\n<pre>0 &lt;= number of nodes &lt;= 100\n-100 &lt;= Node.val &lt;= 100</pre>",
+  "hints": [
+    "Record the node before looking at either child.",
+    "Then traverse the left subtree completely, and after that the right subtree.",
+    "Iteratively: keep a stack; pop a node, record it, push the right child and then the left child so that the left one is processed first."
+  ],
+  "starter": "# Definition for a binary tree node (provided by the judge):\n# class TreeNode:\n#     def __init__(self, val=0, left=None, right=None):\n#         self.val = val\n#         self.left = left\n#         self.right = right\nclass Solution:\n    def preorderTraversal(self, root: Optional[TreeNode]) -> List[int]:\n        pass\n",
+  "arg_types": [
+    "tree_node"
+  ],
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          null,
+          2,
+          3
+        ]
+      ],
+      "expected": [
+        1,
+        2,
+        3
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          null,
+          8,
+          null,
+          null,
+          6,
+          7,
+          9
+        ]
+      ],
+      "expected": [
+        1,
+        2,
+        4,
+        5,
+        6,
+        7,
+        3,
+        8,
+        9
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        []
+      ],
+      "expected": [],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": [
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": [
+        1,
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          null,
+          2
+        ]
+      ],
+      "expected": [
+        1,
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "expected": [
+        1,
+        2,
+        4,
+        5,
+        3,
+        6,
+        7
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          1,
+          null,
+          null,
+          2
+        ]
+      ],
+      "expected": [
+        3,
+        1,
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          6,
+          7,
+          3,
+          9,
+          5,
+          -3,
+          null,
+          null,
+          null,
+          null,
+          -8,
+          6,
+          -4,
+          null,
+          null,
+          null,
+          -9,
+          1
+        ]
+      ],
+      "expected": [
+        6,
+        7,
+        9,
+        5,
+        -8,
+        3,
+        -3,
+        6,
+        -9,
+        -4,
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          7,
+          6,
+          1,
+          -4,
+          -8,
+          1,
+          -2,
+          null,
+          4,
+          null,
+          null,
+          null,
+          null,
+          6,
+          null,
+          1
+        ]
+      ],
+      "expected": [
+        7,
+        6,
+        -4,
+        4,
+        1,
+        -8,
+        1,
+        1,
+        -2,
+        6
+      ]
+    },
+    {
+      "args": [
+        [
+          0,
+          -8
+        ]
+      ],
+      "expected": [
+        0,
+        -8
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          8,
+          -6,
+          null,
+          null,
+          1,
+          -3,
+          -5,
+          null,
+          4,
+          null,
+          null,
+          2,
+          null,
+          null,
+          null,
+          -9,
+          null,
+          1
+        ]
+      ],
+      "expected": [
+        2,
+        8,
+        -6,
+        1,
+        -5,
+        2,
+        -9,
+        1,
+        -3,
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          7,
+          -4,
+          -6,
+          -8,
+          2,
+          null,
+          null,
+          3,
+          8,
+          -5,
+          -7,
+          null,
+          null,
+          -1,
+          null,
+          null,
+          null,
+          null,
+          9
+        ]
+      ],
+      "expected": [
+        7,
+        -4,
+        -8,
+        3,
+        8,
+        -1,
+        2,
+        -5,
+        -7,
+        9,
+        -6
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          9,
+          4,
+          null,
+          2,
+          1,
+          -8,
+          null,
+          null,
+          null,
+          -4
+        ]
+      ],
+      "expected": [
+        1,
+        9,
+        2,
+        4,
+        1,
+        -4,
+        -8
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          -1,
+          -8,
+          -7,
+          -9,
+          -4,
+          2,
+          null,
+          null,
+          -7,
+          -3,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          -1
+        ]
+      ],
+      "expected": [
+        3,
+        -1,
+        -7,
+        -9,
+        -7,
+        -3,
+        -1,
+        -8,
+        -4,
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          3,
+          -5,
+          null,
+          null,
+          2
+        ]
+      ],
+      "expected": [
+        3,
+        3,
+        -5,
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          0,
+          7,
+          6,
+          null,
+          -3,
+          2,
+          null,
+          null,
+          null,
+          null,
+          -2,
+          null,
+          null,
+          -2
+        ]
+      ],
+      "expected": [
+        -3,
+        0,
+        6,
+        7,
+        -3,
+        2,
+        -2,
+        -2
+      ]
+    },
+    {
+      "args": [
+        [
+          -2
+        ]
+      ],
+      "expected": [
+        -2
+      ]
+    },
+    {
+      "args": [
+        [
+          -4,
+          null,
+          8,
+          6,
+          null,
+          -3
+        ]
+      ],
+      "expected": [
+        -4,
+        8,
+        6,
+        -3
+      ]
+    },
+    {
+      "args": [
+        [
+          -8,
+          1,
+          -5,
+          9,
+          -7,
+          null,
+          null,
+          6
+        ]
+      ],
+      "expected": [
+        -8,
+        1,
+        9,
+        6,
+        -7,
+        -5
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          null,
+          -7,
+          4
+        ]
+      ],
+      "expected": [
+        -3,
+        -7,
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          -7,
+          null,
+          4,
+          -5,
+          4,
+          6,
+          4,
+          null,
+          null,
+          null,
+          -8,
+          null,
+          4
+        ]
+      ],
+      "expected": [
+        -7,
+        4,
+        -5,
+        6,
+        -8,
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          8,
+          0,
+          -1,
+          3,
+          null,
+          8,
+          0,
+          1,
+          -5,
+          null,
+          null,
+          null,
+          null,
+          null,
+          -2,
+          null,
+          null,
+          -2
+        ]
+      ],
+      "expected": [
+        8,
+        0,
+        3,
+        1,
+        -2,
+        -2,
+        -5,
+        -1,
+        8,
+        0
+      ]
+    },
+    {
+      "args": [
+        [
+          -4,
+          7,
+          0,
+          null,
+          null,
+          -9
+        ]
+      ],
+      "expected": [
+        -4,
+        7,
+        0,
+        -9
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          -6,
+          null,
+          null,
+          -9,
+          -6,
+          7
+        ]
+      ],
+      "expected": [
+        1,
+        -6,
+        -9,
+        -6,
+        7
+      ]
+    },
+    {
+      "args": [
+        [
+          -4,
+          -1,
+          -3,
+          -2,
+          9,
+          3,
+          null,
+          null,
+          null,
+          -8,
+          -2,
+          null,
+          null,
+          9,
+          -3
+        ]
+      ],
+      "expected": [
+        -4,
+        -1,
+        -2,
+        9,
+        -8,
+        9,
+        -3,
+        -2,
+        -3,
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          6,
+          -3,
+          -3,
+          6,
+          null,
+          5,
+          2,
+          null,
+          3,
+          null,
+          null,
+          null,
+          null,
+          null,
+          4,
+          null,
+          3
+        ]
+      ],
+      "expected": [
+        6,
+        -3,
+        6,
+        3,
+        4,
+        3,
+        -3,
+        5,
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          9,
+          null,
+          -7,
+          -9,
+          5,
+          -3,
+          null,
+          -9,
+          -2,
+          7,
+          null,
+          null,
+          -3,
+          null,
+          null,
+          -6
+        ]
+      ],
+      "expected": [
+        9,
+        -7,
+        -9,
+        -3,
+        7,
+        -6,
+        5,
+        -9,
+        -3,
+        -2
+      ]
+    },
+    {
+      "args": [
+        [
+          -6,
+          -3,
+          7,
+          null,
+          9,
+          -2,
+          3,
+          null,
+          null,
+          -3,
+          null,
+          -7,
+          8
+        ]
+      ],
+      "expected": [
+        -6,
+        -3,
+        9,
+        7,
+        -2,
+        -3,
+        3,
+        -7,
+        8
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          -1,
+          -3,
+          7,
+          -2,
+          null,
+          null,
+          null,
+          -6,
+          0,
+          null,
+          -8,
+          null,
+          -2,
+          -1,
+          null,
+          null,
+          -8
+        ]
+      ],
+      "expected": [
+        3,
+        -1,
+        7,
+        -6,
+        -8,
+        -2,
+        0,
+        -2,
+        -8,
+        -1,
+        -3
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Recursion",
+      "time": "O(n)",
+      "space": "O(h)",
+      "explanation": "Add the node's value, then the preorder of the left subtree, then the preorder of the right subtree.",
+      "code": "class Solution:\n    def preorderTraversal(self, root: Optional[TreeNode]) -> List[int]:\n        if root is None:\n            return []\n        return [root.val] + self.preorderTraversal(root.left) + self.preorderTraversal(root.right)\n"
+    },
+    {
+      "name": "Iterative with a stack",
+      "time": "O(n)",
+      "space": "O(h)",
+      "explanation": "Pop a node, record it, push its right child then its left child (so left comes off the stack first).",
+      "code": "class Solution:\n    def preorderTraversal(self, root: Optional[TreeNode]) -> List[int]:\n        out, stack = [], [root] if root else []\n        while stack:\n            node = stack.pop()\n            out.append(node.val)\n            if node.right:\n                stack.append(node.right)\n            if node.left:\n                stack.append(node.left)\n        return out\n"
+    }
+  ]
+}

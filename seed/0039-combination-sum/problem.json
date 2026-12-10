@@ -1,0 +1,749 @@
+{
+  "platform": "LeetCode",
+  "number": 39,
+  "code": "39",
+  "title": "Combination Sum",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "backtracking"
+  ],
+  "url": "https://leetcode.com/problems/combination-sum/",
+  "style": "solution",
+  "function": "combinationSum",
+  "statement": "<p>You get a list of <b>distinct</b> positive integers <code>candidates</code> and a positive integer <code>target</code>. Return every unique multiset of candidates whose sum equals <code>target</code>. A candidate may be used any number of times.</p>\n<p>Two combinations are the same if they use each number the same number of times. You may return the combinations and the numbers inside them in any order.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: candidates = [2,3,6,7], target = 7\nOutput: [[2,2,3],[7]]\nExplanation: 2+2+3 = 7 and 7 = 7. No other multiset adds up to 7.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: candidates = [2,3,5], target = 8\nOutput: [[2,2,2,2],[2,3,3],[3,5]]</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: candidates = [2], target = 1\nOutput: []\nExplanation: Nothing adds up to 1.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= candidates.length &lt;= 30\n2 &lt;= candidates[i] &lt;= 40\nAll candidates are distinct.\n1 &lt;= target &lt;= 40</pre>",
+  "hints": [
+    "Each candidate can be taken 0, 1, 2, ... times. Think of it as a decision per candidate, not per position.",
+    "Recurse on (start index, remaining target). Either use candidates[start] again (stay at the same index) or move on to start + 1.",
+    "Stop when remaining == 0 (record the path) or remaining < 0 (dead end). Never go back to a lower index, otherwise you list the same multiset in a different order."
+  ],
+  "starter": "class Solution:\n    def combinationSum(self, candidates: List[int], target: int) -> List[List[int]]:\n        pass\n",
+  "compare": "unordered_nested",
+  "tests": [
+    {
+      "args": [
+        [
+          2,
+          3,
+          6,
+          7
+        ],
+        7
+      ],
+      "expected": [
+        [
+          2,
+          2,
+          3
+        ],
+        [
+          7
+        ]
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          5
+        ],
+        8
+      ],
+      "expected": [
+        [
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          3,
+          3
+        ],
+        [
+          3,
+          5
+        ]
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          2
+        ],
+        1
+      ],
+      "expected": [],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          7
+        ],
+        7
+      ],
+      "expected": [
+        [
+          7
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          7
+        ],
+        3
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          3,
+          5,
+          8
+        ],
+        11
+      ],
+      "expected": [
+        [
+          3,
+          8
+        ],
+        [
+          3,
+          3,
+          5
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          3
+        ],
+        6
+      ],
+      "expected": [
+        [
+          3,
+          3
+        ],
+        [
+          2,
+          2,
+          2
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          10,
+          25
+        ],
+        40
+      ],
+      "expected": [
+        [
+          10,
+          10,
+          10,
+          10
+        ],
+        [
+          5,
+          10,
+          25
+        ],
+        [
+          5,
+          5,
+          10,
+          10,
+          10
+        ],
+        [
+          5,
+          5,
+          5,
+          25
+        ],
+        [
+          5,
+          5,
+          5,
+          5,
+          10,
+          10
+        ],
+        [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          10
+        ],
+        [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          4,
+          2,
+          8
+        ],
+        8
+      ],
+      "expected": [
+        [
+          8
+        ],
+        [
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          4,
+          2,
+          2
+        ],
+        [
+          4,
+          4
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          9,
+          5,
+          10,
+          8
+        ],
+        12
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          11,
+          7,
+          2
+        ],
+        18
+      ],
+      "expected": [
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          7,
+          7,
+          2,
+          2
+        ],
+        [
+          11,
+          7
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          8
+        ],
+        2
+      ],
+      "expected": [
+        [
+          2
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          7,
+          2
+        ],
+        4
+      ],
+      "expected": [
+        [
+          2,
+          2
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          9,
+          8
+        ],
+        18
+      ],
+      "expected": [
+        [
+          9,
+          9
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          7,
+          4,
+          10
+        ],
+        25
+      ],
+      "expected": [
+        [
+          7,
+          4,
+          4,
+          10
+        ],
+        [
+          7,
+          7,
+          7,
+          4
+        ],
+        [
+          2,
+          7,
+          4,
+          4,
+          4,
+          4
+        ],
+        [
+          2,
+          2,
+          7,
+          4,
+          10
+        ],
+        [
+          2,
+          2,
+          7,
+          7,
+          7
+        ],
+        [
+          2,
+          2,
+          2,
+          7,
+          4,
+          4,
+          4
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          7,
+          10
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          7,
+          4,
+          4
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          7,
+          4
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          7
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          7,
+          8
+        ],
+        4
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          8,
+          3,
+          6
+        ],
+        23
+      ],
+      "expected": [
+        [
+          8,
+          3,
+          6,
+          6
+        ],
+        [
+          8,
+          3,
+          3,
+          3,
+          6
+        ],
+        [
+          8,
+          3,
+          3,
+          3,
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          6,
+          12,
+          8
+        ],
+        22
+      ],
+      "expected": [
+        [
+          6,
+          8,
+          8
+        ],
+        [
+          3,
+          3,
+          8,
+          8
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          5
+        ],
+        8
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          9,
+          5,
+          8
+        ],
+        22
+      ],
+      "expected": [
+        [
+          9,
+          5,
+          8
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          11
+        ],
+        3
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          12
+        ],
+        18
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          6
+        ],
+        2
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          4
+        ],
+        18
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          5
+        ],
+        15
+      ],
+      "expected": [
+        [
+          5,
+          5,
+          5
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          11
+        ],
+        14
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          8,
+          3,
+          6,
+          5
+        ],
+        5
+      ],
+      "expected": [
+        [
+          5
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          11,
+          9
+        ],
+        15
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          2,
+          5,
+          7,
+          3
+        ],
+        18
+      ],
+      "expected": [
+        [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        [
+          5,
+          7,
+          3,
+          3
+        ],
+        [
+          5,
+          5,
+          5,
+          3
+        ],
+        [
+          2,
+          7,
+          3,
+          3,
+          3
+        ],
+        [
+          2,
+          5,
+          5,
+          3,
+          3
+        ],
+        [
+          2,
+          2,
+          7,
+          7
+        ],
+        [
+          2,
+          2,
+          5,
+          3,
+          3,
+          3
+        ],
+        [
+          2,
+          2,
+          2,
+          3,
+          3,
+          3,
+          3
+        ],
+        [
+          2,
+          2,
+          2,
+          5,
+          7
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          7,
+          3
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          5,
+          5
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          5,
+          3
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          3
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Backtracking over start index",
+      "time": "O(N^(T/M)) worst case",
+      "space": "O(T/M)",
+      "explanation": "dfs(i, remaining) tries every candidate from index i onward. Reusing a number keeps the index, so each multiset is built in exactly one order. Branches with a negative remainder are cut.",
+      "code": "class Solution:\n    def combinationSum(self, candidates: List[int], target: int) -> List[List[int]]:\n        result, path = [], []\n\n        def dfs(i, remaining):\n            if remaining == 0:\n                result.append(path[:])\n                return\n            for j in range(i, len(candidates)):\n                c = candidates[j]\n                if c <= remaining:\n                    path.append(c)\n                    dfs(j, remaining - c)\n                    path.pop()\n\n        dfs(0, target)\n        return result\n"
+    },
+    {
+      "name": "Sorted candidates with early break",
+      "time": "O(N^(T/M)) worst case, usually far fewer calls",
+      "space": "O(T/M)",
+      "explanation": "Sort the candidates. Once one candidate is larger than the remaining sum, every later candidate is too, so the loop can break instead of continuing.",
+      "code": "class Solution:\n    def combinationSum(self, candidates: List[int], target: int) -> List[List[int]]:\n        candidates = sorted(candidates)\n        result, path = [], []\n\n        def dfs(i, remaining):\n            if remaining == 0:\n                result.append(path[:])\n                return\n            for j in range(i, len(candidates)):\n                if candidates[j] > remaining:\n                    break\n                path.append(candidates[j])\n                dfs(j, remaining - candidates[j])\n                path.pop()\n\n        dfs(0, target)\n        return result\n"
+    }
+  ],
+  "lab": {
+    "week": 4,
+    "star": false
+  }
+}

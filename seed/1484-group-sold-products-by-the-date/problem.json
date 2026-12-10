@@ -1,0 +1,338 @@
+{
+  "platform": "LeetCode",
+  "number": 1484,
+  "code": "1484",
+  "title": "Group Sold Products By The Date",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "group-by",
+    "string",
+    "aggregate"
+  ],
+  "url": "https://leetcode.com/problems/group-sold-products-by-the-date/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p><code>DailySales</code> records which product was sold on which day. The same product can be sold several times on one day, so rows may repeat.</p><p>For every <code>sale_date</code> return:</p><ul><li><code>num_sold</code>: how many <b>different</b> products were sold that day</li><li><code>products</code>: those distinct product names sorted alphabetically and joined into one string with commas and no spaces (for example <code>Book,Pen</code>)</li></ul><p>Order the result by <code>sale_date</code> ascending.</p>\n<h4>Tables</h4>\n<p><b>Table <code>DailySales</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>sale_date</code></td><td>text</td></tr><tr><td><code>product</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows matters here.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>DailySales</code></p><table class=\"ex\"><thead><tr><th>sale_date</th><th>product</th></tr></thead><tbody><tr><td>2024-05-01</td><td>Pen</td></tr><tr><td>2024-05-01</td><td>Ink</td></tr><tr><td>2024-05-01</td><td>Pen</td></tr><tr><td>2024-05-02</td><td>Lamp</td></tr><tr><td>2024-05-03</td><td>Bag</td></tr><tr><td>2024-05-03</td><td>Book</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>sale_date</th><th>num_sold</th><th>products</th></tr></thead><tbody><tr><td>2024-05-01</td><td>2</td><td>Ink,Pen</td></tr><tr><td>2024-05-02</td><td>1</td><td>Lamp</td></tr><tr><td>2024-05-03</td><td>2</td><td>Bag,Book</td></tr></tbody></table>",
+  "hints": [
+    "COUNT(DISTINCT product) handles the first output column.",
+    "group_concat joins strings, but it joins them in whatever order rows arrive. Sort and de-duplicate first in a subquery.",
+    "Use FROM (SELECT DISTINCT sale_date, product FROM DailySales ORDER BY sale_date, product) and then GROUP BY sale_date with group_concat(product, ',')."
+  ],
+  "starter": "-- Distinct product count and sorted list per day\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE DailySales (sale_date TEXT, product TEXT);\nINSERT INTO DailySales VALUES\n  ('2024-05-01', 'Pen'),\n  ('2024-05-01', 'Ink'),\n  ('2024-05-01', 'Pen'),\n  ('2024-05-02', 'Lamp'),\n  ('2024-05-03', 'Bag'),\n  ('2024-05-03', 'Book');\n",
+      "expected": {
+        "columns": [
+          "sale_date",
+          "num_sold",
+          "products"
+        ],
+        "rows": [
+          [
+            "2024-05-01",
+            2,
+            "Ink,Pen"
+          ],
+          [
+            "2024-05-02",
+            1,
+            "Lamp"
+          ],
+          [
+            "2024-05-03",
+            2,
+            "Bag,Book"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE DailySales (sale_date TEXT, product TEXT);\n",
+      "expected": {
+        "columns": [
+          "sale_date",
+          "num_sold",
+          "products"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE DailySales (sale_date TEXT, product TEXT);\nINSERT INTO DailySales VALUES\n  ('2024-05-01', 'Pen'),\n  ('2024-05-01', 'Pen'),\n  ('2024-05-01', 'Pen');\n",
+      "expected": {
+        "columns": [
+          "sale_date",
+          "num_sold",
+          "products"
+        ],
+        "rows": [
+          [
+            "2024-05-01",
+            1,
+            "Pen"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE DailySales (sale_date TEXT, product TEXT);\nINSERT INTO DailySales VALUES\n  ('2024-05-02', 'Zip'),\n  ('2024-05-02', 'Ant'),\n  ('2024-05-01', 'Mop');\n",
+      "expected": {
+        "columns": [
+          "sale_date",
+          "num_sold",
+          "products"
+        ],
+        "rows": [
+          [
+            "2024-05-01",
+            1,
+            "Mop"
+          ],
+          [
+            "2024-05-02",
+            2,
+            "Ant,Zip"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE DailySales (sale_date TEXT, product TEXT);\nINSERT INTO DailySales VALUES\n  ('2024-05-03', 'Ink'),\n  ('2024-05-02', 'Book'),\n  ('2024-05-02', 'Lamp');\n",
+      "expected": {
+        "columns": [
+          "sale_date",
+          "num_sold",
+          "products"
+        ],
+        "rows": [
+          [
+            "2024-05-02",
+            2,
+            "Book,Lamp"
+          ],
+          [
+            "2024-05-03",
+            1,
+            "Ink"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE DailySales (sale_date TEXT, product TEXT);\nINSERT INTO DailySales VALUES\n  ('2024-05-03', 'Pen'),\n  ('2024-05-02', 'Book'),\n  ('2024-05-02', 'Pen'),\n  ('2024-05-03', 'Ink'),\n  ('2024-05-03', 'Pen'),\n  ('2024-05-03', 'Lamp'),\n  ('2024-05-01', 'Book'),\n  ('2024-05-02', 'Lamp'),\n  ('2024-05-01', 'Book'),\n  ('2024-05-02', 'Ink'),\n  ('2024-05-03', 'Pen');\n",
+      "expected": {
+        "columns": [
+          "sale_date",
+          "num_sold",
+          "products"
+        ],
+        "rows": [
+          [
+            "2024-05-01",
+            1,
+            "Book"
+          ],
+          [
+            "2024-05-02",
+            4,
+            "Book,Ink,Lamp,Pen"
+          ],
+          [
+            "2024-05-03",
+            3,
+            "Ink,Lamp,Pen"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE DailySales (sale_date TEXT, product TEXT);\nINSERT INTO DailySales VALUES\n  ('2024-05-03', 'Lamp'),\n  ('2024-05-01', 'Bag'),\n  ('2024-05-01', 'Pen'),\n  ('2024-05-02', 'Ink'),\n  ('2024-05-02', 'Book'),\n  ('2024-05-02', 'Bag'),\n  ('2024-05-01', 'Bag'),\n  ('2024-05-03', 'Pen'),\n  ('2024-05-03', 'Bag'),\n  ('2024-05-01', 'Lamp'),\n  ('2024-05-03', 'Ink'),\n  ('2024-05-02', 'Bag');\n",
+      "expected": {
+        "columns": [
+          "sale_date",
+          "num_sold",
+          "products"
+        ],
+        "rows": [
+          [
+            "2024-05-01",
+            3,
+            "Bag,Lamp,Pen"
+          ],
+          [
+            "2024-05-02",
+            3,
+            "Bag,Book,Ink"
+          ],
+          [
+            "2024-05-03",
+            4,
+            "Bag,Ink,Lamp,Pen"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE DailySales (sale_date TEXT, product TEXT);\nINSERT INTO DailySales VALUES\n  ('2024-05-01', 'Pen'),\n  ('2024-05-03', 'Lamp'),\n  ('2024-05-03', 'Book'),\n  ('2024-05-02', 'Bag'),\n  ('2024-05-03', 'Bag'),\n  ('2024-05-03', 'Lamp'),\n  ('2024-05-02', 'Book'),\n  ('2024-05-01', 'Ink'),\n  ('2024-05-03', 'Lamp'),\n  ('2024-05-02', 'Ink'),\n  ('2024-05-02', 'Bag'),\n  ('2024-05-01', 'Lamp'),\n  ('2024-05-03', 'Ink');\n",
+      "expected": {
+        "columns": [
+          "sale_date",
+          "num_sold",
+          "products"
+        ],
+        "rows": [
+          [
+            "2024-05-01",
+            3,
+            "Ink,Lamp,Pen"
+          ],
+          [
+            "2024-05-02",
+            3,
+            "Bag,Book,Ink"
+          ],
+          [
+            "2024-05-03",
+            4,
+            "Bag,Book,Ink,Lamp"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE DailySales (sale_date TEXT, product TEXT);\nINSERT INTO DailySales VALUES\n  ('2024-05-03', 'Ink'),\n  ('2024-05-02', 'Bag'),\n  ('2024-05-01', 'Bag'),\n  ('2024-05-03', 'Ink'),\n  ('2024-05-03', 'Lamp'),\n  ('2024-05-03', 'Ink');\n",
+      "expected": {
+        "columns": [
+          "sale_date",
+          "num_sold",
+          "products"
+        ],
+        "rows": [
+          [
+            "2024-05-01",
+            1,
+            "Bag"
+          ],
+          [
+            "2024-05-02",
+            1,
+            "Bag"
+          ],
+          [
+            "2024-05-03",
+            2,
+            "Ink,Lamp"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE DailySales (sale_date TEXT, product TEXT);\nINSERT INTO DailySales VALUES\n  ('2024-05-01', 'Ink'),\n  ('2024-05-02', 'Bag'),\n  ('2024-05-01', 'Lamp'),\n  ('2024-05-01', 'Ink'),\n  ('2024-05-01', 'Pen'),\n  ('2024-05-02', 'Book'),\n  ('2024-05-01', 'Bag'),\n  ('2024-05-02', 'Pen'),\n  ('2024-05-01', 'Ink'),\n  ('2024-05-02', 'Bag'),\n  ('2024-05-03', 'Ink'),\n  ('2024-05-03', 'Bag'),\n  ('2024-05-01', 'Bag'),\n  ('2024-05-03', 'Lamp');\n",
+      "expected": {
+        "columns": [
+          "sale_date",
+          "num_sold",
+          "products"
+        ],
+        "rows": [
+          [
+            "2024-05-01",
+            4,
+            "Bag,Ink,Lamp,Pen"
+          ],
+          [
+            "2024-05-02",
+            3,
+            "Bag,Book,Pen"
+          ],
+          [
+            "2024-05-03",
+            3,
+            "Bag,Ink,Lamp"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE DailySales (sale_date TEXT, product TEXT);\nINSERT INTO DailySales VALUES\n  ('2024-05-01', 'Book'),\n  ('2024-05-03', 'Book'),\n  ('2024-05-01', 'Ink');\n",
+      "expected": {
+        "columns": [
+          "sale_date",
+          "num_sold",
+          "products"
+        ],
+        "rows": [
+          [
+            "2024-05-01",
+            2,
+            "Book,Ink"
+          ],
+          [
+            "2024-05-03",
+            1,
+            "Book"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE DailySales (sale_date TEXT, product TEXT);\nINSERT INTO DailySales VALUES\n  ('2024-05-01', 'Pen'),\n  ('2024-05-01', 'Bag'),\n  ('2024-05-01', 'Pen');\n",
+      "expected": {
+        "columns": [
+          "sale_date",
+          "num_sold",
+          "products"
+        ],
+        "rows": [
+          [
+            "2024-05-01",
+            2,
+            "Bag,Pen"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "DISTINCT subquery + group_concat",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "De-duplicate and sort the pairs in a subquery; the outer GROUP BY then concatenates them in that order and counts them.",
+      "code": "WITH uniq AS (\n  SELECT DISTINCT sale_date, product\n  FROM DailySales\n  ORDER BY sale_date, product\n)\nSELECT sale_date,\n       COUNT(*) AS num_sold,\n       group_concat(product, ',') AS products\nFROM uniq\nGROUP BY sale_date\nORDER BY sale_date;\n"
+    },
+    {
+      "name": "GROUP BY pair first",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Group by (date, product) to remove duplicates in the inner query instead of DISTINCT.",
+      "code": "SELECT sale_date,\n       COUNT(*) AS num_sold,\n       group_concat(product, ',') AS products\nFROM (\n  SELECT sale_date, product\n  FROM DailySales\n  GROUP BY sale_date, product\n  ORDER BY sale_date, product\n)\nGROUP BY sale_date\nORDER BY sale_date;\n"
+    }
+  ]
+}

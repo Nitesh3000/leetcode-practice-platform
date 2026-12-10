@@ -1,0 +1,275 @@
+{
+  "platform": "LeetCode",
+  "number": 196,
+  "code": "196",
+  "title": "Delete Duplicate Emails",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "dml",
+    "delete"
+  ],
+  "url": "https://leetcode.com/problems/delete-duplicate-emails/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>The <code>Person</code> table has repeated email addresses. Delete rows so that every email appears once, keeping the row with the <b>smallest id</b> for each email. Write a <code>DELETE</code> statement (you do not return rows yourself).</p>\n<h4>Tables</h4>\n<p><b>Table <code>Person</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>email</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write SQL statements that change the table. The judge then reads the table back with <code>SELECT id, email FROM Person ORDER BY id</code> and compares it with the expected rows.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Person</code></p><table class=\"ex\"><thead><tr><th>id</th><th>email</th></tr></thead><tbody><tr><td>1</td><td>john@example.com</td></tr><tr><td>2</td><td>bob@example.com</td></tr><tr><td>3</td><td>john@example.com</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>id</th><th>email</th></tr></thead><tbody><tr><td>1</td><td>john@example.com</td></tr><tr><td>2</td><td>bob@example.com</td></tr></tbody></table>",
+  "hints": [
+    "A row is a duplicate when another row has the same email and a smaller id.",
+    "DELETE FROM Person WHERE id NOT IN (SELECT MIN(id) ...)."
+  ],
+  "starter": "-- Write a DELETE statement\nDELETE FROM Person WHERE \n",
+  "verify": "SELECT id, email FROM Person ORDER BY id",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT);\nINSERT INTO Person VALUES\n  (1, 'john@example.com'),\n  (2, 'bob@example.com'),\n  (3, 'john@example.com');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "email"
+        ],
+        "rows": [
+          [
+            1,
+            "john@example.com"
+          ],
+          [
+            2,
+            "bob@example.com"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT);\nINSERT INTO Person VALUES\n  (1, 'a@x.io');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "email"
+        ],
+        "rows": [
+          [
+            1,
+            "a@x.io"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT);\nINSERT INTO Person VALUES\n  (1, 'a@x.io'),\n  (2, 'a@x.io'),\n  (3, 'a@x.io');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "email"
+        ],
+        "rows": [
+          [
+            1,
+            "a@x.io"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT);\nINSERT INTO Person VALUES\n  (1, 'd@x.io'),\n  (2, 'd@x.io'),\n  (3, 'd@x.io');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "email"
+        ],
+        "rows": [
+          [
+            1,
+            "d@x.io"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT);\nINSERT INTO Person VALUES\n  (1, 'a@x.io'),\n  (2, 'd@x.io'),\n  (3, 'b@x.io');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "email"
+        ],
+        "rows": [
+          [
+            1,
+            "a@x.io"
+          ],
+          [
+            2,
+            "d@x.io"
+          ],
+          [
+            3,
+            "b@x.io"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT);\nINSERT INTO Person VALUES\n  (1, 'c@x.io'),\n  (2, 'a@x.io'),\n  (3, 'a@x.io');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "email"
+        ],
+        "rows": [
+          [
+            1,
+            "c@x.io"
+          ],
+          [
+            2,
+            "a@x.io"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT);\nINSERT INTO Person VALUES\n  (1, 'c@x.io'),\n  (2, 'b@x.io'),\n  (3, 'd@x.io'),\n  (4, 'b@x.io'),\n  (5, 'c@x.io');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "email"
+        ],
+        "rows": [
+          [
+            1,
+            "c@x.io"
+          ],
+          [
+            2,
+            "b@x.io"
+          ],
+          [
+            3,
+            "d@x.io"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT);\nINSERT INTO Person VALUES\n  (1, 'c@x.io'),\n  (2, 'd@x.io');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "email"
+        ],
+        "rows": [
+          [
+            1,
+            "c@x.io"
+          ],
+          [
+            2,
+            "d@x.io"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT);\nINSERT INTO Person VALUES\n  (1, 'a@x.io');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "email"
+        ],
+        "rows": [
+          [
+            1,
+            "a@x.io"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT);\nINSERT INTO Person VALUES\n  (1, 'd@x.io'),\n  (2, 'c@x.io'),\n  (3, 'b@x.io'),\n  (4, 'b@x.io'),\n  (5, 'd@x.io'),\n  (6, 'a@x.io');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "email"
+        ],
+        "rows": [
+          [
+            1,
+            "d@x.io"
+          ],
+          [
+            2,
+            "c@x.io"
+          ],
+          [
+            3,
+            "b@x.io"
+          ],
+          [
+            6,
+            "a@x.io"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT);\nINSERT INTO Person VALUES\n  (1, 'b@x.io'),\n  (2, 'b@x.io'),\n  (3, 'a@x.io'),\n  (4, 'd@x.io');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "email"
+        ],
+        "rows": [
+          [
+            1,
+            "b@x.io"
+          ],
+          [
+            3,
+            "a@x.io"
+          ],
+          [
+            4,
+            "d@x.io"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "NOT IN smallest id",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Keep only the minimum id of each email.",
+      "code": "DELETE FROM Person WHERE id NOT IN (SELECT MIN(id) FROM Person GROUP BY email);\n"
+    },
+    {
+      "name": "Self join",
+      "time": "O(n^2)",
+      "space": "O(1)",
+      "explanation": "Delete a row if a twin with a smaller id exists.",
+      "code": "DELETE FROM Person WHERE EXISTS (SELECT 1 FROM Person q WHERE q.email = Person.email AND q.id < Person.id);\n"
+    }
+  ]
+}

@@ -1,0 +1,951 @@
+{
+  "platform": "LeetCode",
+  "number": 235,
+  "code": "235",
+  "title": "Lowest Common Ancestor of a Binary Search Tree",
+  "difficulty": "Medium",
+  "tags": [
+    "tree",
+    "depth-first-search",
+    "binary-search-tree",
+    "binary-tree"
+  ],
+  "url": "https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/",
+  "style": "solution",
+  "function": "lowestCommonAncestor",
+  "statement": "<p>In a binary search tree with distinct values, the lowest common ancestor (LCA) of two nodes is the deepest node that has both of them in its subtree. A node counts as a descendant of itself, so one of the two nodes can itself be the LCA.</p>\n<p><b>Judge note:</b> <code>p</code> and <code>q</code> are given as the integer <b>values</b> of two different nodes that exist in the tree (not as node objects). Return the LCA node; the judge shows it as the level-order list of the subtree rooted at the node you returned.</p>\n<p>In the examples a tree is written in level order with <code>null</code> for a missing child; the judge builds real <code>TreeNode</code> objects for you.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: root = [6,2,8,0,4,7,9,null,null,3,5], p = 2, q = 8\nOutput: [6,2,8,0,4,7,9,null,null,3,5]\nExplanation: The LCA is the root 6, so its whole subtree is shown.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: root = [6,2,8,0,4,7,9,null,null,3,5], p = 2, q = 4\nOutput: [2,0,4,null,null,3,5]\nExplanation: Node 2 is an ancestor of node 4, so it is the LCA.</pre>\n<p><b>Constraints:</b></p>\n<pre>2 &lt;= number of nodes &lt;= 10^5\nAll node values are unique and the tree is a valid BST\np != q, and both values are present in the tree</pre>",
+  "hints": [
+    "Use the BST ordering: everything in the left subtree of a node is smaller, everything in the right subtree is larger.",
+    "If both p and q are smaller than the current node, the LCA is in the left subtree; if both are larger, it is in the right subtree.",
+    "The first node where p and q are not on the same side (or equal to one of them) is the LCA. A loop is enough, no recursion needed."
+  ],
+  "starter": "# Definition for a binary tree node (provided by the judge):\n# class TreeNode:\n#     def __init__(self, val=0, left=None, right=None):\n#         self.val = val\n#         self.left = left\n#         self.right = right\nclass Solution:\n    def lowestCommonAncestor(self, root: 'TreeNode', p: int, q: int) -> 'TreeNode':\n        # p and q are node VALUES here; return the LCA node.\n        pass\n",
+  "arg_types": [
+    "tree_node",
+    null,
+    null
+  ],
+  "return_type": "tree_node",
+  "tests": [
+    {
+      "args": [
+        [
+          6,
+          2,
+          8,
+          0,
+          4,
+          7,
+          9,
+          null,
+          null,
+          3,
+          5
+        ],
+        2,
+        8
+      ],
+      "expected": [
+        6,
+        2,
+        8,
+        0,
+        4,
+        7,
+        9,
+        null,
+        null,
+        3,
+        5
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          6,
+          2,
+          8,
+          0,
+          4,
+          7,
+          9,
+          null,
+          null,
+          3,
+          5
+        ],
+        2,
+        4
+      ],
+      "expected": [
+        2,
+        0,
+        4,
+        null,
+        null,
+        3,
+        5
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          2,
+          1
+        ],
+        1,
+        2
+      ],
+      "expected": [
+        2,
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          3
+        ],
+        1,
+        3
+      ],
+      "expected": [
+        2,
+        1,
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          3,
+          8,
+          2,
+          4
+        ],
+        2,
+        4
+      ],
+      "expected": [
+        3,
+        2,
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          3,
+          8,
+          2,
+          4
+        ],
+        3,
+        5
+      ],
+      "expected": [
+        5,
+        3,
+        8,
+        2,
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          null,
+          2,
+          null,
+          3
+        ],
+        2,
+        3
+      ],
+      "expected": [
+        2,
+        null,
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          -18,
+          -19,
+          14,
+          null,
+          null,
+          -12,
+          26,
+          null,
+          1,
+          null,
+          27,
+          null,
+          11
+        ],
+        -18,
+        14
+      ],
+      "expected": [
+        -18,
+        -19,
+        14,
+        null,
+        null,
+        -12,
+        26,
+        null,
+        1,
+        null,
+        27,
+        null,
+        11
+      ]
+    },
+    {
+      "args": [
+        [
+          -17,
+          -19,
+          8,
+          null,
+          null,
+          -13,
+          13,
+          null,
+          3,
+          12,
+          25
+        ],
+        13,
+        -19
+      ],
+      "expected": [
+        -17,
+        -19,
+        8,
+        null,
+        null,
+        -13,
+        13,
+        null,
+        3,
+        12,
+        25
+      ]
+    },
+    {
+      "args": [
+        [
+          29,
+          -4,
+          null,
+          -18,
+          2,
+          null,
+          null,
+          null,
+          4,
+          null,
+          9
+        ],
+        4,
+        9
+      ],
+      "expected": [
+        4,
+        null,
+        9
+      ]
+    },
+    {
+      "args": [
+        [
+          16,
+          1,
+          26,
+          -18,
+          5,
+          null,
+          null,
+          null,
+          null,
+          null,
+          10
+        ],
+        -18,
+        5
+      ],
+      "expected": [
+        1,
+        -18,
+        5,
+        null,
+        null,
+        null,
+        10
+      ]
+    },
+    {
+      "args": [
+        [
+          -16,
+          -19
+        ],
+        -16,
+        -19
+      ],
+      "expected": [
+        -16,
+        -19
+      ]
+    },
+    {
+      "args": [
+        [
+          -5,
+          -18,
+          28,
+          -19,
+          -6,
+          14,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          25,
+          17
+        ],
+        28,
+        25
+      ],
+      "expected": [
+        28,
+        14,
+        null,
+        null,
+        25,
+        17
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          -3,
+          4,
+          null,
+          null,
+          null,
+          8
+        ],
+        3,
+        -3
+      ],
+      "expected": [
+        3,
+        -3,
+        4,
+        null,
+        null,
+        null,
+        8
+      ]
+    },
+    {
+      "args": [
+        [
+          -13,
+          -16,
+          30,
+          null,
+          null,
+          8,
+          null,
+          null,
+          24
+        ],
+        30,
+        24
+      ],
+      "expected": [
+        30,
+        8,
+        null,
+        null,
+        24
+      ]
+    },
+    {
+      "args": [
+        [
+          -14,
+          null,
+          14
+        ],
+        -14,
+        14
+      ],
+      "expected": [
+        -14,
+        null,
+        14
+      ]
+    },
+    {
+      "args": [
+        [
+          6,
+          -3,
+          9,
+          -6
+        ],
+        9,
+        -3
+      ],
+      "expected": [
+        6,
+        -3,
+        9,
+        -6
+      ]
+    },
+    {
+      "args": [
+        [
+          13,
+          -7,
+          30,
+          -15,
+          -4,
+          26,
+          null,
+          null,
+          null,
+          null,
+          6,
+          25,
+          null,
+          -3,
+          10,
+          24
+        ],
+        26,
+        -7
+      ],
+      "expected": [
+        13,
+        -7,
+        30,
+        -15,
+        -4,
+        26,
+        null,
+        null,
+        null,
+        null,
+        6,
+        25,
+        null,
+        -3,
+        10,
+        24
+      ]
+    },
+    {
+      "args": [
+        [
+          -19,
+          -20,
+          -9,
+          null,
+          null,
+          -16,
+          29,
+          null,
+          null,
+          9,
+          null,
+          -2,
+          21,
+          null,
+          null,
+          14,
+          25,
+          null,
+          17
+        ],
+        -20,
+        9
+      ],
+      "expected": [
+        -19,
+        -20,
+        -9,
+        null,
+        null,
+        -16,
+        29,
+        null,
+        null,
+        9,
+        null,
+        -2,
+        21,
+        null,
+        null,
+        14,
+        25,
+        null,
+        17
+      ]
+    },
+    {
+      "args": [
+        [
+          15,
+          -18,
+          19,
+          null,
+          null,
+          17
+        ],
+        -18,
+        15
+      ],
+      "expected": [
+        15,
+        -18,
+        19,
+        null,
+        null,
+        17
+      ]
+    },
+    {
+      "args": [
+        [
+          30,
+          28,
+          null,
+          -18,
+          null,
+          -19,
+          5,
+          null,
+          null,
+          -13,
+          15,
+          null,
+          -3,
+          6,
+          null,
+          null,
+          2
+        ],
+        5,
+        2
+      ],
+      "expected": [
+        5,
+        -13,
+        15,
+        null,
+        -3,
+        6,
+        null,
+        null,
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          27,
+          12,
+          30,
+          11,
+          15,
+          null,
+          null,
+          7,
+          null,
+          null,
+          null,
+          4,
+          8,
+          -9,
+          null,
+          null,
+          null,
+          -10
+        ],
+        27,
+        15
+      ],
+      "expected": [
+        27,
+        12,
+        30,
+        11,
+        15,
+        null,
+        null,
+        7,
+        null,
+        null,
+        null,
+        4,
+        8,
+        -9,
+        null,
+        null,
+        null,
+        -10
+      ]
+    },
+    {
+      "args": [
+        [
+          0,
+          -19,
+          21,
+          null,
+          -16,
+          9,
+          22,
+          null,
+          null,
+          5,
+          14,
+          null,
+          26
+        ],
+        5,
+        -19
+      ],
+      "expected": [
+        0,
+        -19,
+        21,
+        null,
+        -16,
+        9,
+        22,
+        null,
+        null,
+        5,
+        14,
+        null,
+        26
+      ]
+    },
+    {
+      "args": [
+        [
+          4,
+          3,
+          null,
+          -10,
+          null,
+          -11,
+          1,
+          -18
+        ],
+        -11,
+        4
+      ],
+      "expected": [
+        4,
+        3,
+        null,
+        -10,
+        null,
+        -11,
+        1,
+        -18
+      ]
+    },
+    {
+      "args": [
+        [
+          30,
+          14,
+          null,
+          0,
+          21,
+          -14,
+          null,
+          null,
+          null,
+          -20,
+          -7,
+          null,
+          null,
+          null,
+          -4
+        ],
+        -20,
+        -4
+      ],
+      "expected": [
+        -14,
+        -20,
+        -7,
+        null,
+        null,
+        null,
+        -4
+      ]
+    },
+    {
+      "args": [
+        [
+          -9,
+          -16,
+          -7,
+          null,
+          -15,
+          null,
+          27,
+          null,
+          null,
+          13,
+          null,
+          9,
+          15,
+          null,
+          11
+        ],
+        11,
+        13
+      ],
+      "expected": [
+        13,
+        9,
+        15,
+        null,
+        11
+      ]
+    },
+    {
+      "args": [
+        [
+          -17,
+          -19,
+          -13,
+          null,
+          null,
+          null,
+          10,
+          7
+        ],
+        -17,
+        10
+      ],
+      "expected": [
+        -17,
+        -19,
+        -13,
+        null,
+        null,
+        null,
+        10,
+        7
+      ]
+    },
+    {
+      "args": [
+        [
+          15,
+          -5,
+          null,
+          null,
+          7
+        ],
+        15,
+        7
+      ],
+      "expected": [
+        15,
+        -5,
+        null,
+        null,
+        7
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          0,
+          5,
+          -16,
+          null,
+          null,
+          null,
+          -19,
+          -1
+        ],
+        -19,
+        0
+      ],
+      "expected": [
+        0,
+        -16,
+        null,
+        -19,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          6,
+          -12,
+          24,
+          -13,
+          -8,
+          13,
+          null,
+          -16,
+          null,
+          null,
+          -6,
+          null,
+          15,
+          null,
+          -15,
+          null,
+          5
+        ],
+        -8,
+        -12
+      ],
+      "expected": [
+        -12,
+        -13,
+        -8,
+        -16,
+        null,
+        null,
+        -6,
+        null,
+        -15,
+        null,
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          -20,
+          null,
+          11,
+          -11,
+          16,
+          null,
+          4,
+          null,
+          27,
+          -10
+        ],
+        16,
+        11
+      ],
+      "expected": [
+        11,
+        -11,
+        16,
+        null,
+        4,
+        null,
+        27,
+        -10
+      ]
+    },
+    {
+      "args": [
+        [
+          8,
+          -6,
+          27,
+          -19,
+          -4,
+          17,
+          null,
+          null,
+          -13,
+          null,
+          7,
+          15,
+          null,
+          null,
+          -10
+        ],
+        -13,
+        -10
+      ],
+      "expected": [
+        -13,
+        null,
+        -10
+      ]
+    },
+    {
+      "args": [
+        [
+          -11,
+          null,
+          10,
+          2,
+          25,
+          null,
+          null,
+          21
+        ],
+        21,
+        10
+      ],
+      "expected": [
+        10,
+        2,
+        25,
+        null,
+        null,
+        21
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Walk down using BST order",
+      "time": "O(h)",
+      "space": "O(1)",
+      "explanation": "Start at the root. Both values smaller than the node: go left. Both larger: go right. Otherwise the two values split here (or one equals the node), so this node is the LCA.",
+      "code": "class Solution:\n    def lowestCommonAncestor(self, root: 'TreeNode', p: int, q: int) -> 'TreeNode':\n        node = root\n        while node:\n            if p < node.val and q < node.val:\n                node = node.left\n            elif p > node.val and q > node.val:\n                node = node.right\n            else:\n                return node\n        return None\n"
+    },
+    {
+      "name": "Recursive version",
+      "time": "O(h)",
+      "space": "O(h)",
+      "explanation": "Same decision as the loop, expressed as recursion: descend into the side holding both values, otherwise return the current node.",
+      "code": "class Solution:\n    def lowestCommonAncestor(self, root: 'TreeNode', p: int, q: int) -> 'TreeNode':\n        if p < root.val and q < root.val:\n            return self.lowestCommonAncestor(root.left, p, q)\n        if p > root.val and q > root.val:\n            return self.lowestCommonAncestor(root.right, p, q)\n        return root\n"
+    }
+  ],
+  "lab": {
+    "week": 9,
+    "star": true
+  }
+}

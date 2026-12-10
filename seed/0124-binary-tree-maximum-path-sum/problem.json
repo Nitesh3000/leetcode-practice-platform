@@ -1,0 +1,638 @@
+{
+  "platform": "LeetCode",
+  "number": 124,
+  "code": "124",
+  "title": "Binary Tree Maximum Path Sum",
+  "difficulty": "Hard",
+  "tags": [
+    "dynamic-programming",
+    "tree",
+    "depth-first-search",
+    "binary-tree"
+  ],
+  "url": "https://leetcode.com/problems/binary-tree-maximum-path-sum/",
+  "style": "solution",
+  "function": "maxPathSum",
+  "statement": "<p>A path in a binary tree is a sequence of nodes where each consecutive pair is joined by an edge, and no node appears twice. The path may start and end at any node and does not need to pass through the root. Its sum is the total of the node values along it.</p>\n<p>Return the largest sum that any non-empty path can have. Values can be negative. In the examples a tree is written in level order with <code>null</code> for a missing child; the judge builds real <code>TreeNode</code> objects for you.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: root = [1,2,3]\nOutput: 6\nExplanation: Path 2 -&gt; 1 -&gt; 3.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: root = [-10,9,20,null,null,15,7]\nOutput: 42\nExplanation: Path 15 -&gt; 20 -&gt; 7.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= number of nodes &lt;= 3 * 10^4\n-1000 &lt;= Node.val &lt;= 1000</pre>",
+  "hints": [
+    "Every path has a topmost node. Consider each node as that top point and combine what you can get from below.",
+    "Define gain(node) = the best sum of a path that starts at node and goes straight down (it can stop at any depth). Negative gains are better replaced with 0 by not extending the path.",
+    "At a node, the best path bending there is node.val + max(0, gain(left)) + max(0, gain(right)); update a global answer with it, and return node.val + max(0, gain(left), gain(right)) to the parent."
+  ],
+  "starter": "# Definition for a binary tree node (provided by the judge):\n# class TreeNode:\n#     def __init__(self, val=0, left=None, right=None):\n#         self.val = val\n#         self.left = left\n#         self.right = right\nclass Solution:\n    def maxPathSum(self, root: Optional[TreeNode]) -> int:\n        pass\n",
+  "arg_types": [
+    "tree_node"
+  ],
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": 6,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          -10,
+          9,
+          20,
+          null,
+          null,
+          15,
+          7
+        ]
+      ],
+      "expected": 42,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          -3
+        ]
+      ],
+      "expected": -3
+    },
+    {
+      "args": [
+        [
+          -1,
+          -2
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          -1,
+          -2,
+          -3
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          2,
+          -1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          1,
+          -2,
+          3
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          8,
+          11,
+          null,
+          13,
+          4,
+          7,
+          2,
+          null,
+          null,
+          null,
+          1
+        ]
+      ],
+      "expected": 48
+    },
+    {
+      "args": [
+        [
+          1,
+          null,
+          2,
+          null,
+          3
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          6,
+          -1,
+          null,
+          null,
+          9,
+          -7,
+          -2
+        ]
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          -3,
+          null,
+          -5,
+          0,
+          -8,
+          7,
+          -8,
+          5,
+          null,
+          null,
+          null,
+          -5,
+          -1,
+          null,
+          null,
+          -8
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          -6,
+          2,
+          3,
+          null,
+          null,
+          null,
+          -1
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          -2,
+          8,
+          -3,
+          6,
+          -9,
+          null,
+          null,
+          null,
+          null,
+          null,
+          1,
+          null,
+          -8
+        ]
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          8,
+          -7,
+          -8,
+          1,
+          -2,
+          -6,
+          4,
+          -8,
+          null,
+          null,
+          6,
+          null,
+          null,
+          -1
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          -3,
+          null,
+          3,
+          null,
+          -8,
+          4,
+          3
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          -6,
+          -9,
+          null,
+          null,
+          1,
+          -6,
+          -2,
+          null,
+          8
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          -7,
+          null,
+          -6
+        ]
+      ],
+      "expected": -6
+    },
+    {
+      "args": [
+        [
+          3,
+          -7,
+          -4,
+          null,
+          null,
+          -5,
+          null,
+          0
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          -6,
+          7
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          -1,
+          null,
+          5,
+          null,
+          5,
+          -2,
+          null,
+          null,
+          -6
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          0,
+          -8,
+          -5,
+          null,
+          null,
+          -7,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          9,
+          -5,
+          -5,
+          4,
+          4,
+          -1,
+          null,
+          -8,
+          null,
+          -7,
+          null,
+          7,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          1
+        ]
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        [
+          -7,
+          -5,
+          -9,
+          -1
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          -6,
+          6,
+          1,
+          null,
+          null,
+          8,
+          4,
+          -1,
+          2,
+          3,
+          null,
+          4,
+          null,
+          null,
+          null,
+          null,
+          2
+        ]
+      ],
+      "expected": 21
+    },
+    {
+      "args": [
+        [
+          2,
+          -8,
+          null,
+          4,
+          null,
+          null,
+          -4
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          9,
+          -1,
+          6,
+          -2,
+          -3,
+          null,
+          null,
+          -4,
+          null,
+          -8,
+          null,
+          null,
+          null,
+          -7
+        ]
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          -8,
+          6,
+          4,
+          -8,
+          0,
+          4,
+          null,
+          null,
+          null,
+          null,
+          -9
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          -4,
+          null,
+          2,
+          2,
+          null,
+          -8,
+          4,
+          5
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          7,
+          -1,
+          -8,
+          6,
+          1,
+          null,
+          null,
+          null,
+          null,
+          -8,
+          -8,
+          -5,
+          6
+        ]
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          -5,
+          4,
+          8,
+          -5,
+          -9,
+          null,
+          null,
+          null,
+          7,
+          2,
+          null,
+          -5
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          -6,
+          null,
+          8
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          -2,
+          7,
+          -4,
+          null,
+          4,
+          5,
+          -4,
+          null,
+          null,
+          null,
+          -5,
+          null,
+          4,
+          null,
+          null,
+          0,
+          null,
+          -5
+        ]
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        [
+          -9,
+          7,
+          4,
+          1,
+          -6,
+          0,
+          null,
+          0,
+          9,
+          null,
+          null,
+          null,
+          null,
+          -7,
+          null,
+          null,
+          null,
+          null,
+          -7,
+          4
+        ]
+      ],
+      "expected": 17
+    },
+    {
+      "args": [
+        [
+          -2,
+          -5,
+          8,
+          6,
+          -9,
+          -3,
+          0,
+          null,
+          null,
+          null,
+          null,
+          1,
+          null,
+          null,
+          null,
+          -7,
+          -9,
+          8
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          -3,
+          1,
+          null,
+          -3
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -7,
+          -9,
+          null,
+          null,
+          5
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          -8,
+          null,
+          2,
+          -6,
+          3,
+          null,
+          2,
+          null,
+          3,
+          -8,
+          null,
+          -6,
+          null,
+          null,
+          4
+        ]
+      ],
+      "expected": 8
+    }
+  ],
+  "solutions": [
+    {
+      "name": "DFS computing downward gains",
+      "time": "O(n)",
+      "space": "O(h)",
+      "explanation": "gain(node) is the best downward path sum starting at node, ignoring negative branches (using max with 0). The best path bending at a node adds its two gains; keep the maximum over all nodes.",
+      "code": "class Solution:\n    def maxPathSum(self, root: Optional[TreeNode]) -> int:\n        best = float(\"-inf\")\n\n        def gain(node):\n            nonlocal best\n            if node is None:\n                return 0\n            left = max(0, gain(node.left))\n            right = max(0, gain(node.right))\n            best = max(best, node.val + left + right)\n            return node.val + max(left, right)\n\n        gain(root)\n        return best\n"
+    },
+    {
+      "name": "Iterative post-order",
+      "time": "O(n)",
+      "space": "O(h)",
+      "explanation": "The same gain values computed with an explicit stack in post-order, so deep trees do not hit the recursion limit. Gains are stored in a dictionary keyed by node.",
+      "code": "class Solution:\n    def maxPathSum(self, root: Optional[TreeNode]) -> int:\n        best = float(\"-inf\")\n        gains = {None: 0}\n        stack = [(root, False)]\n        while stack:\n            node, visited = stack.pop()\n            if node is None:\n                continue\n            if not visited:\n                stack.append((node, True))\n                stack.append((node.right, False))\n                stack.append((node.left, False))\n                continue\n            left = max(0, gains[node.left])\n            right = max(0, gains[node.right])\n            best = max(best, node.val + left + right)\n            gains[node] = node.val + max(left, right)\n        return best\n"
+    }
+  ],
+  "lab": {
+    "week": 0,
+    "star": false
+  }
+}

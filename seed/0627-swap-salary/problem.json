@@ -1,0 +1,425 @@
+{
+  "platform": "LeetCode",
+  "number": 627,
+  "code": "627",
+  "title": "Swap Salary",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "dml",
+    "update"
+  ],
+  "url": "https://leetcode.com/problems/swap-salary/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>In the <code>Staff</code> table, <code>sex</code> is either <code>'m'</code> or <code>'f'</code>. Someone typed them the wrong way round. Write a single <code>UPDATE</code> statement that swaps the values: every <code>'m'</code> becomes <code>'f'</code> and every <code>'f'</code> becomes <code>'m'</code>.</p><p>Do not use a temporary table and do not run two separate updates (the second would undo the first). No <code>SELECT</code> is needed.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Staff</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>name</code></td><td>text</td></tr><tr><td><code>sex</code></td><td>text</td></tr><tr><td><code>salary</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write SQL statements that change the table. The judge then reads the table back with <code>SELECT id, name, sex, salary FROM Staff ORDER BY id</code> and compares it with the expected rows.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Staff</code></p><table class=\"ex\"><thead><tr><th>id</th><th>name</th><th>sex</th><th>salary</th></tr></thead><tbody><tr><td>1</td><td>Ann</td><td>m</td><td>2500</td></tr><tr><td>2</td><td>Bo</td><td>f</td><td>1500</td></tr><tr><td>3</td><td>Cy</td><td>m</td><td>5500</td></tr><tr><td>4</td><td>Di</td><td>f</td><td>500</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>id</th><th>name</th><th>sex</th><th>salary</th></tr></thead><tbody><tr><td>1</td><td>Ann</td><td>f</td><td>2500</td></tr><tr><td>2</td><td>Bo</td><td>m</td><td>1500</td></tr><tr><td>3</td><td>Cy</td><td>f</td><td>5500</td></tr><tr><td>4</td><td>Di</td><td>m</td><td>500</td></tr></tbody></table>",
+  "hints": [
+    "An UPDATE reads the old row values before it writes new ones, so one statement can swap safely.",
+    "SET sex = CASE ... END lets you pick a new value based on the old one.",
+    "UPDATE Staff SET sex = CASE sex WHEN 'm' THEN 'f' ELSE 'm' END;"
+  ],
+  "starter": "-- Write one UPDATE statement that flips m and f\nUPDATE Staff SET \n",
+  "verify": "SELECT id, name, sex, salary FROM Staff ORDER BY id",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Staff (id INTEGER PRIMARY KEY, name TEXT, sex TEXT, salary INTEGER);\nINSERT INTO Staff VALUES\n  (1, 'Ann', 'm', 2500),\n  (2, 'Bo', 'f', 1500),\n  (3, 'Cy', 'm', 5500),\n  (4, 'Di', 'f', 500);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name",
+          "sex",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            "Ann",
+            "f",
+            2500
+          ],
+          [
+            2,
+            "Bo",
+            "m",
+            1500
+          ],
+          [
+            3,
+            "Cy",
+            "f",
+            5500
+          ],
+          [
+            4,
+            "Di",
+            "m",
+            500
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Staff (id INTEGER PRIMARY KEY, name TEXT, sex TEXT, salary INTEGER);\nINSERT INTO Staff VALUES\n  (1, 'A', 'm', 100);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name",
+          "sex",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            "A",
+            "f",
+            100
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Staff (id INTEGER PRIMARY KEY, name TEXT, sex TEXT, salary INTEGER);\nINSERT INTO Staff VALUES\n  (1, 'A', 'f', 100),\n  (2, 'B', 'f', 200);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name",
+          "sex",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            "A",
+            "m",
+            100
+          ],
+          [
+            2,
+            "B",
+            "m",
+            200
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Staff (id INTEGER PRIMARY KEY, name TEXT, sex TEXT, salary INTEGER);\nINSERT INTO Staff VALUES\n  (1, 'A', 'm', 100),\n  (2, 'B', 'm', 100),\n  (3, 'C', 'f', 300);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name",
+          "sex",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            "A",
+            "f",
+            100
+          ],
+          [
+            2,
+            "B",
+            "f",
+            100
+          ],
+          [
+            3,
+            "C",
+            "m",
+            300
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Staff (id INTEGER PRIMARY KEY, name TEXT, sex TEXT, salary INTEGER);\nINSERT INTO Staff VALUES\n  (1, 'Dev', 'f', 2500),\n  (2, 'Pia', 'f', 5500),\n  (3, 'Ana', 'f', 2500);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name",
+          "sex",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            "Dev",
+            "m",
+            2500
+          ],
+          [
+            2,
+            "Pia",
+            "m",
+            5500
+          ],
+          [
+            3,
+            "Ana",
+            "m",
+            2500
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Staff (id INTEGER PRIMARY KEY, name TEXT, sex TEXT, salary INTEGER);\nINSERT INTO Staff VALUES\n  (1, 'Ana', 'm', 4000),\n  (2, 'Gus', 'm', 5500);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name",
+          "sex",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            "Ana",
+            "f",
+            4000
+          ],
+          [
+            2,
+            "Gus",
+            "f",
+            5500
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Staff (id INTEGER PRIMARY KEY, name TEXT, sex TEXT, salary INTEGER);\nINSERT INTO Staff VALUES\n  (1, 'Gus', 'm', 3000),\n  (2, 'Hana', 'm', 5500);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name",
+          "sex",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            "Gus",
+            "f",
+            3000
+          ],
+          [
+            2,
+            "Hana",
+            "f",
+            5500
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Staff (id INTEGER PRIMARY KEY, name TEXT, sex TEXT, salary INTEGER);\nINSERT INTO Staff VALUES\n  (1, 'Quin', 'f', 5500),\n  (2, 'Jo', 'f', 3000),\n  (3, 'Omar', 'm', 3000);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name",
+          "sex",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            "Quin",
+            "m",
+            5500
+          ],
+          [
+            2,
+            "Jo",
+            "m",
+            3000
+          ],
+          [
+            3,
+            "Omar",
+            "f",
+            3000
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Staff (id INTEGER PRIMARY KEY, name TEXT, sex TEXT, salary INTEGER);\nINSERT INTO Staff VALUES\n  (1, 'Sia', 'f', 5500),\n  (2, 'Jo', 'f', 2500),\n  (3, 'Nia', 'm', 4000),\n  (4, 'Lena', 'f', 5500),\n  (5, 'Omar', 'f', 5500),\n  (6, 'Cara', 'm', 5500);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name",
+          "sex",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            "Sia",
+            "m",
+            5500
+          ],
+          [
+            2,
+            "Jo",
+            "m",
+            2500
+          ],
+          [
+            3,
+            "Nia",
+            "f",
+            4000
+          ],
+          [
+            4,
+            "Lena",
+            "m",
+            5500
+          ],
+          [
+            5,
+            "Omar",
+            "m",
+            5500
+          ],
+          [
+            6,
+            "Cara",
+            "f",
+            5500
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Staff (id INTEGER PRIMARY KEY, name TEXT, sex TEXT, salary INTEGER);\nINSERT INTO Staff VALUES\n  (1, 'Hana', 'm', 3000),\n  (2, 'Raj', 'f', 2500),\n  (3, 'Mo', 'm', 3000),\n  (4, 'Pia', 'm', 4000);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name",
+          "sex",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            "Hana",
+            "f",
+            3000
+          ],
+          [
+            2,
+            "Raj",
+            "m",
+            2500
+          ],
+          [
+            3,
+            "Mo",
+            "f",
+            3000
+          ],
+          [
+            4,
+            "Pia",
+            "f",
+            4000
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Staff (id INTEGER PRIMARY KEY, name TEXT, sex TEXT, salary INTEGER);\nINSERT INTO Staff VALUES\n  (1, 'Sia', 'f', 4000),\n  (2, 'Fay', 'm', 4000);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name",
+          "sex",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            "Sia",
+            "m",
+            4000
+          ],
+          [
+            2,
+            "Fay",
+            "f",
+            4000
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Staff (id INTEGER PRIMARY KEY, name TEXT, sex TEXT, salary INTEGER);\nINSERT INTO Staff VALUES\n  (1, 'Raj', 'f', 2500),\n  (2, 'Ivan', 'm', 5500);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name",
+          "sex",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            "Raj",
+            "m",
+            2500
+          ],
+          [
+            2,
+            "Ivan",
+            "f",
+            5500
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "CASE expression",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "The new value of each row is computed from its own old value, so both directions happen in the same pass.",
+      "code": "UPDATE Staff\nSET sex = CASE sex\n             WHEN 'm' THEN 'f'\n             WHEN 'f' THEN 'm'\n             ELSE sex\n           END;\n"
+    },
+    {
+      "name": "Character arithmetic",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "'m' has code 109 and 'f' has code 102, so 211 minus the code of one gives the code of the other.",
+      "code": "UPDATE Staff\nSET sex = CHAR(211 - UNICODE(sex))\nWHERE sex IN ('m', 'f');\n"
+    }
+  ]
+}

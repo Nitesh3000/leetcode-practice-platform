@@ -1,0 +1,535 @@
+{
+  "platform": "LeetCode",
+  "number": 746,
+  "code": "746",
+  "title": "Min Cost Climbing Stairs",
+  "difficulty": "Easy",
+  "tags": [
+    "array",
+    "dynamic-programming"
+  ],
+  "url": "https://leetcode.com/problems/min-cost-climbing-stairs/",
+  "style": "solution",
+  "function": "minCostClimbingStairs",
+  "statement": "<p>Step <code>i</code> of a staircase has a toll of <code>cost[i]</code>, paid whenever you leave that step, climbing either one or two steps. You may begin on step 0 or on step 1 for free (the toll is only due when you move on from it).</p>\n<p>The top of the stairs is one position past the last step. Return the least total toll needed to get there.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: cost = [4,9,3]\nOutput: 7\nExplanation: Start on step 0: pay 4, jump to step 2, pay 3, step to the top. Total 7.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: cost = [2,2,9,2,2,2]\nOutput: 6\nExplanation: Pay 2 at steps 0, 1... a cheaper plan: steps 1, 3, 5 cost 2 + 2 + 2 = 6.</pre>\n<p><b>Constraints:</b></p>\n<pre>2 &lt;= cost.length &lt;= 1000\n0 &lt;= cost[i] &lt;= 999</pre>",
+  "hints": [
+    "To stand on step i you came from i-1 or i-2 and paid that step's toll.",
+    "Let best[i] be the cheapest cost to arrive at position i (best[0] = best[1] = 0). Then best[i] = min(best[i-1] + cost[i-1], best[i-2] + cost[i-2]).",
+    "The answer is best[n], and only the last two values are needed."
+  ],
+  "starter": "class Solution:\n    def minCostClimbingStairs(self, cost: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          4,
+          9,
+          3
+        ]
+      ],
+      "expected": 7,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          9,
+          2,
+          2,
+          2
+        ]
+      ],
+      "expected": 6,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0,
+          0
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          5,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          100
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          100,
+          1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          10,
+          15,
+          20
+        ]
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          1,
+          100,
+          1,
+          1,
+          1,
+          100,
+          1,
+          1,
+          100,
+          1
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          999,
+          999,
+          999,
+          999,
+          999,
+          999,
+          999,
+          999,
+          999,
+          999,
+          999,
+          999,
+          999,
+          999,
+          999,
+          999,
+          999,
+          999,
+          999,
+          999
+        ]
+      ],
+      "expected": 9990
+    },
+    {
+      "args": [
+        [
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          10,
+          3,
+          20,
+          11,
+          4,
+          15,
+          6,
+          4,
+          14,
+          14
+        ]
+      ],
+      "expected": 38
+    },
+    {
+      "args": [
+        [
+          457,
+          100,
+          682,
+          321,
+          905,
+          513,
+          57,
+          806
+        ]
+      ],
+      "expected": 991
+    },
+    {
+      "args": [
+        [
+          64,
+          972,
+          550,
+          795,
+          926,
+          501,
+          496,
+          990,
+          955,
+          54,
+          915,
+          309,
+          513
+        ]
+      ],
+      "expected": 3263
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          1,
+          3,
+          0,
+          1
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          1,
+          4,
+          4,
+          2,
+          3,
+          4,
+          2,
+          2,
+          4,
+          2,
+          5,
+          4,
+          4,
+          1,
+          0,
+          4,
+          1,
+          4,
+          5,
+          0,
+          1,
+          0,
+          0,
+          3,
+          3,
+          5,
+          5,
+          2,
+          5,
+          2,
+          3,
+          0,
+          5,
+          4,
+          5,
+          3,
+          5,
+          4,
+          5
+        ]
+      ],
+      "expected": 47
+    },
+    {
+      "args": [
+        [
+          16,
+          15,
+          8,
+          0,
+          3
+        ]
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          167,
+          563,
+          950,
+          249,
+          547,
+          687,
+          390
+        ]
+      ],
+      "expected": 1499
+    },
+    {
+      "args": [
+        [
+          3,
+          5,
+          1,
+          5,
+          4,
+          2,
+          3,
+          4,
+          0,
+          5,
+          4,
+          3,
+          0,
+          2,
+          0,
+          3,
+          3,
+          5,
+          5,
+          2,
+          1,
+          4,
+          1,
+          4,
+          4,
+          2,
+          0,
+          4,
+          2,
+          3
+        ]
+      ],
+      "expected": 31
+    },
+    {
+      "args": [
+        [
+          1,
+          10,
+          9,
+          13,
+          8,
+          7,
+          5,
+          12
+        ]
+      ],
+      "expected": 23
+    },
+    {
+      "args": [
+        [
+          4,
+          13,
+          12
+        ]
+      ],
+      "expected": 13
+    },
+    {
+      "args": [
+        [
+          10,
+          17,
+          20
+        ]
+      ],
+      "expected": 17
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          1,
+          0,
+          2,
+          3,
+          2,
+          5
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          1,
+          5,
+          5,
+          4,
+          1,
+          0,
+          1,
+          5,
+          5
+        ]
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          1,
+          4,
+          4,
+          1,
+          2,
+          0,
+          2,
+          5,
+          3,
+          5,
+          5,
+          3,
+          3,
+          2,
+          4,
+          1,
+          2,
+          3,
+          4,
+          4,
+          3,
+          2,
+          0,
+          1,
+          3,
+          3,
+          1,
+          0,
+          5,
+          5,
+          3,
+          5,
+          0,
+          3,
+          4,
+          5,
+          0,
+          1
+        ]
+      ],
+      "expected": 46
+    },
+    {
+      "args": [
+        [
+          10,
+          19,
+          13,
+          14,
+          5,
+          1,
+          10,
+          2
+        ]
+      ],
+      "expected": 31
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          4,
+          2,
+          0
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          5,
+          15
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          15,
+          18,
+          12,
+          10,
+          16,
+          1,
+          9,
+          20,
+          8,
+          16,
+          7,
+          11,
+          5,
+          1,
+          5,
+          19,
+          11,
+          17,
+          10,
+          0,
+          8,
+          15,
+          15,
+          14,
+          16,
+          1,
+          9,
+          12,
+          8,
+          20,
+          16
+        ]
+      ],
+      "expected": 146
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Bottom-up, two variables",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Keep the cheapest cost to reach the previous two positions. Reaching the next position means paying the toll of one of them.",
+      "code": "class Solution:\n    def minCostClimbingStairs(self, cost: list[int]) -> int:\n        two_back, one_back = 0, 0\n        for i in range(2, len(cost) + 1):\n            two_back, one_back = one_back, min(one_back + cost[i - 1], two_back + cost[i - 2])\n        return one_back\n"
+    },
+    {
+      "name": "Top-down memo",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "go(i) is the cheapest way to finish from step i (toll not yet paid): pay cost[i], then take the cheaper of the next two options. Start from step 0 or 1.",
+      "code": "class Solution:\n    def minCostClimbingStairs(self, cost: list[int]) -> int:\n        n = len(cost)\n        memo = {}\n\n        def go(i):\n            if i >= n:\n                return 0\n            if i not in memo:\n                memo[i] = cost[i] + min(go(i + 1), go(i + 2))\n            return memo[i]\n\n        return min(go(0), go(1))\n"
+    }
+  ]
+}

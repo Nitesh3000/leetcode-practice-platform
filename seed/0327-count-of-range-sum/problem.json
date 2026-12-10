@@ -1,0 +1,547 @@
+{
+  "platform": "LeetCode",
+  "number": 327,
+  "code": "327",
+  "title": "Count of Range Sum",
+  "difficulty": "Hard",
+  "tags": [
+    "array",
+    "binary-search",
+    "divide-and-conquer",
+    "binary-indexed-tree",
+    "segment-tree",
+    "merge-sort",
+    "ordered-set"
+  ],
+  "url": "https://leetcode.com/problems/count-of-range-sum/",
+  "style": "solution",
+  "function": "countRangeSum",
+  "statement": "<p>Count the contiguous, non-empty subarrays of <code>nums</code> whose sum lies in the inclusive range <code>[lower, upper]</code>. Subarrays at different positions are counted separately even if they look the same.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [-2,5,-1], lower = -2, upper = 2\nOutput: 3\nExplanation: The subarrays [-2], [-1] and [-2,5,-1] have sums -2, -1 and 2.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [0], lower = 0, upper = 0\nOutput: 1</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 10^5\n-2^31 &lt;= nums[i] &lt;= 2^31 - 1\n-10^5 &lt;= lower &lt;= upper &lt;= 10^5\nThe answer is guaranteed to fit in a 32-bit integer.</pre>",
+  "hints": [
+    "Use prefix sums P. The sum of nums[i..j-1] is P[j] - P[i]. You are counting pairs i < j with lower <= P[j] - P[i] <= upper.",
+    "Checking all pairs is O(n^2). Counting pairs in a range of values smells like merge sort or a Fenwick tree.",
+    "Merge sort the prefix sums: for each element in the left half, two pointers in the (sorted) right half give the number of partners in range. Or sweep j and query a Fenwick tree over compressed prefix values."
+  ],
+  "starter": "class Solution:\n    def countRangeSum(self, nums: List[int], lower: int, upper: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          -2,
+          5,
+          -1
+        ],
+        -2,
+        2
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0
+        ],
+        0,
+        0
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          0
+        ],
+        0,
+        0
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          5
+        ],
+        1,
+        4
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          -1
+        ],
+        -1,
+        -1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4
+        ],
+        3,
+        6
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          -2147483647,
+          0,
+          -2147483647,
+          2147483647
+        ],
+        -564,
+        3864
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          3,
+          -3,
+          3,
+          -3
+        ],
+        0,
+        0
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          -4,
+          5,
+          -1,
+          -5,
+          0,
+          -1,
+          1,
+          3,
+          4
+        ],
+        1,
+        2
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          -1,
+          0,
+          2,
+          -1,
+          1,
+          -6,
+          5
+        ],
+        -8,
+        -2
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          -2,
+          4,
+          -6,
+          -3,
+          -6,
+          5,
+          3,
+          -3,
+          -4
+        ],
+        -6,
+        -1
+      ],
+      "expected": 20
+    },
+    {
+      "args": [
+        [
+          -3,
+          2,
+          6,
+          -1,
+          1,
+          -5,
+          -2,
+          -3,
+          0,
+          -5,
+          -2
+        ],
+        -2,
+        0
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        [
+          -5,
+          6
+        ],
+        -1,
+        4
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -2,
+          6,
+          -5,
+          3,
+          4,
+          -4,
+          4,
+          -3,
+          0,
+          -3,
+          -2
+        ],
+        4,
+        12
+      ],
+      "expected": 17
+    },
+    {
+      "args": [
+        [
+          4,
+          3,
+          3
+        ],
+        -8,
+        0
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          3,
+          -6,
+          0,
+          -5,
+          -3,
+          -4,
+          -3,
+          1,
+          6,
+          -6
+        ],
+        4,
+        10
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          -5,
+          1,
+          -5,
+          5,
+          5,
+          3,
+          -6,
+          6,
+          -4,
+          -5,
+          -1
+        ],
+        -7,
+        -6
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          6,
+          -1,
+          -5
+        ],
+        6,
+        14
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -4,
+          6,
+          2,
+          -2,
+          5,
+          2,
+          -4,
+          -2,
+          -5
+        ],
+        -6,
+        -6
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          3,
+          1,
+          -2,
+          -5,
+          6,
+          -4,
+          2,
+          1
+        ],
+        -2,
+        0
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          -2,
+          5,
+          -6
+        ],
+        -1,
+        3
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          4,
+          6,
+          6,
+          5,
+          -1,
+          -6
+        ],
+        -4,
+        1
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          -2,
+          -3,
+          -3,
+          3,
+          -2,
+          4,
+          2
+        ],
+        4,
+        8
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          -3,
+          6,
+          -4,
+          2,
+          1,
+          6,
+          1,
+          5
+        ],
+        6,
+        12
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          -3,
+          -4,
+          3,
+          3,
+          1,
+          -4,
+          -5,
+          -1
+        ],
+        -6,
+        -6
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          -5,
+          -1,
+          4,
+          6,
+          3,
+          4,
+          1,
+          3,
+          -3,
+          -6,
+          -3
+        ],
+        -3,
+        1
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          6,
+          -5,
+          -3,
+          -4,
+          5,
+          1
+        ],
+        -4,
+        0
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          6,
+          5,
+          2,
+          0,
+          -1,
+          2,
+          5,
+          -1,
+          -5
+        ],
+        4,
+        8
+      ],
+      "expected": 17
+    },
+    {
+      "args": [
+        [
+          -1,
+          -2,
+          -2,
+          6,
+          4,
+          2,
+          4,
+          -1,
+          3,
+          0
+        ],
+        -4,
+        2
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          0,
+          4,
+          -5,
+          -6,
+          -5,
+          1,
+          6,
+          -3,
+          -5
+        ],
+        -8,
+        -4
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          -5,
+          0,
+          3,
+          -4,
+          -4,
+          0,
+          6,
+          1,
+          2,
+          2,
+          5,
+          0
+        ],
+        -4,
+        1
+      ],
+      "expected": 19
+    },
+    {
+      "args": [
+        [
+          -6,
+          2,
+          4,
+          6,
+          1,
+          3
+        ],
+        -2,
+        -2
+      ],
+      "expected": 0
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Merge sort on prefix sums",
+      "time": "O(n log^2 n) with the simple sort, O(n log n) with a true merge",
+      "space": "O(n)",
+      "explanation": "Count valid pairs while merge sorting the prefix array: for each left-half prefix, the right-half entries whose difference is in range form a contiguous block located with two moving pointers.",
+      "code": "class Solution:\n    def countRangeSum(self, nums: List[int], lower: int, upper: int) -> int:\n        pre = [0]\n        for x in nums:\n            pre.append(pre[-1] + x)\n\n        def sort(lo, hi):\n            if hi - lo <= 1:\n                return 0\n            mid = (lo + hi) // 2\n            cnt = sort(lo, mid) + sort(mid, hi)\n            a = b = mid\n            for i in range(lo, mid):\n                while a < hi and pre[a] - pre[i] < lower:\n                    a += 1\n                while b < hi and pre[b] - pre[i] <= upper:\n                    b += 1\n                cnt += b - a\n            pre[lo:hi] = sorted(pre[lo:hi])\n            return cnt\n\n        return sort(0, len(pre))\n"
+    },
+    {
+      "name": "Fenwick tree over compressed prefix sums",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Sweep the prefix sums left to right. For each P[j] count earlier prefixes in [P[j] - upper, P[j] - lower] with a Fenwick tree indexed by the rank of the prefix value, then insert P[j].",
+      "code": "class Solution:\n    def countRangeSum(self, nums: List[int], lower: int, upper: int) -> int:\n        pre = [0]\n        for x in nums:\n            pre.append(pre[-1] + x)\n        vals = sorted(set(pre))\n        size = len(vals)\n        tree = [0] * (size + 1)\n\n        def update(i):\n            while i <= size:\n                tree[i] += 1\n                i += i & -i\n\n        def query(i):\n            total = 0\n            while i > 0:\n                total += tree[i]\n                i -= i & -i\n            return total\n\n        ans = 0\n        for p in pre:\n            lo = bisect_left(vals, p - upper)\n            hi = bisect_right(vals, p - lower)\n            ans += query(hi) - query(lo)\n            update(bisect_left(vals, p) + 1)\n        return ans\n"
+    }
+  ],
+  "lab": {
+    "week": 0,
+    "star": false
+  }
+}

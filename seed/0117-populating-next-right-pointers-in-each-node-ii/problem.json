@@ -1,0 +1,1167 @@
+{
+  "platform": "LeetCode",
+  "number": 117,
+  "code": "117",
+  "title": "Populating Next Right Pointers in Each Node II",
+  "difficulty": "Medium",
+  "tags": [
+    "tree",
+    "depth-first-search",
+    "breadth-first-search",
+    "linked-list",
+    "binary-tree"
+  ],
+  "url": "https://leetcode.com/problems/populating-next-right-pointers-in-each-node-ii/",
+  "style": "solution",
+  "function": "connect",
+  "statement": "<p>Same task as the perfect-tree version, but now the binary tree can have any shape: nodes may be missing children. Each node has a <code>next</code> pointer, initially <code>None</code>. Set it to the nearest node to its right on the same level, or leave it <code>None</code> if there is none.</p>\n<p>Return the root. A solution using only constant extra space is possible (the recursion stack does not count).</p>\n<p>The judge verifies, after your function returns, that every node's <code>next</code> points to the node immediately to its right on the same level (and is <code>None</code> for the rightmost node). The tree shape and values must stay unchanged; the starter defines <code>TreeNode</code> with a <code>next</code> field, keep that class definition.</p>\n<p>A tree is written as a level-order list in which <code>null</code> marks a missing child (for example <code>[1,null,2]</code>); the judge turns it into real <code>TreeNode</code> objects for you.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: root = [1,2,3,4,5,null,7]\nOutput: [1,2,3,4,5,null,7]  (2.next = 3, 4.next = 5, 5.next = 7)\nExplanation: Node 5 has no child neighbour, so its next skips over the missing node to 7.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: root = []\nOutput: []</pre>\n<p><b>Constraints:</b></p>\n<pre>0 &lt;= number of nodes &lt;= 6000\n-100 &lt;= Node.val &lt;= 100</pre>",
+  "hints": [
+    "A level-order BFS can link each node to the previous one on its level.",
+    "To avoid the queue, treat the level you are linking as a linked list: you can traverse it with next pointers.",
+    "Use a dummy head for the next level and a tail pointer; append every existing child while walking the current level."
+  ],
+  "starter": "# The judge builds the tree out of nodes of this shape. The class is already written for you:\n# keep it at the top of your file so every node has a `next` attribute (initially None).\nclass TreeNode:\n    def __init__(self, val=0, left=None, right=None, next=None):\n        self.val = val\n        self.left = left\n        self.right = right\n        self.next = next\n\n\nclass Solution:\n    def connect(self, root: 'Optional[TreeNode]') -> 'Optional[TreeNode]':\n        pass\n",
+  "arg_types": [
+    "tree_node"
+  ],
+  "return_type": "tree_node",
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          null,
+          7
+        ]
+      ],
+      "expected": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        null,
+        7
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))",
+      "example": true
+    },
+    {
+      "args": [
+        []
+      ],
+      "expected": [],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": [
+        1
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": [
+        1,
+        2
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          1,
+          null,
+          2,
+          null,
+          3
+        ]
+      ],
+      "expected": [
+        1,
+        null,
+        2,
+        null,
+        3
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          null,
+          4,
+          null,
+          5
+        ]
+      ],
+      "expected": [
+        1,
+        2,
+        3,
+        null,
+        4,
+        null,
+        5
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          null,
+          null,
+          5,
+          6,
+          null,
+          null,
+          7
+        ]
+      ],
+      "expected": [
+        1,
+        2,
+        3,
+        4,
+        null,
+        null,
+        5,
+        6,
+        null,
+        null,
+        7
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          -2,
+          null,
+          -15,
+          4,
+          8,
+          15,
+          19,
+          18,
+          null,
+          null,
+          null,
+          20,
+          -3,
+          null,
+          null,
+          null,
+          null,
+          16,
+          -14,
+          null,
+          null,
+          -19,
+          9,
+          null,
+          null,
+          -9
+        ]
+      ],
+      "expected": [
+        -2,
+        null,
+        -15,
+        4,
+        8,
+        15,
+        19,
+        18,
+        null,
+        null,
+        null,
+        20,
+        -3,
+        null,
+        null,
+        null,
+        null,
+        16,
+        -14,
+        null,
+        null,
+        -19,
+        9,
+        null,
+        null,
+        -9
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          18,
+          null,
+          -17,
+          11,
+          -20,
+          null,
+          null,
+          5,
+          -11,
+          null,
+          -10,
+          null,
+          -17,
+          13,
+          17,
+          null,
+          0,
+          null,
+          13,
+          -11,
+          null,
+          null,
+          null,
+          12,
+          -19,
+          null,
+          null,
+          null,
+          null,
+          null,
+          11
+        ]
+      ],
+      "expected": [
+        18,
+        null,
+        -17,
+        11,
+        -20,
+        null,
+        null,
+        5,
+        -11,
+        null,
+        -10,
+        null,
+        -17,
+        13,
+        17,
+        null,
+        0,
+        null,
+        13,
+        -11,
+        null,
+        null,
+        null,
+        12,
+        -19,
+        null,
+        null,
+        null,
+        null,
+        null,
+        11
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          -3,
+          9,
+          -12,
+          17,
+          9,
+          8,
+          -7,
+          -6,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          -12,
+          -2,
+          null,
+          11,
+          19,
+          null,
+          -6,
+          null,
+          7
+        ]
+      ],
+      "expected": [
+        -3,
+        9,
+        -12,
+        17,
+        9,
+        8,
+        -7,
+        -6,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        -12,
+        -2,
+        null,
+        11,
+        19,
+        null,
+        -6,
+        null,
+        7
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          -19,
+          -4,
+          0,
+          -10,
+          8,
+          8,
+          null,
+          2,
+          null,
+          null,
+          null,
+          null,
+          null,
+          7,
+          -14,
+          null,
+          null,
+          8,
+          18,
+          null,
+          null,
+          4
+        ]
+      ],
+      "expected": [
+        -19,
+        -4,
+        0,
+        -10,
+        8,
+        8,
+        null,
+        2,
+        null,
+        null,
+        null,
+        null,
+        null,
+        7,
+        -14,
+        null,
+        null,
+        8,
+        18,
+        null,
+        null,
+        4
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          -8,
+          18,
+          -1,
+          -14,
+          null,
+          -3,
+          16,
+          -13,
+          null,
+          3,
+          10,
+          1,
+          null,
+          18
+        ]
+      ],
+      "expected": [
+        -8,
+        18,
+        -1,
+        -14,
+        null,
+        -3,
+        16,
+        -13,
+        null,
+        3,
+        10,
+        1,
+        null,
+        18
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          -8,
+          -11,
+          12,
+          null,
+          20,
+          4,
+          1,
+          -12
+        ]
+      ],
+      "expected": [
+        -8,
+        -11,
+        12,
+        null,
+        20,
+        4,
+        1,
+        -12
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          -3,
+          -11
+        ]
+      ],
+      "expected": [
+        -3,
+        -11
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          12,
+          10,
+          -20,
+          -6,
+          11,
+          null,
+          7,
+          -7,
+          null,
+          null,
+          null,
+          2,
+          -17,
+          20,
+          null,
+          -12,
+          null,
+          -9,
+          null,
+          null,
+          -15,
+          null,
+          -4,
+          null,
+          null,
+          null,
+          null,
+          null,
+          14
+        ]
+      ],
+      "expected": [
+        12,
+        10,
+        -20,
+        -6,
+        11,
+        null,
+        7,
+        -7,
+        null,
+        null,
+        null,
+        2,
+        -17,
+        20,
+        null,
+        -12,
+        null,
+        -9,
+        null,
+        null,
+        -15,
+        null,
+        -4,
+        null,
+        null,
+        null,
+        null,
+        null,
+        14
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          -1,
+          14,
+          null,
+          8,
+          -18,
+          null,
+          -13,
+          14,
+          -20,
+          null,
+          null,
+          6,
+          0,
+          null,
+          3,
+          null,
+          17,
+          null,
+          null,
+          null,
+          -10
+        ]
+      ],
+      "expected": [
+        -1,
+        14,
+        null,
+        8,
+        -18,
+        null,
+        -13,
+        14,
+        -20,
+        null,
+        null,
+        6,
+        0,
+        null,
+        3,
+        null,
+        17,
+        null,
+        null,
+        null,
+        -10
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          18,
+          2,
+          2,
+          15,
+          -13,
+          null,
+          null,
+          -19,
+          7,
+          null,
+          -3,
+          6,
+          null,
+          6,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          10,
+          null,
+          9,
+          -16,
+          5
+        ]
+      ],
+      "expected": [
+        18,
+        2,
+        2,
+        15,
+        -13,
+        null,
+        null,
+        -19,
+        7,
+        null,
+        -3,
+        6,
+        null,
+        6,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        10,
+        null,
+        9,
+        -16,
+        5
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          6,
+          null,
+          20,
+          17,
+          -11,
+          null,
+          19,
+          -8,
+          -4,
+          null,
+          null,
+          6,
+          null,
+          null,
+          7,
+          null,
+          18,
+          null,
+          null,
+          null,
+          1
+        ]
+      ],
+      "expected": [
+        6,
+        null,
+        20,
+        17,
+        -11,
+        null,
+        19,
+        -8,
+        -4,
+        null,
+        null,
+        6,
+        null,
+        null,
+        7,
+        null,
+        18,
+        null,
+        null,
+        null,
+        1
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          -3,
+          null,
+          -11,
+          -5,
+          -3,
+          null,
+          null,
+          null,
+          -14
+        ]
+      ],
+      "expected": [
+        -3,
+        null,
+        -11,
+        -5,
+        -3,
+        null,
+        null,
+        null,
+        -14
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          3
+        ]
+      ],
+      "expected": [
+        3
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          18,
+          5,
+          -17,
+          15,
+          -4,
+          -18,
+          19,
+          null,
+          16,
+          null,
+          6,
+          18,
+          0,
+          null,
+          17,
+          null,
+          null,
+          null,
+          null,
+          null,
+          16,
+          null,
+          null,
+          3,
+          null,
+          null,
+          16
+        ]
+      ],
+      "expected": [
+        18,
+        5,
+        -17,
+        15,
+        -4,
+        -18,
+        19,
+        null,
+        16,
+        null,
+        6,
+        18,
+        0,
+        null,
+        17,
+        null,
+        null,
+        null,
+        null,
+        null,
+        16,
+        null,
+        null,
+        3,
+        null,
+        null,
+        16
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          10,
+          -5,
+          -12,
+          9,
+          3,
+          -3,
+          11,
+          null,
+          -13,
+          -18,
+          null,
+          -8,
+          0,
+          null,
+          2,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          12
+        ]
+      ],
+      "expected": [
+        10,
+        -5,
+        -12,
+        9,
+        3,
+        -3,
+        11,
+        null,
+        -13,
+        -18,
+        null,
+        -8,
+        0,
+        null,
+        2,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        12
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          17
+        ]
+      ],
+      "expected": [
+        17
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          11,
+          17,
+          null,
+          12,
+          null,
+          7,
+          6,
+          -18,
+          null,
+          null,
+          null,
+          8
+        ]
+      ],
+      "expected": [
+        11,
+        17,
+        null,
+        12,
+        null,
+        7,
+        6,
+        -18,
+        null,
+        null,
+        null,
+        8
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          20,
+          20,
+          -9,
+          null,
+          -3,
+          15,
+          null,
+          null,
+          3,
+          null,
+          -13,
+          null,
+          null,
+          -11
+        ]
+      ],
+      "expected": [
+        20,
+        20,
+        -9,
+        null,
+        -3,
+        15,
+        null,
+        null,
+        3,
+        null,
+        -13,
+        null,
+        null,
+        -11
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          -20,
+          -1
+        ]
+      ],
+      "expected": [
+        -20,
+        -1
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          -5,
+          8,
+          -20,
+          null,
+          0,
+          null,
+          -7,
+          8,
+          17,
+          null,
+          null,
+          9,
+          6,
+          2,
+          1,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          -8
+        ]
+      ],
+      "expected": [
+        -5,
+        8,
+        -20,
+        null,
+        0,
+        null,
+        -7,
+        8,
+        17,
+        null,
+        null,
+        9,
+        6,
+        2,
+        1,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        -8
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          9,
+          null,
+          20,
+          16,
+          14
+        ]
+      ],
+      "expected": [
+        9,
+        null,
+        20,
+        16,
+        14
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          -4,
+          -1,
+          -15,
+          9,
+          2,
+          8,
+          -4,
+          null,
+          null,
+          null,
+          -14,
+          -17,
+          2,
+          null,
+          -10,
+          null,
+          null,
+          null,
+          null,
+          18,
+          null,
+          null,
+          8,
+          null,
+          null,
+          null,
+          -10
+        ]
+      ],
+      "expected": [
+        -4,
+        -1,
+        -15,
+        9,
+        2,
+        8,
+        -4,
+        null,
+        null,
+        null,
+        -14,
+        -17,
+        2,
+        null,
+        -10,
+        null,
+        null,
+        null,
+        null,
+        18,
+        null,
+        null,
+        8,
+        null,
+        null,
+        null,
+        -10
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          -5,
+          4,
+          4,
+          -3,
+          9,
+          null,
+          8,
+          null,
+          null,
+          17,
+          -14,
+          null,
+          null,
+          12,
+          null,
+          -6,
+          null,
+          8,
+          null,
+          -18
+        ]
+      ],
+      "expected": [
+        -5,
+        4,
+        4,
+        -3,
+        9,
+        null,
+        8,
+        null,
+        null,
+        17,
+        -14,
+        null,
+        null,
+        12,
+        null,
+        -6,
+        null,
+        8,
+        null,
+        -18
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    },
+    {
+      "args": [
+        [
+          10
+        ]
+      ],
+      "expected": [
+        10
+      ],
+      "check": "all(getattr(a, 'next', None) is b for lv in itertools.takewhile(bool, itertools.accumulate(range(40), lambda lv, _: [c for n in lv for c in (n.left, n.right) if c], initial=[root] if root else [])) for a, b in zip(lv, lv[1:] + [None]))"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "BFS by levels",
+      "time": "O(n)",
+      "space": "O(w)",
+      "explanation": "Process the queue one level at a time, linking each popped node to the previous one of the same level.",
+      "code": "# The judge builds the tree out of nodes of this shape. The class is already written for you:\n# keep it at the top of your file so every node has a `next` attribute (initially None).\nclass TreeNode:\n    def __init__(self, val=0, left=None, right=None, next=None):\n        self.val = val\n        self.left = left\n        self.right = right\n        self.next = next\n\n\n\nclass Solution:\n    def connect(self, root: 'Optional[TreeNode]') -> 'Optional[TreeNode]':\n        if not root:\n            return root\n        queue = deque([root])\n        while queue:\n            prev = None\n            for _ in range(len(queue)):\n                node = queue.popleft()\n                if prev:\n                    prev.next = node\n                prev = node\n                if node.left:\n                    queue.append(node.left)\n                if node.right:\n                    queue.append(node.right)\n        return root\n"
+    },
+    {
+      "name": "Constant space with a dummy chain",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "While walking one level through its next links, build the next level's chain behind a dummy head. When the walk ends, the chain's first node starts the next level.",
+      "code": "# The judge builds the tree out of nodes of this shape. The class is already written for you:\n# keep it at the top of your file so every node has a `next` attribute (initially None).\nclass TreeNode:\n    def __init__(self, val=0, left=None, right=None, next=None):\n        self.val = val\n        self.left = left\n        self.right = right\n        self.next = next\n\n\n\nclass Solution:\n    def connect(self, root: 'Optional[TreeNode]') -> 'Optional[TreeNode]':\n        cur = root\n        while cur:\n            dummy = TreeNode()\n            tail = dummy\n            while cur:\n                if cur.left:\n                    tail.next = cur.left\n                    tail = tail.next\n                if cur.right:\n                    tail.next = cur.right\n                    tail = tail.next\n                cur = cur.next\n            cur = dummy.next\n        return root\n"
+    }
+  ],
+  "lab": {
+    "week": 9,
+    "star": false
+  }
+}

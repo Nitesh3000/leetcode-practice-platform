@@ -1,0 +1,538 @@
+{
+  "platform": "LeetCode",
+  "number": 257,
+  "code": "257",
+  "title": "Binary Tree Paths",
+  "difficulty": "Easy",
+  "tags": [
+    "tree",
+    "depth-first-search",
+    "string",
+    "backtracking",
+    "binary-tree"
+  ],
+  "url": "https://leetcode.com/problems/binary-tree-paths/",
+  "style": "solution",
+  "function": "binaryTreePaths",
+  "statement": "<p>Return every path from the root to a leaf in the form of strings. Join the node values of a path with <code>\"->\"</code>, for example <code>\"1->2->5\"</code>. A leaf has no children. The paths may be returned in any order.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: root = [1,2,3,null,5]\nOutput: [\"1-&gt;2-&gt;5\",\"1-&gt;3\"]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: root = [1]\nOutput: [\"1\"]</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= number of nodes &lt;= 100\n-100 &lt;= Node.val &lt;= 100</pre>",
+  "hints": [
+    "Every answer corresponds to exactly one leaf.",
+    "Carry the path-so-far while descending. When you arrive at a node with no children, record the path.",
+    "Passing the path as an immutable string (or list copy) avoids having to undo changes on the way back up."
+  ],
+  "starter": "# Definition for a binary tree node (provided by the judge):\n# class TreeNode:\n#     def __init__(self, val=0, left=None, right=None):\n#         self.val = val\n#         self.left = left\n#         self.right = right\nclass Solution:\n    def binaryTreePaths(self, root: Optional[TreeNode]) -> List[str]:\n        pass\n",
+  "arg_types": [
+    "tree_node"
+  ],
+  "compare": "unordered",
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          null,
+          5
+        ]
+      ],
+      "expected": [
+        "1->2->5",
+        "1->3"
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": [
+        "1"
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": [
+        "1->2"
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          null,
+          2
+        ]
+      ],
+      "expected": [
+        "1->2"
+      ]
+    },
+    {
+      "args": [
+        [
+          -1,
+          -2,
+          -3
+        ]
+      ],
+      "expected": [
+        "-1->-2",
+        "-1->-3"
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "expected": [
+        "1->2->4",
+        "1->2->5",
+        "1->3->6",
+        "1->3->7"
+      ]
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          null,
+          0
+        ]
+      ],
+      "expected": [
+        "0->0->0"
+      ]
+    },
+    {
+      "args": [
+        [
+          5
+        ]
+      ],
+      "expected": [
+        "5"
+      ]
+    },
+    {
+      "args": [
+        [
+          -8,
+          -4,
+          null,
+          null,
+          5,
+          -7,
+          null,
+          -9
+        ]
+      ],
+      "expected": [
+        "-8->-4->5->-7->-9"
+      ]
+    },
+    {
+      "args": [
+        [
+          -7,
+          -7,
+          -9,
+          null,
+          null,
+          null,
+          5
+        ]
+      ],
+      "expected": [
+        "-7->-7",
+        "-7->-9->5"
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          -2,
+          null,
+          -5,
+          null,
+          null,
+          0,
+          2,
+          null,
+          null,
+          -7,
+          null,
+          -1,
+          null,
+          -1
+        ]
+      ],
+      "expected": [
+        "-3->-2->-5->0->2->-7->-1->-1"
+      ]
+    },
+    {
+      "args": [
+        [
+          -2,
+          1,
+          null,
+          -6,
+          0,
+          null,
+          -3
+        ]
+      ],
+      "expected": [
+        "-2->1->-6->-3",
+        "-2->1->0"
+      ]
+    },
+    {
+      "args": [
+        [
+          0,
+          5,
+          null,
+          null,
+          -6,
+          4,
+          2,
+          -5,
+          null,
+          3,
+          null,
+          null,
+          8
+        ]
+      ],
+      "expected": [
+        "0->5->-6->4->-5->8",
+        "0->5->-6->2->3"
+      ]
+    },
+    {
+      "args": [
+        [
+          4,
+          null,
+          4,
+          4,
+          6
+        ]
+      ],
+      "expected": [
+        "4->4->4",
+        "4->4->6"
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          8,
+          5,
+          0,
+          7,
+          null,
+          4
+        ]
+      ],
+      "expected": [
+        "1->8->0",
+        "1->8->7",
+        "1->5->4"
+      ]
+    },
+    {
+      "args": [
+        [
+          -6,
+          -8,
+          null,
+          8,
+          null,
+          -3,
+          null,
+          6
+        ]
+      ],
+      "expected": [
+        "-6->-8->8->-3->6"
+      ]
+    },
+    {
+      "args": [
+        [
+          -1,
+          null,
+          5,
+          -6,
+          1,
+          -8,
+          null,
+          null,
+          5,
+          null,
+          6,
+          null,
+          null,
+          null,
+          7
+        ]
+      ],
+      "expected": [
+        "-1->5->-6->-8->6->7",
+        "-1->5->1->5"
+      ]
+    },
+    {
+      "args": [
+        [
+          -9,
+          -6,
+          null,
+          null,
+          -6,
+          0,
+          3,
+          -5,
+          null,
+          null,
+          null,
+          -8
+        ]
+      ],
+      "expected": [
+        "-9->-6->-6->0->-5->-8",
+        "-9->-6->-6->3"
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          9,
+          null,
+          -1,
+          null,
+          -9,
+          null,
+          7,
+          null,
+          2,
+          null,
+          null,
+          -5,
+          null,
+          -6
+        ]
+      ],
+      "expected": [
+        "-3->9->-1->-9->7->2->-5->-6"
+      ]
+    },
+    {
+      "args": [
+        [
+          -6,
+          null,
+          -4,
+          null,
+          -4,
+          null,
+          4
+        ]
+      ],
+      "expected": [
+        "-6->-4->-4->4"
+      ]
+    },
+    {
+      "args": [
+        [
+          -7,
+          null,
+          -8,
+          8,
+          7
+        ]
+      ],
+      "expected": [
+        "-7->-8->8",
+        "-7->-8->7"
+      ]
+    },
+    {
+      "args": [
+        [
+          4
+        ]
+      ],
+      "expected": [
+        "4"
+      ]
+    },
+    {
+      "args": [
+        [
+          -6,
+          7,
+          4,
+          null,
+          null,
+          null,
+          0,
+          null,
+          8
+        ]
+      ],
+      "expected": [
+        "-6->7",
+        "-6->4->0->8"
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          null,
+          -6,
+          8
+        ]
+      ],
+      "expected": [
+        "1->-6->8"
+      ]
+    },
+    {
+      "args": [
+        [
+          6,
+          3,
+          6,
+          null,
+          6,
+          null,
+          3,
+          null,
+          7,
+          null,
+          null,
+          -2
+        ]
+      ],
+      "expected": [
+        "6->3->6->7->-2",
+        "6->6->3"
+      ]
+    },
+    {
+      "args": [
+        [
+          -1
+        ]
+      ],
+      "expected": [
+        "-1"
+      ]
+    },
+    {
+      "args": [
+        [
+          -8,
+          -2,
+          null,
+          5,
+          5,
+          null,
+          null,
+          9,
+          null,
+          -7
+        ]
+      ],
+      "expected": [
+        "-8->-2->5",
+        "-8->-2->5->9->-7"
+      ]
+    },
+    {
+      "args": [
+        [
+          0,
+          null,
+          -8,
+          null,
+          -8,
+          -3
+        ]
+      ],
+      "expected": [
+        "0->-8->-8->-3"
+      ]
+    },
+    {
+      "args": [
+        [
+          -9,
+          7,
+          1,
+          -3,
+          null,
+          -3,
+          9,
+          -1,
+          -5,
+          null,
+          null,
+          1
+        ]
+      ],
+      "expected": [
+        "-9->7->-3->-1",
+        "-9->7->-3->-5",
+        "-9->1->-3",
+        "-9->1->9->1"
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Recursive DFS with a path string",
+      "time": "O(n * h)",
+      "space": "O(h)",
+      "explanation": "Extend the path string at each node; emit it at leaves.",
+      "code": "class Solution:\n    def binaryTreePaths(self, root: Optional[TreeNode]) -> List[str]:\n        res = []\n\n        def dfs(node, path):\n            path += str(node.val)\n            if not node.left and not node.right:\n                res.append(path)\n                return\n            if node.left:\n                dfs(node.left, path + \"->\")\n            if node.right:\n                dfs(node.right, path + \"->\")\n\n        if root:\n            dfs(root, \"\")\n        return res\n"
+    },
+    {
+      "name": "Iterative DFS with a stack",
+      "time": "O(n * h)",
+      "space": "O(n * h)",
+      "explanation": "Push (node, path string) pairs. Pop one, emit if it is a leaf, otherwise push its children with the extended path.",
+      "code": "class Solution:\n    def binaryTreePaths(self, root: Optional[TreeNode]) -> List[str]:\n        if not root:\n            return []\n        res, stack = [], [(root, str(root.val))]\n        while stack:\n            node, path = stack.pop()\n            if not node.left and not node.right:\n                res.append(path)\n                continue\n            for child in (node.left, node.right):\n                if child:\n                    stack.append((child, path + \"->\" + str(child.val)))\n        return res\n"
+    }
+  ],
+  "lab": {
+    "week": 3,
+    "star": true
+  }
+}

@@ -1,0 +1,649 @@
+{
+  "platform": "LeetCode",
+  "number": 239,
+  "code": "239",
+  "title": "Sliding Window Maximum",
+  "difficulty": "Hard",
+  "tags": [
+    "array",
+    "sliding-window",
+    "queue",
+    "monotonic-queue",
+    "heap"
+  ],
+  "url": "https://leetcode.com/problems/sliding-window-maximum/",
+  "style": "solution",
+  "function": "maxSlidingWindow",
+  "statement": "<p>A window of size <code>k</code> starts at the left end of <code>nums</code> and moves one position to the right each step until it reaches the end. Return a list with the largest value inside the window at every position.</p>\n<p>The result has <code>len(nums) - k + 1</code> entries.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [1,3,-1,-3,5,3,6,7], k = 3\nOutput: [3,3,5,5,6,7]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [1], k = 1\nOutput: [1]</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: nums = [9,8,7], k = 2\nOutput: [9,8]</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 10^5\n-10^4 &lt;= nums[i] &lt;= 10^4\n1 &lt;= k &lt;= nums.length</pre>",
+  "hints": [
+    "Taking max() of each window costs O(n * k). Windows overlap heavily, so most of that work repeats.",
+    "A value that is smaller than a newer value to its right can never be a window maximum again. Such values can be discarded.",
+    "Keep a deque of indices whose values are decreasing. Pop from the back while the new value is larger, pop from the front when the index leaves the window; the front is the current maximum."
+  ],
+  "starter": "class Solution:\n    def maxSlidingWindow(self, nums: list[int], k: int) -> list[int]:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          3,
+          -1,
+          -3,
+          5,
+          3,
+          6,
+          7
+        ],
+        3
+      ],
+      "expected": [
+        3,
+        3,
+        5,
+        5,
+        6,
+        7
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        1
+      ],
+      "expected": [
+        1
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          9,
+          8,
+          7
+        ],
+        2
+      ],
+      "expected": [
+        9,
+        8
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          5
+        ],
+        1
+      ],
+      "expected": [
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        3
+      ],
+      "expected": [
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          2,
+          1
+        ],
+        1
+      ],
+      "expected": [
+        3,
+        2,
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          1
+        ],
+        2
+      ],
+      "expected": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          4,
+          -2
+        ],
+        2
+      ],
+      "expected": [
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          1,
+          2,
+          0,
+          5
+        ],
+        3
+      ],
+      "expected": [
+        3,
+        3,
+        2,
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          -7,
+          -8,
+          -9,
+          -6
+        ],
+        2
+      ],
+      "expected": [
+        -7,
+        -8,
+        -6
+      ]
+    },
+    {
+      "args": [
+        [
+          10000,
+          -10000,
+          10000
+        ],
+        2
+      ],
+      "expected": [
+        10000,
+        10000
+      ]
+    },
+    {
+      "args": [
+        [
+          -2
+        ],
+        1
+      ],
+      "expected": [
+        -2
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          -5,
+          2,
+          -8,
+          0,
+          4,
+          6,
+          10,
+          9,
+          -10,
+          -5,
+          0,
+          8
+        ],
+        9
+      ],
+      "expected": [
+        10,
+        10,
+        10,
+        10,
+        10
+      ]
+    },
+    {
+      "args": [
+        [
+          7,
+          -8,
+          -2,
+          6,
+          -2,
+          -3,
+          -8,
+          2,
+          -5,
+          3
+        ],
+        2
+      ],
+      "expected": [
+        7,
+        -2,
+        6,
+        6,
+        -2,
+        -3,
+        2,
+        2,
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          7
+        ],
+        1
+      ],
+      "expected": [
+        7
+      ]
+    },
+    {
+      "args": [
+        [
+          -8,
+          -1,
+          4,
+          0,
+          -8,
+          -8,
+          0,
+          7,
+          -5,
+          3,
+          8
+        ],
+        8
+      ],
+      "expected": [
+        7,
+        7,
+        7,
+        8
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          5,
+          -4,
+          8,
+          4
+        ],
+        1
+      ],
+      "expected": [
+        1,
+        5,
+        -4,
+        8,
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          -4,
+          10,
+          -7,
+          7,
+          -7,
+          -5,
+          -6,
+          -1
+        ],
+        2
+      ],
+      "expected": [
+        10,
+        10,
+        7,
+        7,
+        -5,
+        -5,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          6,
+          3,
+          0,
+          -6,
+          4,
+          4,
+          10,
+          -3,
+          8,
+          6,
+          -7,
+          7,
+          7,
+          -5
+        ],
+        12
+      ],
+      "expected": [
+        10,
+        10,
+        10
+      ]
+    },
+    {
+      "args": [
+        [
+          -5,
+          4,
+          3,
+          -2,
+          -8
+        ],
+        4
+      ],
+      "expected": [
+        4,
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          4,
+          -4,
+          8,
+          -10,
+          8
+        ],
+        5
+      ],
+      "expected": [
+        8
+      ]
+    },
+    {
+      "args": [
+        [
+          10,
+          0,
+          6,
+          4,
+          0,
+          10,
+          -1,
+          5,
+          6,
+          -3,
+          8
+        ],
+        4
+      ],
+      "expected": [
+        10,
+        6,
+        10,
+        10,
+        10,
+        10,
+        6,
+        8
+      ]
+    },
+    {
+      "args": [
+        [
+          6,
+          -6,
+          -2,
+          10,
+          8,
+          -8,
+          10,
+          5
+        ],
+        8
+      ],
+      "expected": [
+        10
+      ]
+    },
+    {
+      "args": [
+        [
+          8,
+          1,
+          -1,
+          7,
+          10,
+          4
+        ],
+        1
+      ],
+      "expected": [
+        8,
+        1,
+        -1,
+        7,
+        10,
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          7,
+          -7,
+          5,
+          -10,
+          4,
+          -6,
+          -5,
+          6,
+          6
+        ],
+        6
+      ],
+      "expected": [
+        7,
+        5,
+        6,
+        6
+      ]
+    },
+    {
+      "args": [
+        [
+          7,
+          -4
+        ],
+        1
+      ],
+      "expected": [
+        7,
+        -4
+      ]
+    },
+    {
+      "args": [
+        [
+          10,
+          -6,
+          -6,
+          6,
+          -8,
+          1,
+          7,
+          -8,
+          -3,
+          -9,
+          -10,
+          5,
+          7,
+          -6
+        ],
+        11
+      ],
+      "expected": [
+        10,
+        7,
+        7,
+        7
+      ]
+    },
+    {
+      "args": [
+        [
+          6,
+          -9,
+          -3,
+          -2,
+          8,
+          -2,
+          -10
+        ],
+        1
+      ],
+      "expected": [
+        6,
+        -9,
+        -3,
+        -2,
+        8,
+        -2,
+        -10
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          6,
+          6,
+          -6,
+          -5,
+          0,
+          10,
+          -10
+        ],
+        2
+      ],
+      "expected": [
+        6,
+        6,
+        6,
+        -5,
+        0,
+        10,
+        10
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          5
+        ],
+        2
+      ],
+      "expected": [
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          4,
+          8,
+          2
+        ],
+        2
+      ],
+      "expected": [
+        8,
+        8
+      ]
+    },
+    {
+      "args": [
+        [
+          -7
+        ],
+        1
+      ],
+      "expected": [
+        -7
+      ]
+    },
+    {
+      "args": [
+        [
+          -5,
+          3,
+          -4,
+          3,
+          -9,
+          3,
+          -7
+        ],
+        2
+      ],
+      "expected": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Max of every window",
+      "time": "O(n * k)",
+      "space": "O(1) extra",
+      "explanation": "Compute max over each window slice directly.",
+      "code": "class Solution:\n    def maxSlidingWindow(self, nums: list[int], k: int) -> list[int]:\n        return [max(nums[i:i + k]) for i in range(len(nums) - k + 1)]\n"
+    },
+    {
+      "name": "Monotonic deque",
+      "time": "O(n)",
+      "space": "O(k)",
+      "explanation": "Hold indices in a deque so that their values decrease from front to back. The front is always the maximum of the current window. Each index enters and leaves the deque once.",
+      "code": "from collections import deque\n\n\nclass Solution:\n    def maxSlidingWindow(self, nums: list[int], k: int) -> list[int]:\n        dq = deque()\n        result = []\n        for i, x in enumerate(nums):\n            while dq and nums[dq[-1]] <= x:\n                dq.pop()\n            dq.append(i)\n            if dq[0] <= i - k:\n                dq.popleft()\n            if i >= k - 1:\n                result.append(nums[dq[0]])\n        return result\n"
+    }
+  ],
+  "lab": {
+    "week": 0,
+    "star": false
+  }
+}

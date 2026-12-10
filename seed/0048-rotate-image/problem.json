@@ -1,0 +1,743 @@
+{
+  "platform": "LeetCode",
+  "number": 48,
+  "code": "48",
+  "title": "Rotate Image",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "math",
+    "matrix"
+  ],
+  "url": "https://leetcode.com/problems/rotate-image/",
+  "style": "solution",
+  "function": "rotate",
+  "statement": "<p><code>matrix</code> is an <code>n x n</code> grid of integers. Rotate it 90 degrees clockwise <b>in place</b>: change the given grid itself, do not build and return a second one.</p>\n<p>The judge inspects <code>matrix</code> after your function returns.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: matrix = [[1,2],[3,4]]\nOutput: matrix = [[3,1],[4,2]]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: matrix = [[1,2,3],[4,5,6],[7,8,9]]\nOutput: matrix = [[7,4,1],[8,5,2],[9,6,3]]</pre>\n<p><b>Constraints:</b></p>\n<pre>n == matrix.length == matrix[i].length\n1 &lt;= n &lt;= 20\n-1000 &lt;= matrix[i][j] &lt;= 1000</pre>",
+  "hints": [
+    "After a clockwise turn, the first row becomes the last column, read top to bottom.",
+    "A turn equals two simpler moves: transpose the matrix (swap [i][j] with [j][i]) and then reverse every row.",
+    "Or rotate four cells at a time: for each cell in the top-left quadrant, cycle it through its four rotated positions."
+  ],
+  "starter": "class Solution:\n    def rotate(self, matrix: list[list[int]]) -> None:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[3, 1], [4, 2]]",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            2,
+            3
+          ],
+          [
+            4,
+            5,
+            6
+          ],
+          [
+            7,
+            8,
+            9
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[7, 4, 1], [8, 5, 2], [9, 6, 3]]",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            5
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[5]]"
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[0, 0], [0, 0]]"
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            2,
+            3,
+            4
+          ],
+          [
+            5,
+            6,
+            7,
+            8
+          ],
+          [
+            9,
+            10,
+            11,
+            12
+          ],
+          [
+            13,
+            14,
+            15,
+            16
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[13, 9, 5, 1], [14, 10, 6, 2], [15, 11, 7, 3], [16, 12, 8, 4]]"
+    },
+    {
+      "args": [
+        [
+          [
+            -1,
+            2
+          ],
+          [
+            3,
+            -4
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[3, -1], [-4, 2]]"
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          [
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          [
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          [
+            16,
+            17,
+            18,
+            19,
+            20
+          ],
+          [
+            21,
+            22,
+            23,
+            24,
+            25
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[21, 16, 11, 6, 1], [22, 17, 12, 7, 2], [23, 18, 13, 8, 3], [24, 19, 14, 9, 4], [25, 20, 15, 10, 5]]"
+    },
+    {
+      "args": [
+        [
+          [
+            12,
+            -14,
+            20
+          ],
+          [
+            15,
+            -4,
+            -12
+          ],
+          [
+            3,
+            6,
+            6
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[3, 15, 12], [6, -4, -14], [6, -12, 20]]"
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            -10,
+            1,
+            -17,
+            -14
+          ],
+          [
+            -12,
+            5,
+            7,
+            0,
+            -7
+          ],
+          [
+            13,
+            -6,
+            -3,
+            -7,
+            13
+          ],
+          [
+            17,
+            -6,
+            -6,
+            -14,
+            -5
+          ],
+          [
+            20,
+            -20,
+            20,
+            4,
+            -5
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[20, 17, 13, -12, 0], [-20, -6, -6, 5, -10], [20, -6, -3, 7, 1], [4, -14, -7, 0, -17], [-5, -5, 13, -7, -14]]"
+    },
+    {
+      "args": [
+        [
+          [
+            12,
+            8,
+            -8,
+            -14,
+            -13
+          ],
+          [
+            14,
+            -6,
+            -18,
+            4,
+            0
+          ],
+          [
+            20,
+            -5,
+            -20,
+            2,
+            10
+          ],
+          [
+            -9,
+            -20,
+            15,
+            -10,
+            5
+          ],
+          [
+            4,
+            11,
+            3,
+            -6,
+            16
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[4, -9, 20, 14, 12], [11, -20, -5, -6, 8], [3, 15, -20, -18, -8], [-6, -10, 2, 4, -14], [16, 5, 10, 0, -13]]"
+    },
+    {
+      "args": [
+        [
+          [
+            12,
+            6,
+            16,
+            6,
+            -3
+          ],
+          [
+            4,
+            -13,
+            -4,
+            -19,
+            7
+          ],
+          [
+            2,
+            -2,
+            -1,
+            -3,
+            11
+          ],
+          [
+            -15,
+            12,
+            -9,
+            -8,
+            19
+          ],
+          [
+            20,
+            -7,
+            9,
+            0,
+            14
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[20, -15, 2, 4, 12], [-7, 12, -2, -13, 6], [9, -9, -1, -4, 16], [0, -8, -3, -19, 6], [14, 19, 11, 7, -3]]"
+    },
+    {
+      "args": [
+        [
+          [
+            -15,
+            -2,
+            7,
+            18,
+            18,
+            -19
+          ],
+          [
+            9,
+            3,
+            -12,
+            -11,
+            14,
+            -7
+          ],
+          [
+            -1,
+            -1,
+            -18,
+            -13,
+            1,
+            -4
+          ],
+          [
+            -10,
+            10,
+            15,
+            -9,
+            13,
+            7
+          ],
+          [
+            9,
+            8,
+            18,
+            -6,
+            1,
+            19
+          ],
+          [
+            -19,
+            -9,
+            -4,
+            -3,
+            -3,
+            15
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[-19, 9, -10, -1, 9, -15], [-9, 8, 10, -1, 3, -2], [-4, 18, 15, -18, -12, 7], [-3, -6, -9, -13, -11, 18], [-3, 1, 13, 1, 14, 18], [15, 19, 7, -4, -7, -19]]"
+    },
+    {
+      "args": [
+        [
+          [
+            -8,
+            15,
+            5
+          ],
+          [
+            19,
+            12,
+            7
+          ],
+          [
+            -2,
+            14,
+            5
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[-2, 19, -8], [14, 12, 15], [5, 7, 5]]"
+    },
+    {
+      "args": [
+        [
+          [
+            -18
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[-18]]"
+    },
+    {
+      "args": [
+        [
+          [
+            18,
+            4,
+            -3,
+            -2,
+            20
+          ],
+          [
+            14,
+            11,
+            19,
+            -13,
+            8
+          ],
+          [
+            0,
+            -13,
+            -19,
+            15,
+            -17
+          ],
+          [
+            6,
+            -3,
+            7,
+            -13,
+            -20
+          ],
+          [
+            -2,
+            0,
+            20,
+            -16,
+            -5
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[-2, 6, 0, 14, 18], [0, -3, -13, 11, 4], [20, 7, -19, 19, -3], [-16, -13, 15, -13, -2], [-5, -20, -17, 8, 20]]"
+    },
+    {
+      "args": [
+        [
+          [
+            -11,
+            17,
+            13,
+            -3
+          ],
+          [
+            4,
+            -14,
+            4,
+            8
+          ],
+          [
+            17,
+            14,
+            7,
+            17
+          ],
+          [
+            -12,
+            -4,
+            -1,
+            -11
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[-12, 17, 4, -11], [-4, 14, -14, 17], [-1, 7, 4, 13], [-11, 17, 8, -3]]"
+    },
+    {
+      "args": [
+        [
+          [
+            16,
+            -19
+          ],
+          [
+            11,
+            -14
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[11, 16], [-14, -19]]"
+    },
+    {
+      "args": [
+        [
+          [
+            18,
+            3,
+            -8,
+            16
+          ],
+          [
+            15,
+            -19,
+            -10,
+            2
+          ],
+          [
+            7,
+            -1,
+            7,
+            -12
+          ],
+          [
+            5,
+            -17,
+            11,
+            0
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[5, 7, 15, 18], [-17, -1, -19, 3], [11, 7, -10, -8], [0, -12, 2, 16]]"
+    },
+    {
+      "args": [
+        [
+          [
+            10
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[10]]"
+    },
+    {
+      "args": [
+        [
+          [
+            7,
+            -4
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[1, 7], [2, -4]]"
+    },
+    {
+      "args": [
+        [
+          [
+            -2,
+            17,
+            9
+          ],
+          [
+            16,
+            14,
+            -7
+          ],
+          [
+            -5,
+            20,
+            12
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[-5, 16, -2], [20, 14, 17], [12, -7, 9]]"
+    },
+    {
+      "args": [
+        [
+          [
+            14,
+            13,
+            4,
+            -10,
+            -18
+          ],
+          [
+            -6,
+            20,
+            17,
+            3,
+            11
+          ],
+          [
+            -2,
+            -19,
+            15,
+            -14,
+            -1
+          ],
+          [
+            -9,
+            4,
+            18,
+            8,
+            3
+          ],
+          [
+            -18,
+            13,
+            16,
+            9,
+            14
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[-18, -9, -2, -6, 14], [13, 4, -19, 20, 13], [16, 18, 15, 17, 4], [9, 8, -14, 3, -10], [14, 3, -1, 11, -18]]"
+    },
+    {
+      "args": [
+        [
+          [
+            16,
+            0,
+            7,
+            -16,
+            -16
+          ],
+          [
+            -5,
+            -9,
+            -2,
+            11,
+            -11
+          ],
+          [
+            -3,
+            13,
+            -16,
+            20,
+            -2
+          ],
+          [
+            4,
+            -19,
+            4,
+            -8,
+            -19
+          ],
+          [
+            -18,
+            8,
+            -17,
+            8,
+            5
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[-18, 4, -3, -5, 16], [8, -19, 13, -9, 0], [-17, 4, -16, -2, 7], [8, -8, 20, 11, -16], [5, -19, -2, -11, -16]]"
+    },
+    {
+      "args": [
+        [
+          [
+            16,
+            -11
+          ],
+          [
+            2,
+            18
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[2, 16], [18, -11]]"
+    },
+    {
+      "args": [
+        [
+          [
+            12,
+            12,
+            -16
+          ],
+          [
+            7,
+            0,
+            -6
+          ],
+          [
+            -20,
+            -2,
+            12
+          ]
+        ]
+      ],
+      "expected": null,
+      "check": "matrix == [[-20, 7, 12], [-2, 0, 12], [12, -6, -16]]"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Transpose then reverse rows",
+      "time": "O(n^2)",
+      "space": "O(1)",
+      "explanation": "Swapping across the main diagonal turns rows into columns; reversing each row then gives a clockwise rotation. Both steps edit the matrix in place.",
+      "code": "class Solution:\n    def rotate(self, matrix: list[list[int]]) -> None:\n        n = len(matrix)\n        for i in range(n):\n            for j in range(i + 1, n):\n                matrix[i][j], matrix[j][i] = matrix[j][i], matrix[i][j]\n        for row in matrix:\n            row.reverse()\n"
+    },
+    {
+      "name": "Rotate four cells at a time",
+      "time": "O(n^2)",
+      "space": "O(1)",
+      "explanation": "Process the matrix ring by ring. For each cell in a ring's top edge, move the four cells that map onto each other: left -> top -> right -> bottom -> left.",
+      "code": "class Solution:\n    def rotate(self, matrix: list[list[int]]) -> None:\n        n = len(matrix)\n        for i in range(n // 2):\n            for j in range(i, n - 1 - i):\n                top = matrix[i][j]\n                matrix[i][j] = matrix[n - 1 - j][i]\n                matrix[n - 1 - j][i] = matrix[n - 1 - i][n - 1 - j]\n                matrix[n - 1 - i][n - 1 - j] = matrix[j][n - 1 - i]\n                matrix[j][n - 1 - i] = top\n"
+    }
+  ],
+  "lab": {
+    "week": 3,
+    "star": true
+  }
+}

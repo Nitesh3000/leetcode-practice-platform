@@ -1,0 +1,479 @@
+{
+  "platform": "LeetCode",
+  "number": 1280,
+  "code": "1280",
+  "title": "Students and Examinations",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "join",
+    "group-by"
+  ],
+  "url": "https://leetcode.com/problems/students-and-examinations/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Every student is expected to be tracked against every subject. <code>Examinations</code> has one row each time a student sat the exam of a subject, so a student can appear many times for the same subject, or never.</p><p>For <b>every (student, subject) pair</b>, including pairs with no exam, return <code>student_id</code>, <code>student_name</code>, <code>subject_name</code> and <code>attended_exams</code> (how many times that student sat that subject, 0 if never). Order by <code>student_id</code>, then <code>subject_name</code>.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Students</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>student_id</code></td><td>integer (primary key)</td></tr><tr><td><code>student_name</code></td><td>text</td></tr></tbody></table>\n<p><b>Table <code>Subjects</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>subject_name</code></td><td>text (primary key)</td></tr></tbody></table>\n<p><b>Table <code>Examinations</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>student_id</code></td><td>integer</td></tr><tr><td><code>subject_name</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows matters here.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Students</code></p><table class=\"ex\"><thead><tr><th>student_id</th><th>student_name</th></tr></thead><tbody><tr><td>1</td><td>Alice</td></tr><tr><td>2</td><td>Bob</td></tr></tbody></table>\n<p>Input: <code>Subjects</code></p><table class=\"ex\"><thead><tr><th>subject_name</th></tr></thead><tbody><tr><td>Math</td></tr><tr><td>Physics</td></tr></tbody></table>\n<p>Input: <code>Examinations</code></p><table class=\"ex\"><thead><tr><th>student_id</th><th>subject_name</th></tr></thead><tbody><tr><td>1</td><td>Math</td></tr><tr><td>1</td><td>Math</td></tr><tr><td>2</td><td>Physics</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>student_id</th><th>student_name</th><th>subject_name</th><th>attended_exams</th></tr></thead><tbody><tr><td>1</td><td>Alice</td><td>Math</td><td>2</td></tr><tr><td>1</td><td>Alice</td><td>Physics</td><td>0</td></tr><tr><td>2</td><td>Bob</td><td>Math</td><td>0</td></tr><tr><td>2</td><td>Bob</td><td>Physics</td><td>1</td></tr></tbody></table>",
+  "hints": [
+    "You need every combination of student and subject first. Which kind of join produces that?",
+    "CROSS JOIN Students and Subjects, then LEFT JOIN Examinations on both student_id and subject_name.",
+    "Count a column coming from Examinations (COUNT(e.student_id)); COUNT(*) would count the empty pair as 1."
+  ],
+  "starter": "-- One row per (student, subject) with the number of exams attended\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Students (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Subjects (subject_name TEXT PRIMARY KEY);\nCREATE TABLE Examinations (student_id INTEGER, subject_name TEXT);\nINSERT INTO Students VALUES\n  (1, 'Alice'),\n  (2, 'Bob');\nINSERT INTO Subjects VALUES\n  ('Math'),\n  ('Physics');\nINSERT INTO Examinations VALUES\n  (1, 'Math'),\n  (1, 'Math'),\n  (2, 'Physics');\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name",
+          "subject_name",
+          "attended_exams"
+        ],
+        "rows": [
+          [
+            1,
+            "Alice",
+            "Math",
+            2
+          ],
+          [
+            1,
+            "Alice",
+            "Physics",
+            0
+          ],
+          [
+            2,
+            "Bob",
+            "Math",
+            0
+          ],
+          [
+            2,
+            "Bob",
+            "Physics",
+            1
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Students (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Subjects (subject_name TEXT PRIMARY KEY);\nCREATE TABLE Examinations (student_id INTEGER, subject_name TEXT);\nINSERT INTO Subjects VALUES\n  ('Math');\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name",
+          "subject_name",
+          "attended_exams"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Students (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Subjects (subject_name TEXT PRIMARY KEY);\nCREATE TABLE Examinations (student_id INTEGER, subject_name TEXT);\nINSERT INTO Students VALUES\n  (1, 'Ana');\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name",
+          "subject_name",
+          "attended_exams"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Students (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Subjects (subject_name TEXT PRIMARY KEY);\nCREATE TABLE Examinations (student_id INTEGER, subject_name TEXT);\nINSERT INTO Students VALUES\n  (1, 'Ana'),\n  (2, 'Ben');\nINSERT INTO Subjects VALUES\n  ('Art'),\n  ('Math');\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name",
+          "subject_name",
+          "attended_exams"
+        ],
+        "rows": [
+          [
+            1,
+            "Ana",
+            "Art",
+            0
+          ],
+          [
+            1,
+            "Ana",
+            "Math",
+            0
+          ],
+          [
+            2,
+            "Ben",
+            "Art",
+            0
+          ],
+          [
+            2,
+            "Ben",
+            "Math",
+            0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Students (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Subjects (subject_name TEXT PRIMARY KEY);\nCREATE TABLE Examinations (student_id INTEGER, subject_name TEXT);\nINSERT INTO Students VALUES\n  (1, 'Ana');\nINSERT INTO Subjects VALUES\n  ('Art');\nINSERT INTO Examinations VALUES\n  (1, 'Art'),\n  (1, 'Art'),\n  (1, 'Art');\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name",
+          "subject_name",
+          "attended_exams"
+        ],
+        "rows": [
+          [
+            1,
+            "Ana",
+            "Art",
+            3
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Students (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Subjects (subject_name TEXT PRIMARY KEY);\nCREATE TABLE Examinations (student_id INTEGER, subject_name TEXT);\nINSERT INTO Students VALUES\n  (1, 'Kai'),\n  (2, 'Sia');\nINSERT INTO Subjects VALUES\n  ('Math'),\n  ('Physics');\nINSERT INTO Examinations VALUES\n  (2, 'Math'),\n  (1, 'Math'),\n  (1, 'Math');\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name",
+          "subject_name",
+          "attended_exams"
+        ],
+        "rows": [
+          [
+            1,
+            "Kai",
+            "Math",
+            2
+          ],
+          [
+            1,
+            "Kai",
+            "Physics",
+            0
+          ],
+          [
+            2,
+            "Sia",
+            "Math",
+            1
+          ],
+          [
+            2,
+            "Sia",
+            "Physics",
+            0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Students (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Subjects (subject_name TEXT PRIMARY KEY);\nCREATE TABLE Examinations (student_id INTEGER, subject_name TEXT);\nINSERT INTO Students VALUES\n  (1, 'Mo');\nINSERT INTO Subjects VALUES\n  ('Math');\nINSERT INTO Examinations VALUES\n  (1, 'Math'),\n  (1, 'Math');\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name",
+          "subject_name",
+          "attended_exams"
+        ],
+        "rows": [
+          [
+            1,
+            "Mo",
+            "Math",
+            2
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Students (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Subjects (subject_name TEXT PRIMARY KEY);\nCREATE TABLE Examinations (student_id INTEGER, subject_name TEXT);\nINSERT INTO Students VALUES\n  (1, 'Raj'),\n  (2, 'Ben'),\n  (3, 'Lena'),\n  (4, 'Eli');\nINSERT INTO Subjects VALUES\n  ('Math');\nINSERT INTO Examinations VALUES\n  (3, 'Math'),\n  (1, 'Math'),\n  (1, 'Math'),\n  (4, 'Math'),\n  (2, 'Math'),\n  (3, 'Math'),\n  (1, 'Math'),\n  (1, 'Math'),\n  (2, 'Math'),\n  (2, 'Math'),\n  (4, 'Math');\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name",
+          "subject_name",
+          "attended_exams"
+        ],
+        "rows": [
+          [
+            1,
+            "Raj",
+            "Math",
+            4
+          ],
+          [
+            2,
+            "Ben",
+            "Math",
+            3
+          ],
+          [
+            3,
+            "Lena",
+            "Math",
+            2
+          ],
+          [
+            4,
+            "Eli",
+            "Math",
+            2
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Students (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Subjects (subject_name TEXT PRIMARY KEY);\nCREATE TABLE Examinations (student_id INTEGER, subject_name TEXT);\nINSERT INTO Students VALUES\n  (1, 'Dev');\nINSERT INTO Subjects VALUES\n  ('Math'),\n  ('Physics'),\n  ('Art');\nINSERT INTO Examinations VALUES\n  (1, 'Physics'),\n  (1, 'Art'),\n  (1, 'Art'),\n  (1, 'Physics');\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name",
+          "subject_name",
+          "attended_exams"
+        ],
+        "rows": [
+          [
+            1,
+            "Dev",
+            "Art",
+            2
+          ],
+          [
+            1,
+            "Dev",
+            "Math",
+            0
+          ],
+          [
+            1,
+            "Dev",
+            "Physics",
+            2
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Students (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Subjects (subject_name TEXT PRIMARY KEY);\nCREATE TABLE Examinations (student_id INTEGER, subject_name TEXT);\nINSERT INTO Students VALUES\n  (1, 'Ben'),\n  (2, 'Quin'),\n  (3, 'Dev'),\n  (4, 'Fay'),\n  (5, 'Ana');\nINSERT INTO Subjects VALUES\n  ('Math');\nINSERT INTO Examinations VALUES\n  (2, 'Math'),\n  (5, 'Math');\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name",
+          "subject_name",
+          "attended_exams"
+        ],
+        "rows": [
+          [
+            1,
+            "Ben",
+            "Math",
+            0
+          ],
+          [
+            2,
+            "Quin",
+            "Math",
+            1
+          ],
+          [
+            3,
+            "Dev",
+            "Math",
+            0
+          ],
+          [
+            4,
+            "Fay",
+            "Math",
+            0
+          ],
+          [
+            5,
+            "Ana",
+            "Math",
+            1
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Students (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Subjects (subject_name TEXT PRIMARY KEY);\nCREATE TABLE Examinations (student_id INTEGER, subject_name TEXT);\nINSERT INTO Students VALUES\n  (1, 'Kai'),\n  (2, 'Ben');\nINSERT INTO Subjects VALUES\n  ('Math'),\n  ('Physics'),\n  ('Art');\nINSERT INTO Examinations VALUES\n  (1, 'Physics'),\n  (2, 'Math'),\n  (2, 'Art');\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name",
+          "subject_name",
+          "attended_exams"
+        ],
+        "rows": [
+          [
+            1,
+            "Kai",
+            "Art",
+            0
+          ],
+          [
+            1,
+            "Kai",
+            "Math",
+            0
+          ],
+          [
+            1,
+            "Kai",
+            "Physics",
+            1
+          ],
+          [
+            2,
+            "Ben",
+            "Art",
+            1
+          ],
+          [
+            2,
+            "Ben",
+            "Math",
+            1
+          ],
+          [
+            2,
+            "Ben",
+            "Physics",
+            0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Students (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Subjects (subject_name TEXT PRIMARY KEY);\nCREATE TABLE Examinations (student_id INTEGER, subject_name TEXT);\nINSERT INTO Students VALUES\n  (1, 'Hana');\nINSERT INTO Subjects VALUES\n  ('Math'),\n  ('Physics'),\n  ('Art');\nINSERT INTO Examinations VALUES\n  (1, 'Math'),\n  (1, 'Physics'),\n  (1, 'Physics'),\n  (1, 'Physics'),\n  (1, 'Art'),\n  (1, 'Math'),\n  (1, 'Art'),\n  (1, 'Art'),\n  (1, 'Art'),\n  (1, 'Art');\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name",
+          "subject_name",
+          "attended_exams"
+        ],
+        "rows": [
+          [
+            1,
+            "Hana",
+            "Art",
+            5
+          ],
+          [
+            1,
+            "Hana",
+            "Math",
+            2
+          ],
+          [
+            1,
+            "Hana",
+            "Physics",
+            3
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Students (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Subjects (subject_name TEXT PRIMARY KEY);\nCREATE TABLE Examinations (student_id INTEGER, subject_name TEXT);\nINSERT INTO Students VALUES\n  (1, 'Lena'),\n  (2, 'Nia'),\n  (3, 'Omar');\nINSERT INTO Subjects VALUES\n  ('Math'),\n  ('Physics');\nINSERT INTO Examinations VALUES\n  (1, 'Physics'),\n  (3, 'Math'),\n  (2, 'Physics'),\n  (1, 'Physics'),\n  (3, 'Math'),\n  (2, 'Physics'),\n  (2, 'Math'),\n  (2, 'Math'),\n  (3, 'Math'),\n  (1, 'Physics');\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name",
+          "subject_name",
+          "attended_exams"
+        ],
+        "rows": [
+          [
+            1,
+            "Lena",
+            "Math",
+            0
+          ],
+          [
+            1,
+            "Lena",
+            "Physics",
+            3
+          ],
+          [
+            2,
+            "Nia",
+            "Math",
+            2
+          ],
+          [
+            2,
+            "Nia",
+            "Physics",
+            2
+          ],
+          [
+            3,
+            "Omar",
+            "Math",
+            3
+          ],
+          [
+            3,
+            "Omar",
+            "Physics",
+            0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "CROSS JOIN then LEFT JOIN",
+      "time": "O(s*k + e)",
+      "space": "O(s*k)",
+      "explanation": "Build the full grid of students and subjects, attach the exam rows that match both keys, and count only real exam rows.",
+      "code": "SELECT st.student_id, st.student_name, su.subject_name,\n       COUNT(e.student_id) AS attended_exams\nFROM Students st\nCROSS JOIN Subjects su\nLEFT JOIN Examinations e\n  ON e.student_id = st.student_id AND e.subject_name = su.subject_name\nGROUP BY st.student_id, st.student_name, su.subject_name\nORDER BY st.student_id, su.subject_name;\n"
+    },
+    {
+      "name": "Correlated count",
+      "time": "O(s*k*e)",
+      "space": "O(s*k)",
+      "explanation": "Generate the grid and let a scalar subquery count the matching exam rows for each pair.",
+      "code": "SELECT st.student_id, st.student_name, su.subject_name,\n       (SELECT COUNT(*) FROM Examinations e\n        WHERE e.student_id = st.student_id AND e.subject_name = su.subject_name) AS attended_exams\nFROM Students st, Subjects su\nORDER BY st.student_id, su.subject_name;\n"
+    }
+  ]
+}

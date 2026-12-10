@@ -1,0 +1,455 @@
+{
+  "platform": "LeetCode",
+  "number": 720,
+  "code": "720",
+  "title": "Longest Word in Dictionary",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "hash-table",
+    "string",
+    "trie",
+    "sort"
+  ],
+  "url": "https://leetcode.com/problems/longest-word-in-dictionary/",
+  "style": "solution",
+  "function": "longestWord",
+  "statement": "<p>A word is <i>buildable</i> if it can be assembled one letter at a time, where after each letter the partial word (a prefix of it) is itself in <code>words</code>. A one-letter word is buildable when it is in the list.</p>\n<p>Return the longest buildable word. If several have the maximum length, return the one that is smallest in dictionary order. Return the empty string if no word is buildable.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: words = [\"w\",\"wo\",\"wor\",\"worl\",\"world\"]\nOutput: \"world\"</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: words = [\"a\",\"banana\",\"app\",\"appl\",\"ap\",\"apply\",\"apple\"]\nOutput: \"apple\"\nExplanation: \"apply\" and \"apple\" are both buildable with length 5; \"apple\" is smaller.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= words.length &lt;= 1000\n1 &lt;= words[i].length &lt;= 30\nwords[i] consists of lowercase English letters</pre>",
+  "hints": [
+    "Put all words in a set so prefix membership tests are O(1) on average.",
+    "A word is buildable iff every proper prefix is in the set.",
+    "Sort the words (shorter first, ties alphabetical) and extend a set of buildable words, or insert everything in a trie and DFS only through terminal nodes."
+  ],
+  "starter": "class Solution:\n    def longestWord(self, words: List[str]) -> str:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          "w",
+          "wo",
+          "wor",
+          "worl",
+          "world"
+        ]
+      ],
+      "expected": "world",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "a",
+          "banana",
+          "app",
+          "appl",
+          "ap",
+          "apply",
+          "apple"
+        ]
+      ],
+      "expected": "apple",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "a"
+        ]
+      ],
+      "expected": "a"
+    },
+    {
+      "args": [
+        [
+          "b",
+          "a"
+        ]
+      ],
+      "expected": "a"
+    },
+    {
+      "args": [
+        [
+          "ab",
+          "abc"
+        ]
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        [
+          "a",
+          "ab",
+          "b",
+          "bc",
+          "bcd"
+        ]
+      ],
+      "expected": "bcd"
+    },
+    {
+      "args": [
+        [
+          "z",
+          "zz",
+          "zzz",
+          "y",
+          "yy",
+          "yyy"
+        ]
+      ],
+      "expected": "yyy"
+    },
+    {
+      "args": [
+        [
+          "abc",
+          "ab",
+          "a",
+          "bc"
+        ]
+      ],
+      "expected": "abc"
+    },
+    {
+      "args": [
+        [
+          "aaaa",
+          "ab"
+        ]
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        [
+          "a",
+          "aaba",
+          "ab",
+          "b",
+          "aaa",
+          "aa",
+          "bb"
+        ]
+      ],
+      "expected": "aaa"
+    },
+    {
+      "args": [
+        [
+          "cba",
+          "aaa",
+          "ccbcb",
+          "acaba",
+          "bc",
+          "accc",
+          "c"
+        ]
+      ],
+      "expected": "c"
+    },
+    {
+      "args": [
+        [
+          "bbbab",
+          "aca",
+          "a",
+          "ab",
+          "a",
+          "bba",
+          "ccaba"
+        ]
+      ],
+      "expected": "ab"
+    },
+    {
+      "args": [
+        [
+          "aabac",
+          "aba",
+          "cca",
+          "ac",
+          "abca",
+          "cab",
+          "cba"
+        ]
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        [
+          "c",
+          "aabbc",
+          "aaac",
+          "cba",
+          "cbbcc",
+          "aaaa",
+          "c"
+        ]
+      ],
+      "expected": "c"
+    },
+    {
+      "args": [
+        [
+          "aac",
+          "c"
+        ]
+      ],
+      "expected": "c"
+    },
+    {
+      "args": [
+        [
+          "a",
+          "abbbb",
+          "a",
+          "ab",
+          "aaab",
+          "ab",
+          "a",
+          "bbaba",
+          "ba"
+        ]
+      ],
+      "expected": "ab"
+    },
+    {
+      "args": [
+        [
+          "bbb",
+          "aaab",
+          "ab",
+          "a",
+          "a",
+          "aa",
+          "baaaa",
+          "ab",
+          "baa"
+        ]
+      ],
+      "expected": "aa"
+    },
+    {
+      "args": [
+        [
+          "bbbba",
+          "abb",
+          "ba",
+          "bb",
+          "bbaab",
+          "bab",
+          "a",
+          "baaa"
+        ]
+      ],
+      "expected": "a"
+    },
+    {
+      "args": [
+        [
+          "aaaba",
+          "a",
+          "b"
+        ]
+      ],
+      "expected": "a"
+    },
+    {
+      "args": [
+        [
+          "caa",
+          "bcc",
+          "bca",
+          "bac"
+        ]
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        [
+          "baaba",
+          "baaa",
+          "bcac",
+          "abbcc",
+          "cac"
+        ]
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        [
+          "abb",
+          "bab",
+          "a",
+          "bbb",
+          "abbab",
+          "a",
+          "baab"
+        ]
+      ],
+      "expected": "a"
+    },
+    {
+      "args": [
+        [
+          "bc",
+          "cac",
+          "acbaa",
+          "acc",
+          "cc",
+          "baaab"
+        ]
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        [
+          "cbaa",
+          "ca",
+          "cca",
+          "ccac",
+          "aa",
+          "cac",
+          "a",
+          "cbaab",
+          "cba",
+          "ba"
+        ]
+      ],
+      "expected": "aa"
+    },
+    {
+      "args": [
+        [
+          "c",
+          "aba",
+          "caacc",
+          "cbaaa",
+          "b",
+          "cc"
+        ]
+      ],
+      "expected": "cc"
+    },
+    {
+      "args": [
+        [
+          "a",
+          "c",
+          "ba",
+          "c"
+        ]
+      ],
+      "expected": "a"
+    },
+    {
+      "args": [
+        [
+          "ababb"
+        ]
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        [
+          "abab",
+          "bcc",
+          "ccbb",
+          "bcb",
+          "b",
+          "bbacc",
+          "cbb",
+          "bbccc",
+          "cba"
+        ]
+      ],
+      "expected": "b"
+    },
+    {
+      "args": [
+        [
+          "abb",
+          "b",
+          "acc",
+          "caab",
+          "bc",
+          "a",
+          "abc",
+          "baaab",
+          "ab",
+          "cb"
+        ]
+      ],
+      "expected": "abb"
+    },
+    {
+      "args": [
+        [
+          "bbabb",
+          "aa"
+        ]
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        [
+          "bcbb",
+          "abbcc",
+          "caba",
+          "cbab",
+          "aab",
+          "aa",
+          "ac",
+          "cbbb",
+          "aaccb"
+        ]
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        [
+          "a",
+          "abba",
+          "aaba",
+          "ab",
+          "a",
+          "aaa",
+          "abbbb",
+          "bbba",
+          "aaa",
+          "baa"
+        ]
+      ],
+      "expected": "ab"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Sort and grow a set",
+      "time": "O(n log n * L)",
+      "space": "O(n * L)",
+      "explanation": "Process words by (length, alphabetical order). A word is buildable if its prefix without the last letter is buildable (or it has one letter). Track the best so far.",
+      "code": "class Solution:\n    def longestWord(self, words: List[str]) -> str:\n        built = {\"\"}\n        best = \"\"\n        for w in sorted(set(words), key=lambda x: (len(x), x)):\n            if w[:-1] in built:\n                built.add(w)\n                if len(w) > len(best):\n                    best = w\n        return best\n"
+    },
+    {
+      "name": "Trie + DFS through terminal nodes",
+      "time": "O(n * L)",
+      "space": "O(n * L)",
+      "explanation": "Insert all words in a trie with end flags and search depth-first, moving only to children that mark the end of a word, keeping the best word.",
+      "code": "class Solution:\n    def longestWord(self, words: List[str]) -> str:\n        root = {}\n        for w in words:\n            node = root\n            for ch in w:\n                node = node.setdefault(ch, {})\n            node[\"$\"] = w\n        best = \"\"\n        stack = [root]\n        while stack:\n            node = stack.pop()\n            for ch, child in node.items():\n                if ch == \"$\":\n                    continue\n                if \"$\" in child:\n                    w = child[\"$\"]\n                    if len(w) > len(best) or (len(w) == len(best) and w < best):\n                        best = w\n                    stack.append(child)\n        return best\n"
+    }
+  ],
+  "lab": {
+    "week": 10,
+    "star": false
+  }
+}

@@ -1,0 +1,375 @@
+{
+  "platform": "LeetCode",
+  "number": 618,
+  "code": "618",
+  "title": "Students Report By Geography",
+  "difficulty": "Hard",
+  "tags": [
+    "sql",
+    "pivot",
+    "window",
+    "group-by"
+  ],
+  "url": "https://leetcode.com/problems/students-report-by-geography/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>The <code>Student</code> table lists each student (names are unique) and the continent they come from: <code>America</code>, <code>Asia</code> or <code>Europe</code>. Turn it into a report with three columns <code>america</code>, <code>asia</code>, <code>europe</code>.</p><p>Inside each column the names are sorted alphabetically, and row <i>k</i> of the report holds the <i>k</i>-th name of every continent. A continent that has fewer students than the tallest column gets <code>NULL</code> in the missing rows. The report has as many rows as the largest continent has students, in rank order (first names first). The row order matters.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Student</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>name</code></td><td>text (primary key)</td></tr><tr><td><code>continent</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows matters here.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Student</code></p><table class=\"ex\"><thead><tr><th>name</th><th>continent</th></tr></thead><tbody><tr><td>Jane</td><td>America</td></tr><tr><td>Pascal</td><td>Europe</td></tr><tr><td>Xi</td><td>Asia</td></tr><tr><td>Jack</td><td>America</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>america</th><th>asia</th><th>europe</th></tr></thead><tbody><tr><td>Jack</td><td>Xi</td><td>Pascal</td></tr><tr><td>Jane</td><td>NULL</td><td>NULL</td></tr></tbody></table>\n<p><b>Example 2</b></p>\n<p>Input: <code>Student</code></p><table class=\"ex\"><thead><tr><th>name</th><th>continent</th></tr></thead><tbody><tr><td>Mo</td><td>Asia</td></tr><tr><td>Ana</td><td>Asia</td></tr><tr><td>Zed</td><td>Asia</td></tr><tr><td>Lea</td><td>Europe</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>america</th><th>asia</th><th>europe</th></tr></thead><tbody><tr><td>NULL</td><td>Ana</td><td>Lea</td></tr><tr><td>NULL</td><td>Mo</td><td>NULL</td></tr><tr><td>NULL</td><td>Zed</td><td>NULL</td></tr></tbody></table>",
+  "hints": [
+    "Give each student a rank inside their continent, ordered by name.",
+    "ROW_NUMBER() OVER (PARTITION BY continent ORDER BY name). Students with the same rank belong on the same output row.",
+    "GROUP BY the rank and use MAX(CASE WHEN continent = 'America' THEN name END) for each column; ORDER BY the rank."
+  ],
+  "starter": "-- Return america, asia, europe: names aligned by alphabetical rank, NULL if missing\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Student (name TEXT PRIMARY KEY, continent TEXT);\nINSERT INTO Student VALUES\n  ('Jane', 'America'),\n  ('Pascal', 'Europe'),\n  ('Xi', 'Asia'),\n  ('Jack', 'America');\n",
+      "expected": {
+        "columns": [
+          "america",
+          "asia",
+          "europe"
+        ],
+        "rows": [
+          [
+            "Jack",
+            "Xi",
+            "Pascal"
+          ],
+          [
+            "Jane",
+            null,
+            null
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Student (name TEXT PRIMARY KEY, continent TEXT);\nINSERT INTO Student VALUES\n  ('Mo', 'Asia'),\n  ('Ana', 'Asia'),\n  ('Zed', 'Asia'),\n  ('Lea', 'Europe');\n",
+      "expected": {
+        "columns": [
+          "america",
+          "asia",
+          "europe"
+        ],
+        "rows": [
+          [
+            null,
+            "Ana",
+            "Lea"
+          ],
+          [
+            null,
+            "Mo",
+            null
+          ],
+          [
+            null,
+            "Zed",
+            null
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Student (name TEXT PRIMARY KEY, continent TEXT);\n",
+      "expected": {
+        "columns": [
+          "america",
+          "asia",
+          "europe"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Student (name TEXT PRIMARY KEY, continent TEXT);\nINSERT INTO Student VALUES\n  ('Solo', 'Europe');\n",
+      "expected": {
+        "columns": [
+          "america",
+          "asia",
+          "europe"
+        ],
+        "rows": [
+          [
+            null,
+            null,
+            "Solo"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Student (name TEXT PRIMARY KEY, continent TEXT);\nINSERT INTO Student VALUES\n  ('A', 'America'),\n  ('B', 'Asia'),\n  ('C', 'Europe');\n",
+      "expected": {
+        "columns": [
+          "america",
+          "asia",
+          "europe"
+        ],
+        "rows": [
+          [
+            "A",
+            "B",
+            "C"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Student (name TEXT PRIMARY KEY, continent TEXT);\nINSERT INTO Student VALUES\n  ('B', 'America'),\n  ('A', 'America'),\n  ('C', 'America');\n",
+      "expected": {
+        "columns": [
+          "america",
+          "asia",
+          "europe"
+        ],
+        "rows": [
+          [
+            "A",
+            null,
+            null
+          ],
+          [
+            "B",
+            null,
+            null
+          ],
+          [
+            "C",
+            null,
+            null
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Student (name TEXT PRIMARY KEY, continent TEXT);\nINSERT INTO Student VALUES\n  ('Nia', 'America'),\n  ('Hana', 'Asia'),\n  ('Sia', 'Asia');\n",
+      "expected": {
+        "columns": [
+          "america",
+          "asia",
+          "europe"
+        ],
+        "rows": [
+          [
+            "Nia",
+            "Hana",
+            null
+          ],
+          [
+            null,
+            "Sia",
+            null
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Student (name TEXT PRIMARY KEY, continent TEXT);\nINSERT INTO Student VALUES\n  ('Tom', 'Europe');\n",
+      "expected": {
+        "columns": [
+          "america",
+          "asia",
+          "europe"
+        ],
+        "rows": [
+          [
+            null,
+            null,
+            "Tom"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Student (name TEXT PRIMARY KEY, continent TEXT);\nINSERT INTO Student VALUES\n  ('Gus', 'Europe'),\n  ('Fay', 'Europe'),\n  ('Cara', 'Europe'),\n  ('Quin', 'Europe');\n",
+      "expected": {
+        "columns": [
+          "america",
+          "asia",
+          "europe"
+        ],
+        "rows": [
+          [
+            null,
+            null,
+            "Cara"
+          ],
+          [
+            null,
+            null,
+            "Fay"
+          ],
+          [
+            null,
+            null,
+            "Gus"
+          ],
+          [
+            null,
+            null,
+            "Quin"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Student (name TEXT PRIMARY KEY, continent TEXT);\nINSERT INTO Student VALUES\n  ('Nia', 'Asia'),\n  ('Kai', 'Europe'),\n  ('Sia', 'Asia'),\n  ('Dev', 'Asia'),\n  ('Fay', 'Europe'),\n  ('Hana', 'Asia'),\n  ('Eli', 'America'),\n  ('Tom', 'Europe');\n",
+      "expected": {
+        "columns": [
+          "america",
+          "asia",
+          "europe"
+        ],
+        "rows": [
+          [
+            "Eli",
+            "Dev",
+            "Fay"
+          ],
+          [
+            null,
+            "Hana",
+            "Kai"
+          ],
+          [
+            null,
+            "Nia",
+            "Tom"
+          ],
+          [
+            null,
+            "Sia",
+            null
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Student (name TEXT PRIMARY KEY, continent TEXT);\nINSERT INTO Student VALUES\n  ('Ana', 'Asia'),\n  ('Ben', 'America'),\n  ('Dev', 'America');\n",
+      "expected": {
+        "columns": [
+          "america",
+          "asia",
+          "europe"
+        ],
+        "rows": [
+          [
+            "Ben",
+            "Ana",
+            null
+          ],
+          [
+            "Dev",
+            null,
+            null
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Student (name TEXT PRIMARY KEY, continent TEXT);\nINSERT INTO Student VALUES\n  ('Kai', 'Europe');\n",
+      "expected": {
+        "columns": [
+          "america",
+          "asia",
+          "europe"
+        ],
+        "rows": [
+          [
+            null,
+            null,
+            "Kai"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Student (name TEXT PRIMARY KEY, continent TEXT);\n",
+      "expected": {
+        "columns": [
+          "america",
+          "asia",
+          "europe"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Student (name TEXT PRIMARY KEY, continent TEXT);\nINSERT INTO Student VALUES\n  ('Jo', 'Europe'),\n  ('Nia', 'Asia'),\n  ('Raj', 'Europe'),\n  ('Quin', 'Europe'),\n  ('Eli', 'Europe');\n",
+      "expected": {
+        "columns": [
+          "america",
+          "asia",
+          "europe"
+        ],
+        "rows": [
+          [
+            null,
+            "Nia",
+            "Eli"
+          ],
+          [
+            null,
+            null,
+            "Jo"
+          ],
+          [
+            null,
+            null,
+            "Quin"
+          ],
+          [
+            null,
+            null,
+            "Raj"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Rank then pivot with CASE",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "A per-continent row number is the output row index; conditional MAX picks the right name for each column.",
+      "code": "WITH r AS (\n  SELECT name, continent,\n         ROW_NUMBER() OVER (PARTITION BY continent ORDER BY name) AS rn\n  FROM Student\n)\nSELECT MAX(CASE WHEN continent = 'America' THEN name END) AS america,\n       MAX(CASE WHEN continent = 'Asia' THEN name END) AS asia,\n       MAX(CASE WHEN continent = 'Europe' THEN name END) AS europe\nFROM r\nGROUP BY rn\nORDER BY rn;\n"
+    },
+    {
+      "name": "Left joins on rank",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Take the distinct ranks as the spine and left join each continent's name for that rank.",
+      "code": "WITH r AS (\n  SELECT name, continent,\n         ROW_NUMBER() OVER (PARTITION BY continent ORDER BY name) AS rn\n  FROM Student\n),\nspine AS (SELECT DISTINCT rn FROM r)\nSELECT a.name AS america, s.name AS asia, e.name AS europe\nFROM spine p\nLEFT JOIN r a ON a.rn = p.rn AND a.continent = 'America'\nLEFT JOIN r s ON s.rn = p.rn AND s.continent = 'Asia'\nLEFT JOIN r e ON e.rn = p.rn AND e.continent = 'Europe'\nORDER BY p.rn;\n"
+    }
+  ]
+}

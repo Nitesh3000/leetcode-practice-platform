@@ -1,0 +1,737 @@
+{
+  "platform": "LeetCode",
+  "number": 784,
+  "code": "784",
+  "title": "Letter Case Permutation",
+  "difficulty": "Medium",
+  "tags": [
+    "string",
+    "backtracking",
+    "bit-manipulation"
+  ],
+  "url": "https://leetcode.com/problems/letter-case-permutation/",
+  "style": "solution",
+  "function": "letterCasePermutation",
+  "statement": "<p>Every letter in <code>s</code> may be written in lowercase or uppercase; digits never change. Return all distinct strings you can get this way, in any order.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"a1b2\"\nOutput: [\"a1b2\",\"a1B2\",\"A1b2\",\"A1B2\"]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"3z4\"\nOutput: [\"3z4\",\"3Z4\"]</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s.length &lt;= 12\ns consists of lowercase letters, uppercase letters and digits</pre>",
+  "hints": [
+    "Each letter doubles the number of results; digits keep it unchanged.",
+    "Build results character by character: for a digit append it, for a letter branch into two.",
+    "A breadth-style loop (extend every partial string) or a DFS over positions both work."
+  ],
+  "starter": "class Solution:\n    def letterCasePermutation(self, s: str) -> List[str]:\n        pass\n",
+  "compare": "unordered",
+  "tests": [
+    {
+      "args": [
+        "a1b2"
+      ],
+      "expected": [
+        "a1b2",
+        "a1B2",
+        "A1b2",
+        "A1B2"
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        "3z4"
+      ],
+      "expected": [
+        "3z4",
+        "3Z4"
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        "1"
+      ],
+      "expected": [
+        "1"
+      ]
+    },
+    {
+      "args": [
+        "a"
+      ],
+      "expected": [
+        "a",
+        "A"
+      ]
+    },
+    {
+      "args": [
+        "Z"
+      ],
+      "expected": [
+        "z",
+        "Z"
+      ]
+    },
+    {
+      "args": [
+        "12345"
+      ],
+      "expected": [
+        "12345"
+      ]
+    },
+    {
+      "args": [
+        "aB"
+      ],
+      "expected": [
+        "ab",
+        "aB",
+        "Ab",
+        "AB"
+      ]
+    },
+    {
+      "args": [
+        "a1B2c3"
+      ],
+      "expected": [
+        "a1b2c3",
+        "a1b2C3",
+        "a1B2c3",
+        "a1B2C3",
+        "A1b2c3",
+        "A1b2C3",
+        "A1B2c3",
+        "A1B2C3"
+      ]
+    },
+    {
+      "args": [
+        "abcdefgh"
+      ],
+      "expected": [
+        "abcdefgh",
+        "abcdefgH",
+        "abcdefGh",
+        "abcdefGH",
+        "abcdeFgh",
+        "abcdeFgH",
+        "abcdeFGh",
+        "abcdeFGH",
+        "abcdEfgh",
+        "abcdEfgH",
+        "abcdEfGh",
+        "abcdEfGH",
+        "abcdEFgh",
+        "abcdEFgH",
+        "abcdEFGh",
+        "abcdEFGH",
+        "abcDefgh",
+        "abcDefgH",
+        "abcDefGh",
+        "abcDefGH",
+        "abcDeFgh",
+        "abcDeFgH",
+        "abcDeFGh",
+        "abcDeFGH",
+        "abcDEfgh",
+        "abcDEfgH",
+        "abcDEfGh",
+        "abcDEfGH",
+        "abcDEFgh",
+        "abcDEFgH",
+        "abcDEFGh",
+        "abcDEFGH",
+        "abCdefgh",
+        "abCdefgH",
+        "abCdefGh",
+        "abCdefGH",
+        "abCdeFgh",
+        "abCdeFgH",
+        "abCdeFGh",
+        "abCdeFGH",
+        "abCdEfgh",
+        "abCdEfgH",
+        "abCdEfGh",
+        "abCdEfGH",
+        "abCdEFgh",
+        "abCdEFgH",
+        "abCdEFGh",
+        "abCdEFGH",
+        "abCDefgh",
+        "abCDefgH",
+        "abCDefGh",
+        "abCDefGH",
+        "abCDeFgh",
+        "abCDeFgH",
+        "abCDeFGh",
+        "abCDeFGH",
+        "abCDEfgh",
+        "abCDEfgH",
+        "abCDEfGh",
+        "abCDEfGH",
+        "abCDEFgh",
+        "abCDEFgH",
+        "abCDEFGh",
+        "abCDEFGH",
+        "aBcdefgh",
+        "aBcdefgH",
+        "aBcdefGh",
+        "aBcdefGH",
+        "aBcdeFgh",
+        "aBcdeFgH",
+        "aBcdeFGh",
+        "aBcdeFGH",
+        "aBcdEfgh",
+        "aBcdEfgH",
+        "aBcdEfGh",
+        "aBcdEfGH",
+        "aBcdEFgh",
+        "aBcdEFgH",
+        "aBcdEFGh",
+        "aBcdEFGH",
+        "aBcDefgh",
+        "aBcDefgH",
+        "aBcDefGh",
+        "aBcDefGH",
+        "aBcDeFgh",
+        "aBcDeFgH",
+        "aBcDeFGh",
+        "aBcDeFGH",
+        "aBcDEfgh",
+        "aBcDEfgH",
+        "aBcDEfGh",
+        "aBcDEfGH",
+        "aBcDEFgh",
+        "aBcDEFgH",
+        "aBcDEFGh",
+        "aBcDEFGH",
+        "aBCdefgh",
+        "aBCdefgH",
+        "aBCdefGh",
+        "aBCdefGH",
+        "aBCdeFgh",
+        "aBCdeFgH",
+        "aBCdeFGh",
+        "aBCdeFGH",
+        "aBCdEfgh",
+        "aBCdEfgH",
+        "aBCdEfGh",
+        "aBCdEfGH",
+        "aBCdEFgh",
+        "aBCdEFgH",
+        "aBCdEFGh",
+        "aBCdEFGH",
+        "aBCDefgh",
+        "aBCDefgH",
+        "aBCDefGh",
+        "aBCDefGH",
+        "aBCDeFgh",
+        "aBCDeFgH",
+        "aBCDeFGh",
+        "aBCDeFGH",
+        "aBCDEfgh",
+        "aBCDEfgH",
+        "aBCDEfGh",
+        "aBCDEfGH",
+        "aBCDEFgh",
+        "aBCDEFgH",
+        "aBCDEFGh",
+        "aBCDEFGH",
+        "Abcdefgh",
+        "AbcdefgH",
+        "AbcdefGh",
+        "AbcdefGH",
+        "AbcdeFgh",
+        "AbcdeFgH",
+        "AbcdeFGh",
+        "AbcdeFGH",
+        "AbcdEfgh",
+        "AbcdEfgH",
+        "AbcdEfGh",
+        "AbcdEfGH",
+        "AbcdEFgh",
+        "AbcdEFgH",
+        "AbcdEFGh",
+        "AbcdEFGH",
+        "AbcDefgh",
+        "AbcDefgH",
+        "AbcDefGh",
+        "AbcDefGH",
+        "AbcDeFgh",
+        "AbcDeFgH",
+        "AbcDeFGh",
+        "AbcDeFGH",
+        "AbcDEfgh",
+        "AbcDEfgH",
+        "AbcDEfGh",
+        "AbcDEfGH",
+        "AbcDEFgh",
+        "AbcDEFgH",
+        "AbcDEFGh",
+        "AbcDEFGH",
+        "AbCdefgh",
+        "AbCdefgH",
+        "AbCdefGh",
+        "AbCdefGH",
+        "AbCdeFgh",
+        "AbCdeFgH",
+        "AbCdeFGh",
+        "AbCdeFGH",
+        "AbCdEfgh",
+        "AbCdEfgH",
+        "AbCdEfGh",
+        "AbCdEfGH",
+        "AbCdEFgh",
+        "AbCdEFgH",
+        "AbCdEFGh",
+        "AbCdEFGH",
+        "AbCDefgh",
+        "AbCDefgH",
+        "AbCDefGh",
+        "AbCDefGH",
+        "AbCDeFgh",
+        "AbCDeFgH",
+        "AbCDeFGh",
+        "AbCDeFGH",
+        "AbCDEfgh",
+        "AbCDEfgH",
+        "AbCDEfGh",
+        "AbCDEfGH",
+        "AbCDEFgh",
+        "AbCDEFgH",
+        "AbCDEFGh",
+        "AbCDEFGH",
+        "ABcdefgh",
+        "ABcdefgH",
+        "ABcdefGh",
+        "ABcdefGH",
+        "ABcdeFgh",
+        "ABcdeFgH",
+        "ABcdeFGh",
+        "ABcdeFGH",
+        "ABcdEfgh",
+        "ABcdEfgH",
+        "ABcdEfGh",
+        "ABcdEfGH",
+        "ABcdEFgh",
+        "ABcdEFgH",
+        "ABcdEFGh",
+        "ABcdEFGH",
+        "ABcDefgh",
+        "ABcDefgH",
+        "ABcDefGh",
+        "ABcDefGH",
+        "ABcDeFgh",
+        "ABcDeFgH",
+        "ABcDeFGh",
+        "ABcDeFGH",
+        "ABcDEfgh",
+        "ABcDEfgH",
+        "ABcDEfGh",
+        "ABcDEfGH",
+        "ABcDEFgh",
+        "ABcDEFgH",
+        "ABcDEFGh",
+        "ABcDEFGH",
+        "ABCdefgh",
+        "ABCdefgH",
+        "ABCdefGh",
+        "ABCdefGH",
+        "ABCdeFgh",
+        "ABCdeFgH",
+        "ABCdeFGh",
+        "ABCdeFGH",
+        "ABCdEfgh",
+        "ABCdEfgH",
+        "ABCdEfGh",
+        "ABCdEfGH",
+        "ABCdEFgh",
+        "ABCdEFgH",
+        "ABCdEFGh",
+        "ABCdEFGH",
+        "ABCDefgh",
+        "ABCDefgH",
+        "ABCDefGh",
+        "ABCDefGH",
+        "ABCDeFgh",
+        "ABCDeFgH",
+        "ABCDeFGh",
+        "ABCDeFGH",
+        "ABCDEfgh",
+        "ABCDEfgH",
+        "ABCDEfGh",
+        "ABCDEfGH",
+        "ABCDEFgh",
+        "ABCDEFgH",
+        "ABCDEFGh",
+        "ABCDEFGH"
+      ]
+    },
+    {
+      "args": [
+        "ac"
+      ],
+      "expected": [
+        "ac",
+        "aC",
+        "Ac",
+        "AC"
+      ]
+    },
+    {
+      "args": [
+        "YZY"
+      ],
+      "expected": [
+        "yzy",
+        "yzY",
+        "yZy",
+        "yZY",
+        "Yzy",
+        "YzY",
+        "YZy",
+        "YZY"
+      ]
+    },
+    {
+      "args": [
+        "3XaY102"
+      ],
+      "expected": [
+        "3xay102",
+        "3xaY102",
+        "3xAy102",
+        "3xAY102",
+        "3Xay102",
+        "3XaY102",
+        "3XAy102",
+        "3XAY102"
+      ]
+    },
+    {
+      "args": [
+        "Z33Y"
+      ],
+      "expected": [
+        "z33y",
+        "z33Y",
+        "Z33y",
+        "Z33Y"
+      ]
+    },
+    {
+      "args": [
+        "Y"
+      ],
+      "expected": [
+        "y",
+        "Y"
+      ]
+    },
+    {
+      "args": [
+        "Z13XX1c"
+      ],
+      "expected": [
+        "z13xx1c",
+        "z13xx1C",
+        "z13xX1c",
+        "z13xX1C",
+        "z13Xx1c",
+        "z13Xx1C",
+        "z13XX1c",
+        "z13XX1C",
+        "Z13xx1c",
+        "Z13xx1C",
+        "Z13xX1c",
+        "Z13xX1C",
+        "Z13Xx1c",
+        "Z13Xx1C",
+        "Z13XX1c",
+        "Z13XX1C"
+      ]
+    },
+    {
+      "args": [
+        "aYbY"
+      ],
+      "expected": [
+        "ayby",
+        "aybY",
+        "ayBy",
+        "ayBY",
+        "aYby",
+        "aYbY",
+        "aYBy",
+        "aYBY",
+        "Ayby",
+        "AybY",
+        "AyBy",
+        "AyBY",
+        "AYby",
+        "AYbY",
+        "AYBy",
+        "AYBY"
+      ]
+    },
+    {
+      "args": [
+        "X3Y1"
+      ],
+      "expected": [
+        "x3y1",
+        "x3Y1",
+        "X3y1",
+        "X3Y1"
+      ]
+    },
+    {
+      "args": [
+        "aa2XXb2"
+      ],
+      "expected": [
+        "aa2xxb2",
+        "aa2xxB2",
+        "aa2xXb2",
+        "aa2xXB2",
+        "aa2Xxb2",
+        "aa2XxB2",
+        "aa2XXb2",
+        "aa2XXB2",
+        "aA2xxb2",
+        "aA2xxB2",
+        "aA2xXb2",
+        "aA2xXB2",
+        "aA2Xxb2",
+        "aA2XxB2",
+        "aA2XXb2",
+        "aA2XXB2",
+        "Aa2xxb2",
+        "Aa2xxB2",
+        "Aa2xXb2",
+        "Aa2xXB2",
+        "Aa2Xxb2",
+        "Aa2XxB2",
+        "Aa2XXb2",
+        "Aa2XXB2",
+        "AA2xxb2",
+        "AA2xxB2",
+        "AA2xXb2",
+        "AA2xXB2",
+        "AA2Xxb2",
+        "AA2XxB2",
+        "AA2XXb2",
+        "AA2XXB2"
+      ]
+    },
+    {
+      "args": [
+        "0"
+      ],
+      "expected": [
+        "0"
+      ]
+    },
+    {
+      "args": [
+        "0YY"
+      ],
+      "expected": [
+        "0yy",
+        "0yY",
+        "0Yy",
+        "0YY"
+      ]
+    },
+    {
+      "args": [
+        "b2Z"
+      ],
+      "expected": [
+        "b2z",
+        "b2Z",
+        "B2z",
+        "B2Z"
+      ]
+    },
+    {
+      "args": [
+        "a3ba23"
+      ],
+      "expected": [
+        "a3ba23",
+        "a3bA23",
+        "a3Ba23",
+        "a3BA23",
+        "A3ba23",
+        "A3bA23",
+        "A3Ba23",
+        "A3BA23"
+      ]
+    },
+    {
+      "args": [
+        "1Y"
+      ],
+      "expected": [
+        "1y",
+        "1Y"
+      ]
+    },
+    {
+      "args": [
+        "3aXY"
+      ],
+      "expected": [
+        "3axy",
+        "3axY",
+        "3aXy",
+        "3aXY",
+        "3Axy",
+        "3AxY",
+        "3AXy",
+        "3AXY"
+      ]
+    },
+    {
+      "args": [
+        "ca"
+      ],
+      "expected": [
+        "ca",
+        "cA",
+        "Ca",
+        "CA"
+      ]
+    },
+    {
+      "args": [
+        "aZ0a"
+      ],
+      "expected": [
+        "az0a",
+        "az0A",
+        "aZ0a",
+        "aZ0A",
+        "Az0a",
+        "Az0A",
+        "AZ0a",
+        "AZ0A"
+      ]
+    },
+    {
+      "args": [
+        "Y1aX03Z"
+      ],
+      "expected": [
+        "y1ax03z",
+        "y1ax03Z",
+        "y1aX03z",
+        "y1aX03Z",
+        "y1Ax03z",
+        "y1Ax03Z",
+        "y1AX03z",
+        "y1AX03Z",
+        "Y1ax03z",
+        "Y1ax03Z",
+        "Y1aX03z",
+        "Y1aX03Z",
+        "Y1Ax03z",
+        "Y1Ax03Z",
+        "Y1AX03z",
+        "Y1AX03Z"
+      ]
+    },
+    {
+      "args": [
+        "1b2XYb2"
+      ],
+      "expected": [
+        "1b2xyb2",
+        "1b2xyB2",
+        "1b2xYb2",
+        "1b2xYB2",
+        "1b2Xyb2",
+        "1b2XyB2",
+        "1b2XYb2",
+        "1b2XYB2",
+        "1B2xyb2",
+        "1B2xyB2",
+        "1B2xYb2",
+        "1B2xYB2",
+        "1B2Xyb2",
+        "1B2XyB2",
+        "1B2XYb2",
+        "1B2XYB2"
+      ]
+    },
+    {
+      "args": [
+        "2Xa2ca"
+      ],
+      "expected": [
+        "2xa2ca",
+        "2xa2cA",
+        "2xa2Ca",
+        "2xa2CA",
+        "2xA2ca",
+        "2xA2cA",
+        "2xA2Ca",
+        "2xA2CA",
+        "2Xa2ca",
+        "2Xa2cA",
+        "2Xa2Ca",
+        "2Xa2CA",
+        "2XA2ca",
+        "2XA2cA",
+        "2XA2Ca",
+        "2XA2CA"
+      ]
+    },
+    {
+      "args": [
+        "X000XX0"
+      ],
+      "expected": [
+        "x000xx0",
+        "x000xX0",
+        "x000Xx0",
+        "x000XX0",
+        "X000xx0",
+        "X000xX0",
+        "X000Xx0",
+        "X000XX0"
+      ]
+    },
+    {
+      "args": [
+        "Y033b1"
+      ],
+      "expected": [
+        "y033b1",
+        "y033B1",
+        "Y033b1",
+        "Y033B1"
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Iterative expansion",
+      "time": "O(2^L * n)",
+      "space": "O(2^L * n)",
+      "explanation": "Keep a list of partial strings. For each letter, replace every partial string by two copies, one per case.",
+      "code": "class Solution:\n    def letterCasePermutation(self, s: str) -> List[str]:\n        res = [\"\"]\n        for ch in s:\n            if ch.isalpha():\n                res = [p + c for p in res for c in (ch.lower(), ch.upper())]\n            else:\n                res = [p + ch for p in res]\n        return res\n"
+    },
+    {
+      "name": "Backtracking",
+      "time": "O(2^L * n)",
+      "space": "O(n)",
+      "explanation": "Walk through positions; at a letter, recurse once with each case; at a digit recurse once.",
+      "code": "class Solution:\n    def letterCasePermutation(self, s: str) -> List[str]:\n        res, cur = [], list(s)\n\n        def dfs(i):\n            if i == len(cur):\n                res.append(\"\".join(cur))\n                return\n            dfs(i + 1)\n            if cur[i].isalpha():\n                cur[i] = cur[i].swapcase()\n                dfs(i + 1)\n                cur[i] = cur[i].swapcase()\n\n        dfs(0)\n        return res\n"
+    }
+  ],
+  "lab": {
+    "week": 3,
+    "star": false
+  }
+}

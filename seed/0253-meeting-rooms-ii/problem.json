@@ -1,0 +1,827 @@
+{
+  "platform": "LeetCode",
+  "number": 253,
+  "code": "253",
+  "title": "Meeting Rooms II",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "two-pointers",
+    "greedy",
+    "sorting",
+    "heap-priority-queue"
+  ],
+  "url": "https://leetcode.com/problems/meeting-rooms-ii/",
+  "style": "solution",
+  "function": "minMeetingRooms",
+  "statement": "<p>You are given meetings as <code>intervals[i] = [start, end]</code>. Every meeting needs a room to itself for its whole duration, and a room freed at time <code>t</code> can host a meeting that starts at <code>t</code>.</p>\n<p>Return the smallest number of rooms that lets every meeting take place.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: intervals = [[1,4],[2,5],[4,8]]\nOutput: 2\nExplanation: Meetings 1 and 2 overlap, but meeting 3 can reuse the room of meeting 1 because that one ends at 4.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: intervals = [[3,4],[1,2],[2,3]]\nOutput: 1\nExplanation: They run back to back, so one room is enough.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= intervals.length &lt;= 10^4\n0 &lt;= start &lt; end &lt;= 10^6</pre>",
+  "hints": [
+    "The answer equals the largest number of meetings that are running at the same moment.",
+    "Sort the meetings by start time. Track the end times of the meetings currently holding a room.",
+    "A min-heap of end times works: before giving a new meeting a room, pop the earliest end if it is <= the new start. The heap size peaks at the answer."
+  ],
+  "starter": "class Solution:\n    def minMeetingRooms(self, intervals: list[list[int]]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          [
+            1,
+            4
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            4,
+            8
+          ]
+        ]
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            3,
+            4
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            1
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            5
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            0,
+            5
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            30
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            15,
+            20
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            10
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            6
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            18,
+            25
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            20,
+            23
+          ],
+          [
+            14,
+            22
+          ],
+          [
+            9,
+            17
+          ],
+          [
+            18,
+            19
+          ],
+          [
+            25,
+            32
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            23,
+            28
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            3
+          ],
+          [
+            11,
+            14
+          ],
+          [
+            8,
+            15
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            18,
+            28
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            4,
+            7
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            8,
+            18
+          ],
+          [
+            21,
+            24
+          ],
+          [
+            6,
+            9
+          ],
+          [
+            25,
+            35
+          ],
+          [
+            13,
+            20
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            11,
+            14
+          ],
+          [
+            0,
+            9
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            22
+          ],
+          [
+            2,
+            10
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            10,
+            14
+          ],
+          [
+            6,
+            13
+          ],
+          [
+            24,
+            28
+          ],
+          [
+            6,
+            15
+          ],
+          [
+            14,
+            20
+          ],
+          [
+            4,
+            7
+          ],
+          [
+            9,
+            17
+          ],
+          [
+            8,
+            18
+          ],
+          [
+            13,
+            23
+          ],
+          [
+            23,
+            24
+          ]
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          [
+            25,
+            31
+          ],
+          [
+            20,
+            24
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            7,
+            12
+          ],
+          [
+            1,
+            8
+          ],
+          [
+            10,
+            20
+          ],
+          [
+            7,
+            11
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            13,
+            17
+          ],
+          [
+            16,
+            17
+          ],
+          [
+            22,
+            26
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            4,
+            11
+          ],
+          [
+            23,
+            30
+          ],
+          [
+            1,
+            9
+          ],
+          [
+            16,
+            17
+          ],
+          [
+            6,
+            11
+          ],
+          [
+            5,
+            13
+          ],
+          [
+            17,
+            26
+          ],
+          [
+            13,
+            14
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            7
+          ],
+          [
+            13,
+            21
+          ],
+          [
+            18,
+            21
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            22,
+            26
+          ],
+          [
+            19,
+            28
+          ],
+          [
+            21,
+            27
+          ],
+          [
+            12,
+            19
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            23,
+            32
+          ],
+          [
+            19,
+            23
+          ],
+          [
+            7,
+            9
+          ],
+          [
+            19,
+            28
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            10
+          ],
+          [
+            14,
+            16
+          ],
+          [
+            3,
+            7
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            2,
+            3
+          ],
+          [
+            9,
+            19
+          ],
+          [
+            21,
+            22
+          ],
+          [
+            5,
+            9
+          ],
+          [
+            5,
+            12
+          ],
+          [
+            18,
+            23
+          ],
+          [
+            15,
+            17
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            0,
+            9
+          ],
+          [
+            16,
+            22
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            15,
+            21
+          ],
+          [
+            8,
+            9
+          ],
+          [
+            25,
+            28
+          ],
+          [
+            3,
+            11
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            14,
+            22
+          ],
+          [
+            6,
+            14
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            21,
+            31
+          ],
+          [
+            16,
+            23
+          ],
+          [
+            16,
+            21
+          ],
+          [
+            22,
+            31
+          ],
+          [
+            12,
+            15
+          ],
+          [
+            21,
+            28
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            24,
+            31
+          ],
+          [
+            16,
+            19
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            7
+          ],
+          [
+            3,
+            11
+          ],
+          [
+            23,
+            27
+          ],
+          [
+            23,
+            28
+          ],
+          [
+            25,
+            35
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            2,
+            3
+          ],
+          [
+            15,
+            24
+          ],
+          [
+            14,
+            16
+          ],
+          [
+            13,
+            23
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            10
+          ],
+          [
+            16,
+            24
+          ],
+          [
+            14,
+            23
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            1,
+            11
+          ],
+          [
+            14,
+            16
+          ],
+          [
+            19,
+            26
+          ],
+          [
+            12,
+            15
+          ],
+          [
+            2,
+            5
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            25,
+            26
+          ],
+          [
+            1,
+            9
+          ],
+          [
+            11,
+            19
+          ],
+          [
+            21,
+            27
+          ],
+          [
+            25,
+            29
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            16,
+            22
+          ],
+          [
+            24,
+            30
+          ],
+          [
+            25,
+            31
+          ]
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          [
+            19,
+            24
+          ],
+          [
+            22,
+            28
+          ]
+        ]
+      ],
+      "expected": 2
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Min-heap of end times",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Process meetings by start time. The heap holds end times of occupied rooms; if the earliest one is not after the new start, that room is reused. The final heap size is the rooms needed.",
+      "code": "import heapq\n\n\nclass Solution:\n    def minMeetingRooms(self, intervals: list[list[int]]) -> int:\n        ends = []\n        for start, end in sorted(intervals):\n            if ends and ends[0] <= start:\n                heapq.heapreplace(ends, end)\n            else:\n                heapq.heappush(ends, end)\n        return len(ends)\n"
+    },
+    {
+      "name": "Sorted starts and ends",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Sort start times and end times separately. Walk through starts; whenever the smallest unmatched end is <= the current start, a room has been freed, otherwise a new room is counted.",
+      "code": "class Solution:\n    def minMeetingRooms(self, intervals: list[list[int]]) -> int:\n        starts = sorted(s for s, _ in intervals)\n        ends = sorted(e for _, e in intervals)\n        rooms = 0\n        j = 0\n        for s in starts:\n            if ends[j] <= s:\n                j += 1\n            else:\n                rooms += 1\n        return rooms\n"
+    }
+  ],
+  "lab": {
+    "week": 7,
+    "star": false
+  }
+}

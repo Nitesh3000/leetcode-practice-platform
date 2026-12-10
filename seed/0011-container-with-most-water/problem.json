@@ -1,0 +1,438 @@
+{
+  "platform": "LeetCode",
+  "number": 11,
+  "code": "11",
+  "title": "Container With Most Water",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "two-pointers",
+    "greedy"
+  ],
+  "url": "https://leetcode.com/problems/container-with-most-water/",
+  "style": "solution",
+  "function": "maxArea",
+  "statement": "<p>The list <code>height</code> describes vertical lines standing at x = 0, 1, 2, ... Pick two lines. Together with the x-axis they form a container; its water level is limited by the shorter line.</p>\n<p>Return the largest amount of water (area) any pair of lines can hold. The container may not be tilted.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: height = [1,8,6,2,5,4,8,3,7]\nOutput: 49\nExplanation: Lines at index 1 (height 8) and 8 (height 7): width 7 x height 7 = 49.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: height = [1,1]\nOutput: 1</pre>\n<p><b>Constraints:</b></p>\n<pre>2 &lt;= height.length &lt;= 10^5\n0 &lt;= height[i] &lt;= 10^4</pre>",
+  "hints": [
+    "Area of lines i < j is (j - i) * min(height[i], height[j]). Trying all pairs is O(n^2).",
+    "Start with the widest container (first and last line). What happens to the width when you move one pointer inward?",
+    "Moving the taller line can never help (width shrinks, height is still capped by the short one). Always move the shorter line."
+  ],
+  "starter": "class Solution:\n    def maxArea(self, height: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          8,
+          6,
+          2,
+          5,
+          4,
+          8,
+          3,
+          7
+        ]
+      ],
+      "expected": 49,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          1
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0,
+          0
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          4,
+          3,
+          2,
+          1,
+          4
+        ]
+      ],
+      "expected": 16
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          5,
+          5,
+          5,
+          5
+        ]
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          9,
+          2,
+          8,
+          5,
+          1,
+          17
+        ]
+      ],
+      "expected": 45
+    },
+    {
+      "args": [
+        [
+          12,
+          4,
+          5,
+          13,
+          13
+        ]
+      ],
+      "expected": 48
+    },
+    {
+      "args": [
+        [
+          8,
+          15,
+          6,
+          6,
+          13,
+          17,
+          3
+        ]
+      ],
+      "expected": 60
+    },
+    {
+      "args": [
+        [
+          0,
+          8,
+          19,
+          6,
+          17,
+          1,
+          5,
+          1,
+          18,
+          15
+        ]
+      ],
+      "expected": 108
+    },
+    {
+      "args": [
+        [
+          20,
+          20,
+          12,
+          15,
+          16,
+          20,
+          12,
+          19,
+          0,
+          4
+        ]
+      ],
+      "expected": 133
+    },
+    {
+      "args": [
+        [
+          12,
+          3,
+          19,
+          15,
+          11
+        ]
+      ],
+      "expected": 44
+    },
+    {
+      "args": [
+        [
+          15,
+          3,
+          11,
+          3
+        ]
+      ],
+      "expected": 22
+    },
+    {
+      "args": [
+        [
+          18,
+          13,
+          3,
+          5,
+          1,
+          7,
+          19,
+          12,
+          20,
+          7,
+          1,
+          14
+        ]
+      ],
+      "expected": 154
+    },
+    {
+      "args": [
+        [
+          3,
+          20,
+          18,
+          14,
+          10,
+          0,
+          15,
+          1,
+          0
+        ]
+      ],
+      "expected": 75
+    },
+    {
+      "args": [
+        [
+          14,
+          14,
+          4,
+          5,
+          6,
+          4,
+          5
+        ]
+      ],
+      "expected": 30
+    },
+    {
+      "args": [
+        [
+          0,
+          8,
+          5,
+          8,
+          4,
+          12,
+          12,
+          15,
+          9,
+          15,
+          2
+        ]
+      ],
+      "expected": 64
+    },
+    {
+      "args": [
+        [
+          0,
+          20,
+          17,
+          14,
+          5,
+          13,
+          13,
+          15
+        ]
+      ],
+      "expected": 90
+    },
+    {
+      "args": [
+        [
+          8,
+          3
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          10,
+          19,
+          10,
+          11,
+          11
+        ]
+      ],
+      "expected": 40
+    },
+    {
+      "args": [
+        [
+          15,
+          16,
+          14,
+          11
+        ]
+      ],
+      "expected": 33
+    },
+    {
+      "args": [
+        [
+          5,
+          20,
+          19,
+          11,
+          4,
+          8,
+          11,
+          5,
+          17,
+          5,
+          6
+        ]
+      ],
+      "expected": 119
+    },
+    {
+      "args": [
+        [
+          16,
+          5,
+          6,
+          6,
+          16,
+          14,
+          12,
+          6,
+          9,
+          20,
+          12,
+          19
+        ]
+      ],
+      "expected": 176
+    },
+    {
+      "args": [
+        [
+          12,
+          16,
+          7,
+          15,
+          0,
+          1,
+          11,
+          1
+        ]
+      ],
+      "expected": 66
+    },
+    {
+      "args": [
+        [
+          16,
+          20,
+          18,
+          0,
+          18,
+          11,
+          9,
+          6,
+          1
+        ]
+      ],
+      "expected": 64
+    },
+    {
+      "args": [
+        [
+          14,
+          17,
+          16,
+          14,
+          12,
+          14,
+          19,
+          13,
+          4,
+          6,
+          4
+        ]
+      ],
+      "expected": 91
+    },
+    {
+      "args": [
+        [
+          5,
+          1,
+          5,
+          20,
+          10
+        ]
+      ],
+      "expected": 20
+    },
+    {
+      "args": [
+        [
+          6,
+          12,
+          10,
+          13,
+          17,
+          11,
+          14,
+          11,
+          18,
+          19
+        ]
+      ],
+      "expected": 96
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Brute force",
+      "time": "O(n^2)",
+      "space": "O(1)",
+      "explanation": "Check the area of every pair of lines and keep the maximum.",
+      "code": "class Solution:\n    def maxArea(self, height: list[int]) -> int:\n        best = 0\n        for i in range(len(height)):\n            for j in range(i + 1, len(height)):\n                best = max(best, (j - i) * min(height[i], height[j]))\n        return best\n"
+    },
+    {
+      "name": "Two pointers",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Start with the outermost lines. Record the area, then move the pointer at the shorter line inward: keeping it can only give a smaller or equal area, while moving it might find a taller line.",
+      "code": "class Solution:\n    def maxArea(self, height: list[int]) -> int:\n        left, right = 0, len(height) - 1\n        best = 0\n        while left < right:\n            best = max(best, (right - left) * min(height[left], height[right]))\n            if height[left] < height[right]:\n                left += 1\n            else:\n                right -= 1\n        return best\n"
+    }
+  ],
+  "lab": {
+    "week": 10,
+    "star": true
+  }
+}

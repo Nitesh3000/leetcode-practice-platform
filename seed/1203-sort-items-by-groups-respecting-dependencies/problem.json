@@ -1,0 +1,807 @@
+{
+  "platform": "LeetCode",
+  "number": 1203,
+  "code": "1203",
+  "title": "Sort Items by Groups Respecting Dependencies",
+  "difficulty": "Hard",
+  "tags": [
+    "depth-first-search",
+    "breadth-first-search",
+    "graph",
+    "topological-sort"
+  ],
+  "url": "https://leetcode.com/problems/sort-items-by-groups-respecting-dependencies/",
+  "style": "solution",
+  "function": "sortItems",
+  "statement": "<p>There are <code>n</code> items numbered <code>0..n-1</code>. Item <code>i</code> belongs to group <code>group[i]</code> (a number from <code>0</code> to <code>m-1</code>), or to no group at all if <code>group[i] == -1</code>. A group may have no items.</p>\n<p><code>beforeItems[i]</code> lists the items that must appear <b>earlier</b> in the final order than item <code>i</code>. Produce an ordering of all the items such that (1) every item comes after everything in its <code>beforeItems</code> list, and (2) the items of each group stand next to each other, with no foreign items in between.</p>\n<p>Return any valid ordering as a list, or an empty list if none exists. The judge verifies the order you return.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: n = 8, m = 2, group = [-1,-1,1,0,0,1,0,-1], beforeItems = [[],[6],[5],[6],[3,6],[],[],[]]\nOutput: [0,5,2,6,3,4,1,7]\nExplanation: Group 1 is items 2 and 5 (adjacent, with 5 before 2); group 0 is items 3, 4, 6 (adjacent with 6 before 3 before 4). Other valid orders are accepted too.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: n = 8, m = 2, group = [-1,-1,1,0,0,1,0,-1], beforeItems = [[],[6],[5],[6],[3],[],[4],[]]\nOutput: []\nExplanation: Items 3, 4 and 6 form a dependency cycle, so no order exists.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= m &lt;= n &lt;= 3 * 10^4\ngroup.length == beforeItems.length == n\n-1 &lt;= group[i] &lt;= m - 1\n0 &lt;= beforeItems[i].length &lt;= n - 1\n0 &lt;= beforeItems[i][j] &lt;= n - 1\ni != beforeItems[i][j]\nbeforeItems[i] has no duplicates</pre>",
+  "hints": [
+    "There are two layers of ordering: between items, and between whole groups. Items without a group can be treated as groups of their own size one.",
+    "A dependency between items of different groups becomes a dependency between those groups. Topologically sort the groups, and separately topologically sort all the items.",
+    "If either sort finds a cycle, return []. Otherwise walk the groups in their sorted order and list each group's items in item-sorted order."
+  ],
+  "starter": "class Solution:\n    def sortItems(self, n: int, m: int, group: List[int], beforeItems: List[List[int]]) -> List[int]:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        8,
+        2,
+        [
+          -1,
+          -1,
+          1,
+          0,
+          0,
+          1,
+          0,
+          -1
+        ],
+        [
+          [],
+          [
+            6
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            3,
+            6
+          ],
+          [],
+          [],
+          []
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})",
+      "example": true
+    },
+    {
+      "args": [
+        8,
+        2,
+        [
+          -1,
+          -1,
+          1,
+          0,
+          0,
+          1,
+          0,
+          -1
+        ],
+        [
+          [],
+          [
+            6
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            3
+          ],
+          [],
+          [
+            4
+          ],
+          []
+        ]
+      ],
+      "check": "result == []",
+      "example": true
+    },
+    {
+      "args": [
+        1,
+        1,
+        [
+          -1
+        ],
+        [
+          []
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        1,
+        1,
+        [
+          0
+        ],
+        [
+          []
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        2,
+        1,
+        [
+          -1,
+          -1
+        ],
+        [
+          [
+            1
+          ],
+          [
+            0
+          ]
+        ]
+      ],
+      "check": "result == []"
+    },
+    {
+      "args": [
+        3,
+        1,
+        [
+          0,
+          -1,
+          0
+        ],
+        [
+          [],
+          [
+            0
+          ],
+          [
+            1
+          ]
+        ]
+      ],
+      "check": "result == []"
+    },
+    {
+      "args": [
+        4,
+        2,
+        [
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          [],
+          [],
+          [
+            1
+          ],
+          [
+            0
+          ]
+        ]
+      ],
+      "check": "result == []"
+    },
+    {
+      "args": [
+        4,
+        2,
+        [
+          0,
+          0,
+          1,
+          1
+        ],
+        [
+          [],
+          [],
+          [
+            0
+          ],
+          [
+            1
+          ]
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        2,
+        1,
+        [
+          -1,
+          0
+        ],
+        [
+          [],
+          []
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        5,
+        2,
+        [
+          0,
+          0,
+          1,
+          -1,
+          -1
+        ],
+        [
+          [
+            2
+          ],
+          [],
+          [],
+          [
+            0,
+            4
+          ],
+          []
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        2,
+        1,
+        [
+          -1,
+          -1
+        ],
+        [
+          [
+            1
+          ],
+          []
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        6,
+        1,
+        [
+          0,
+          -1,
+          0,
+          0,
+          0,
+          -1
+        ],
+        [
+          [],
+          [],
+          [
+            3,
+            5
+          ],
+          [
+            0
+          ],
+          [],
+          []
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        7,
+        3,
+        [
+          -1,
+          -1,
+          1,
+          1,
+          0,
+          2,
+          1
+        ],
+        [
+          [
+            3
+          ],
+          [],
+          [],
+          [],
+          [
+            3,
+            6
+          ],
+          [],
+          []
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        5,
+        1,
+        [
+          0,
+          0,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          [],
+          [],
+          [
+            1
+          ],
+          [
+            4
+          ],
+          []
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        2,
+        3,
+        [
+          1,
+          1
+        ],
+        [
+          [],
+          []
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        1,
+        3,
+        [
+          -1
+        ],
+        [
+          []
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        2,
+        2,
+        [
+          1,
+          -1
+        ],
+        [
+          [],
+          []
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        5,
+        2,
+        [
+          0,
+          0,
+          -1,
+          1,
+          -1
+        ],
+        [
+          [],
+          [],
+          [
+            1
+          ],
+          [],
+          [
+            0
+          ]
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        2,
+        1,
+        [
+          0,
+          -1
+        ],
+        [
+          [],
+          []
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        6,
+        2,
+        [
+          0,
+          -1,
+          -1,
+          1,
+          1,
+          -1
+        ],
+        [
+          [],
+          [],
+          [
+            1
+          ],
+          [],
+          [],
+          [
+            1,
+            3
+          ]
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        7,
+        3,
+        [
+          0,
+          2,
+          -1,
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          [
+            3
+          ],
+          [
+            5
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            1
+          ],
+          []
+        ]
+      ],
+      "check": "result == []"
+    },
+    {
+      "args": [
+        4,
+        1,
+        [
+          0,
+          0,
+          -1,
+          -1
+        ],
+        [
+          [],
+          [],
+          [],
+          [
+            0
+          ]
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        7,
+        3,
+        [
+          0,
+          -1,
+          2,
+          1,
+          0,
+          -1,
+          0
+        ],
+        [
+          [
+            6
+          ],
+          [
+            6
+          ],
+          [
+            3,
+            6
+          ],
+          [],
+          [],
+          [
+            2
+          ],
+          []
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        7,
+        2,
+        [
+          -1,
+          0,
+          0,
+          -1,
+          1,
+          -1,
+          1
+        ],
+        [
+          [],
+          [
+            3
+          ],
+          [
+            6
+          ],
+          [],
+          [],
+          [
+            4
+          ],
+          [
+            5
+          ]
+        ]
+      ],
+      "check": "result == []"
+    },
+    {
+      "args": [
+        6,
+        1,
+        [
+          -1,
+          0,
+          -1,
+          0,
+          0,
+          -1
+        ],
+        [
+          [],
+          [
+            3
+          ],
+          [
+            3
+          ],
+          [],
+          [],
+          [
+            0
+          ]
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        2,
+        3,
+        [
+          -1,
+          -1
+        ],
+        [
+          [],
+          [
+            0
+          ]
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        1,
+        3,
+        [
+          0
+        ],
+        [
+          []
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        2,
+        3,
+        [
+          -1,
+          1
+        ],
+        [
+          [],
+          []
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        1,
+        2,
+        [
+          1
+        ],
+        [
+          []
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        5,
+        3,
+        [
+          2,
+          0,
+          2,
+          2,
+          2
+        ],
+        [
+          [
+            1
+          ],
+          [],
+          [
+            3
+          ],
+          [],
+          []
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        7,
+        3,
+        [
+          -1,
+          0,
+          1,
+          1,
+          0,
+          2,
+          2
+        ],
+        [
+          [],
+          [],
+          [],
+          [
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            1
+          ],
+          []
+        ]
+      ],
+      "check": "result == []"
+    },
+    {
+      "args": [
+        3,
+        2,
+        [
+          0,
+          -1,
+          1
+        ],
+        [
+          [],
+          [
+            0
+          ],
+          []
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        1,
+        2,
+        [
+          -1
+        ],
+        [
+          []
+        ]
+      ],
+      "check": "sorted(result) == list(range(n)) and (lambda pos: all(pos[b] < pos[i] for i in range(n) for b in beforeItems[i]) and all(max(pos[i] for i in range(n) if group[i] == g) - min(pos[i] for i in range(n) if group[i] == g) + 1 == sum(1 for i in range(n) if group[i] == g) for g in set(group) if g != -1))({x: i for i, x in enumerate(result)})"
+    },
+    {
+      "args": [
+        3,
+        3,
+        [
+          0,
+          -1,
+          -1
+        ],
+        [
+          [
+            1
+          ],
+          [
+            0
+          ],
+          []
+        ]
+      ],
+      "check": "result == []"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Two-level topological sort with Kahn's algorithm",
+      "time": "O(n + m + edges)",
+      "space": "O(n + m + edges)",
+      "explanation": "Give every ungrouped item its own new group id. Build one graph over items and one over groups (an edge between groups for each cross-group dependency). Topologically sort both with in-degree counting, then output group by group, each group's items in the item order.",
+      "code": "class Solution:\n    def sortItems(self, n: int, m: int, group: List[int], beforeItems: List[List[int]]) -> List[int]:\n        g = list(group)\n        for i in range(n):\n            if g[i] == -1:\n                g[i] = m\n                m += 1\n        item_adj = [[] for _ in range(n)]\n        item_in = [0] * n\n        grp_adj = [[] for _ in range(m)]\n        grp_in = [0] * m\n        for i in range(n):\n            for b in beforeItems[i]:\n                item_adj[b].append(i)\n                item_in[i] += 1\n                if g[b] != g[i]:\n                    grp_adj[g[b]].append(g[i])\n                    grp_in[g[i]] += 1\n\n        def topo(count, adj, indeg):\n            queue = deque(x for x in range(count) if indeg[x] == 0)\n            out = []\n            while queue:\n                x = queue.popleft()\n                out.append(x)\n                for y in adj[x]:\n                    indeg[y] -= 1\n                    if indeg[y] == 0:\n                        queue.append(y)\n            return out if len(out) == count else None\n\n        item_order = topo(n, item_adj, item_in)\n        grp_order = topo(m, grp_adj, grp_in)\n        if item_order is None or grp_order is None:\n            return []\n        members = defaultdict(list)\n        for x in item_order:\n            members[g[x]].append(x)\n        return [x for gid in grp_order for x in members[gid]]\n"
+    },
+    {
+      "name": "Two-level topological sort with DFS",
+      "time": "O(n + m + edges)",
+      "space": "O(n + m + edges)",
+      "explanation": "Same two graphs, but topologically sorted with a depth-first search that detects cycles by colouring nodes visiting / done and reverses the finishing order.",
+      "code": "class Solution:\n    def sortItems(self, n: int, m: int, group: List[int], beforeItems: List[List[int]]) -> List[int]:\n        g = list(group)\n        for i in range(n):\n            if g[i] == -1:\n                g[i] = m\n                m += 1\n        item_adj = [[] for _ in range(n)]\n        grp_adj = [[] for _ in range(m)]\n        for i in range(n):\n            for b in beforeItems[i]:\n                item_adj[b].append(i)\n                if g[b] != g[i]:\n                    grp_adj[g[b]].append(g[i])\n\n        def topo(count, adj):\n            state = [0] * count\n            order = []\n\n            def visit(u):\n                state[u] = 1\n                for v in adj[u]:\n                    if state[v] == 1:\n                        return False\n                    if state[v] == 0 and not visit(v):\n                        return False\n                state[u] = 2\n                order.append(u)\n                return True\n\n            for u in range(count):\n                if state[u] == 0 and not visit(u):\n                    return None\n            return order[::-1]\n\n        item_order = topo(n, item_adj)\n        grp_order = topo(m, grp_adj)\n        if item_order is None or grp_order is None:\n            return []\n        members = defaultdict(list)\n        for x in item_order:\n            members[g[x]].append(x)\n        return [x for gid in grp_order for x in members[gid]]\n"
+    }
+  ],
+  "lab": {
+    "week": 0,
+    "star": false
+  }
+}

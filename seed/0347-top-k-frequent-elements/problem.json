@@ -1,0 +1,586 @@
+{
+  "platform": "LeetCode",
+  "number": 347,
+  "code": "347",
+  "title": "Top K Frequent Elements",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "hash-table",
+    "heap",
+    "bucket-sort"
+  ],
+  "url": "https://leetcode.com/problems/top-k-frequent-elements/",
+  "style": "solution",
+  "function": "topKFrequent",
+  "statement": "<p>Given an integer list <code>nums</code> and an integer <code>k</code>, return the <code>k</code> values that occur most often. The answer may be in any order.</p>\n<p>The tests guarantee the answer is unique: there is never a tie for the last place in the top <code>k</code>.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [1,1,1,2,2,3], k = 2\nOutput: [1,2]\nExplanation: 1 appears 3 times and 2 appears twice; 3 appears once.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [7], k = 1\nOutput: [7]</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: nums = [4,4,5,5,5,6,6,6,6], k = 1\nOutput: [6]</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 10^5\n-10^4 &lt;= nums[i] &lt;= 10^4\n1 &lt;= k &lt;= number of distinct values in nums\nThe set of k most frequent values is unique.</pre>",
+  "hints": [
+    "First you need a count for every distinct value. A dictionary does that in one pass.",
+    "Sorting the distinct values by count works in O(n log n). Can you avoid sorting everything?",
+    "A value can occur at most n times, so make buckets indexed by frequency and read them from the highest bucket down."
+  ],
+  "starter": "class Solution:\n    def topKFrequent(self, nums: list[int], k: int) -> list[int]:\n        pass\n",
+  "compare": "unordered",
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          2,
+          2,
+          3
+        ],
+        2
+      ],
+      "expected": [
+        1,
+        2
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          7
+        ],
+        1
+      ],
+      "expected": [
+        7
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          4,
+          4,
+          5,
+          5,
+          5,
+          6,
+          6,
+          6,
+          6
+        ],
+        1
+      ],
+      "expected": [
+        6
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        1
+      ],
+      "expected": [
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ],
+        2
+      ],
+      "expected": [
+        2,
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          -1,
+          -1,
+          0,
+          0,
+          0,
+          2
+        ],
+        1
+      ],
+      "expected": [
+        0
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          5,
+          5,
+          5
+        ],
+        1
+      ],
+      "expected": [
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          1,
+          2,
+          3,
+          1,
+          3
+        ],
+        3
+      ],
+      "expected": [
+        3,
+        1,
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          -3,
+          -3,
+          2,
+          2,
+          9
+        ],
+        2
+      ],
+      "expected": [
+        -3,
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          2,
+          -3,
+          2,
+          3,
+          -3,
+          3,
+          -1,
+          3
+        ],
+        3
+      ],
+      "expected": [
+        3,
+        -3,
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          3
+        ],
+        1
+      ],
+      "expected": [
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          -2,
+          2,
+          -1,
+          -3,
+          5,
+          -5,
+          2,
+          -1,
+          5,
+          0,
+          -1,
+          2,
+          -5
+        ],
+        4
+      ],
+      "expected": [
+        2,
+        -1,
+        5,
+        -5
+      ]
+    },
+    {
+      "args": [
+        [
+          -2,
+          2,
+          5,
+          2,
+          0,
+          3
+        ],
+        1
+      ],
+      "expected": [
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          0,
+          1
+        ],
+        3
+      ],
+      "expected": [
+        1,
+        0,
+        -3
+      ]
+    },
+    {
+      "args": [
+        [
+          0
+        ],
+        1
+      ],
+      "expected": [
+        0
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          -4,
+          5,
+          -4,
+          4,
+          -3
+        ],
+        2
+      ],
+      "expected": [
+        -3,
+        -4
+      ]
+    },
+    {
+      "args": [
+        [
+          -4,
+          2,
+          0,
+          -2,
+          -5,
+          -4,
+          -4,
+          -2,
+          1,
+          0,
+          0,
+          5
+        ],
+        2
+      ],
+      "expected": [
+        0,
+        -4
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          -3
+        ],
+        1
+      ],
+      "expected": [
+        -3
+      ]
+    },
+    {
+      "args": [
+        [
+          5
+        ],
+        1
+      ],
+      "expected": [
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          4,
+          -2,
+          2,
+          -3,
+          -2,
+          4
+        ],
+        4
+      ],
+      "expected": [
+        4,
+        -2,
+        2,
+        -3
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          0,
+          0,
+          5,
+          5,
+          -5,
+          5
+        ],
+        4
+      ],
+      "expected": [
+        5,
+        0,
+        3,
+        -5
+      ]
+    },
+    {
+      "args": [
+        [
+          -1,
+          3,
+          -1
+        ],
+        1
+      ],
+      "expected": [
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          -4,
+          -4,
+          2,
+          2,
+          -5,
+          -4
+        ],
+        4
+      ],
+      "expected": [
+        -4,
+        2,
+        5,
+        -5
+      ]
+    },
+    {
+      "args": [
+        [
+          -1,
+          3,
+          0,
+          1,
+          -4,
+          1,
+          4,
+          -2,
+          2,
+          2
+        ],
+        8
+      ],
+      "expected": [
+        2,
+        1,
+        4,
+        3,
+        0,
+        -1,
+        -2,
+        -4
+      ]
+    },
+    {
+      "args": [
+        [
+          -4,
+          -3,
+          -2,
+          -1,
+          4
+        ],
+        5
+      ],
+      "expected": [
+        4,
+        -1,
+        -2,
+        -3,
+        -4
+      ]
+    },
+    {
+      "args": [
+        [
+          -1,
+          3,
+          0,
+          1,
+          -1,
+          2,
+          1,
+          1,
+          -5,
+          4
+        ],
+        1
+      ],
+      "expected": [
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          -1,
+          4,
+          -3,
+          -2,
+          -3,
+          -3,
+          0,
+          5,
+          -3,
+          0,
+          -3,
+          -4,
+          4
+        ],
+        7
+      ],
+      "expected": [
+        -3,
+        4,
+        0,
+        5,
+        -1,
+        -2,
+        -4
+      ]
+    },
+    {
+      "args": [
+        [
+          -2,
+          -5
+        ],
+        2
+      ],
+      "expected": [
+        -2,
+        -5
+      ]
+    },
+    {
+      "args": [
+        [
+          -2,
+          5,
+          -3,
+          -1,
+          -1,
+          1,
+          0,
+          -2,
+          -2,
+          -2,
+          5,
+          -4,
+          1
+        ],
+        1
+      ],
+      "expected": [
+        -2
+      ]
+    },
+    {
+      "args": [
+        [
+          -2,
+          3,
+          -5,
+          -5,
+          -4
+        ],
+        4
+      ],
+      "expected": [
+        -5,
+        3,
+        -2,
+        -4
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          -4,
+          -3,
+          0,
+          -4,
+          -4,
+          5
+        ],
+        1
+      ],
+      "expected": [
+        -4
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Count and sort",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Count each value, sort the distinct values by their count in descending order and take the first k.",
+      "code": "from collections import Counter\n\n\nclass Solution:\n    def topKFrequent(self, nums: list[int], k: int) -> list[int]:\n        count = Counter(nums)\n        return sorted(count, key=lambda v: -count[v])[:k]\n"
+    },
+    {
+      "name": "Bucket by frequency",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "A value occurs between 1 and n times. Put every value into the bucket of its count, then walk the buckets from n down to 1 collecting values until you have k.",
+      "code": "from collections import Counter\n\n\nclass Solution:\n    def topKFrequent(self, nums: list[int], k: int) -> list[int]:\n        count = Counter(nums)\n        buckets = [[] for _ in range(len(nums) + 1)]\n        for value, c in count.items():\n            buckets[c].append(value)\n        result = []\n        for c in range(len(nums), 0, -1):\n            for value in buckets[c]:\n                result.append(value)\n                if len(result) == k:\n                    return result\n        return result\n"
+    }
+  ],
+  "lab": {
+    "week": 8,
+    "star": false
+  }
+}

@@ -1,0 +1,481 @@
+{
+  "platform": "LeetCode",
+  "number": 904,
+  "code": "904",
+  "title": "Fruit Into Baskets",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "hash-table",
+    "sliding-window"
+  ],
+  "url": "https://leetcode.com/problems/fruit-into-baskets/",
+  "style": "solution",
+  "function": "totalFruit",
+  "statement": "<p>Trees stand in a row and <code>fruits[i]</code> is the kind of fruit on tree <code>i</code>. You carry two baskets and each basket can hold only <b>one kind</b> of fruit (but any number of it).</p>\n<p>You pick a starting tree and then walk to the right, taking exactly one fruit from every tree you pass. You must stop as soon as you reach a tree whose fruit fits neither basket. Return the largest number of fruits you can collect.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: fruits = [1,2,1]\nOutput: 3</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: fruits = [0,1,2,2]\nOutput: 3\nExplanation: Start at the second tree: 1, 2, 2.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: fruits = [1,2,3,2,2]\nOutput: 4\nExplanation: Start at the second tree: 2, 3, 2, 2.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= fruits.length &lt;= 10^5\n0 &lt;= fruits[i] &lt; fruits.length</pre>",
+  "hints": [
+    "Rephrase it: what is the longest contiguous subarray containing at most two distinct values?",
+    "Keep a window with a count dictionary. Grow it to the right.",
+    "When the dictionary has three kinds, move the left edge forward (decrementing counts and deleting zeros) until only two remain."
+  ],
+  "starter": "class Solution:\n    def totalFruit(self, fruits: List[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          2,
+          1
+        ]
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          2,
+          2
+        ]
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          2,
+          2
+        ]
+      ],
+      "expected": 4,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          5
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          3,
+          3,
+          3,
+          1,
+          2,
+          1,
+          1,
+          2,
+          3,
+          3,
+          4
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          2,
+          0,
+          2
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          1,
+          1,
+          1,
+          3,
+          1,
+          3,
+          3,
+          0,
+          3,
+          1,
+          2,
+          1
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          0,
+          4,
+          1,
+          3,
+          1,
+          4,
+          0
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          1,
+          1,
+          1,
+          2,
+          0,
+          3,
+          3
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          0,
+          0,
+          2,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          2,
+          1
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          2,
+          1,
+          3
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          0,
+          3,
+          4,
+          0,
+          0,
+          0,
+          5,
+          2,
+          2,
+          3,
+          3
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          1,
+          0,
+          2,
+          0,
+          2,
+          0,
+          2,
+          2,
+          2,
+          1
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          1,
+          0,
+          2,
+          0,
+          2,
+          0,
+          1,
+          0,
+          2,
+          2
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          0,
+          4,
+          3,
+          1,
+          1
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          3,
+          0,
+          0,
+          0,
+          3,
+          1,
+          0,
+          3,
+          2,
+          2,
+          2,
+          0,
+          2
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          0,
+          3,
+          4,
+          0,
+          3,
+          2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          5,
+          1
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          0,
+          0
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          4,
+          2,
+          2
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          0,
+          2,
+          0,
+          0,
+          3,
+          3,
+          0,
+          0,
+          1
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          1,
+          0,
+          2,
+          2,
+          0,
+          1,
+          1,
+          3,
+          0
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          1
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          0,
+          2,
+          1,
+          1,
+          1,
+          1,
+          0,
+          2,
+          2,
+          2,
+          0,
+          1,
+          2
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          2,
+          1
+        ]
+      ],
+      "expected": 2
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Sliding window with counts",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Count kinds in the window; while there are more than two kinds, advance the left end and drop kinds whose count reaches 0.",
+      "code": "class Solution:\n    def totalFruit(self, fruits: List[int]) -> int:\n        count = {}\n        left = best = 0\n        for right, f in enumerate(fruits):\n            count[f] = count.get(f, 0) + 1\n            while len(count) > 2:\n                count[fruits[left]] -= 1\n                if count[fruits[left]] == 0:\n                    del count[fruits[left]]\n                left += 1\n            best = max(best, right - left + 1)\n        return best\n"
+    },
+    {
+      "name": "Track the last two kinds",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Remember the two current kinds and how long the tail run of the most recent kind is. When a new kind appears, the window restarts at that tail run.",
+      "code": "class Solution:\n    def totalFruit(self, fruits: List[int]) -> int:\n        a = b = -1\n        run = cur = best = 0\n        for f in fruits:\n            if f == a or f == b:\n                cur += 1\n            else:\n                cur = run + 1\n            if f == b:\n                run += 1\n            else:\n                run = 1\n                a, b = b, f\n            best = max(best, cur)\n        return best\n"
+    }
+  ],
+  "lab": {
+    "week": 7,
+    "star": false
+  }
+}

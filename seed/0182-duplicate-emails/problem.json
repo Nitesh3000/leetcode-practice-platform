@@ -1,0 +1,241 @@
+{
+  "platform": "LeetCode",
+  "number": 182,
+  "code": "182",
+  "title": "Duplicate Emails",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "group-by",
+    "having"
+  ],
+  "url": "https://leetcode.com/problems/duplicate-emails/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Some email addresses were registered more than once in <code>Person</code>. Report every email that appears in <b>two or more</b> rows. Each such email must be listed once, in a column named <code>Email</code>. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Person</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>email</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Person</code></p><table class=\"ex\"><thead><tr><th>id</th><th>email</th></tr></thead><tbody><tr><td>1</td><td>kim@site.org</td></tr><tr><td>2</td><td>lee@site.org</td></tr><tr><td>3</td><td>kim@site.org</td></tr><tr><td>4</td><td>kim@site.org</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>Email</th></tr></thead><tbody><tr><td>kim@site.org</td></tr></tbody></table>\n<p>kim@site.org appears three times but is reported once.</p>",
+  "hints": [
+    "You need to count rows per email.",
+    "GROUP BY email gives one line per address; COUNT(*) is the group size.",
+    "Filter groups, not rows, with HAVING COUNT(*) > 1."
+  ],
+  "starter": "-- Emails (column Email) that occur at least twice, each listed once\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT NOT NULL);\nINSERT INTO Person VALUES\n  (1, 'kim@site.org'),\n  (2, 'lee@site.org'),\n  (3, 'kim@site.org'),\n  (4, 'kim@site.org');\n",
+      "expected": {
+        "columns": [
+          "Email"
+        ],
+        "rows": [
+          [
+            "kim@site.org"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT NOT NULL);\n",
+      "expected": {
+        "columns": [
+          "Email"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT NOT NULL);\nINSERT INTO Person VALUES\n  (1, 'x@y.z');\n",
+      "expected": {
+        "columns": [
+          "Email"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT NOT NULL);\nINSERT INTO Person VALUES\n  (1, 'x@y.z'),\n  (2, 'x@y.z');\n",
+      "expected": {
+        "columns": [
+          "Email"
+        ],
+        "rows": [
+          [
+            "x@y.z"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT NOT NULL);\nINSERT INTO Person VALUES\n  (1, 'a@b.c'),\n  (2, 'd@e.f'),\n  (3, 'g@h.i');\n",
+      "expected": {
+        "columns": [
+          "Email"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT NOT NULL);\nINSERT INTO Person VALUES\n  (1, 'b@mail.com'),\n  (2, 'c@mail.com'),\n  (3, 'a@mail.com'),\n  (4, 'b@mail.com'),\n  (5, 'd@mail.com'),\n  (6, 'b@mail.com');\n",
+      "expected": {
+        "columns": [
+          "Email"
+        ],
+        "rows": [
+          [
+            "b@mail.com"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT NOT NULL);\nINSERT INTO Person VALUES\n  (1, 'c@mail.com'),\n  (2, 'e@mail.com'),\n  (3, 'e@mail.com'),\n  (4, 'd@mail.com'),\n  (5, 'c@mail.com');\n",
+      "expected": {
+        "columns": [
+          "Email"
+        ],
+        "rows": [
+          [
+            "c@mail.com"
+          ],
+          [
+            "e@mail.com"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT NOT NULL);\nINSERT INTO Person VALUES\n  (1, 'a@mail.com'),\n  (2, 'a@mail.com'),\n  (3, 'b@mail.com'),\n  (4, 'b@mail.com'),\n  (5, 'd@mail.com'),\n  (6, 'c@mail.com'),\n  (7, 'a@mail.com');\n",
+      "expected": {
+        "columns": [
+          "Email"
+        ],
+        "rows": [
+          [
+            "a@mail.com"
+          ],
+          [
+            "b@mail.com"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT NOT NULL);\nINSERT INTO Person VALUES\n  (1, 'b@mail.com'),\n  (2, 'b@mail.com'),\n  (3, 'a@mail.com'),\n  (4, 'a@mail.com'),\n  (5, 'a@mail.com'),\n  (6, 'a@mail.com'),\n  (7, 'a@mail.com');\n",
+      "expected": {
+        "columns": [
+          "Email"
+        ],
+        "rows": [
+          [
+            "b@mail.com"
+          ],
+          [
+            "a@mail.com"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT NOT NULL);\nINSERT INTO Person VALUES\n  (1, 'c@mail.com'),\n  (2, 'a@mail.com'),\n  (3, 'c@mail.com');\n",
+      "expected": {
+        "columns": [
+          "Email"
+        ],
+        "rows": [
+          [
+            "c@mail.com"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT NOT NULL);\nINSERT INTO Person VALUES\n  (1, 'e@mail.com'),\n  (2, 'c@mail.com'),\n  (3, 'c@mail.com'),\n  (4, 'b@mail.com'),\n  (5, 'c@mail.com'),\n  (6, 'b@mail.com'),\n  (7, 'a@mail.com'),\n  (8, 'a@mail.com'),\n  (9, 'd@mail.com'),\n  (10, 'b@mail.com');\n",
+      "expected": {
+        "columns": [
+          "Email"
+        ],
+        "rows": [
+          [
+            "c@mail.com"
+          ],
+          [
+            "b@mail.com"
+          ],
+          [
+            "a@mail.com"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT NOT NULL);\nINSERT INTO Person VALUES\n  (1, 'b@mail.com'),\n  (2, 'b@mail.com'),\n  (3, 'b@mail.com'),\n  (4, 'b@mail.com'),\n  (5, 'b@mail.com'),\n  (6, 'a@mail.com'),\n  (7, 'b@mail.com'),\n  (8, 'a@mail.com'),\n  (9, 'b@mail.com');\n",
+      "expected": {
+        "columns": [
+          "Email"
+        ],
+        "rows": [
+          [
+            "b@mail.com"
+          ],
+          [
+            "a@mail.com"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, email TEXT NOT NULL);\nINSERT INTO Person VALUES\n  (1, 'b@mail.com'),\n  (2, 'b@mail.com'),\n  (3, 'b@mail.com'),\n  (4, 'd@mail.com'),\n  (5, 'a@mail.com'),\n  (6, 'b@mail.com');\n",
+      "expected": {
+        "columns": [
+          "Email"
+        ],
+        "rows": [
+          [
+            "b@mail.com"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "GROUP BY / HAVING",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Group by email and keep the groups with more than one row.",
+      "code": "SELECT email AS Email\nFROM Person\nGROUP BY email\nHAVING COUNT(*) > 1;\n"
+    },
+    {
+      "name": "Self join",
+      "time": "O(n^2)",
+      "space": "O(n)",
+      "explanation": "Pair a row with a different row holding the same email; DISTINCT collapses repeats.",
+      "code": "SELECT DISTINCT a.email AS Email\nFROM Person a\nJOIN Person b ON a.email = b.email AND a.id <> b.id;\n"
+    }
+  ]
+}

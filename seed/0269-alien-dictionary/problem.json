@@ -1,0 +1,430 @@
+{
+  "platform": "LeetCode",
+  "number": 269,
+  "code": "269",
+  "title": "Alien Dictionary",
+  "difficulty": "Hard",
+  "tags": [
+    "array",
+    "string",
+    "depth-first-search",
+    "breadth-first-search",
+    "graph",
+    "topological-sort"
+  ],
+  "url": "https://leetcode.com/problems/alien-dictionary/",
+  "style": "solution",
+  "function": "alienOrder",
+  "statement": "<p>A language uses the lowercase Latin letters but in an unknown alphabetical order. You receive <code>words</code>, a list of its words that is claimed to be sorted according to that language's dictionary order.</p>\n<p>Work out an alphabet order for the letters that appear in <code>words</code> which is consistent with the list, and return it as a string of those letters (each once). If several orders fit, any of them is accepted. If the list contradicts itself (for example it needs a cycle of precedences, or a longer word comes before its own prefix), return <code>\"\"</code>.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: words = [\"zx\",\"zy\",\"xy\"]\nOutput: \"zxy\"\nExplanation: zx before zy gives x &lt; y; zy before xy gives z &lt; x.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: words = [\"bca\",\"bcb\",\"cc\",\"cab\"]\nOutput: \"\"\nExplanation: The pairs give a &lt; b, b &lt; c and c &lt; a, which is a cycle.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: words = [\"abc\",\"ab\"]\nOutput: \"\"\nExplanation: \"abc\" cannot come before its own prefix \"ab\".</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= words.length &lt;= 100\n1 &lt;= words[i].length &lt;= 100\nwords[i] contains lowercase English letters only.</pre>",
+  "hints": [
+    "Only the first differing letter of two neighbouring words says anything about the order: it tells you x comes before y.",
+    "Turn these facts into a directed graph over letters and look for an order consistent with all arrows: a topological sort.",
+    "Remember letters with no constraints still belong in the answer, a cycle means return '', and a word followed by its own strict prefix is invalid."
+  ],
+  "starter": "class Solution:\n    def alienOrder(self, words: list[str]) -> str:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          "zx",
+          "zy",
+          "xy"
+        ]
+      ],
+      "check": "sorted(result) == ['x', 'y', 'z'] and all(result.index(a) < result.index(b) for a, b in [['x', 'y'], ['z', 'x']])",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "bca",
+          "bcb",
+          "cc",
+          "cab"
+        ]
+      ],
+      "check": "result == ''",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "abc",
+          "ab"
+        ]
+      ],
+      "check": "result == ''",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "a"
+        ]
+      ],
+      "check": "sorted(result) == ['a'] and all(result.index(a) < result.index(b) for a, b in [])"
+    },
+    {
+      "args": [
+        [
+          "z",
+          "z"
+        ]
+      ],
+      "check": "sorted(result) == ['z'] and all(result.index(a) < result.index(b) for a, b in [])"
+    },
+    {
+      "args": [
+        [
+          "a",
+          "b"
+        ]
+      ],
+      "check": "sorted(result) == ['a', 'b'] and all(result.index(a) < result.index(b) for a, b in [['a', 'b']])"
+    },
+    {
+      "args": [
+        [
+          "b",
+          "a"
+        ]
+      ],
+      "check": "sorted(result) == ['a', 'b'] and all(result.index(a) < result.index(b) for a, b in [['b', 'a']])"
+    },
+    {
+      "args": [
+        [
+          "ab",
+          "a"
+        ]
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        [
+          "a",
+          "ab"
+        ]
+      ],
+      "check": "sorted(result) == ['a', 'b'] and all(result.index(a) < result.index(b) for a, b in [])"
+    },
+    {
+      "args": [
+        [
+          "wrt",
+          "wrf",
+          "er",
+          "ett",
+          "rftt"
+        ]
+      ],
+      "check": "sorted(result) == ['e', 'f', 'r', 't', 'w'] and all(result.index(a) < result.index(b) for a, b in [['e', 'r'], ['r', 't'], ['t', 'f'], ['w', 'e']])"
+    },
+    {
+      "args": [
+        [
+          "ba",
+          "bc",
+          "ac",
+          "cab"
+        ]
+      ],
+      "check": "sorted(result) == ['a', 'b', 'c'] and all(result.index(a) < result.index(b) for a, b in [['a', 'c'], ['b', 'a']])"
+    },
+    {
+      "args": [
+        [
+          "ab",
+          "adc"
+        ]
+      ],
+      "check": "sorted(result) == ['a', 'b', 'c', 'd'] and all(result.index(a) < result.index(b) for a, b in [['b', 'd']])"
+    },
+    {
+      "args": [
+        [
+          "bbb",
+          "i",
+          "f",
+          "iif"
+        ]
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        [
+          "ggg"
+        ]
+      ],
+      "check": "sorted(result) == ['g'] and all(result.index(a) < result.index(b) for a, b in [])"
+    },
+    {
+      "args": [
+        [
+          "dd",
+          "ddd"
+        ]
+      ],
+      "check": "sorted(result) == ['d'] and all(result.index(a) < result.index(b) for a, b in [])"
+    },
+    {
+      "args": [
+        [
+          "agaa"
+        ]
+      ],
+      "check": "sorted(result) == ['a', 'g'] and all(result.index(a) < result.index(b) for a, b in [])"
+    },
+    {
+      "args": [
+        [
+          "eae",
+          "a",
+          "aa",
+          "be",
+          "beae"
+        ]
+      ],
+      "check": "sorted(result) == ['a', 'b', 'e'] and all(result.index(a) < result.index(b) for a, b in [['a', 'b'], ['e', 'a']])"
+    },
+    {
+      "args": [
+        [
+          "bb",
+          "bbb"
+        ]
+      ],
+      "check": "sorted(result) == ['b'] and all(result.index(a) < result.index(b) for a, b in [])"
+    },
+    {
+      "args": [
+        [
+          "h",
+          "j",
+          "hjj",
+          "bh",
+          "ghh"
+        ]
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        [
+          "aj",
+          "ddg",
+          "jg"
+        ]
+      ],
+      "check": "sorted(result) == ['a', 'd', 'g', 'j'] and all(result.index(a) < result.index(b) for a, b in [['a', 'd'], ['d', 'j']])"
+    },
+    {
+      "args": [
+        [
+          "feff",
+          "i",
+          "eeci",
+          "ii"
+        ]
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        [
+          "f",
+          "fff"
+        ]
+      ],
+      "check": "sorted(result) == ['f'] and all(result.index(a) < result.index(b) for a, b in [])"
+    },
+    {
+      "args": [
+        [
+          "jij"
+        ]
+      ],
+      "check": "sorted(result) == ['i', 'j'] and all(result.index(a) < result.index(b) for a, b in [])"
+    },
+    {
+      "args": [
+        [
+          "b",
+          "bgee"
+        ]
+      ],
+      "check": "sorted(result) == ['b', 'e', 'g'] and all(result.index(a) < result.index(b) for a, b in [])"
+    },
+    {
+      "args": [
+        [
+          "j",
+          "eej",
+          "ej",
+          "ejj",
+          "e",
+          "jejj"
+        ]
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        [
+          "e",
+          "jh",
+          "jhc",
+          "a",
+          "c",
+          "ch",
+          "h"
+        ]
+      ],
+      "check": "sorted(result) == ['a', 'c', 'e', 'h', 'j'] and all(result.index(a) < result.index(b) for a, b in [['a', 'c'], ['c', 'h'], ['e', 'j'], ['j', 'a']])"
+    },
+    {
+      "args": [
+        [
+          "ff",
+          "fff",
+          "ffff"
+        ]
+      ],
+      "check": "sorted(result) == ['f'] and all(result.index(a) < result.index(b) for a, b in [])"
+    },
+    {
+      "args": [
+        [
+          "bbh",
+          "aab",
+          "ha"
+        ]
+      ],
+      "check": "sorted(result) == ['a', 'b', 'h'] and all(result.index(a) < result.index(b) for a, b in [['a', 'h'], ['b', 'a']])"
+    },
+    {
+      "args": [
+        [
+          "d",
+          "ddbd",
+          "db",
+          "b",
+          "bdb",
+          "bdbb",
+          "bbb"
+        ]
+      ],
+      "check": "sorted(result) == ['b', 'd'] and all(result.index(a) < result.index(b) for a, b in [['d', 'b']])"
+    },
+    {
+      "args": [
+        [
+          "e",
+          "ee",
+          "eee"
+        ]
+      ],
+      "check": "sorted(result) == ['e'] and all(result.index(a) < result.index(b) for a, b in [])"
+    },
+    {
+      "args": [
+        [
+          "aa"
+        ]
+      ],
+      "check": "sorted(result) == ['a'] and all(result.index(a) < result.index(b) for a, b in [])"
+    },
+    {
+      "args": [
+        [
+          "jej",
+          "jfc",
+          "hgc"
+        ]
+      ],
+      "check": "sorted(result) == ['c', 'e', 'f', 'g', 'h', 'j'] and all(result.index(a) < result.index(b) for a, b in [['e', 'f'], ['j', 'h']])"
+    },
+    {
+      "args": [
+        [
+          "ai",
+          "add",
+          "ggj",
+          "jaa",
+          "e",
+          "eeia"
+        ]
+      ],
+      "check": "sorted(result) == ['a', 'd', 'e', 'g', 'i', 'j'] and all(result.index(a) < result.index(b) for a, b in [['a', 'g'], ['g', 'j'], ['i', 'd'], ['j', 'e']])"
+    },
+    {
+      "args": [
+        [
+          "ac"
+        ]
+      ],
+      "check": "sorted(result) == ['a', 'c'] and all(result.index(a) < result.index(b) for a, b in [])"
+    },
+    {
+      "args": [
+        [
+          "ddd"
+        ]
+      ],
+      "check": "sorted(result) == ['d'] and all(result.index(a) < result.index(b) for a, b in [])"
+    },
+    {
+      "args": [
+        [
+          "i",
+          "ica",
+          "cai"
+        ]
+      ],
+      "check": "sorted(result) == ['a', 'c', 'i'] and all(result.index(a) < result.index(b) for a, b in [['i', 'c']])"
+    },
+    {
+      "args": [
+        [
+          "e",
+          "b",
+          "beb",
+          "ie"
+        ]
+      ],
+      "check": "sorted(result) == ['b', 'e', 'i'] and all(result.index(a) < result.index(b) for a, b in [['b', 'i'], ['e', 'b']])"
+    },
+    {
+      "args": [
+        [
+          "a",
+          "j",
+          "jjjj"
+        ]
+      ],
+      "check": "sorted(result) == ['a', 'j'] and all(result.index(a) < result.index(b) for a, b in [['a', 'j']])"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Kahn's algorithm (BFS topological sort)",
+      "time": "O(total characters)",
+      "space": "O(1) (alphabet is 26)",
+      "explanation": "Compare adjacent words to collect precedence edges and in-degrees. Repeatedly output letters with in-degree zero. If fewer letters are output than exist, there is a cycle.",
+      "code": "from collections import deque\n\n\nclass Solution:\n    def alienOrder(self, words: list[str]) -> str:\n        adj = {c: set() for w in words for c in w}\n        indeg = {c: 0 for c in adj}\n        for a, b in zip(words, words[1:]):\n            for x, y in zip(a, b):\n                if x != y:\n                    if y not in adj[x]:\n                        adj[x].add(y)\n                        indeg[y] += 1\n                    break\n            else:\n                if len(a) > len(b):\n                    return \"\"\n        queue = deque(c for c in adj if indeg[c] == 0)\n        order = []\n        while queue:\n            c = queue.popleft()\n            order.append(c)\n            for nxt in adj[c]:\n                indeg[nxt] -= 1\n                if indeg[nxt] == 0:\n                    queue.append(nxt)\n        return \"\".join(order) if len(order) == len(adj) else \"\"\n"
+    },
+    {
+      "name": "DFS with three colours",
+      "time": "O(total characters)",
+      "space": "O(1) (alphabet is 26)",
+      "explanation": "Run DFS over the precedence graph. A letter that is revisited while still on the stack proves a cycle. Letters finishing in post-order, reversed, give a valid order.",
+      "code": "class Solution:\n    def alienOrder(self, words: list[str]) -> str:\n        adj = {c: [] for w in words for c in w}\n        for a, b in zip(words, words[1:]):\n            for x, y in zip(a, b):\n                if x != y:\n                    adj[x].append(y)\n                    break\n            else:\n                if len(a) > len(b):\n                    return \"\"\n        state = {}\n        post = []\n\n        def dfs(c):\n            if c in state:\n                return state[c] == 2\n            state[c] = 1\n            for nxt in adj[c]:\n                if not dfs(nxt):\n                    return False\n            state[c] = 2\n            post.append(c)\n            return True\n\n        for c in adj:\n            if not dfs(c):\n                return \"\"\n        return \"\".join(reversed(post))\n"
+    }
+  ],
+  "lab": {
+    "week": 0,
+    "star": false
+  }
+}

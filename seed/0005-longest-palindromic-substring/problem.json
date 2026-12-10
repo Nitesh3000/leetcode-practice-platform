@@ -1,0 +1,220 @@
+{
+  "platform": "LeetCode",
+  "number": 5,
+  "code": "5",
+  "title": "Longest Palindromic Substring",
+  "difficulty": "Medium",
+  "tags": [
+    "string",
+    "dynamic-programming",
+    "two-pointers"
+  ],
+  "url": "https://leetcode.com/problems/longest-palindromic-substring/",
+  "style": "solution",
+  "function": "longestPalindrome",
+  "statement": "<p>Find the longest contiguous piece of <code>s</code> that reads the same forwards and backwards, and return it.</p>\n<p>If several palindromic substrings tie for the longest length, any one of them is accepted; the judge checks that your answer is a substring, a palindrome, and has the maximum length.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"xabbay\"\nOutput: \"abba\"</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"qaz\"\nOutput: \"q\" (\"a\" and \"z\" are also accepted)\nExplanation: No two neighbours match, so any single letter is a longest palindrome.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s.length &lt;= 1000\ns consists of digits and English letters.</pre>",
+  "hints": [
+    "A palindrome mirrors around its centre, which is a letter (odd length) or the gap between two letters (even length).",
+    "For each of the 2n - 1 centres, walk outward while the two ends match and remember the longest.",
+    "A DP table is_pal[i][j] = s[i] == s[j] and is_pal[i+1][j-1] also works but needs O(n^2) memory."
+  ],
+  "starter": "class Solution:\n    def longestPalindrome(self, s: str) -> str:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "xabbay"
+      ],
+      "check": "len(result) == 4 and result in s and result == result[::-1]",
+      "example": true
+    },
+    {
+      "args": [
+        "qaz"
+      ],
+      "check": "len(result) == 1 and result in s and result == result[::-1]",
+      "example": true
+    },
+    {
+      "args": [
+        "a"
+      ],
+      "check": "len(result) == 1 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "aa"
+      ],
+      "check": "len(result) == 2 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "ab"
+      ],
+      "check": "len(result) == 1 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "abba"
+      ],
+      "check": "len(result) == 4 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "aaaa"
+      ],
+      "check": "len(result) == 4 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "abcba"
+      ],
+      "check": "len(result) == 5 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "cbbd"
+      ],
+      "check": "len(result) == 2 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "check": "len(result) == 60 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "abababababababababababababababababababab"
+      ],
+      "check": "len(result) == 39 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "aaababb"
+      ],
+      "check": "len(result) == 3 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "aaabccd"
+      ],
+      "check": "len(result) == 3 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "babaccbba"
+      ],
+      "check": "len(result) == 3 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "abaaaaaaac"
+      ],
+      "check": "len(result) == 7 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "aabadaaaaaac"
+      ],
+      "check": "len(result) == 6 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "abbaabacbaaaacc"
+      ],
+      "check": "len(result) == 4 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "abaaababaabaa"
+      ],
+      "check": "len(result) == 7 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "bcaaadabaacacabaa"
+      ],
+      "check": "len(result) == 5 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "acaabb"
+      ],
+      "check": "len(result) == 3 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "abbbbabcbaaaada"
+      ],
+      "check": "len(result) == 6 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "ccaaabac"
+      ],
+      "check": "len(result) == 3 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "aaaaacaaaaabbac"
+      ],
+      "check": "len(result) == 11 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "baaaaaaa"
+      ],
+      "check": "len(result) == 7 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "aaabdb"
+      ],
+      "check": "len(result) == 3 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "bbbaaabaaabbd"
+      ],
+      "check": "len(result) == 11 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "aaaabaaabbbacdba"
+      ],
+      "check": "len(result) == 7 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "b"
+      ],
+      "check": "len(result) == 1 and result in s and result == result[::-1]"
+    },
+    {
+      "args": [
+        "baaaca"
+      ],
+      "check": "len(result) == 3 and result in s and result == result[::-1]"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Expand around each centre",
+      "time": "O(n^2)",
+      "space": "O(1)",
+      "explanation": "Treat every letter and every gap between two letters as a possible centre. Grow left and right outward while the characters match, tracking the widest window found.",
+      "code": "class Solution:\n    def longestPalindrome(self, s: str) -> str:\n        best_lo, best_hi = 0, 0\n        for centre in range(2 * len(s) - 1):\n            lo = centre // 2\n            hi = lo + centre % 2\n            while lo >= 0 and hi < len(s) and s[lo] == s[hi]:\n                lo -= 1\n                hi += 1\n            if hi - lo - 1 > best_hi - best_lo:\n                best_lo, best_hi = lo + 1, hi\n        return s[best_lo:best_hi]\n"
+    },
+    {
+      "name": "Dynamic programming table",
+      "time": "O(n^2)",
+      "space": "O(n^2)",
+      "explanation": "is_pal[i][j] is True when s[i..j] is a palindrome: the ends match and the inside (i+1..j-1) is a palindrome or empty. Fill by increasing length.",
+      "code": "class Solution:\n    def longestPalindrome(self, s: str) -> str:\n        n = len(s)\n        is_pal = [[False] * n for _ in range(n)]\n        start, best = 0, 1\n        for length in range(1, n + 1):\n            for i in range(n - length + 1):\n                j = i + length - 1\n                if s[i] == s[j] and (length <= 2 or is_pal[i + 1][j - 1]):\n                    is_pal[i][j] = True\n                    if length > best:\n                        start, best = i, length\n        return s[start:start + best]\n"
+    }
+  ],
+  "lab": {
+    "week": 5,
+    "star": true
+  }
+}

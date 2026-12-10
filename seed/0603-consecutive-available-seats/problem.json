@@ -1,0 +1,300 @@
+{
+  "platform": "LeetCode",
+  "number": 603,
+  "code": "603",
+  "title": "Consecutive Available Seats",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "self-join",
+    "window"
+  ],
+  "url": "https://leetcode.com/problems/consecutive-available-seats/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>The <code>Cinema</code> table lists seats in one row. <code>free</code> is <code>1</code> when the seat is available and <code>0</code> when it is taken. Seat numbers may have gaps.</p><p>Return the <code>seat_id</code> of every <b>free seat that has at least one free seat directly next to it</b> (seat number one lower or one higher). Order the result by <code>seat_id</code> ascending.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Cinema</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>seat_id</code></td><td>integer (primary key)</td></tr><tr><td><code>free</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows matters here.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Cinema</code></p><table class=\"ex\"><thead><tr><th>seat_id</th><th>free</th></tr></thead><tbody><tr><td>1</td><td>1</td></tr><tr><td>2</td><td>0</td></tr><tr><td>3</td><td>1</td></tr><tr><td>4</td><td>1</td></tr><tr><td>5</td><td>1</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>seat_id</th></tr></thead><tbody><tr><td>3</td></tr><tr><td>4</td></tr><tr><td>5</td></tr></tbody></table>\n<p>Seats 3, 4 and 5 are free and touch each other. Seat 1 is free but its neighbour seat 2 is taken.</p>",
+  "hints": [
+    "Compare each seat with the seat whose number is one lower or one higher.",
+    "Join Cinema to itself on ABS(a.seat_id - b.seat_id) = 1 and require both seats to be free.",
+    "A seat could match both neighbours, so use SELECT DISTINCT (or EXISTS) to list it once."
+  ],
+  "starter": "-- Free seats next to another free seat\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Cinema (seat_id INTEGER PRIMARY KEY, free INTEGER);\nINSERT INTO Cinema VALUES\n  (1, 1),\n  (2, 0),\n  (3, 1),\n  (4, 1),\n  (5, 1);\n",
+      "expected": {
+        "columns": [
+          "seat_id"
+        ],
+        "rows": [
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Cinema (seat_id INTEGER PRIMARY KEY, free INTEGER);\n",
+      "expected": {
+        "columns": [
+          "seat_id"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Cinema (seat_id INTEGER PRIMARY KEY, free INTEGER);\nINSERT INTO Cinema VALUES\n  (1, 1);\n",
+      "expected": {
+        "columns": [
+          "seat_id"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Cinema (seat_id INTEGER PRIMARY KEY, free INTEGER);\nINSERT INTO Cinema VALUES\n  (1, 1),\n  (3, 1),\n  (5, 1);\n",
+      "expected": {
+        "columns": [
+          "seat_id"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Cinema (seat_id INTEGER PRIMARY KEY, free INTEGER);\nINSERT INTO Cinema VALUES\n  (1, 1),\n  (2, 1),\n  (3, 1),\n  (4, 1);\n",
+      "expected": {
+        "columns": [
+          "seat_id"
+        ],
+        "rows": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Cinema (seat_id INTEGER PRIMARY KEY, free INTEGER);\nINSERT INTO Cinema VALUES\n  (1, 0),\n  (2, 0),\n  (3, 1),\n  (4, 1),\n  (5, 1),\n  (6, 0),\n  (7, 0),\n  (8, 0),\n  (9, 1),\n  (10, 1),\n  (12, 1),\n  (13, 1);\n",
+      "expected": {
+        "columns": [
+          "seat_id"
+        ],
+        "rows": [
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            9
+          ],
+          [
+            10
+          ],
+          [
+            12
+          ],
+          [
+            13
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Cinema (seat_id INTEGER PRIMARY KEY, free INTEGER);\nINSERT INTO Cinema VALUES\n  (3, 0),\n  (4, 1),\n  (5, 1),\n  (6, 1),\n  (7, 1);\n",
+      "expected": {
+        "columns": [
+          "seat_id"
+        ],
+        "rows": [
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Cinema (seat_id INTEGER PRIMARY KEY, free INTEGER);\nINSERT INTO Cinema VALUES\n  (3, 1),\n  (4, 0),\n  (5, 0),\n  (6, 1);\n",
+      "expected": {
+        "columns": [
+          "seat_id"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Cinema (seat_id INTEGER PRIMARY KEY, free INTEGER);\nINSERT INTO Cinema VALUES\n  (1, 0),\n  (2, 0),\n  (3, 0),\n  (4, 1),\n  (5, 1),\n  (6, 0),\n  (7, 1),\n  (9, 0),\n  (10, 0);\n",
+      "expected": {
+        "columns": [
+          "seat_id"
+        ],
+        "rows": [
+          [
+            4
+          ],
+          [
+            5
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Cinema (seat_id INTEGER PRIMARY KEY, free INTEGER);\nINSERT INTO Cinema VALUES\n  (1, 0),\n  (2, 1),\n  (3, 1),\n  (4, 1),\n  (5, 1),\n  (6, 0),\n  (7, 1),\n  (8, 1),\n  (9, 1),\n  (10, 0),\n  (11, 1),\n  (12, 1);\n",
+      "expected": {
+        "columns": [
+          "seat_id"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            7
+          ],
+          [
+            8
+          ],
+          [
+            9
+          ],
+          [
+            11
+          ],
+          [
+            12
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Cinema (seat_id INTEGER PRIMARY KEY, free INTEGER);\nINSERT INTO Cinema VALUES\n  (2, 1),\n  (3, 1),\n  (5, 1);\n",
+      "expected": {
+        "columns": [
+          "seat_id"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Cinema (seat_id INTEGER PRIMARY KEY, free INTEGER);\nINSERT INTO Cinema VALUES\n  (1, 1),\n  (2, 1),\n  (3, 1),\n  (4, 0);\n",
+      "expected": {
+        "columns": [
+          "seat_id"
+        ],
+        "rows": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Cinema (seat_id INTEGER PRIMARY KEY, free INTEGER);\nINSERT INTO Cinema VALUES\n  (2, 0),\n  (3, 1),\n  (4, 1),\n  (5, 0),\n  (6, 1),\n  (7, 0);\n",
+      "expected": {
+        "columns": [
+          "seat_id"
+        ],
+        "rows": [
+          [
+            3
+          ],
+          [
+            4
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Self join",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Pair every free seat with a free seat exactly one position away; DISTINCT removes duplicates when both sides are free.",
+      "code": "SELECT DISTINCT a.seat_id\nFROM Cinema a\nJOIN Cinema b ON ABS(a.seat_id - b.seat_id) = 1\nWHERE a.free = 1 AND b.free = 1\nORDER BY a.seat_id;\n"
+    },
+    {
+      "name": "LAG and LEAD",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Look at the previous and next row by seat number, but only trust it when the seat number really differs by one.",
+      "code": "WITH look AS (\n  SELECT seat_id, free,\n         LAG(seat_id) OVER (ORDER BY seat_id) AS prev_id,\n         LAG(free) OVER (ORDER BY seat_id) AS prev_free,\n         LEAD(seat_id) OVER (ORDER BY seat_id) AS next_id,\n         LEAD(free) OVER (ORDER BY seat_id) AS next_free\n  FROM Cinema\n)\nSELECT seat_id\nFROM look\nWHERE free = 1\n  AND ((prev_free = 1 AND prev_id = seat_id - 1) OR (next_free = 1 AND next_id = seat_id + 1))\nORDER BY seat_id;\n"
+    }
+  ]
+}

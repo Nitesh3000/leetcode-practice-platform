@@ -1,0 +1,323 @@
+{
+  "platform": "LeetCode",
+  "number": 358,
+  "code": "358",
+  "title": "Rearrange String k Distance Apart",
+  "difficulty": "Hard",
+  "tags": [
+    "hash-table",
+    "string",
+    "greedy",
+    "sorting",
+    "heap-priority-queue",
+    "counting"
+  ],
+  "url": "https://leetcode.com/problems/rearrange-string-k-distance-apart/",
+  "style": "solution",
+  "function": "rearrangeString",
+  "statement": "<p>Given a string <code>s</code> and an integer <code>k</code>, reorder the letters of <code>s</code> so that any two equal letters sit at least <code>k</code> positions apart (that is, equal letters at indices <code>i &lt; j</code> must satisfy <code>j - i &gt;= k</code>).</p>\n<p>Return any arrangement that works, or the empty string <code>\"\"</code> if none exists. The judge accepts every valid arrangement; the output shown in examples is just one possibility.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"aabbcc\", k = 3\nOutput: \"abcabc\"\nExplanation: Equal letters are exactly 3 apart. Other valid answers such as \"bcabca\" are also accepted.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"aaabc\", k = 3\nOutput: \"\"\nExplanation: Three a's cannot all be 3 apart in a string of length 5.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: s = \"aab\", k = 0\nOutput: \"aab\"\nExplanation: k = 0 imposes no restriction, so any permutation works.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s.length &lt;= 3 * 10^5\ns consists of lowercase English letters.\n0 &lt;= k &lt;= s.length</pre>",
+  "hints": [
+    "Letters with the highest remaining count are the hardest to place, so place them first.",
+    "At each position take the most frequent letter that is not 'cooling down' (used within the last k - 1 positions).",
+    "Use a max-heap of (count, letter) plus a queue of letters waiting out their cooldown; when the queue holds k entries, release the oldest back into the heap. If the heap is empty before the string is complete, return ''."
+  ],
+  "starter": "class Solution:\n    def rearrangeString(self, s: str, k: int) -> str:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "aabbcc",
+        3
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[j] for i in range(len(result)) for j in range(i + 1, min(len(result), i + k)))",
+      "example": true
+    },
+    {
+      "args": [
+        "aaabc",
+        3
+      ],
+      "check": "result == ''",
+      "example": true
+    },
+    {
+      "args": [
+        "aab",
+        0
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[j] for i in range(len(result)) for j in range(i + 1, min(len(result), i + k)))",
+      "example": true
+    },
+    {
+      "args": [
+        "a",
+        0
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[j] for i in range(len(result)) for j in range(i + 1, min(len(result), i + k)))"
+    },
+    {
+      "args": [
+        "a",
+        1
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[j] for i in range(len(result)) for j in range(i + 1, min(len(result), i + k)))"
+    },
+    {
+      "args": [
+        "aa",
+        2
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "ab",
+        2
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[j] for i in range(len(result)) for j in range(i + 1, min(len(result), i + k)))"
+    },
+    {
+      "args": [
+        "aabb",
+        2
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[j] for i in range(len(result)) for j in range(i + 1, min(len(result), i + k)))"
+    },
+    {
+      "args": [
+        "aaa",
+        1
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[j] for i in range(len(result)) for j in range(i + 1, min(len(result), i + k)))"
+    },
+    {
+      "args": [
+        "abc",
+        3
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[j] for i in range(len(result)) for j in range(i + 1, min(len(result), i + k)))"
+    },
+    {
+      "args": [
+        "aaabbb",
+        2
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[j] for i in range(len(result)) for j in range(i + 1, min(len(result), i + k)))"
+    },
+    {
+      "args": [
+        "aaabbb",
+        3
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "aabbcc",
+        2
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[j] for i in range(len(result)) for j in range(i + 1, min(len(result), i + k)))"
+    },
+    {
+      "args": [
+        "aaadbbcc",
+        2
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[j] for i in range(len(result)) for j in range(i + 1, min(len(result), i + k)))"
+    },
+    {
+      "args": [
+        "aaaabbbc",
+        3
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "bccaaaa",
+        5
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "ba",
+        2
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[j] for i in range(len(result)) for j in range(i + 1, min(len(result), i + k)))"
+    },
+    {
+      "args": [
+        "babcba",
+        4
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "aba",
+        3
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "aa",
+        1
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[j] for i in range(len(result)) for j in range(i + 1, min(len(result), i + k)))"
+    },
+    {
+      "args": [
+        "aaa",
+        3
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "abbadad",
+        2
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[j] for i in range(len(result)) for j in range(i + 1, min(len(result), i + k)))"
+    },
+    {
+      "args": [
+        "bacac",
+        2
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[j] for i in range(len(result)) for j in range(i + 1, min(len(result), i + k)))"
+    },
+    {
+      "args": [
+        "dabbaaaa",
+        8
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "adaabc",
+        4
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "baaabaaca",
+        1
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[j] for i in range(len(result)) for j in range(i + 1, min(len(result), i + k)))"
+    },
+    {
+      "args": [
+        "aaaaa",
+        4
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "acaccaac",
+        7
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "abbcaba",
+        5
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "acbacc",
+        1
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[j] for i in range(len(result)) for j in range(i + 1, min(len(result), i + k)))"
+    },
+    {
+      "args": [
+        "aaac",
+        2
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "aaabaabc",
+        2
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "abaa",
+        4
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "b",
+        0
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[j] for i in range(len(result)) for j in range(i + 1, min(len(result), i + k)))"
+    },
+    {
+      "args": [
+        "bba",
+        1
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[j] for i in range(len(result)) for j in range(i + 1, min(len(result), i + k)))"
+    },
+    {
+      "args": [
+        "ababbaaab",
+        7
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "babba",
+        1
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[j] for i in range(len(result)) for j in range(i + 1, min(len(result), i + k)))"
+    },
+    {
+      "args": [
+        "acbbba",
+        4
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "cacbba",
+        0
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[j] for i in range(len(result)) for j in range(i + 1, min(len(result), i + k)))"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Max-heap with cooldown queue",
+      "time": "O(n log 26)",
+      "space": "O(26)",
+      "explanation": "Always place the most frequent available letter. After placing it, park it in a queue; once k letters have been placed since, it returns to the heap. Running out of heap candidates early means the task is impossible.",
+      "code": "import heapq\nfrom collections import Counter, deque\n\n\nclass Solution:\n    def rearrangeString(self, s: str, k: int) -> str:\n        if k <= 1:\n            return s\n        heap = [(-c, ch) for ch, c in Counter(s).items()]\n        heapq.heapify(heap)\n        waiting = deque()\n        out = []\n        while heap:\n            c, ch = heapq.heappop(heap)\n            out.append(ch)\n            waiting.append((c + 1, ch))\n            if len(waiting) >= k:\n                c2, ch2 = waiting.popleft()\n                if c2 < 0:\n                    heapq.heappush(heap, (c2, ch2))\n        return \"\".join(out) if len(out) == len(s) else \"\"\n"
+    },
+    {
+      "name": "Greedy by next-allowed position",
+      "time": "O(n * 26)",
+      "space": "O(26)",
+      "explanation": "Track each letter's remaining count and the earliest index it may be used again. At every position choose, among allowed letters, the one with the most copies left (ties by letter); if none is allowed, fail.",
+      "code": "class Solution:\n    def rearrangeString(self, s: str, k: int) -> str:\n        if k <= 1:\n            return s\n        count = [0] * 26\n        for ch in s:\n            count[ord(ch) - 97] += 1\n        ready = [0] * 26\n        out = []\n        for pos in range(len(s)):\n            best = -1\n            for i in range(26):\n                if count[i] > 0 and ready[i] <= pos and (best == -1 or count[i] > count[best]):\n                    best = i\n            if best == -1:\n                return \"\"\n            out.append(chr(best + 97))\n            count[best] -= 1\n            ready[best] = pos + k\n        return \"\".join(out)\n"
+    }
+  ],
+  "lab": {
+    "week": 0,
+    "star": false
+  }
+}

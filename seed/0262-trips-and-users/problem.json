@@ -1,0 +1,275 @@
+{
+  "platform": "LeetCode",
+  "number": 262,
+  "code": "262",
+  "title": "Trips and Users",
+  "difficulty": "Hard",
+  "tags": [
+    "sql",
+    "join",
+    "group-by",
+    "aggregate"
+  ],
+  "url": "https://leetcode.com/problems/trips-and-users/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>A ride-hailing service keeps a <code>Trips</code> table and a <code>Users</code> table. Each trip has a client and a driver (both are user ids), a status of <code>completed</code>, <code>cancelled_by_driver</code> or <code>cancelled_by_client</code>, and a request date. A user is either banned (<code>banned = 'Yes'</code>) or not.</p><p>For each day from <code>2013-10-01</code> to <code>2013-10-03</code> inclusive, compute the <b>cancellation rate</b>: the number of trips whose status is not <code>completed</code> divided by the total number of trips, counting <b>only trips where both the client and the driver are not banned</b>. Round to 2 decimals.</p><p>Return <code>day</code> and <code>cancellation_rate</code>. Days with no qualifying trip are left out. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Users</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>users_id</code></td><td>integer (primary key)</td></tr><tr><td><code>banned</code></td><td>text</td></tr><tr><td><code>role</code></td><td>text</td></tr></tbody></table>\n<p><b>Table <code>Trips</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>client_id</code></td><td>integer</td></tr><tr><td><code>driver_id</code></td><td>integer</td></tr><tr><td><code>city_id</code></td><td>integer</td></tr><tr><td><code>status</code></td><td>text</td></tr><tr><td><code>request_at</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Users</code></p><table class=\"ex\"><thead><tr><th>users_id</th><th>banned</th><th>role</th></tr></thead><tbody><tr><td>1</td><td>No</td><td>client</td></tr><tr><td>2</td><td>Yes</td><td>client</td></tr><tr><td>3</td><td>No</td><td>client</td></tr><tr><td>10</td><td>No</td><td>driver</td></tr><tr><td>11</td><td>No</td><td>driver</td></tr><tr><td>12</td><td>Yes</td><td>driver</td></tr></tbody></table>\n<p>Input: <code>Trips</code></p><table class=\"ex\"><thead><tr><th>id</th><th>client_id</th><th>driver_id</th><th>city_id</th><th>status</th><th>request_at</th></tr></thead><tbody><tr><td>1</td><td>1</td><td>10</td><td>1</td><td>completed</td><td>2013-10-01</td></tr><tr><td>2</td><td>2</td><td>11</td><td>1</td><td>cancelled_by_driver</td><td>2013-10-01</td></tr><tr><td>3</td><td>3</td><td>11</td><td>1</td><td>completed</td><td>2013-10-01</td></tr><tr><td>4</td><td>3</td><td>10</td><td>1</td><td>cancelled_by_client</td><td>2013-10-02</td></tr><tr><td>5</td><td>1</td><td>12</td><td>1</td><td>completed</td><td>2013-10-02</td></tr><tr><td>6</td><td>1</td><td>11</td><td>1</td><td>completed</td><td>2013-10-03</td></tr><tr><td>7</td><td>3</td><td>10</td><td>1</td><td>completed</td><td>2013-10-04</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>day</th><th>cancellation_rate</th></tr></thead><tbody><tr><td>2013-10-01</td><td>0.0</td></tr><tr><td>2013-10-02</td><td>1.0</td></tr><tr><td>2013-10-03</td><td>0.0</td></tr></tbody></table>",
+  "hints": [
+    "First decide which trips count: both the client and the driver must be unbanned, and the date must be in range.",
+    "Join Users twice (once as client, once as driver) with banned = 'No', then GROUP BY request_at.",
+    "The rate is ROUND(1.0 * SUM(status <> 'completed') / COUNT(*), 2); the comparison yields 1 or 0 in SQLite."
+  ],
+  "starter": "-- Return day and cancellation_rate for 2013-10-01..2013-10-03, unbanned client and driver only\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Users (users_id INTEGER PRIMARY KEY, banned TEXT, role TEXT);\nCREATE TABLE Trips (id INTEGER PRIMARY KEY, client_id INTEGER, driver_id INTEGER, city_id INTEGER, status TEXT, request_at TEXT);\nINSERT INTO Users VALUES\n  (1, 'No', 'client'),\n  (2, 'Yes', 'client'),\n  (3, 'No', 'client'),\n  (10, 'No', 'driver'),\n  (11, 'No', 'driver'),\n  (12, 'Yes', 'driver');\nINSERT INTO Trips VALUES\n  (1, 1, 10, 1, 'completed', '2013-10-01'),\n  (2, 2, 11, 1, 'cancelled_by_driver', '2013-10-01'),\n  (3, 3, 11, 1, 'completed', '2013-10-01'),\n  (4, 3, 10, 1, 'cancelled_by_client', '2013-10-02'),\n  (5, 1, 12, 1, 'completed', '2013-10-02'),\n  (6, 1, 11, 1, 'completed', '2013-10-03'),\n  (7, 3, 10, 1, 'completed', '2013-10-04');\n",
+      "expected": {
+        "columns": [
+          "day",
+          "cancellation_rate"
+        ],
+        "rows": [
+          [
+            "2013-10-01",
+            0.0
+          ],
+          [
+            "2013-10-02",
+            1.0
+          ],
+          [
+            "2013-10-03",
+            0.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Users (users_id INTEGER PRIMARY KEY, banned TEXT, role TEXT);\nCREATE TABLE Trips (id INTEGER PRIMARY KEY, client_id INTEGER, driver_id INTEGER, city_id INTEGER, status TEXT, request_at TEXT);\nINSERT INTO Users VALUES\n  (1, 'No', 'client'),\n  (10, 'No', 'driver');\n",
+      "expected": {
+        "columns": [
+          "day",
+          "cancellation_rate"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (users_id INTEGER PRIMARY KEY, banned TEXT, role TEXT);\nCREATE TABLE Trips (id INTEGER PRIMARY KEY, client_id INTEGER, driver_id INTEGER, city_id INTEGER, status TEXT, request_at TEXT);\nINSERT INTO Users VALUES\n  (1, 'Yes', 'client'),\n  (10, 'No', 'driver');\nINSERT INTO Trips VALUES\n  (1, 1, 10, 1, 'completed', '2013-10-01');\n",
+      "expected": {
+        "columns": [
+          "day",
+          "cancellation_rate"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (users_id INTEGER PRIMARY KEY, banned TEXT, role TEXT);\nCREATE TABLE Trips (id INTEGER PRIMARY KEY, client_id INTEGER, driver_id INTEGER, city_id INTEGER, status TEXT, request_at TEXT);\nINSERT INTO Users VALUES\n  (1, 'No', 'client'),\n  (10, 'No', 'driver');\nINSERT INTO Trips VALUES\n  (1, 1, 10, 1, 'cancelled_by_client', '2013-10-02'),\n  (2, 1, 10, 1, 'cancelled_by_driver', '2013-10-02');\n",
+      "expected": {
+        "columns": [
+          "day",
+          "cancellation_rate"
+        ],
+        "rows": [
+          [
+            "2013-10-02",
+            1.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (users_id INTEGER PRIMARY KEY, banned TEXT, role TEXT);\nCREATE TABLE Trips (id INTEGER PRIMARY KEY, client_id INTEGER, driver_id INTEGER, city_id INTEGER, status TEXT, request_at TEXT);\nINSERT INTO Users VALUES\n  (1, 'No', 'client'),\n  (10, 'No', 'driver');\nINSERT INTO Trips VALUES\n  (1, 1, 10, 1, 'completed', '2013-09-30'),\n  (2, 1, 10, 1, 'completed', '2013-10-03'),\n  (3, 1, 10, 1, 'cancelled_by_driver', '2013-10-03'),\n  (4, 1, 10, 1, 'completed', '2013-10-03'),\n  (5, 1, 10, 1, 'completed', '2013-10-03'),\n  (6, 1, 10, 1, 'completed', '2013-10-03'),\n  (7, 1, 10, 1, 'completed', '2013-10-03'),\n  (8, 1, 10, 1, 'completed', '2013-10-03');\n",
+      "expected": {
+        "columns": [
+          "day",
+          "cancellation_rate"
+        ],
+        "rows": [
+          [
+            "2013-10-03",
+            0.14
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (users_id INTEGER PRIMARY KEY, banned TEXT, role TEXT);\nCREATE TABLE Trips (id INTEGER PRIMARY KEY, client_id INTEGER, driver_id INTEGER, city_id INTEGER, status TEXT, request_at TEXT);\nINSERT INTO Users VALUES\n  (1, 'No', 'client'),\n  (2, 'Yes', 'client'),\n  (3, 'Yes', 'client'),\n  (4, 'Yes', 'client'),\n  (11, 'No', 'driver'),\n  (12, 'No', 'driver'),\n  (13, 'No', 'driver'),\n  (14, 'No', 'driver');\nINSERT INTO Trips VALUES\n  (1, 2, 13, 1, 'cancelled_by_client', '2013-10-04'),\n  (2, 4, 11, 3, 'completed', '2013-10-04'),\n  (3, 2, 12, 3, 'cancelled_by_driver', '2013-10-01'),\n  (4, 4, 14, 1, 'completed', '2013-10-02'),\n  (5, 2, 13, 1, 'cancelled_by_driver', '2013-10-01'),\n  (6, 4, 11, 3, 'cancelled_by_client', '2013-09-30'),\n  (7, 1, 14, 2, 'cancelled_by_driver', '2013-10-01'),\n  (8, 4, 11, 3, 'cancelled_by_driver', '2013-10-02'),\n  (9, 1, 14, 1, 'completed', '2013-10-04'),\n  (10, 4, 11, 3, 'cancelled_by_client', '2013-10-01'),\n  (11, 4, 12, 3, 'cancelled_by_client', '2013-10-04');\n",
+      "expected": {
+        "columns": [
+          "day",
+          "cancellation_rate"
+        ],
+        "rows": [
+          [
+            "2013-10-01",
+            1.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (users_id INTEGER PRIMARY KEY, banned TEXT, role TEXT);\nCREATE TABLE Trips (id INTEGER PRIMARY KEY, client_id INTEGER, driver_id INTEGER, city_id INTEGER, status TEXT, request_at TEXT);\nINSERT INTO Users VALUES\n  (1, 'No', 'client'),\n  (2, 'No', 'client'),\n  (3, 'Yes', 'client'),\n  (4, 'No', 'client'),\n  (11, 'Yes', 'driver'),\n  (12, 'No', 'driver'),\n  (13, 'No', 'driver'),\n  (14, 'No', 'driver');\nINSERT INTO Trips VALUES\n  (1, 1, 11, 1, 'cancelled_by_client', '2013-10-01'),\n  (2, 1, 14, 1, 'cancelled_by_client', '2013-10-04'),\n  (3, 1, 12, 3, 'completed', '2013-10-02');\n",
+      "expected": {
+        "columns": [
+          "day",
+          "cancellation_rate"
+        ],
+        "rows": [
+          [
+            "2013-10-02",
+            0.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (users_id INTEGER PRIMARY KEY, banned TEXT, role TEXT);\nCREATE TABLE Trips (id INTEGER PRIMARY KEY, client_id INTEGER, driver_id INTEGER, city_id INTEGER, status TEXT, request_at TEXT);\nINSERT INTO Users VALUES\n  (1, 'No', 'client'),\n  (2, 'Yes', 'client'),\n  (3, 'No', 'client'),\n  (4, 'No', 'client'),\n  (11, 'No', 'driver'),\n  (12, 'Yes', 'driver'),\n  (13, 'No', 'driver'),\n  (14, 'No', 'driver');\nINSERT INTO Trips VALUES\n  (1, 3, 13, 2, 'completed', '2013-10-01'),\n  (2, 2, 14, 3, 'cancelled_by_driver', '2013-10-04'),\n  (3, 1, 12, 3, 'cancelled_by_driver', '2013-10-04'),\n  (4, 4, 12, 1, 'completed', '2013-10-02'),\n  (5, 3, 12, 3, 'completed', '2013-10-04'),\n  (6, 4, 14, 1, 'completed', '2013-10-01'),\n  (7, 2, 11, 3, 'cancelled_by_client', '2013-10-03'),\n  (8, 2, 12, 3, 'cancelled_by_client', '2013-10-02'),\n  (9, 1, 14, 2, 'completed', '2013-10-04'),\n  (10, 3, 11, 3, 'cancelled_by_driver', '2013-10-02');\n",
+      "expected": {
+        "columns": [
+          "day",
+          "cancellation_rate"
+        ],
+        "rows": [
+          [
+            "2013-10-01",
+            0.0
+          ],
+          [
+            "2013-10-02",
+            1.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (users_id INTEGER PRIMARY KEY, banned TEXT, role TEXT);\nCREATE TABLE Trips (id INTEGER PRIMARY KEY, client_id INTEGER, driver_id INTEGER, city_id INTEGER, status TEXT, request_at TEXT);\nINSERT INTO Users VALUES\n  (1, 'No', 'client'),\n  (2, 'No', 'client'),\n  (3, 'No', 'client'),\n  (4, 'No', 'client'),\n  (11, 'Yes', 'driver'),\n  (12, 'No', 'driver'),\n  (13, 'No', 'driver'),\n  (14, 'Yes', 'driver');\nINSERT INTO Trips VALUES\n  (1, 3, 14, 3, 'completed', '2013-10-04'),\n  (2, 4, 14, 3, 'completed', '2013-10-01'),\n  (3, 2, 11, 1, 'completed', '2013-10-03'),\n  (4, 2, 11, 3, 'cancelled_by_client', '2013-10-02'),\n  (5, 2, 14, 2, 'completed', '2013-09-30'),\n  (6, 4, 12, 1, 'cancelled_by_driver', '2013-10-01'),\n  (7, 2, 14, 1, 'cancelled_by_client', '2013-09-30'),\n  (8, 2, 13, 3, 'cancelled_by_client', '2013-10-02'),\n  (9, 2, 14, 2, 'cancelled_by_client', '2013-10-02'),\n  (10, 3, 14, 1, 'cancelled_by_driver', '2013-09-30');\n",
+      "expected": {
+        "columns": [
+          "day",
+          "cancellation_rate"
+        ],
+        "rows": [
+          [
+            "2013-10-01",
+            1.0
+          ],
+          [
+            "2013-10-02",
+            1.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (users_id INTEGER PRIMARY KEY, banned TEXT, role TEXT);\nCREATE TABLE Trips (id INTEGER PRIMARY KEY, client_id INTEGER, driver_id INTEGER, city_id INTEGER, status TEXT, request_at TEXT);\nINSERT INTO Users VALUES\n  (1, 'No', 'client'),\n  (2, 'Yes', 'client'),\n  (3, 'No', 'client'),\n  (4, 'No', 'client'),\n  (11, 'No', 'driver'),\n  (12, 'Yes', 'driver'),\n  (13, 'No', 'driver'),\n  (14, 'No', 'driver');\nINSERT INTO Trips VALUES\n  (1, 4, 13, 2, 'completed', '2013-10-03'),\n  (2, 2, 12, 2, 'completed', '2013-10-01'),\n  (3, 1, 14, 2, 'completed', '2013-10-03'),\n  (4, 3, 12, 2, 'completed', '2013-10-01'),\n  (5, 1, 13, 2, 'cancelled_by_client', '2013-10-01'),\n  (6, 2, 12, 3, 'completed', '2013-10-01'),\n  (7, 2, 14, 1, 'completed', '2013-10-02'),\n  (8, 2, 14, 2, 'completed', '2013-09-30'),\n  (9, 2, 13, 3, 'cancelled_by_driver', '2013-10-02'),\n  (10, 4, 11, 3, 'completed', '2013-10-04'),\n  (11, 1, 14, 3, 'cancelled_by_driver', '2013-09-30'),\n  (12, 4, 11, 1, 'cancelled_by_driver', '2013-10-04');\n",
+      "expected": {
+        "columns": [
+          "day",
+          "cancellation_rate"
+        ],
+        "rows": [
+          [
+            "2013-10-01",
+            1.0
+          ],
+          [
+            "2013-10-03",
+            0.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (users_id INTEGER PRIMARY KEY, banned TEXT, role TEXT);\nCREATE TABLE Trips (id INTEGER PRIMARY KEY, client_id INTEGER, driver_id INTEGER, city_id INTEGER, status TEXT, request_at TEXT);\nINSERT INTO Users VALUES\n  (1, 'No', 'client'),\n  (2, 'No', 'client'),\n  (3, 'No', 'client'),\n  (4, 'Yes', 'client'),\n  (11, 'No', 'driver'),\n  (12, 'No', 'driver'),\n  (13, 'No', 'driver'),\n  (14, 'No', 'driver');\nINSERT INTO Trips VALUES\n  (1, 1, 11, 1, 'completed', '2013-10-03'),\n  (2, 1, 12, 2, 'cancelled_by_driver', '2013-10-01'),\n  (3, 2, 14, 3, 'completed', '2013-10-01'),\n  (4, 4, 12, 3, 'completed', '2013-09-30'),\n  (5, 3, 12, 3, 'completed', '2013-09-30'),\n  (6, 3, 13, 1, 'completed', '2013-10-01'),\n  (7, 2, 12, 1, 'cancelled_by_client', '2013-10-04'),\n  (8, 1, 12, 3, 'cancelled_by_client', '2013-10-03');\n",
+      "expected": {
+        "columns": [
+          "day",
+          "cancellation_rate"
+        ],
+        "rows": [
+          [
+            "2013-10-01",
+            0.33
+          ],
+          [
+            "2013-10-03",
+            0.5
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (users_id INTEGER PRIMARY KEY, banned TEXT, role TEXT);\nCREATE TABLE Trips (id INTEGER PRIMARY KEY, client_id INTEGER, driver_id INTEGER, city_id INTEGER, status TEXT, request_at TEXT);\nINSERT INTO Users VALUES\n  (1, 'No', 'client'),\n  (2, 'Yes', 'client'),\n  (3, 'Yes', 'client'),\n  (4, 'Yes', 'client'),\n  (11, 'No', 'driver'),\n  (12, 'No', 'driver'),\n  (13, 'No', 'driver'),\n  (14, 'No', 'driver');\nINSERT INTO Trips VALUES\n  (1, 3, 13, 3, 'cancelled_by_client', '2013-10-04'),\n  (2, 2, 14, 3, 'cancelled_by_driver', '2013-10-02'),\n  (3, 4, 11, 3, 'cancelled_by_driver', '2013-10-02'),\n  (4, 3, 11, 2, 'completed', '2013-10-03'),\n  (5, 4, 12, 3, 'cancelled_by_driver', '2013-10-04'),\n  (6, 3, 12, 3, 'completed', '2013-09-30'),\n  (7, 3, 14, 1, 'completed', '2013-10-04'),\n  (8, 4, 13, 2, 'cancelled_by_driver', '2013-10-02');\n",
+      "expected": {
+        "columns": [
+          "day",
+          "cancellation_rate"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (users_id INTEGER PRIMARY KEY, banned TEXT, role TEXT);\nCREATE TABLE Trips (id INTEGER PRIMARY KEY, client_id INTEGER, driver_id INTEGER, city_id INTEGER, status TEXT, request_at TEXT);\nINSERT INTO Users VALUES\n  (1, 'No', 'client'),\n  (2, 'No', 'client'),\n  (3, 'Yes', 'client'),\n  (4, 'Yes', 'client'),\n  (11, 'No', 'driver'),\n  (12, 'No', 'driver'),\n  (13, 'No', 'driver'),\n  (14, 'No', 'driver');\nINSERT INTO Trips VALUES\n  (1, 3, 12, 3, 'cancelled_by_driver', '2013-10-02'),\n  (2, 4, 11, 2, 'cancelled_by_driver', '2013-10-02'),\n  (3, 3, 11, 1, 'completed', '2013-09-30'),\n  (4, 2, 13, 3, 'completed', '2013-10-03'),\n  (5, 4, 11, 3, 'cancelled_by_driver', '2013-10-02'),\n  (6, 1, 13, 2, 'completed', '2013-10-03'),\n  (7, 1, 12, 2, 'cancelled_by_driver', '2013-10-02'),\n  (8, 1, 12, 2, 'cancelled_by_driver', '2013-10-02');\n",
+      "expected": {
+        "columns": [
+          "day",
+          "cancellation_rate"
+        ],
+        "rows": [
+          [
+            "2013-10-02",
+            1.0
+          ],
+          [
+            "2013-10-03",
+            0.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Join unbanned users",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Join the client and the driver to Users rows with banned = 'No', filter the dates, and average the cancelled flag per day.",
+      "code": "SELECT t.request_at AS day,\n       ROUND(1.0 * SUM(t.status <> 'completed') / COUNT(*), 2) AS cancellation_rate\nFROM Trips t\nJOIN Users c ON c.users_id = t.client_id AND c.banned = 'No'\nJOIN Users d ON d.users_id = t.driver_id AND d.banned = 'No'\nWHERE t.request_at BETWEEN '2013-10-01' AND '2013-10-03'\nGROUP BY t.request_at;\n"
+    },
+    {
+      "name": "Filter with NOT IN banned",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Exclude trips whose client or driver is in the set of banned ids.",
+      "code": "WITH ok AS (\n  SELECT request_at, status\n  FROM Trips\n  WHERE request_at BETWEEN '2013-10-01' AND '2013-10-03'\n    AND client_id NOT IN (SELECT users_id FROM Users WHERE banned = 'Yes')\n    AND driver_id NOT IN (SELECT users_id FROM Users WHERE banned = 'Yes')\n)\nSELECT request_at AS day,\n       ROUND(1.0 * SUM(CASE WHEN status = 'completed' THEN 0 ELSE 1 END) / COUNT(*), 2) AS cancellation_rate\nFROM ok\nGROUP BY request_at;\n"
+    }
+  ]
+}

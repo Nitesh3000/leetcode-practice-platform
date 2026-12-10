@@ -1,0 +1,498 @@
+{
+  "platform": "LeetCode",
+  "number": 283,
+  "code": "283",
+  "title": "Move Zeroes",
+  "difficulty": "Easy",
+  "tags": [
+    "array",
+    "two-pointers"
+  ],
+  "url": "https://leetcode.com/problems/move-zeroes/",
+  "style": "solution",
+  "function": "moveZeroes",
+  "statement": "<p>Move every <code>0</code> in <code>nums</code> to the end of the list <b>in place</b>, keeping the relative order of the non-zero values. Nothing is returned; the judge inspects <code>nums</code> after the call.</p>\n<p>Do not make a second list as your answer. Try to minimise the number of writes.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [0,1,0,3,12]\nOutput: nums = [1,3,12,0,0]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [0]\nOutput: nums = [0]</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 10^4\n-2^31 &lt;= nums[i] &lt;= 2^31 - 1</pre>",
+  "hints": [
+    "If you could use a new list, you would copy the non-zeros and pad with zeros. How can you do that within the same list?",
+    "Keep a write index for the next non-zero value. Scan the list and copy each non-zero to the write index.",
+    "After the scan, fill everything from the write index to the end with zeros. Or swap instead of copy so no second pass is needed."
+  ],
+  "starter": "class Solution:\n    def moveZeroes(self, nums: list[int]) -> None:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          0,
+          1,
+          0,
+          3,
+          12
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [1, 3, 12, 0, 0]",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0]",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [1]"
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 0, 0]"
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [1, 2, 3]"
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [1, 0, 0]"
+    },
+    {
+      "args": [
+        [
+          1,
+          0,
+          0
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [1, 0, 0]"
+    },
+    {
+      "args": [
+        [
+          -1,
+          0,
+          -2,
+          0,
+          3
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [-1, -2, 3, 0, 0]"
+    },
+    {
+      "args": [
+        [
+          2147483647,
+          0,
+          -2147483648
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [2147483647, -2147483648, 0]"
+    },
+    {
+      "args": [
+        [
+          -1,
+          -1,
+          -2,
+          1,
+          -1,
+          0,
+          3
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [-1, -1, -2, 1, -1, 3, 0]"
+    },
+    {
+      "args": [
+        [
+          -1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [-1]"
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          -1,
+          -3,
+          -1,
+          1,
+          1,
+          -3,
+          -1,
+          2,
+          3
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [2, 2, -1, -3, -1, 1, 1, -3, -1, 2, 3]"
+    },
+    {
+      "args": [
+        [
+          -3,
+          -2,
+          -2,
+          -2,
+          3,
+          1,
+          3,
+          3,
+          -3,
+          1,
+          0
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [-3, -2, -2, -2, 3, 1, 3, 3, -3, 1, 0]"
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          1,
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [2, 2, 1, 1]"
+    },
+    {
+      "args": [
+        [
+          0,
+          -2,
+          0,
+          1,
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [-2, 1, 1, 0, 0]"
+    },
+    {
+      "args": [
+        [
+          -1,
+          -2,
+          -3,
+          -2,
+          -2,
+          3,
+          1,
+          -1,
+          3,
+          0,
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [-1, -2, -3, -2, -2, 3, 1, -1, 3, 1, 0]"
+    },
+    {
+      "args": [
+        [
+          -3,
+          0,
+          -2,
+          3,
+          2,
+          0,
+          2
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [-3, -2, 3, 2, 2, 0, 0]"
+    },
+    {
+      "args": [
+        [
+          -1,
+          -3,
+          2,
+          0,
+          2,
+          2,
+          1,
+          3,
+          2,
+          0,
+          3
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [-1, -3, 2, 2, 2, 1, 3, 2, 3, 0, 0]"
+    },
+    {
+      "args": [
+        [
+          3,
+          -2,
+          -3,
+          1,
+          -3,
+          -1,
+          3,
+          1,
+          1,
+          2,
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [3, -2, -3, 1, -3, -1, 3, 1, 1, 2, 1]"
+    },
+    {
+      "args": [
+        [
+          0,
+          -2,
+          3,
+          -3,
+          -1,
+          -1,
+          -2,
+          0
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [-2, 3, -3, -1, -1, -2, 0, 0]"
+    },
+    {
+      "args": [
+        [
+          3,
+          0,
+          0,
+          -3,
+          -2,
+          2,
+          -1,
+          2,
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [3, -3, -2, 2, -1, 2, 3, 2, 1, 0, 0]"
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          3,
+          -3,
+          -2,
+          0,
+          2
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [1, 3, -3, -2, 2, 0, 0]"
+    },
+    {
+      "args": [
+        [
+          -3,
+          -1,
+          -1,
+          1,
+          3,
+          1,
+          3,
+          -2,
+          0,
+          -1,
+          -1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [-3, -1, -1, 1, 3, 1, 3, -2, -1, -1, 0]"
+    },
+    {
+      "args": [
+        [
+          2,
+          -1,
+          1,
+          0,
+          -2,
+          -1,
+          0,
+          3,
+          1,
+          1,
+          -2,
+          -3,
+          -1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [2, -1, 1, -2, -1, 3, 1, 1, -2, -3, -1, 0, 0]"
+    },
+    {
+      "args": [
+        [
+          -2,
+          1,
+          0,
+          -1,
+          0,
+          -1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [-2, 1, -1, -1, 0, 0]"
+    },
+    {
+      "args": [
+        [
+          -3,
+          -3,
+          1,
+          2,
+          -2,
+          2,
+          2,
+          2
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [-3, -3, 1, 2, -2, 2, 2, 2]"
+    },
+    {
+      "args": [
+        [
+          -2,
+          -3,
+          1,
+          -2,
+          2,
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [-2, -3, 1, -2, 2, 1]"
+    },
+    {
+      "args": [
+        [
+          0,
+          3,
+          -1,
+          -1,
+          0
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [3, -1, -1, 0, 0]"
+    },
+    {
+      "args": [
+        [
+          2,
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [2, 1]"
+    },
+    {
+      "args": [
+        [
+          -2,
+          -1,
+          3,
+          2,
+          -1,
+          0,
+          -1,
+          2,
+          1,
+          2,
+          -3
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [-2, -1, 3, 2, -1, -1, 2, 1, 2, -3, 0]"
+    },
+    {
+      "args": [
+        [
+          -1,
+          -3,
+          2,
+          -3,
+          -3,
+          2,
+          2,
+          -2,
+          -2,
+          -1,
+          3
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [-1, -3, 2, -3, -3, 2, 2, -2, -2, -1, 3]"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Copy non-zeros then fill zeros",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Compact the non-zero values to the front with a write pointer, then overwrite the tail with zeros.",
+      "code": "class Solution:\n    def moveZeroes(self, nums: list[int]) -> None:\n        write = 0\n        for x in nums:\n            if x != 0:\n                nums[write] = x\n                write += 1\n        for i in range(write, len(nums)):\n            nums[i] = 0\n"
+    },
+    {
+      "name": "Single pass with swaps",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Keep a pointer to the first zero slot. Whenever the scan finds a non-zero value, swap it with that slot and advance the slot pointer. The region before the pointer is always non-zero, so order is kept.",
+      "code": "class Solution:\n    def moveZeroes(self, nums: list[int]) -> None:\n        slot = 0\n        for i in range(len(nums)):\n            if nums[i] != 0:\n                nums[slot], nums[i] = nums[i], nums[slot]\n                slot += 1\n"
+    }
+  ],
+  "lab": {
+    "week": 2,
+    "star": false
+  }
+}

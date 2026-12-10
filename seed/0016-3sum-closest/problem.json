@@ -1,0 +1,452 @@
+{
+  "platform": "LeetCode",
+  "number": 16,
+  "code": "16",
+  "title": "3Sum Closest",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "two-pointers",
+    "sort"
+  ],
+  "url": "https://leetcode.com/problems/3sum-closest/",
+  "style": "solution",
+  "function": "threeSumClosest",
+  "statement": "<p>Pick three elements of <code>nums</code> (three different positions) so that their sum is as near as possible to <code>target</code>. Return that sum.</p>\n<p>Every test has exactly one best sum, so no tie-breaking is needed.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [-1,2,1,-4], target = 1\nOutput: 2\nExplanation: -1 + 2 + 1 = 2 is the nearest achievable sum to 1.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [0,0,0], target = 1\nOutput: 0</pre>\n<p><b>Constraints:</b></p>\n<pre>3 &lt;= nums.length &lt;= 500\n-1000 &lt;= nums[i] &lt;= 1000\n-10^4 &lt;= target &lt;= 10^4\nExactly one sum is closest to the target.</pre>",
+  "hints": [
+    "Checking all triples is O(n^3), which is too slow for n = 500 in the worst case.",
+    "Sort the array. Fix the first number, then look for the other two with two pointers.",
+    "If the current sum is below target move the left pointer right, otherwise move the right pointer left. Track the sum with the smallest |sum - target|; stop early on an exact match."
+  ],
+  "starter": "class Solution:\n    def threeSumClosest(self, nums: List[int], target: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          -1,
+          2,
+          1,
+          -4
+        ],
+        1
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          0
+        ],
+        1
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1
+        ],
+        5
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          -5,
+          -5,
+          -5
+        ],
+        100
+      ],
+      "expected": -15
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4
+        ],
+        6
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          2
+        ],
+        0
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          -1,
+          0,
+          1,
+          1,
+          55
+        ],
+        3
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          2,
+          6,
+          -6,
+          -9,
+          11,
+          4,
+          3,
+          6,
+          -7
+        ],
+        2
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          10,
+          12,
+          2,
+          -1,
+          -12,
+          5
+        ],
+        -15
+      ],
+      "expected": -11
+    },
+    {
+      "args": [
+        [
+          -7,
+          12,
+          2,
+          1,
+          -1,
+          5,
+          5
+        ],
+        -19
+      ],
+      "expected": -7
+    },
+    {
+      "args": [
+        [
+          7,
+          -4,
+          -5,
+          0,
+          6,
+          5,
+          3,
+          0,
+          -9
+        ],
+        7
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          8,
+          10,
+          2,
+          0,
+          -9,
+          10,
+          -10,
+          2,
+          1
+        ],
+        24
+      ],
+      "expected": 22
+    },
+    {
+      "args": [
+        [
+          7,
+          -3,
+          1,
+          12,
+          2,
+          -4
+        ],
+        -25
+      ],
+      "expected": -6
+    },
+    {
+      "args": [
+        [
+          -2,
+          8,
+          -3,
+          3
+        ],
+        -7
+      ],
+      "expected": -2
+    },
+    {
+      "args": [
+        [
+          -1,
+          -6,
+          9,
+          12,
+          -10,
+          8
+        ],
+        25
+      ],
+      "expected": 29
+    },
+    {
+      "args": [
+        [
+          3,
+          2,
+          5,
+          -3
+        ],
+        -14
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          -4,
+          7,
+          6,
+          10,
+          1,
+          -2,
+          2,
+          -3
+        ],
+        -9
+      ],
+      "expected": -9
+    },
+    {
+      "args": [
+        [
+          -5,
+          11,
+          -12
+        ],
+        -10
+      ],
+      "expected": -6
+    },
+    {
+      "args": [
+        [
+          11,
+          9,
+          -8
+        ],
+        20
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          -7,
+          9,
+          1,
+          1,
+          5,
+          -9,
+          10,
+          5,
+          3
+        ],
+        22
+      ],
+      "expected": 22
+    },
+    {
+      "args": [
+        [
+          -7,
+          -10,
+          10,
+          5
+        ],
+        -9
+      ],
+      "expected": -7
+    },
+    {
+      "args": [
+        [
+          10,
+          -8,
+          -8,
+          -9,
+          8,
+          11,
+          -1,
+          0
+        ],
+        -8
+      ],
+      "expected": -8
+    },
+    {
+      "args": [
+        [
+          12,
+          4,
+          11,
+          6,
+          2
+        ],
+        -19
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          -11,
+          -5,
+          3,
+          2
+        ],
+        -11
+      ],
+      "expected": -13
+    },
+    {
+      "args": [
+        [
+          1,
+          -7,
+          0,
+          -4,
+          -2
+        ],
+        19
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          6,
+          2,
+          4,
+          -10,
+          5
+        ],
+        -13
+      ],
+      "expected": -4
+    },
+    {
+      "args": [
+        [
+          -5,
+          5,
+          -7
+        ],
+        -18
+      ],
+      "expected": -7
+    },
+    {
+      "args": [
+        [
+          -4,
+          -11,
+          11
+        ],
+        3
+      ],
+      "expected": -4
+    },
+    {
+      "args": [
+        [
+          -1,
+          7,
+          -12,
+          -11
+        ],
+        13
+      ],
+      "expected": -5
+    },
+    {
+      "args": [
+        [
+          -1,
+          8,
+          3,
+          4
+        ],
+        17
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          -4,
+          -12,
+          -3,
+          1,
+          -12
+        ],
+        -11
+      ],
+      "expected": -14
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Sort + two pointers",
+      "time": "O(n^2)",
+      "space": "O(1) besides sorting",
+      "explanation": "After sorting, fix index i and move two pointers inward over the rest, updating the best sum seen.",
+      "code": "class Solution:\n    def threeSumClosest(self, nums: List[int], target: int) -> int:\n        nums = sorted(nums)\n        best = nums[0] + nums[1] + nums[2]\n        for i in range(len(nums) - 2):\n            lo, hi = i + 1, len(nums) - 1\n            while lo < hi:\n                s = nums[i] + nums[lo] + nums[hi]\n                if abs(s - target) < abs(best - target):\n                    best = s\n                if s == target:\n                    return s\n                if s < target:\n                    lo += 1\n                else:\n                    hi -= 1\n        return best\n"
+    },
+    {
+      "name": "Sort + binary search for the third number",
+      "time": "O(n^2 log n)",
+      "space": "O(1) besides sorting",
+      "explanation": "For each pair (i, j) binary search the position where target - nums[i] - nums[j] would sit and test its two neighbours.",
+      "code": "class Solution:\n    def threeSumClosest(self, nums: List[int], target: int) -> int:\n        nums = sorted(nums)\n        n = len(nums)\n        best = nums[0] + nums[1] + nums[2]\n        for i in range(n - 2):\n            for j in range(i + 1, n - 1):\n                need = target - nums[i] - nums[j]\n                k = bisect_left(nums, need, j + 1)\n                for c in (k - 1, k):\n                    if j < c < n:\n                        s = nums[i] + nums[j] + nums[c]\n                        if abs(s - target) < abs(best - target):\n                            best = s\n        return best\n"
+    }
+  ],
+  "lab": {
+    "week": 9,
+    "star": false
+  }
+}

@@ -1,0 +1,646 @@
+{
+  "platform": "LeetCode",
+  "number": 658,
+  "code": "658",
+  "title": "Find K Closest Elements",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "two-pointers",
+    "binary-search",
+    "sliding-window",
+    "sort"
+  ],
+  "url": "https://leetcode.com/problems/find-k-closest-elements/",
+  "style": "solution",
+  "function": "findClosestElements",
+  "statement": "<p><code>arr</code> is sorted in ascending order. Return the <code>k</code> elements that are nearest to the value <code>x</code>, in ascending order.</p>\n<p>Element <code>a</code> is nearer than element <code>b</code> when <code>|a - x| &lt; |b - x|</code>, or when the distances are equal and <code>a &lt; b</code>.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: arr = [1,2,3,4,5], k = 4, x = 3\nOutput: [1,2,3,4]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: arr = [1,2,3,4,5], k = 4, x = -1\nOutput: [1,2,3,4]</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: arr = [1,1,2,4,4,4,5], k = 3, x = 4\nOutput: [4,4,4]</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= k &lt;= arr.length &lt;= 10^4\narr is sorted in ascending order\n-10^4 &lt;= arr[i], x &lt;= 10^4</pre>",
+  "hints": [
+    "Sorting all elements by (distance to x, value) and taking the first k works. Can you avoid the sort?",
+    "Because arr is sorted, the answer is always a contiguous window of length k. You only need its starting index, between 0 and n - k.",
+    "Binary search the start index: compare x - arr[mid] with arr[mid + k] - x to decide whether the window should slide right."
+  ],
+  "starter": "class Solution:\n    def findClosestElements(self, arr: List[int], k: int, x: int) -> List[int]:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        4,
+        3
+      ],
+      "expected": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        4,
+        -1
+      ],
+      "expected": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          2,
+          4,
+          4,
+          4,
+          5
+        ],
+        3,
+        4
+      ],
+      "expected": [
+        4,
+        4,
+        4
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        1,
+        5
+      ],
+      "expected": [
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        5,
+        3
+      ],
+      "expected": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          3
+        ],
+        1,
+        2
+      ],
+      "expected": [
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          3
+        ],
+        1,
+        1
+      ],
+      "expected": [
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4,
+          7,
+          7,
+          8
+        ],
+        3,
+        5
+      ],
+      "expected": [
+        3,
+        3,
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          10,
+          10,
+          10
+        ],
+        1,
+        9
+      ],
+      "expected": [
+        10
+      ]
+    },
+    {
+      "args": [
+        [
+          -5,
+          -3,
+          1,
+          1,
+          4,
+          8
+        ],
+        4,
+        -1
+      ],
+      "expected": [
+        -5,
+        -3,
+        1,
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          -8
+        ],
+        1,
+        0
+      ],
+      "expected": [
+        -8
+      ]
+    },
+    {
+      "args": [
+        [
+          -7,
+          -5,
+          -4,
+          -4,
+          -4,
+          0,
+          0,
+          1,
+          1,
+          2,
+          6,
+          8
+        ],
+        4,
+        -8
+      ],
+      "expected": [
+        -7,
+        -5,
+        -4,
+        -4
+      ]
+    },
+    {
+      "args": [
+        [
+          -7
+        ],
+        1,
+        -6
+      ],
+      "expected": [
+        -7
+      ]
+    },
+    {
+      "args": [
+        [
+          -7,
+          -4,
+          -2,
+          -2,
+          -1,
+          -1,
+          1,
+          2
+        ],
+        1,
+        1
+      ],
+      "expected": [
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          4,
+          7
+        ],
+        2,
+        5
+      ],
+      "expected": [
+        4,
+        7
+      ]
+    },
+    {
+      "args": [
+        [
+          -8,
+          4,
+          8
+        ],
+        2,
+        -7
+      ],
+      "expected": [
+        -8,
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          -8,
+          -8,
+          -8,
+          -6,
+          -6,
+          -6,
+          -4,
+          -3,
+          -3,
+          4,
+          6,
+          8
+        ],
+        6,
+        -9
+      ],
+      "expected": [
+        -8,
+        -8,
+        -8,
+        -6,
+        -6,
+        -6
+      ]
+    },
+    {
+      "args": [
+        [
+          -4,
+          3,
+          4
+        ],
+        1,
+        -9
+      ],
+      "expected": [
+        -4
+      ]
+    },
+    {
+      "args": [
+        [
+          -8,
+          -8,
+          -4,
+          -3,
+          -1,
+          0,
+          3,
+          3,
+          6
+        ],
+        7,
+        -6
+      ],
+      "expected": [
+        -8,
+        -8,
+        -4,
+        -3,
+        -1,
+        0,
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          -7,
+          -7,
+          -7,
+          -5,
+          -4,
+          -2,
+          0
+        ],
+        2,
+        -8
+      ],
+      "expected": [
+        -7,
+        -7
+      ]
+    },
+    {
+      "args": [
+        [
+          -6,
+          -4,
+          -1,
+          2,
+          4,
+          8
+        ],
+        4,
+        10
+      ],
+      "expected": [
+        -1,
+        2,
+        4,
+        8
+      ]
+    },
+    {
+      "args": [
+        [
+          -8,
+          -7,
+          -3,
+          -3,
+          2,
+          3,
+          6
+        ],
+        7,
+        0
+      ],
+      "expected": [
+        -8,
+        -7,
+        -3,
+        -3,
+        2,
+        3,
+        6
+      ]
+    },
+    {
+      "args": [
+        [
+          -7,
+          -2,
+          -2,
+          1,
+          3,
+          3,
+          6
+        ],
+        6,
+        -7
+      ],
+      "expected": [
+        -7,
+        -2,
+        -2,
+        1,
+        3,
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          -8,
+          -8,
+          -6,
+          -4,
+          -1,
+          2,
+          3,
+          4,
+          8
+        ],
+        8,
+        3
+      ],
+      "expected": [
+        -8,
+        -6,
+        -4,
+        -1,
+        2,
+        3,
+        4,
+        8
+      ]
+    },
+    {
+      "args": [
+        [
+          -5,
+          -4,
+          -1,
+          4,
+          5,
+          8
+        ],
+        5,
+        -7
+      ],
+      "expected": [
+        -5,
+        -4,
+        -1,
+        4,
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          6
+        ],
+        1,
+        6
+      ],
+      "expected": [
+        6
+      ]
+    },
+    {
+      "args": [
+        [
+          -5,
+          2,
+          5,
+          6,
+          7,
+          8
+        ],
+        3,
+        0
+      ],
+      "expected": [
+        -5,
+        2,
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          5,
+          6,
+          7,
+          7
+        ],
+        5,
+        -5
+      ],
+      "expected": [
+        3,
+        5,
+        6,
+        7,
+        7
+      ]
+    },
+    {
+      "args": [
+        [
+          -8,
+          -8,
+          -2,
+          0,
+          5,
+          5,
+          7,
+          7
+        ],
+        2,
+        4
+      ],
+      "expected": [
+        5,
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          -6,
+          -6,
+          -5,
+          -5,
+          -4,
+          -1,
+          -1,
+          0,
+          0,
+          5
+        ],
+        3,
+        -4
+      ],
+      "expected": [
+        -5,
+        -5,
+        -4
+      ]
+    },
+    {
+      "args": [
+        [
+          -7,
+          -7,
+          -7,
+          -7,
+          -3,
+          -1,
+          0,
+          0,
+          4,
+          5,
+          7
+        ],
+        6,
+        4
+      ],
+      "expected": [
+        -1,
+        0,
+        0,
+        4,
+        5,
+        7
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Sort by distance",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Sort by (distance to x, value), keep the first k and sort them back into ascending order.",
+      "code": "class Solution:\n    def findClosestElements(self, arr: List[int], k: int, x: int) -> List[int]:\n        best = sorted(arr, key=lambda v: (abs(v - x), v))[:k]\n        return sorted(best)\n"
+    },
+    {
+      "name": "Binary search for the window start",
+      "time": "O(log(n - k) + k)",
+      "space": "O(1)",
+      "explanation": "The answer is a window arr[s:s+k]. If x is closer to arr[mid + k] than to arr[mid], the window should start to the right of mid; otherwise s is at most mid.",
+      "code": "class Solution:\n    def findClosestElements(self, arr: List[int], k: int, x: int) -> List[int]:\n        lo, hi = 0, len(arr) - k\n        while lo < hi:\n            mid = (lo + hi) // 2\n            if x - arr[mid] > arr[mid + k] - x:\n                lo = mid + 1\n            else:\n                hi = mid\n        return arr[lo:lo + k]\n"
+    }
+  ],
+  "lab": {
+    "week": 7,
+    "star": true
+  }
+}

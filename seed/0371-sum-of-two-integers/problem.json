@@ -1,0 +1,251 @@
+{
+  "platform": "LeetCode",
+  "number": 371,
+  "code": "371",
+  "title": "Sum of Two Integers",
+  "difficulty": "Medium",
+  "tags": [
+    "math",
+    "bit-manipulation"
+  ],
+  "url": "https://leetcode.com/problems/sum-of-two-integers/",
+  "style": "solution",
+  "function": "getSum",
+  "statement": "<p>Return <code>a + b</code> without using the operators <code>+</code> and <code>-</code>. (Bitwise operators are fine.)</p>\n<p><b>Example 1:</b></p>\n<pre>Input: a = 3, b = 4\nOutput: 7</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: a = -5, b = 2\nOutput: -3</pre>\n<p><b>Constraints:</b></p>\n<pre>-1000 &lt;= a, b &lt;= 1000</pre>",
+  "hints": [
+    "Adding two bits: the sum bit is XOR, and the carry is AND shifted left by one.",
+    "So a + b = (a ^ b) + ((a & b) << 1). Repeat with the new pair until the carry is 0.",
+    "Python integers are unbounded, so mask to 32 bits during the loop and convert back to a negative number at the end if bit 31 is set."
+  ],
+  "starter": "class Solution:\n    def getSum(self, a: int, b: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        3,
+        4
+      ],
+      "expected": 7,
+      "example": true
+    },
+    {
+      "args": [
+        -5,
+        2
+      ],
+      "expected": -3,
+      "example": true
+    },
+    {
+      "args": [
+        0,
+        0
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        1,
+        1
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        -1,
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        -1,
+        -1
+      ],
+      "expected": -2
+    },
+    {
+      "args": [
+        1000,
+        1000
+      ],
+      "expected": 2000
+    },
+    {
+      "args": [
+        -1000,
+        -1000
+      ],
+      "expected": -2000
+    },
+    {
+      "args": [
+        1000,
+        -1000
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        0,
+        -7
+      ],
+      "expected": -7
+    },
+    {
+      "args": [
+        123,
+        0
+      ],
+      "expected": 123
+    },
+    {
+      "args": [
+        -1,
+        0
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        416,
+        -760
+      ],
+      "expected": -344
+    },
+    {
+      "args": [
+        277,
+        -692
+      ],
+      "expected": -415
+    },
+    {
+      "args": [
+        -864,
+        43
+      ],
+      "expected": -821
+    },
+    {
+      "args": [
+        -821,
+        -595
+      ],
+      "expected": -1416
+    },
+    {
+      "args": [
+        -445,
+        -358
+      ],
+      "expected": -803
+    },
+    {
+      "args": [
+        -667,
+        955
+      ],
+      "expected": 288
+    },
+    {
+      "args": [
+        -469,
+        950
+      ],
+      "expected": 481
+    },
+    {
+      "args": [
+        -35,
+        -634
+      ],
+      "expected": -669
+    },
+    {
+      "args": [
+        -276,
+        627
+      ],
+      "expected": 351
+    },
+    {
+      "args": [
+        -509,
+        542
+      ],
+      "expected": 33
+    },
+    {
+      "args": [
+        77,
+        -843
+      ],
+      "expected": -766
+    },
+    {
+      "args": [
+        -416,
+        -381
+      ],
+      "expected": -797
+    },
+    {
+      "args": [
+        364,
+        -825
+      ],
+      "expected": -461
+    },
+    {
+      "args": [
+        -61,
+        -150
+      ],
+      "expected": -211
+    },
+    {
+      "args": [
+        -395,
+        999
+      ],
+      "expected": 604
+    },
+    {
+      "args": [
+        622,
+        -352
+      ],
+      "expected": 270
+    },
+    {
+      "args": [
+        4,
+        924
+      ],
+      "expected": 928
+    },
+    {
+      "args": [
+        600,
+        901
+      ],
+      "expected": 1501
+    }
+  ],
+  "solutions": [
+    {
+      "name": "XOR / carry loop with 32-bit mask",
+      "time": "O(1)",
+      "space": "O(1)",
+      "explanation": "Repeat: partial = a ^ b, carry = (a & b) << 1, until carry vanishes. A 32-bit mask emulates two's complement; if the final value has bit 31 set it represents a negative number.",
+      "code": "class Solution:\n    def getSum(self, a: int, b: int) -> int:\n        mask = 0xFFFFFFFF\n        a &= mask\n        b &= mask\n        while b:\n            a, b = (a ^ b) & mask, ((a & b) << 1) & mask\n        return a if a <= 0x7FFFFFFF else ~(a ^ mask)\n"
+    },
+    {
+      "name": "Explicit full adder per bit",
+      "time": "O(32)",
+      "space": "O(1)",
+      "explanation": "Go through the 32 bit positions, adding the two bits and the carry in with XOR and majority logic, building the result bit by bit. Interpret bit 31 as the sign.",
+      "code": "class Solution:\n    def getSum(self, a: int, b: int) -> int:\n        result = 0\n        carry = 0\n        for k in range(32):\n            x = (a >> k) & 1\n            y = (b >> k) & 1\n            result |= (x ^ y ^ carry) << k\n            carry = (x & y) | (x & carry) | (y & carry)\n        if result >> 31:\n            result = ~(result ^ 0xFFFFFFFF)\n        return result\n"
+    }
+  ]
+}

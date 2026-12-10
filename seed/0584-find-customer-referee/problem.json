@@ -1,0 +1,319 @@
+{
+  "platform": "LeetCode",
+  "number": 584,
+  "code": "584",
+  "title": "Find Customer Referee",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "null"
+  ],
+  "url": "https://leetcode.com/problems/find-customer-referee/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Each customer may have been referred by another customer (<code>referee_id</code>), or by nobody (<code>NULL</code>). Return the <code>name</code> of every customer who was <b>not referred by customer 2</b>. Customers with no referee count as not referred by 2.</p><p>Any order.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Customer</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>name</code></td><td>text</td></tr><tr><td><code>referee_id</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Customer</code></p><table class=\"ex\"><thead><tr><th>id</th><th>name</th><th>referee_id</th></tr></thead><tbody><tr><td>1</td><td>Will</td><td>NULL</td></tr><tr><td>2</td><td>Jane</td><td>NULL</td></tr><tr><td>3</td><td>Alex</td><td>2</td></tr><tr><td>4</td><td>Bill</td><td>NULL</td></tr><tr><td>5</td><td>Zack</td><td>1</td></tr><tr><td>6</td><td>Mark</td><td>2</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>name</th></tr></thead><tbody><tr><td>Will</td></tr><tr><td>Jane</td></tr><tr><td>Bill</td></tr><tr><td>Zack</td></tr></tbody></table>",
+  "hints": [
+    "Try WHERE referee_id <> 2 and look at which rows disappear.",
+    "Comparing NULL to anything gives unknown, so those rows are dropped.",
+    "Add OR referee_id IS NULL, or use the NULL-safe operator IS NOT 2."
+  ],
+  "starter": "-- names of customers whose referee_id is not 2 (NULL counts too)\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Customer (id INTEGER PRIMARY KEY, name TEXT, referee_id INTEGER);\nINSERT INTO Customer VALUES\n  (1, 'Will', NULL),\n  (2, 'Jane', NULL),\n  (3, 'Alex', 2),\n  (4, 'Bill', NULL),\n  (5, 'Zack', 1),\n  (6, 'Mark', 2);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Will"
+          ],
+          [
+            "Jane"
+          ],
+          [
+            "Bill"
+          ],
+          [
+            "Zack"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Customer (id INTEGER PRIMARY KEY, name TEXT, referee_id INTEGER);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customer (id INTEGER PRIMARY KEY, name TEXT, referee_id INTEGER);\nINSERT INTO Customer VALUES\n  (1, 'A', 2),\n  (2, 'B', 2);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customer (id INTEGER PRIMARY KEY, name TEXT, referee_id INTEGER);\nINSERT INTO Customer VALUES\n  (1, 'A', NULL);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "A"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customer (id INTEGER PRIMARY KEY, name TEXT, referee_id INTEGER);\nINSERT INTO Customer VALUES\n  (1, 'A', 1),\n  (2, 'B', 3),\n  (3, 'C', 2);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "A"
+          ],
+          [
+            "B"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customer (id INTEGER PRIMARY KEY, name TEXT, referee_id INTEGER);\nINSERT INTO Customer VALUES\n  (1, 'Cara', 1),\n  (2, 'Raj', 2),\n  (3, 'Kai', NULL),\n  (4, 'Tom', 2),\n  (5, 'Fay', 1),\n  (6, 'Mo', 1),\n  (7, 'Ben', 2),\n  (8, 'Jo', 1),\n  (9, 'Quin', 2),\n  (10, 'Omar', NULL);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Cara"
+          ],
+          [
+            "Kai"
+          ],
+          [
+            "Fay"
+          ],
+          [
+            "Mo"
+          ],
+          [
+            "Jo"
+          ],
+          [
+            "Omar"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customer (id INTEGER PRIMARY KEY, name TEXT, referee_id INTEGER);\nINSERT INTO Customer VALUES\n  (1, 'Ana', 3),\n  (2, 'Nia', NULL),\n  (3, 'Tom', 1),\n  (4, 'Omar', NULL),\n  (5, 'Dev', 2),\n  (6, 'Pia', 1),\n  (7, 'Sia', 1);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Ana"
+          ],
+          [
+            "Nia"
+          ],
+          [
+            "Tom"
+          ],
+          [
+            "Omar"
+          ],
+          [
+            "Pia"
+          ],
+          [
+            "Sia"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customer (id INTEGER PRIMARY KEY, name TEXT, referee_id INTEGER);\nINSERT INTO Customer VALUES\n  (1, 'Cara', 2),\n  (2, 'Lena', 1);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Lena"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customer (id INTEGER PRIMARY KEY, name TEXT, referee_id INTEGER);\nINSERT INTO Customer VALUES\n  (1, 'Cara', 3),\n  (2, 'Nia', 3),\n  (3, 'Dev', 1),\n  (4, 'Lena', 1),\n  (5, 'Eli', NULL),\n  (6, 'Fay', 2);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Cara"
+          ],
+          [
+            "Nia"
+          ],
+          [
+            "Dev"
+          ],
+          [
+            "Lena"
+          ],
+          [
+            "Eli"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customer (id INTEGER PRIMARY KEY, name TEXT, referee_id INTEGER);\nINSERT INTO Customer VALUES\n  (1, 'Nia', NULL),\n  (2, 'Tom', 3),\n  (3, 'Kai', 3);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Nia"
+          ],
+          [
+            "Tom"
+          ],
+          [
+            "Kai"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customer (id INTEGER PRIMARY KEY, name TEXT, referee_id INTEGER);\nINSERT INTO Customer VALUES\n  (1, 'Tom', 1),\n  (2, 'Eli', 3),\n  (3, 'Nia', 1),\n  (4, 'Hana', NULL),\n  (5, 'Ivan', 3),\n  (6, 'Quin', NULL),\n  (7, 'Lena', 2),\n  (8, 'Kai', NULL);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Tom"
+          ],
+          [
+            "Eli"
+          ],
+          [
+            "Nia"
+          ],
+          [
+            "Hana"
+          ],
+          [
+            "Ivan"
+          ],
+          [
+            "Quin"
+          ],
+          [
+            "Kai"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customer (id INTEGER PRIMARY KEY, name TEXT, referee_id INTEGER);\nINSERT INTO Customer VALUES\n  (1, 'Kai', NULL),\n  (2, 'Sia', 2),\n  (3, 'Dev', 1),\n  (4, 'Cara', NULL),\n  (5, 'Quin', 1),\n  (6, 'Hana', NULL);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Kai"
+          ],
+          [
+            "Dev"
+          ],
+          [
+            "Cara"
+          ],
+          [
+            "Quin"
+          ],
+          [
+            "Hana"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customer (id INTEGER PRIMARY KEY, name TEXT, referee_id INTEGER);\nINSERT INTO Customer VALUES\n  (1, 'Lena', NULL),\n  (2, 'Pia', 1),\n  (3, 'Fay', 2);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Lena"
+          ],
+          [
+            "Pia"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Explicit NULL check",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Combine the inequality with an IS NULL test, because NULL rows fail the inequality.",
+      "code": "SELECT name\nFROM Customer\nWHERE referee_id <> 2 OR referee_id IS NULL;\n"
+    },
+    {
+      "name": "IS NOT",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "SQLite's IS NOT compares NULL-safely, so it keeps NULL rows by itself.",
+      "code": "SELECT name\nFROM Customer\nWHERE referee_id IS NOT 2;\n"
+    }
+  ]
+}

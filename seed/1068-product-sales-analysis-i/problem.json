@@ -1,0 +1,484 @@
+{
+  "platform": "LeetCode",
+  "number": 1068,
+  "code": "1068",
+  "title": "Product Sales Analysis I",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "join"
+  ],
+  "url": "https://leetcode.com/problems/product-sales-analysis-i/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Every row of <code>Sales</code> describes one sale of a product in a given year at some unit price. Replace the product id with its name: for <b>each sale row</b> return <code>product_name</code>, <code>year</code> and <code>price</code>, in that column order. Do not merge or drop rows; two sales that look identical both appear. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Product</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>product_id</code></td><td>integer (primary key)</td></tr><tr><td><code>product_name</code></td><td>text</td></tr></tbody></table>\n<p><b>Table <code>Sales</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>sale_id</code></td><td>integer (primary key)</td></tr><tr><td><code>product_id</code></td><td>integer</td></tr><tr><td><code>year</code></td><td>integer</td></tr><tr><td><code>quantity</code></td><td>integer</td></tr><tr><td><code>price</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Product</code></p><table class=\"ex\"><thead><tr><th>product_id</th><th>product_name</th></tr></thead><tbody><tr><td>10</td><td>Notebook</td></tr><tr><td>20</td><td>Marker</td></tr></tbody></table>\n<p>Input: <code>Sales</code></p><table class=\"ex\"><thead><tr><th>sale_id</th><th>product_id</th><th>year</th><th>quantity</th><th>price</th></tr></thead><tbody><tr><td>1</td><td>10</td><td>2022</td><td>5</td><td>300</td></tr><tr><td>2</td><td>20</td><td>2022</td><td>2</td><td>150</td></tr><tr><td>3</td><td>10</td><td>2023</td><td>1</td><td>320</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>product_name</th><th>year</th><th>price</th></tr></thead><tbody><tr><td>Notebook</td><td>2022</td><td>300</td></tr><tr><td>Marker</td><td>2022</td><td>150</td></tr><tr><td>Notebook</td><td>2023</td><td>320</td></tr></tbody></table>\n<p>Each sale row is returned once, with the product name instead of the id.</p>",
+  "hints": [
+    "The name lives in Product, the year and price in Sales.",
+    "Join the two tables on product_id.",
+    "SELECT p.product_name, s.year, s.price FROM Sales s JOIN Product p ON p.product_id = s.product_id."
+  ],
+  "starter": "-- product_name, year, price for every sale\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Product (product_id INTEGER PRIMARY KEY, product_name TEXT);\nCREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Product VALUES\n  (10, 'Notebook'),\n  (20, 'Marker');\nINSERT INTO Sales VALUES\n  (1, 10, 2022, 5, 300),\n  (2, 20, 2022, 2, 150),\n  (3, 10, 2023, 1, 320);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "year",
+          "price"
+        ],
+        "rows": [
+          [
+            "Notebook",
+            2022,
+            300
+          ],
+          [
+            "Marker",
+            2022,
+            150
+          ],
+          [
+            "Notebook",
+            2023,
+            320
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Product (product_id INTEGER PRIMARY KEY, product_name TEXT);\nCREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Product VALUES\n  (1, 'A');\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "year",
+          "price"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Product (product_id INTEGER PRIMARY KEY, product_name TEXT);\nCREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Product VALUES\n  (1, 'A'),\n  (2, 'B');\nINSERT INTO Sales VALUES\n  (1, 1, 2020, 1, 5),\n  (2, 1, 2020, 1, 5);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "year",
+          "price"
+        ],
+        "rows": [
+          [
+            "A",
+            2020,
+            5
+          ],
+          [
+            "A",
+            2020,
+            5
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Product (product_id INTEGER PRIMARY KEY, product_name TEXT);\nCREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Product VALUES\n  (1, 'A'),\n  (2, 'B');\nINSERT INTO Sales VALUES\n  (1, 2, 2021, 3, 7);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "year",
+          "price"
+        ],
+        "rows": [
+          [
+            "B",
+            2021,
+            7
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Product (product_id INTEGER PRIMARY KEY, product_name TEXT);\nCREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Product VALUES\n  (1, 'Mug1'),\n  (2, 'Ink2'),\n  (3, 'Bag3');\nINSERT INTO Sales VALUES\n  (1, 2, 2020, 5, 999),\n  (2, 2, 2019, 3, 100),\n  (3, 2, 2019, 9, 250),\n  (4, 1, 2021, 4, 250),\n  (5, 3, 2020, 2, 100),\n  (6, 3, 2021, 2, 250);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "year",
+          "price"
+        ],
+        "rows": [
+          [
+            "Ink2",
+            2020,
+            999
+          ],
+          [
+            "Ink2",
+            2019,
+            100
+          ],
+          [
+            "Ink2",
+            2019,
+            250
+          ],
+          [
+            "Mug1",
+            2021,
+            250
+          ],
+          [
+            "Bag3",
+            2020,
+            100
+          ],
+          [
+            "Bag3",
+            2021,
+            250
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Product (product_id INTEGER PRIMARY KEY, product_name TEXT);\nCREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Product VALUES\n  (1, 'Mug1'),\n  (2, 'Mug2'),\n  (3, 'Bag3');\nINSERT INTO Sales VALUES\n  (1, 2, 2019, 7, 250),\n  (2, 2, 2019, 9, 100),\n  (3, 1, 2021, 7, 999),\n  (4, 1, 2021, 3, 999),\n  (5, 1, 2021, 9, 400),\n  (6, 3, 2021, 2, 999),\n  (7, 3, 2020, 2, 250),\n  (8, 3, 2021, 8, 100);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "year",
+          "price"
+        ],
+        "rows": [
+          [
+            "Mug2",
+            2019,
+            250
+          ],
+          [
+            "Mug2",
+            2019,
+            100
+          ],
+          [
+            "Mug1",
+            2021,
+            999
+          ],
+          [
+            "Mug1",
+            2021,
+            999
+          ],
+          [
+            "Mug1",
+            2021,
+            400
+          ],
+          [
+            "Bag3",
+            2021,
+            999
+          ],
+          [
+            "Bag3",
+            2020,
+            250
+          ],
+          [
+            "Bag3",
+            2021,
+            100
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Product (product_id INTEGER PRIMARY KEY, product_name TEXT);\nCREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Product VALUES\n  (1, 'Bag1'),\n  (2, 'Mug2'),\n  (3, 'Ink3');\nINSERT INTO Sales VALUES\n  (1, 2, 2019, 6, 999),\n  (2, 1, 2021, 2, 999),\n  (3, 3, 2019, 5, 100),\n  (4, 3, 2020, 7, 100),\n  (5, 3, 2019, 4, 999),\n  (6, 3, 2019, 7, 400),\n  (7, 3, 2021, 1, 250),\n  (8, 2, 2019, 6, 400);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "year",
+          "price"
+        ],
+        "rows": [
+          [
+            "Mug2",
+            2019,
+            999
+          ],
+          [
+            "Bag1",
+            2021,
+            999
+          ],
+          [
+            "Ink3",
+            2019,
+            100
+          ],
+          [
+            "Ink3",
+            2020,
+            100
+          ],
+          [
+            "Ink3",
+            2019,
+            999
+          ],
+          [
+            "Ink3",
+            2019,
+            400
+          ],
+          [
+            "Ink3",
+            2021,
+            250
+          ],
+          [
+            "Mug2",
+            2019,
+            400
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Product (product_id INTEGER PRIMARY KEY, product_name TEXT);\nCREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Product VALUES\n  (1, 'Bag1'),\n  (2, 'Cap2'),\n  (3, 'Pad3'),\n  (4, 'Pen4');\nINSERT INTO Sales VALUES\n  (1, 2, 2020, 8, 999),\n  (2, 2, 2020, 1, 999),\n  (3, 2, 2019, 7, 400),\n  (4, 2, 2019, 6, 100),\n  (5, 4, 2021, 2, 400),\n  (6, 3, 2020, 5, 250);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "year",
+          "price"
+        ],
+        "rows": [
+          [
+            "Cap2",
+            2020,
+            999
+          ],
+          [
+            "Cap2",
+            2020,
+            999
+          ],
+          [
+            "Cap2",
+            2019,
+            400
+          ],
+          [
+            "Cap2",
+            2019,
+            100
+          ],
+          [
+            "Pen4",
+            2021,
+            400
+          ],
+          [
+            "Pad3",
+            2020,
+            250
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Product (product_id INTEGER PRIMARY KEY, product_name TEXT);\nCREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Product VALUES\n  (1, 'Pen1'),\n  (2, 'Ink2'),\n  (3, 'Cap3');\nINSERT INTO Sales VALUES\n  (1, 1, 2020, 9, 400),\n  (2, 1, 2019, 4, 100),\n  (3, 2, 2019, 2, 250),\n  (4, 2, 2021, 2, 250);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "year",
+          "price"
+        ],
+        "rows": [
+          [
+            "Pen1",
+            2020,
+            400
+          ],
+          [
+            "Pen1",
+            2019,
+            100
+          ],
+          [
+            "Ink2",
+            2019,
+            250
+          ],
+          [
+            "Ink2",
+            2021,
+            250
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Product (product_id INTEGER PRIMARY KEY, product_name TEXT);\nCREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Product VALUES\n  (1, 'Bag1'),\n  (2, 'Pad2'),\n  (3, 'Pad3'),\n  (4, 'Pen4');\nINSERT INTO Sales VALUES\n  (1, 1, 2020, 9, 250),\n  (2, 4, 2021, 6, 400),\n  (3, 1, 2019, 6, 999),\n  (4, 4, 2021, 1, 400),\n  (5, 3, 2020, 9, 100),\n  (6, 3, 2019, 2, 100),\n  (7, 3, 2020, 1, 250),\n  (8, 3, 2019, 8, 250),\n  (9, 1, 2021, 2, 400),\n  (10, 3, 2019, 9, 100);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "year",
+          "price"
+        ],
+        "rows": [
+          [
+            "Bag1",
+            2020,
+            250
+          ],
+          [
+            "Pen4",
+            2021,
+            400
+          ],
+          [
+            "Bag1",
+            2019,
+            999
+          ],
+          [
+            "Pen4",
+            2021,
+            400
+          ],
+          [
+            "Pad3",
+            2020,
+            100
+          ],
+          [
+            "Pad3",
+            2019,
+            100
+          ],
+          [
+            "Pad3",
+            2020,
+            250
+          ],
+          [
+            "Pad3",
+            2019,
+            250
+          ],
+          [
+            "Bag1",
+            2021,
+            400
+          ],
+          [
+            "Pad3",
+            2019,
+            100
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Product (product_id INTEGER PRIMARY KEY, product_name TEXT);\nCREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Product VALUES\n  (1, 'Pad1'),\n  (2, 'Mug2');\nINSERT INTO Sales VALUES\n  (1, 2, 2019, 2, 250),\n  (2, 1, 2021, 2, 999),\n  (3, 1, 2021, 4, 250);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "year",
+          "price"
+        ],
+        "rows": [
+          [
+            "Mug2",
+            2019,
+            250
+          ],
+          [
+            "Pad1",
+            2021,
+            999
+          ],
+          [
+            "Pad1",
+            2021,
+            250
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Product (product_id INTEGER PRIMARY KEY, product_name TEXT);\nCREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_id INTEGER, year INTEGER, quantity INTEGER, price INTEGER);\nINSERT INTO Product VALUES\n  (1, 'Pen1'),\n  (2, 'Mug2'),\n  (3, 'Bag3'),\n  (4, 'Bag4'),\n  (5, 'Ink5');\nINSERT INTO Sales VALUES\n  (1, 2, 2021, 2, 100),\n  (2, 2, 2019, 9, 250),\n  (3, 3, 2020, 7, 999),\n  (4, 3, 2021, 1, 100),\n  (5, 3, 2021, 3, 999),\n  (6, 1, 2019, 1, 999);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "year",
+          "price"
+        ],
+        "rows": [
+          [
+            "Mug2",
+            2021,
+            100
+          ],
+          [
+            "Mug2",
+            2019,
+            250
+          ],
+          [
+            "Bag3",
+            2020,
+            999
+          ],
+          [
+            "Bag3",
+            2021,
+            100
+          ],
+          [
+            "Bag3",
+            2021,
+            999
+          ],
+          [
+            "Pen1",
+            2019,
+            999
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "JOIN",
+      "time": "O(n+m)",
+      "space": "O(1)",
+      "explanation": "Every sale has a matching product, so an inner join gives name, year and price.",
+      "code": "SELECT p.product_name, s.year, s.price\nFROM Sales s\nJOIN Product p ON p.product_id = s.product_id;\n"
+    }
+  ]
+}

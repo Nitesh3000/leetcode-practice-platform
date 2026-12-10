@@ -1,0 +1,268 @@
+{
+  "platform": "LeetCode",
+  "number": 180,
+  "code": "180",
+  "title": "Consecutive Numbers",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "window",
+    "self-join"
+  ],
+  "url": "https://leetcode.com/problems/consecutive-numbers/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>The <code>Logs</code> table records a number for each log id. Sort the rows by <code>id</code>. Find every value of <code>num</code> that occupies <b>at least three adjacent rows</b> in that order (adjacent means neighbours in the sorted list, even if the ids themselves skip values).</p><p>Return a single column <code>num</code> with each qualifying value listed once. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Logs</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>num</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Logs</code></p><table class=\"ex\"><thead><tr><th>id</th><th>num</th></tr></thead><tbody><tr><td>1</td><td>5</td></tr><tr><td>2</td><td>5</td></tr><tr><td>3</td><td>5</td></tr><tr><td>4</td><td>7</td></tr><tr><td>5</td><td>7</td></tr><tr><td>6</td><td>5</td></tr><tr><td>7</td><td>5</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>num</th></tr></thead><tbody><tr><td>5</td></tr></tbody></table>\n<p><b>Example 2</b></p>\n<p>Input: <code>Logs</code></p><table class=\"ex\"><thead><tr><th>id</th><th>num</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr><tr><td>2</td><td>2</td></tr><tr><td>3</td><td>4</td></tr><tr><td>4</td><td>4</td></tr><tr><td>5</td><td>4</td></tr><tr><td>6</td><td>4</td></tr><tr><td>7</td><td>2</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>num</th></tr></thead><tbody><tr><td>4</td></tr></tbody></table>",
+  "hints": [
+    "Compare each row with the rows just before and after it in id order.",
+    "LAG(num, 1) and LAG(num, 2) OVER (ORDER BY id) give the two previous values.",
+    "Wrap the LAG columns in a CTE, keep rows where num equals both, and SELECT DISTINCT num."
+  ],
+  "starter": "-- Return each num that appears in 3 or more adjacent rows (by id order)\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Logs (id INTEGER PRIMARY KEY, num INTEGER);\nINSERT INTO Logs VALUES\n  (1, 5),\n  (2, 5),\n  (3, 5),\n  (4, 7),\n  (5, 7),\n  (6, 5),\n  (7, 5);\n",
+      "expected": {
+        "columns": [
+          "num"
+        ],
+        "rows": [
+          [
+            5
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Logs (id INTEGER PRIMARY KEY, num INTEGER);\nINSERT INTO Logs VALUES\n  (1, 2),\n  (2, 2),\n  (3, 4),\n  (4, 4),\n  (5, 4),\n  (6, 4),\n  (7, 2);\n",
+      "expected": {
+        "columns": [
+          "num"
+        ],
+        "rows": [
+          [
+            4
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Logs (id INTEGER PRIMARY KEY, num INTEGER);\n",
+      "expected": {
+        "columns": [
+          "num"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (id INTEGER PRIMARY KEY, num INTEGER);\nINSERT INTO Logs VALUES\n  (1, 1),\n  (2, 1);\n",
+      "expected": {
+        "columns": [
+          "num"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (id INTEGER PRIMARY KEY, num INTEGER);\nINSERT INTO Logs VALUES\n  (1, 1),\n  (2, 1),\n  (3, 1);\n",
+      "expected": {
+        "columns": [
+          "num"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (id INTEGER PRIMARY KEY, num INTEGER);\nINSERT INTO Logs VALUES\n  (1, 1),\n  (2, 1),\n  (5, 1),\n  (9, 2),\n  (10, 2),\n  (11, 2);\n",
+      "expected": {
+        "columns": [
+          "num"
+        ],
+        "rows": [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (id INTEGER PRIMARY KEY, num INTEGER);\nINSERT INTO Logs VALUES\n  (1, 3),\n  (2, 4),\n  (3, 3),\n  (4, 4);\n",
+      "expected": {
+        "columns": [
+          "num"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (id INTEGER PRIMARY KEY, num INTEGER);\nINSERT INTO Logs VALUES\n  (7, 3),\n  (15, 2),\n  (22, 3),\n  (25, 3),\n  (27, 3),\n  (28, 2);\n",
+      "expected": {
+        "columns": [
+          "num"
+        ],
+        "rows": [
+          [
+            3
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (id INTEGER PRIMARY KEY, num INTEGER);\nINSERT INTO Logs VALUES\n  (3, 1),\n  (9, 1),\n  (10, 1),\n  (12, 2),\n  (14, 2),\n  (16, 2),\n  (17, 2),\n  (21, 3),\n  (29, 3);\n",
+      "expected": {
+        "columns": [
+          "num"
+        ],
+        "rows": [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (id INTEGER PRIMARY KEY, num INTEGER);\nINSERT INTO Logs VALUES\n  (1, 3),\n  (2, 3),\n  (7, 1),\n  (8, 1),\n  (15, 1),\n  (17, 2),\n  (20, 2),\n  (24, 2),\n  (25, 2),\n  (26, 2),\n  (28, 1);\n",
+      "expected": {
+        "columns": [
+          "num"
+        ],
+        "rows": [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (id INTEGER PRIMARY KEY, num INTEGER);\nINSERT INTO Logs VALUES\n  (1, 3),\n  (2, 3),\n  (4, 2),\n  (7, 1),\n  (11, 1),\n  (12, 1),\n  (15, 1),\n  (17, 1),\n  (18, 2),\n  (29, 2);\n",
+      "expected": {
+        "columns": [
+          "num"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (id INTEGER PRIMARY KEY, num INTEGER);\nINSERT INTO Logs VALUES\n  (6, 1),\n  (9, 3),\n  (10, 2),\n  (16, 2),\n  (18, 1),\n  (20, 1),\n  (25, 1),\n  (28, 1);\n",
+      "expected": {
+        "columns": [
+          "num"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (id INTEGER PRIMARY KEY, num INTEGER);\nINSERT INTO Logs VALUES\n  (6, 3),\n  (8, 3),\n  (9, 2),\n  (10, 2),\n  (11, 2),\n  (12, 3),\n  (14, 3),\n  (15, 3),\n  (16, 1),\n  (25, 2),\n  (27, 2),\n  (28, 2);\n",
+      "expected": {
+        "columns": [
+          "num"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (id INTEGER PRIMARY KEY, num INTEGER);\nINSERT INTO Logs VALUES\n  (1, 3),\n  (6, 3),\n  (8, 3),\n  (10, 3),\n  (13, 3),\n  (19, 3),\n  (27, 3);\n",
+      "expected": {
+        "columns": [
+          "num"
+        ],
+        "rows": [
+          [
+            3
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (id INTEGER PRIMARY KEY, num INTEGER);\nINSERT INTO Logs VALUES\n  (2, 3),\n  (4, 2),\n  (6, 2),\n  (9, 2),\n  (13, 3),\n  (14, 3),\n  (21, 3),\n  (22, 3),\n  (26, 3),\n  (27, 2);\n",
+      "expected": {
+        "columns": [
+          "num"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "LAG window",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Pull the two previous values into each row; a row whose value equals both closes a run of three.",
+      "code": "WITH w AS (\n  SELECT num,\n         LAG(num, 1) OVER (ORDER BY id) AS p1,\n         LAG(num, 2) OVER (ORDER BY id) AS p2\n  FROM Logs\n)\nSELECT DISTINCT num\nFROM w\nWHERE num = p1 AND num = p2;\n"
+    },
+    {
+      "name": "Row-number islands",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Subtracting the per-value row number from the global row number is constant inside one run; count run lengths.",
+      "code": "WITH r AS (\n  SELECT num,\n         ROW_NUMBER() OVER (ORDER BY id)\n         - ROW_NUMBER() OVER (PARTITION BY num ORDER BY id) AS grp\n  FROM Logs\n)\nSELECT DISTINCT num\nFROM r\nGROUP BY num, grp\nHAVING COUNT(*) >= 3;\n"
+    }
+  ]
+}

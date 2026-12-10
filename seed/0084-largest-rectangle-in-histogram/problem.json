@@ -1,0 +1,463 @@
+{
+  "platform": "LeetCode",
+  "number": 84,
+  "code": "84",
+  "title": "Largest Rectangle in Histogram",
+  "difficulty": "Hard",
+  "tags": [
+    "array",
+    "stack",
+    "monotonic-stack"
+  ],
+  "url": "https://leetcode.com/problems/largest-rectangle-in-histogram/",
+  "style": "solution",
+  "function": "largestRectangleArea",
+  "statement": "<p><code>heights</code> describes a histogram: bar <code>i</code> has width 1 and height <code>heights[i]</code>. Find the area of the largest axis-aligned rectangle that fits entirely inside the histogram (it may cover several neighbouring bars, and its height is limited by the shortest of them).</p>\n<p><b>Example 1:</b></p>\n<pre>Input: heights = [2,1,5,6,2,3]\nOutput: 10\nExplanation: The bars of height 5 and 6 give a 2 x 5 rectangle.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: heights = [2,4]\nOutput: 4</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: heights = [3,3,3]\nOutput: 9</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= heights.length &lt;= 10^5\n0 &lt;= heights[i] &lt;= 10^4</pre>",
+  "hints": [
+    "Fix the rectangle's height as the height of one bar. How far can it stretch left and right?",
+    "It stretches until the first bar that is strictly shorter on each side. Those boundaries can be found with a stack.",
+    "Keep a stack of indices with increasing heights. When a shorter bar arrives, pop taller bars; each popped bar's rectangle ends here and starts after the new stack top. A sentinel height 0 at the end flushes everything."
+  ],
+  "starter": "class Solution:\n    def largestRectangleArea(self, heights: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          2,
+          1,
+          5,
+          6,
+          2,
+          3
+        ]
+      ],
+      "expected": 10,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          2,
+          4
+        ]
+      ],
+      "expected": 4,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          3,
+          3,
+          3
+        ]
+      ],
+      "expected": 9,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          7
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          0,
+          0
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          2
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          6,
+          2,
+          5,
+          4,
+          5,
+          1,
+          6
+        ]
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          10000,
+          10000,
+          10000,
+          10000
+        ]
+      ],
+      "expected": 40000
+    },
+    {
+      "args": [
+        [
+          17,
+          5,
+          10,
+          3,
+          6,
+          18,
+          9
+        ]
+      ],
+      "expected": 21
+    },
+    {
+      "args": [
+        [
+          10,
+          4,
+          9,
+          1,
+          11,
+          17,
+          12,
+          2,
+          13,
+          3
+        ]
+      ],
+      "expected": 33
+    },
+    {
+      "args": [
+        [
+          15,
+          7,
+          18,
+          15,
+          20,
+          17,
+          3,
+          13
+        ]
+      ],
+      "expected": 60
+    },
+    {
+      "args": [
+        [
+          10,
+          9,
+          14,
+          7,
+          15,
+          2
+        ]
+      ],
+      "expected": 35
+    },
+    {
+      "args": [
+        [
+          5,
+          6,
+          16
+        ]
+      ],
+      "expected": 16
+    },
+    {
+      "args": [
+        [
+          5,
+          7,
+          3,
+          16,
+          13,
+          2,
+          16,
+          11,
+          13,
+          9
+        ]
+      ],
+      "expected": 36
+    },
+    {
+      "args": [
+        [
+          0,
+          4,
+          4,
+          3,
+          4
+        ]
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          0,
+          3,
+          1,
+          1,
+          2,
+          1,
+          0,
+          3,
+          4,
+          4
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          14,
+          16,
+          3
+        ]
+      ],
+      "expected": 28
+    },
+    {
+      "args": [
+        [
+          1,
+          8,
+          6,
+          1,
+          9,
+          0,
+          7,
+          1
+        ]
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          3,
+          20,
+          9,
+          19,
+          1,
+          1,
+          0,
+          4,
+          16,
+          6
+        ]
+      ],
+      "expected": 27
+    },
+    {
+      "args": [
+        [
+          1,
+          4,
+          2,
+          0,
+          0,
+          3,
+          2,
+          3,
+          2
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          9,
+          6,
+          8,
+          8,
+          7,
+          6,
+          9,
+          2
+        ]
+      ],
+      "expected": 42
+    },
+    {
+      "args": [
+        [
+          0,
+          15,
+          3,
+          7,
+          0,
+          17,
+          6
+        ]
+      ],
+      "expected": 17
+    },
+    {
+      "args": [
+        [
+          1,
+          4,
+          10,
+          12
+        ]
+      ],
+      "expected": 20
+    },
+    {
+      "args": [
+        [
+          1,
+          4,
+          0,
+          3,
+          3,
+          4
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          1,
+          4,
+          1,
+          1,
+          4
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          3
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          10,
+          6,
+          20
+        ]
+      ],
+      "expected": 20
+    },
+    {
+      "args": [
+        [
+          1,
+          9,
+          3,
+          5,
+          9,
+          1,
+          9,
+          4,
+          0
+        ]
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          3,
+          4,
+          4,
+          4,
+          3
+        ]
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          6,
+          4,
+          18,
+          7,
+          0,
+          20,
+          5,
+          10,
+          10,
+          11,
+          6
+        ]
+      ],
+      "expected": 30
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Expand around every bar",
+      "time": "O(n^2)",
+      "space": "O(1)",
+      "explanation": "For each bar, expand left and right while neighbours are at least as tall, then take height times width.",
+      "code": "class Solution:\n    def largestRectangleArea(self, heights: list[int]) -> int:\n        n = len(heights)\n        best = 0\n        for i in range(n):\n            lo = hi = i\n            while lo > 0 and heights[lo - 1] >= heights[i]:\n                lo -= 1\n            while hi < n - 1 and heights[hi + 1] >= heights[i]:\n                hi += 1\n            best = max(best, heights[i] * (hi - lo + 1))\n        return best\n"
+    },
+    {
+      "name": "Monotonic stack",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Maintain indices of bars with strictly increasing heights. When bar i is shorter than the stack top, the top bar can no longer extend right; its width runs from just after the new top to i - 1. Appending a zero-height bar empties the stack at the end.",
+      "code": "class Solution:\n    def largestRectangleArea(self, heights: list[int]) -> int:\n        stack = []\n        best = 0\n        for i, h in enumerate(heights + [0]):\n            while stack and heights[stack[-1]] >= h:\n                height = heights[stack.pop()]\n                left = stack[-1] if stack else -1\n                best = max(best, height * (i - left - 1))\n            stack.append(i)\n        return best\n"
+    }
+  ]
+}

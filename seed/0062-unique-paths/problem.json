@@ -1,0 +1,242 @@
+{
+  "platform": "LeetCode",
+  "number": 62,
+  "code": "62",
+  "title": "Unique Paths",
+  "difficulty": "Medium",
+  "tags": [
+    "math",
+    "dynamic-programming",
+    "combinatorics"
+  ],
+  "url": "https://leetcode.com/problems/unique-paths/",
+  "style": "solution",
+  "function": "uniquePaths",
+  "statement": "<p>A robot stands at the top-left cell of an <code>m x n</code> grid. Each move takes it one cell right or one cell down. How many different routes lead to the bottom-right cell?</p>\n<p><b>Example 1:</b></p>\n<pre>Input: m = 2, n = 3\nOutput: 3\nExplanation: Right-Right-Down, Right-Down-Right, Down-Right-Right.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: m = 3, n = 3\nOutput: 6</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= m, n &lt;= 100\nThe answer fits in a 64-bit integer.</pre>",
+  "hints": [
+    "Any route to a cell must come from the cell above or the cell to the left.",
+    "paths[r][c] = paths[r-1][c] + paths[r][c-1], and the first row and column are all 1.",
+    "Each route is a sequence of m-1 downs and n-1 rights, so there is also a closed form with binomial coefficients."
+  ],
+  "starter": "class Solution:\n    def uniquePaths(self, m: int, n: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        2,
+        3
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        3,
+        3
+      ],
+      "expected": 6,
+      "example": true
+    },
+    {
+      "args": [
+        1,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        1,
+        7
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        7,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        2,
+        2
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        3,
+        7
+      ],
+      "expected": 28
+    },
+    {
+      "args": [
+        10,
+        10
+      ],
+      "expected": 48620
+    },
+    {
+      "args": [
+        23,
+        12
+      ],
+      "expected": 193536720
+    },
+    {
+      "args": [
+        30,
+        30
+      ],
+      "expected": 30067266499541040
+    },
+    {
+      "args": [
+        12,
+        10
+      ],
+      "expected": 167960
+    },
+    {
+      "args": [
+        20,
+        13
+      ],
+      "expected": 141120525
+    },
+    {
+      "args": [
+        5,
+        15
+      ],
+      "expected": 3060
+    },
+    {
+      "args": [
+        17,
+        18
+      ],
+      "expected": 1166803110
+    },
+    {
+      "args": [
+        17,
+        8
+      ],
+      "expected": 245157
+    },
+    {
+      "args": [
+        9,
+        18
+      ],
+      "expected": 1081575
+    },
+    {
+      "args": [
+        16,
+        20
+      ],
+      "expected": 1855967520
+    },
+    {
+      "args": [
+        10,
+        3
+      ],
+      "expected": 55
+    },
+    {
+      "args": [
+        6,
+        9
+      ],
+      "expected": 1287
+    },
+    {
+      "args": [
+        9,
+        4
+      ],
+      "expected": 165
+    },
+    {
+      "args": [
+        4,
+        9
+      ],
+      "expected": 165
+    },
+    {
+      "args": [
+        6,
+        7
+      ],
+      "expected": 462
+    },
+    {
+      "args": [
+        1,
+        20
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        1,
+        14
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        18,
+        6
+      ],
+      "expected": 26334
+    },
+    {
+      "args": [
+        15,
+        11
+      ],
+      "expected": 1961256
+    },
+    {
+      "args": [
+        7,
+        12
+      ],
+      "expected": 12376
+    },
+    {
+      "args": [
+        20,
+        12
+      ],
+      "expected": 54627300
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Grid DP with one row",
+      "time": "O(m * n)",
+      "space": "O(n)",
+      "explanation": "Row by row, each cell is the sum of the cell above (old value) and the cell to its left (already updated). One array of length n is enough.",
+      "code": "class Solution:\n    def uniquePaths(self, m: int, n: int) -> int:\n        row = [1] * n\n        for _ in range(1, m):\n            for c in range(1, n):\n                row[c] += row[c - 1]\n        return row[-1]\n"
+    },
+    {
+      "name": "Binomial coefficient",
+      "time": "O(min(m, n))",
+      "space": "O(1)",
+      "explanation": "Every route has m-1 down moves and n-1 right moves in some order, so the count is C(m+n-2, m-1). Build the product iteratively to stay in integers.",
+      "code": "class Solution:\n    def uniquePaths(self, m: int, n: int) -> int:\n        k = min(m, n) - 1\n        total = m + n - 2\n        result = 1\n        for i in range(1, k + 1):\n            result = result * (total - k + i) // i\n        return result\n"
+    }
+  ],
+  "lab": {
+    "week": 5,
+    "star": true
+  }
+}

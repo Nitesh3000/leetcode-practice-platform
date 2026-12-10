@@ -1,0 +1,704 @@
+{
+  "platform": "LeetCode",
+  "number": 452,
+  "code": "452",
+  "title": "Minimum Number of Arrows to Burst Balloons",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "greedy",
+    "sorting"
+  ],
+  "url": "https://leetcode.com/problems/minimum-number-of-arrows-to-burst-balloons/",
+  "style": "solution",
+  "function": "findMinArrowShots",
+  "statement": "<p>Each balloon is a horizontal segment <code>[x_start, x_end]</code> on the x-axis. An arrow shot straight up at position <code>x</code> bursts every balloon with <code>x_start <= x <= x_end</code> (touching an end counts) and keeps flying. Return the minimum number of arrows needed to burst all balloons.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: points = [[10,16],[2,8],[1,6],[7,12]]\nOutput: 2\nExplanation: One arrow at x = 6 pops [2,8] and [1,6]; another at x = 11 pops [10,16] and [7,12].</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: points = [[1,2],[3,4],[5,6],[7,8]]\nOutput: 4</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: points = [[1,2],[2,3],[3,4],[4,5]]\nOutput: 2</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= points.length &lt;= 10^5\npoints[i].length == 2\n-2^31 &lt;= x_start &lt; x_end &lt;= 2^31 - 1</pre>",
+  "hints": [
+    "Sort the balloons so that decisions can be made left to right.",
+    "Greedy: shoot at the right end of the balloon that finishes first; that spot hits as many balloons as any other choice could.",
+    "Sort by end. Keep the position of the last arrow; a balloon needs a new arrow only if its start is greater than that position."
+  ],
+  "starter": "class Solution:\n    def findMinArrowShots(self, points: List[List[int]]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          [
+            10,
+            16
+          ],
+          [
+            2,
+            8
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            7,
+            12
+          ]
+        ]
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            7,
+            8
+          ]
+        ]
+      ],
+      "expected": 4,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            5
+          ]
+        ]
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            4,
+            6
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            -2147483648,
+            2147483647
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            4
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            6,
+            7
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            3,
+            9
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            5,
+            8
+          ],
+          [
+            -1,
+            -1
+          ],
+          [
+            -6,
+            -5
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            -6,
+            0
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            6
+          ],
+          [
+            -2,
+            4
+          ],
+          [
+            -6,
+            0
+          ],
+          [
+            8,
+            12
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            9
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            1,
+            7
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            1
+          ],
+          [
+            -1,
+            5
+          ],
+          [
+            3,
+            5
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            3,
+            7
+          ],
+          [
+            3,
+            9
+          ],
+          [
+            -6,
+            -6
+          ],
+          [
+            -3,
+            -2
+          ],
+          [
+            3,
+            7
+          ],
+          [
+            -5,
+            -5
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            3,
+            9
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            -6,
+            -6
+          ],
+          [
+            4,
+            8
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            -5,
+            -5
+          ],
+          [
+            5,
+            11
+          ],
+          [
+            3,
+            6
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            6,
+            11
+          ],
+          [
+            6,
+            11
+          ],
+          [
+            -1,
+            2
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            8,
+            8
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            -3,
+            0
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            3
+          ],
+          [
+            4,
+            8
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            6
+          ],
+          [
+            2,
+            7
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            3,
+            4
+          ],
+          [
+            -4,
+            -2
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            6,
+            12
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            -2,
+            -2
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            2
+          ],
+          [
+            8,
+            11
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            5
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            3,
+            6
+          ],
+          [
+            8,
+            14
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            8,
+            10
+          ],
+          [
+            -6,
+            -5
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            -2,
+            2
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            8,
+            10
+          ],
+          [
+            6,
+            7
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            5
+          ],
+          [
+            7,
+            13
+          ],
+          [
+            8,
+            11
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            2,
+            7
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            3,
+            7
+          ],
+          [
+            -2,
+            1
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            5,
+            9
+          ],
+          [
+            -2,
+            2
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            2,
+            7
+          ],
+          [
+            2,
+            5
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            6
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            7,
+            10
+          ],
+          [
+            -6,
+            -3
+          ],
+          [
+            -1,
+            3
+          ],
+          [
+            4,
+            7
+          ],
+          [
+            2,
+            4
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            4,
+            4
+          ],
+          [
+            6,
+            10
+          ],
+          [
+            0,
+            5
+          ]
+        ]
+      ],
+      "expected": 2
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Sort by end, greedy",
+      "time": "O(n log n)",
+      "space": "O(1)",
+      "explanation": "Process balloons by right end. If a balloon starts after the last arrow's position, fire a new arrow at its right end.",
+      "code": "class Solution:\n    def findMinArrowShots(self, points: List[List[int]]) -> int:\n        arrows = 0\n        last = -inf\n        for start, end in sorted(points, key=lambda p: p[1]):\n            if start > last:\n                arrows += 1\n                last = end\n        return arrows\n"
+    },
+    {
+      "name": "Sort by start, merge overlaps",
+      "time": "O(n log n)",
+      "space": "O(1)",
+      "explanation": "Sweep by start while keeping the shared overlap of the current group. A balloon that starts after the overlap's right end begins a new group (one more arrow).",
+      "code": "class Solution:\n    def findMinArrowShots(self, points: List[List[int]]) -> int:\n        points = sorted(points)\n        arrows = 1\n        limit = points[0][1]\n        for start, end in points[1:]:\n            if start > limit:\n                arrows += 1\n                limit = end\n            else:\n                limit = min(limit, end)\n        return arrows\n"
+    }
+  ],
+  "lab": {
+    "week": 7,
+    "star": false
+  }
+}

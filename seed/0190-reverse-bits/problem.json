@@ -1,0 +1,215 @@
+{
+  "platform": "LeetCode",
+  "number": 190,
+  "code": "190",
+  "title": "Reverse Bits",
+  "difficulty": "Easy",
+  "tags": [
+    "bit-manipulation",
+    "divide-and-conquer"
+  ],
+  "url": "https://leetcode.com/problems/reverse-bits/",
+  "style": "solution",
+  "function": "reverseBits",
+  "statement": "<p>Treat <code>n</code> as an unsigned 32-bit number, written with exactly 32 bits (leading zeros included). Reverse the order of those 32 bits and return the result as an integer.</p>\n<p>Here the number is given as a plain decimal integer instead of a bit string.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: n = 1\nOutput: 2147483648\nExplanation: 00000000000000000000000000000001 reversed is 10000000000000000000000000000000.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: n = 6\nOutput: 1610612736\nExplanation: ...0110 reversed is 0110... followed by zeros, i.e. 2^30 + 2^29.</pre>\n<p><b>Constraints:</b></p>\n<pre>0 &lt;= n &lt; 2^32</pre>",
+  "hints": [
+    "Build the answer one bit at a time: take the lowest bit of n and push it onto the right of result, 32 times.",
+    "result = (result << 1) | (n & 1); n >>= 1.",
+    "For a faster divide-and-conquer version, swap the two 16-bit halves, then the bytes inside each half, then nibbles, pairs and single bits using masks."
+  ],
+  "starter": "class Solution:\n    def reverseBits(self, n: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        1
+      ],
+      "expected": 2147483648,
+      "example": true
+    },
+    {
+      "args": [
+        6
+      ],
+      "expected": 1610612736,
+      "example": true
+    },
+    {
+      "args": [
+        0
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        2
+      ],
+      "expected": 1073741824
+    },
+    {
+      "args": [
+        4294967295
+      ],
+      "expected": 4294967295
+    },
+    {
+      "args": [
+        2147483648
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        43261596
+      ],
+      "expected": 964176192
+    },
+    {
+      "args": [
+        4294967293
+      ],
+      "expected": 3221225471
+    },
+    {
+      "args": [
+        255
+      ],
+      "expected": 4278190080
+    },
+    {
+      "args": [
+        65536
+      ],
+      "expected": 32768
+    },
+    {
+      "args": [
+        4042322160
+      ],
+      "expected": 252645135
+    },
+    {
+      "args": [
+        2097151
+      ],
+      "expected": 4294965248
+    },
+    {
+      "args": [
+        170
+      ],
+      "expected": 1426063360
+    },
+    {
+      "args": [
+        661229328
+      ],
+      "expected": 150050532
+    },
+    {
+      "args": [
+        2047
+      ],
+      "expected": 4292870144
+    },
+    {
+      "args": [
+        64
+      ],
+      "expected": 33554432
+    },
+    {
+      "args": [
+        131071
+      ],
+      "expected": 4294934528
+    },
+    {
+      "args": [
+        3535744617
+      ],
+      "expected": 2524249419
+    },
+    {
+      "args": [
+        536870912
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        3699179226
+      ],
+      "expected": 1535065659
+    },
+    {
+      "args": [
+        1906960293
+      ],
+      "expected": 2783417742
+    },
+    {
+      "args": [
+        3
+      ],
+      "expected": 3221225472
+    },
+    {
+      "args": [
+        2097152
+      ],
+      "expected": 1024
+    },
+    {
+      "args": [
+        236
+      ],
+      "expected": 922746880
+    },
+    {
+      "args": [
+        2895507574
+      ],
+      "expected": 1846520117
+    },
+    {
+      "args": [
+        833833005
+      ],
+      "expected": 3021131148
+    },
+    {
+      "args": [
+        33554432
+      ],
+      "expected": 64
+    },
+    {
+      "args": [
+        899797305
+      ],
+      "expected": 2626389420
+    },
+    {
+      "args": [
+        256
+      ],
+      "expected": 8388608
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Bit by bit",
+      "time": "O(32)",
+      "space": "O(1)",
+      "explanation": "Repeat 32 times: shift the result left, OR in the lowest bit of n, shift n right.",
+      "code": "class Solution:\n    def reverseBits(self, n: int) -> int:\n        result = 0\n        for _ in range(32):\n            result = (result << 1) | (n & 1)\n            n >>= 1\n        return result\n"
+    },
+    {
+      "name": "Swap halves with masks",
+      "time": "O(log 32)",
+      "space": "O(1)",
+      "explanation": "Swap the two 16-bit halves, then neighbouring bytes, nibbles, 2-bit pairs and finally single bits. Five mask-and-shift steps reverse all 32 bits.",
+      "code": "class Solution:\n    def reverseBits(self, n: int) -> int:\n        n = ((n >> 16) | (n << 16)) & 0xFFFFFFFF\n        n = (((n & 0xFF00FF00) >> 8) | ((n & 0x00FF00FF) << 8))\n        n = (((n & 0xF0F0F0F0) >> 4) | ((n & 0x0F0F0F0F) << 4))\n        n = (((n & 0xCCCCCCCC) >> 2) | ((n & 0x33333333) << 2))\n        n = (((n & 0xAAAAAAAA) >> 1) | ((n & 0x55555555) << 1))\n        return n\n"
+    }
+  ]
+}

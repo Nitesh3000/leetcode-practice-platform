@@ -1,0 +1,1013 @@
+{
+  "platform": "LeetCode",
+  "number": 444,
+  "code": "444",
+  "title": "Sequence Reconstruction",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "graph",
+    "topological-sort"
+  ],
+  "url": "https://leetcode.com/problems/sequence-reconstruction/",
+  "style": "solution",
+  "function": "sequenceReconstruction",
+  "statement": "<p><code>nums</code> is a permutation of the integers <code>1..n</code>. You are also given a list of non-empty <code>sequences</code> whose elements all lie in <code>1..n</code>.</p>\n<p>A sequence <code>S</code> is a <i>supersequence</i> of <code>T</code> if <code>T</code> can be obtained from <code>S</code> by deleting some elements without reordering the rest. Return <code>true</code> if <code>nums</code> is the <b>only shortest</b> sequence that is a supersequence of every list in <code>sequences</code>; otherwise return <code>false</code>.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [1,2,3], sequences = [[1,2],[1,3]]\nOutput: false\nExplanation: Both [1,2,3] and [1,3,2] contain the two sequences, so nums is not the only candidate.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [1,2,3], sequences = [[1,2]]\nOutput: false\nExplanation: The number 3 appears in no sequence, so [1,2] already covers everything and is shorter.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: nums = [1,2,3], sequences = [[1,2],[2,3]]\nOutput: true</pre>\n<p><b>Constraints:</b></p>\n<pre>n == nums.length\n1 &lt;= n &lt;= 10^4\nnums is a permutation of [1, n]\n1 &lt;= sequences.length &lt;= 10^4\n1 &lt;= sequences[i].length &lt;= 10^4\n1 &lt;= sequences[i][j] &lt;= n\nThe total length of all sequences is at most 10^5.</pre>",
+  "hints": [
+    "Every sequence says 'a comes before b' for consecutive elements. Think of these as edges of a directed graph.",
+    "nums is the unique valid ordering exactly when a topological sort of that graph is forced at every step.",
+    "Equivalently: every element must appear in some sequence, and for each adjacent pair (nums[i], nums[i+1]) some sequence must contain them next to each other, while no sequence may contradict the order of nums."
+  ],
+  "starter": "class Solution:\n    def sequenceReconstruction(self, nums: List[int], sequences: List[List[int]]) -> bool:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ]
+        ]
+      ],
+      "expected": false,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": false,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      ],
+      "expected": true,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        [
+          [
+            1
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ],
+        [
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ],
+        [
+          [
+            2,
+            1
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ],
+        [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          4,
+          1,
+          5,
+          2,
+          6,
+          3
+        ],
+        [
+          [
+            5,
+            2,
+            6,
+            3
+          ],
+          [
+            4,
+            1,
+            5,
+            2
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            1,
+            3
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          2,
+          1
+        ],
+        [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          1,
+          6,
+          5,
+          3,
+          2,
+          4
+        ],
+        [
+          [
+            6,
+            5
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            6,
+            5,
+            3,
+            2,
+            4
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            5,
+            2,
+            4
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            1,
+            6,
+            5,
+            3
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          3,
+          1,
+          2,
+          4
+        ],
+        [
+          [
+            3,
+            4
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            1,
+            2,
+            4
+          ],
+          [
+            3,
+            1
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          2,
+          1
+        ],
+        [
+          [
+            2,
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          4,
+          3
+        ],
+        [
+          [
+            4,
+            3
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            1,
+            4
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          3,
+          4,
+          1,
+          2
+        ],
+        [
+          [
+            1
+          ],
+          [
+            4,
+            1,
+            2
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            4,
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          4,
+          3,
+          5,
+          2,
+          1,
+          6
+        ],
+        [
+          [
+            4,
+            5,
+            1
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            4,
+            3,
+            2
+          ],
+          [
+            4,
+            5
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          5,
+          1,
+          6,
+          4,
+          2,
+          3
+        ],
+        [
+          [
+            1,
+            6,
+            3
+          ],
+          [
+            1,
+            4
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          5,
+          1,
+          4,
+          2,
+          3
+        ],
+        [
+          [
+            2,
+            3
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            5,
+            1,
+            4,
+            2,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            5,
+            1
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          4,
+          3
+        ],
+        [
+          [
+            2,
+            1
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            4,
+            3
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          5,
+          2,
+          3,
+          4,
+          6,
+          1
+        ],
+        [
+          [
+            6,
+            1
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            5,
+            2,
+            3,
+            6
+          ],
+          [
+            3,
+            6,
+            1
+          ],
+          [
+            4,
+            6
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            6,
+            1
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          3,
+          1,
+          5,
+          2,
+          4
+        ],
+        [
+          [
+            1,
+            4
+          ],
+          [
+            3,
+            1,
+            2
+          ],
+          [
+            5
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          4,
+          1
+        ],
+        [
+          [
+            2
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          2,
+          5,
+          6,
+          3,
+          1,
+          4
+        ],
+        [
+          [
+            1,
+            4
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            3
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            5,
+            6,
+            3,
+            4
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          1,
+          4,
+          5,
+          3,
+          2
+        ],
+        [
+          [
+            1,
+            4
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            4,
+            5
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          2,
+          4,
+          3,
+          1
+        ],
+        [
+          [
+            2,
+            3,
+            1
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            2,
+            4,
+            3,
+            1
+          ],
+          [
+            2,
+            4,
+            3,
+            1
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          [
+            2,
+            3
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          2,
+          4,
+          5,
+          1,
+          3
+        ],
+        [
+          [
+            4,
+            5
+          ],
+          [
+            2,
+            4,
+            1
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            5,
+            1
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          3,
+          4,
+          2,
+          1,
+          5
+        ],
+        [
+          [
+            4,
+            2
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            3,
+            4
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        [
+          [
+            1
+          ],
+          [
+            1
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ],
+        [
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ],
+        [
+          [
+            2
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          1
+        ],
+        [
+          [
+            2
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          1,
+          4
+        ],
+        [
+          [
+            2,
+            3
+          ],
+          [
+            2,
+            3,
+            1,
+            4
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            1,
+            4
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          2,
+          1
+        ],
+        [
+          [
+            2
+          ],
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          4,
+          5,
+          3,
+          1,
+          2
+        ],
+        [
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            3,
+            1
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          3,
+          4,
+          6,
+          5,
+          1,
+          2
+        ],
+        [
+          [
+            6,
+            5
+          ],
+          [
+            4,
+            6
+          ],
+          [
+            4,
+            6,
+            5
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Kahn's algorithm with a uniqueness check",
+      "time": "O(n + total length)",
+      "space": "O(n + total length)",
+      "explanation": "Build the 'must come before' graph. Run Kahn's topological sort; if the queue ever holds more than one node the order is not unique, and each popped node must equal the next element of nums.",
+      "code": "class Solution:\n    def sequenceReconstruction(self, nums: List[int], sequences: List[List[int]]) -> bool:\n        n = len(nums)\n        adj = defaultdict(set)\n        indeg = {x: 0 for x in nums}\n        seen = set()\n        for sq in sequences:\n            for x in sq:\n                if x not in indeg:\n                    return False\n                seen.add(x)\n            for a, b in zip(sq, sq[1:]):\n                if b not in adj[a]:\n                    adj[a].add(b)\n                    indeg[b] += 1\n        if len(seen) != n:\n            return False\n        queue = [x for x in nums if indeg[x] == 0]\n        idx = 0\n        while queue:\n            if len(queue) > 1:\n                return False\n            x = queue.pop()\n            if nums[idx] != x:\n                return False\n            idx += 1\n            for y in adj[x]:\n                indeg[y] -= 1\n                if indeg[y] == 0:\n                    queue.append(y)\n        return idx == n\n"
+    },
+    {
+      "name": "Adjacent pairs of nums must be witnessed",
+      "time": "O(n + total length)",
+      "space": "O(n)",
+      "explanation": "Record each element's position in nums. Reject any sequence that goes against those positions. The order is forced iff every adjacent pair of nums is seen adjacent in some sequence and every number is covered.",
+      "code": "class Solution:\n    def sequenceReconstruction(self, nums: List[int], sequences: List[List[int]]) -> bool:\n        n = len(nums)\n        pos = {x: i for i, x in enumerate(nums)}\n        witnessed = [False] * max(n - 1, 0)\n        covered = set()\n        for sq in sequences:\n            covered.update(sq)\n            for a, b in zip(sq, sq[1:]):\n                if pos[a] >= pos[b]:\n                    return False\n                if pos[b] == pos[a] + 1:\n                    witnessed[pos[a]] = True\n        return len(covered) == n and all(witnessed)\n"
+    }
+  ],
+  "lab": {
+    "week": 8,
+    "star": false
+  }
+}

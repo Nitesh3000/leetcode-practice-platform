@@ -1,0 +1,241 @@
+{
+  "platform": "LeetCode",
+  "number": 767,
+  "code": "767",
+  "title": "Reorganize String",
+  "difficulty": "Medium",
+  "tags": [
+    "hash-table",
+    "string",
+    "greedy",
+    "sort",
+    "heap",
+    "counting"
+  ],
+  "url": "https://leetcode.com/problems/reorganize-string/",
+  "style": "solution",
+  "function": "reorganizeString",
+  "statement": "<p>Rearrange the characters of <code>s</code> so that no two neighbouring characters are equal. Return any such arrangement, or the empty string <code>\"\"</code> if it cannot be done.</p>\n<p>The judge accepts every valid arrangement.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"aab\"\nOutput: \"aba\"</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"aaab\"\nOutput: \"\"\nExplanation: Three a's need at least two other characters to separate them.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s.length &lt;= 500\ns consists of lowercase English letters.</pre>",
+  "hints": [
+    "When is it impossible? Look at the most frequent character and compare its count with the length of the string.",
+    "A character with count c can be separated only if c <= (n + 1) // 2.",
+    "Build greedily: repeatedly place the most frequent character that differs from the previous one (a max-heap), or fill positions 0, 2, 4, ... with the most frequent letter first and then the odd positions."
+  ],
+  "starter": "class Solution:\n    def reorganizeString(self, s: str) -> str:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "aab"
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[i + 1] for i in range(len(result) - 1))",
+      "example": true
+    },
+    {
+      "args": [
+        "aaab"
+      ],
+      "check": "result == ''",
+      "example": true
+    },
+    {
+      "args": [
+        "a"
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[i + 1] for i in range(len(result) - 1))"
+    },
+    {
+      "args": [
+        "aa"
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "ab"
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[i + 1] for i in range(len(result) - 1))"
+    },
+    {
+      "args": [
+        "aabb"
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[i + 1] for i in range(len(result) - 1))"
+    },
+    {
+      "args": [
+        "aaabbc"
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[i + 1] for i in range(len(result) - 1))"
+    },
+    {
+      "args": [
+        "aaaabbbcc"
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[i + 1] for i in range(len(result) - 1))"
+    },
+    {
+      "args": [
+        "vvvlo"
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[i + 1] for i in range(len(result) - 1))"
+    },
+    {
+      "args": [
+        "abcdef"
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[i + 1] for i in range(len(result) - 1))"
+    },
+    {
+      "args": [
+        "ccaacbacabc"
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[i + 1] for i in range(len(result) - 1))"
+    },
+    {
+      "args": [
+        "aaaaaaaaaaa"
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "abbaaabb"
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[i + 1] for i in range(len(result) - 1))"
+    },
+    {
+      "args": [
+        "bb"
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "bc"
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[i + 1] for i in range(len(result) - 1))"
+    },
+    {
+      "args": [
+        "cbbcbbacbba"
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[i + 1] for i in range(len(result) - 1))"
+    },
+    {
+      "args": [
+        "aababaabab"
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "aacbccccabc"
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[i + 1] for i in range(len(result) - 1))"
+    },
+    {
+      "args": [
+        "aaaaaaaaa"
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "bbccacb"
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[i + 1] for i in range(len(result) - 1))"
+    },
+    {
+      "args": [
+        "abab"
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[i + 1] for i in range(len(result) - 1))"
+    },
+    {
+      "args": [
+        "aaaa"
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "cbcbbbbbccba"
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "ddbdccbbd"
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[i + 1] for i in range(len(result) - 1))"
+    },
+    {
+      "args": [
+        "bbab"
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "aaacaab"
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "abaababaaab"
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "bbaba"
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[i + 1] for i in range(len(result) - 1))"
+    },
+    {
+      "args": [
+        "bbaabbaaa"
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[i + 1] for i in range(len(result) - 1))"
+    },
+    {
+      "args": [
+        "cccbcabbcb"
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[i + 1] for i in range(len(result) - 1))"
+    },
+    {
+      "args": [
+        "bccdcaccac"
+      ],
+      "check": "result == ''"
+    },
+    {
+      "args": [
+        "ac"
+      ],
+      "check": "sorted(result) == sorted(s) and all(result[i] != result[i + 1] for i in range(len(result) - 1))"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Max-heap greedy",
+      "time": "O(n log k)",
+      "space": "O(k)",
+      "explanation": "Always take the most frequent remaining letter that is not the one just placed. Hold the previous letter back for one round.",
+      "code": "class Solution:\n    def reorganizeString(self, s: str) -> str:\n        heap = [(-c, ch) for ch, c in Counter(s).items()]\n        heapify(heap)\n        out = []\n        prev = None\n        while heap or prev:\n            if not heap:\n                return \"\"\n            c, ch = heappop(heap)\n            out.append(ch)\n            if prev:\n                heappush(heap, prev)\n                prev = None\n            if c + 1 < 0:\n                prev = (c + 1, ch)\n        return \"\".join(out)\n"
+    },
+    {
+      "name": "Fill even then odd positions",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "If the top count exceeds (n + 1) // 2 the answer is impossible. Otherwise list the characters grouped by frequency (most frequent first) and write them to positions 0, 2, 4, ... and then 1, 3, 5, ...",
+      "code": "class Solution:\n    def reorganizeString(self, s: str) -> str:\n        n = len(s)\n        count = Counter(s)\n        if max(count.values()) > (n + 1) // 2:\n            return \"\"\n        order = sorted(s, key=lambda ch: (-count[ch], ch))\n        res = [\"\"] * n\n        res[0::2] = order[:(n + 1) // 2]\n        res[1::2] = order[(n + 1) // 2:]\n        return \"\".join(res)\n"
+    }
+  ],
+  "lab": {
+    "week": 8,
+    "star": false
+  }
+}

@@ -1,0 +1,448 @@
+{
+  "platform": "LeetCode",
+  "number": 41,
+  "code": "41",
+  "title": "First Missing Positive",
+  "difficulty": "Hard",
+  "tags": [
+    "array",
+    "hash-table"
+  ],
+  "url": "https://leetcode.com/problems/first-missing-positive/",
+  "style": "solution",
+  "function": "firstMissingPositive",
+  "statement": "<p>Given an unsorted array of integers, return the smallest positive integer (1, 2, 3, ...) that does not appear in it.</p>\n<p>A solution that runs in O(n) time and uses O(1) extra space (you may rearrange the input array) is the goal.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [1,2,0]\nOutput: 3</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [3,4,-1,1]\nOutput: 2</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: nums = [7,8,9,11,12]\nOutput: 1</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 10^5\n-2^31 &lt;= nums[i] &lt;= 2^31 - 1</pre>",
+  "hints": [
+    "The answer is always in the range 1..n+1, where n is the array length. Why?",
+    "Only values in 1..n matter. Use the array itself as a presence table: value v belongs at index v - 1.",
+    "Cyclic placement: while nums[i] is in 1..n and nums[nums[i] - 1] != nums[i], swap it to its home slot. Then the first index i with nums[i] != i + 1 gives the answer i + 1."
+  ],
+  "starter": "class Solution:\n    def firstMissingPositive(self, nums: List[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          2,
+          0
+        ]
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          3,
+          4,
+          -1,
+          1
+        ]
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          7,
+          8,
+          9,
+          11,
+          12
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          2,
+          2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          2,
+          1
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          0,
+          2,
+          2,
+          1,
+          1
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          2147483647,
+          1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          4,
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          12,
+          -3,
+          4,
+          12,
+          -2,
+          11
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -2,
+          7,
+          12,
+          9,
+          10,
+          -3,
+          11
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -2,
+          -3,
+          12,
+          -1,
+          11,
+          11,
+          0
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          7,
+          8
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -2,
+          2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          2,
+          5,
+          11,
+          5
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          4,
+          11,
+          11,
+          0,
+          12,
+          5,
+          10,
+          10,
+          0,
+          0
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -3,
+          4,
+          10,
+          0
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          5,
+          7,
+          7
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          3
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          10,
+          9,
+          7,
+          2,
+          8,
+          0,
+          1,
+          -1,
+          -2
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          10,
+          -3,
+          9,
+          4,
+          -2,
+          11,
+          7,
+          2,
+          7
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          3,
+          2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          7,
+          9,
+          0,
+          2,
+          7
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          6,
+          1,
+          10,
+          11,
+          -2,
+          2,
+          8,
+          9,
+          9,
+          12
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          -3,
+          6
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          7,
+          -3,
+          -2,
+          11
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          4,
+          -2,
+          11,
+          11,
+          1,
+          2,
+          10,
+          9,
+          9
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          8,
+          12,
+          10,
+          11
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          10,
+          5,
+          8,
+          -1,
+          5,
+          0,
+          6,
+          -1,
+          7,
+          0
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          2,
+          -3,
+          5
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -3,
+          12,
+          4,
+          -2,
+          -1,
+          6,
+          11,
+          -2
+        ]
+      ],
+      "expected": 1
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Cyclic placement in the array",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Swap each value v in 1..n into slot v - 1. Afterwards the first slot that does not hold index + 1 reveals the answer; if all are right the answer is n + 1.",
+      "code": "class Solution:\n    def firstMissingPositive(self, nums: List[int]) -> int:\n        n = len(nums)\n        for i in range(n):\n            while 1 <= nums[i] <= n and nums[nums[i] - 1] != nums[i]:\n                j = nums[i] - 1\n                nums[i], nums[j] = nums[j], nums[i]\n        for i in range(n):\n            if nums[i] != i + 1:\n                return i + 1\n        return n + 1\n"
+    },
+    {
+      "name": "Hash set",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Put all values in a set and count up from 1 until a number is missing. Simple, but it uses linear extra space.",
+      "code": "class Solution:\n    def firstMissingPositive(self, nums: List[int]) -> int:\n        seen = set(nums)\n        i = 1\n        while i in seen:\n            i += 1\n        return i\n"
+    }
+  ],
+  "lab": {
+    "week": 10,
+    "star": true
+  }
+}

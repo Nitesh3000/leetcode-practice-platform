@@ -1,0 +1,453 @@
+{
+  "platform": "LeetCode",
+  "number": 852,
+  "code": "852",
+  "title": "Peak Index in a Mountain Array",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "binary-search"
+  ],
+  "url": "https://leetcode.com/problems/peak-index-in-a-mountain-array/",
+  "style": "solution",
+  "function": "peakIndexInMountainArray",
+  "statement": "<p>A mountain array strictly rises to one peak and then strictly falls (the peak is never the first or last element). Return the index of the peak.</p>\n<p>A solution faster than a linear scan is expected: O(log n).</p>\n<p><b>Example 1:</b></p>\n<pre>Input: arr = [0,1,0]\nOutput: 1</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: arr = [0,2,1,0]\nOutput: 1</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: arr = [0,10,5,2]\nOutput: 1</pre>\n<p><b>Constraints:</b></p>\n<pre>3 &lt;= arr.length &lt;= 10^5\n0 &lt;= arr[i] &lt;= 10^6\narr is guaranteed to be a mountain array</pre>",
+  "hints": [
+    "Compare an element with its right neighbour: while rising it is smaller, after the peak it is larger.",
+    "That yes/no pattern (rising? rising? ... falling? falling?) is monotone, which is exactly what binary search needs.",
+    "If arr[mid] < arr[mid + 1] the peak is to the right (lo = mid + 1), otherwise it is at mid or to the left (hi = mid)."
+  ],
+  "starter": "class Solution:\n    def peakIndexInMountainArray(self, arr: List[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          0,
+          1,
+          0
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0,
+          2,
+          1,
+          0
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0,
+          10,
+          5,
+          2
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          3
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          3,
+          5,
+          3,
+          2,
+          0
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          100,
+          99,
+          98,
+          97,
+          96
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          2,
+          1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          4,
+          5,
+          7,
+          11,
+          12,
+          15,
+          13,
+          12,
+          11,
+          9,
+          8,
+          3
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          13,
+          31,
+          30,
+          26,
+          18,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          38,
+          41,
+          48,
+          42
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          6,
+          7,
+          11,
+          12,
+          13,
+          12,
+          11,
+          9,
+          6,
+          1
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          15,
+          22,
+          23,
+          42,
+          29,
+          19
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          9,
+          19,
+          31,
+          21,
+          17,
+          16,
+          13,
+          10,
+          4,
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          37,
+          58,
+          51,
+          46
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          0,
+          3,
+          27,
+          28,
+          30,
+          27,
+          21,
+          16,
+          14,
+          5,
+          1
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          7,
+          18,
+          30,
+          55,
+          49,
+          25
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          20,
+          24,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          8,
+          17,
+          35,
+          50,
+          53,
+          58,
+          59,
+          2
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          3,
+          12,
+          13,
+          11,
+          0
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          5,
+          10,
+          16,
+          25,
+          34,
+          17,
+          14,
+          13,
+          12,
+          9,
+          6
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          0,
+          10,
+          15,
+          13,
+          5,
+          2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          3,
+          5,
+          6,
+          8,
+          9,
+          11,
+          12,
+          8
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          32,
+          45,
+          43
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          0,
+          24,
+          20,
+          11,
+          3,
+          2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          26,
+          32,
+          38,
+          43,
+          20,
+          0
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          10,
+          38,
+          29,
+          7
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          34,
+          39,
+          43,
+          35,
+          33,
+          31,
+          30,
+          29,
+          24,
+          8,
+          5
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          7,
+          12,
+          11,
+          9,
+          8,
+          7,
+          4,
+          3,
+          1,
+          0
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          33,
+          40,
+          14
+        ]
+      ],
+      "expected": 1
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Binary search on the slope",
+      "time": "O(log n)",
+      "space": "O(1)",
+      "explanation": "Test whether the slope at mid still rises. Shrink toward the side that must contain the peak.",
+      "code": "class Solution:\n    def peakIndexInMountainArray(self, arr: List[int]) -> int:\n        lo, hi = 0, len(arr) - 1\n        while lo < hi:\n            mid = (lo + hi) // 2\n            if arr[mid] < arr[mid + 1]:\n                lo = mid + 1\n            else:\n                hi = mid\n        return lo\n"
+    },
+    {
+      "name": "Linear scan",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Walk right while the values keep rising; the first index whose next value is smaller is the peak.",
+      "code": "class Solution:\n    def peakIndexInMountainArray(self, arr: List[int]) -> int:\n        i = 0\n        while arr[i] < arr[i + 1]:\n            i += 1\n        return i\n"
+    }
+  ],
+  "lab": {
+    "week": 7,
+    "star": true
+  }
+}

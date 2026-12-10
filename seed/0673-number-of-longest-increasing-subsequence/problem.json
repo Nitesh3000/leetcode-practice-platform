@@ -1,0 +1,400 @@
+{
+  "platform": "LeetCode",
+  "number": 673,
+  "code": "673",
+  "title": "Number of Longest Increasing Subsequence",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "dynamic-programming",
+    "binary-indexed-tree",
+    "segment-tree"
+  ],
+  "url": "https://leetcode.com/problems/number-of-longest-increasing-subsequence/",
+  "style": "solution",
+  "function": "findNumberOfLIS",
+  "statement": "<p>A subsequence keeps the original order but may skip elements; it is strictly increasing when every element is larger than the previous one. Return how many strictly increasing subsequences have the maximum possible length.</p>\n<p>Subsequences are counted by positions: two equal-looking subsequences that use different indices are different.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [1,3,5,4,7]\nOutput: 2\nExplanation: The longest length is 4: [1,3,4,7] and [1,3,5,7].</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [2,2,2,2,2]\nOutput: 5\nExplanation: Every single element is a longest (length 1) subsequence.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 2000\n-10^6 &lt;= nums[i] &lt;= 10^6</pre>",
+  "hints": [
+    "First recall how to compute the LIS length with dp[i] = longest increasing subsequence ending at i.",
+    "Keep a second array cnt[i] = how many subsequences of that best length end at i.",
+    "For j < i with nums[j] < nums[i]: if dp[j] + 1 beats dp[i], copy cnt[j]; if it ties, add cnt[j]. Finally sum cnt[i] over all i with dp[i] equal to the maximum."
+  ],
+  "starter": "class Solution:\n    def findNumberOfLIS(self, nums: List[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          3,
+          5,
+          4,
+          7
+        ]
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      ],
+      "expected": 5,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          2,
+          1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          2,
+          2
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          4,
+          3,
+          5,
+          4,
+          7,
+          2
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          3,
+          1,
+          2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -3,
+          0,
+          4
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          2,
+          4,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -3,
+          -1,
+          5,
+          -3,
+          1,
+          1,
+          2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          4,
+          2,
+          0
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          -1,
+          0,
+          -2,
+          0
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          -1,
+          -3,
+          -3,
+          5,
+          -1,
+          4,
+          -2,
+          2
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          1,
+          -1,
+          4,
+          -1,
+          3
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          -3,
+          -2,
+          2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -3
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          5,
+          2,
+          -1,
+          3
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          -1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          5,
+          0,
+          1,
+          4,
+          5,
+          3,
+          3,
+          3,
+          0
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -3,
+          -2,
+          2,
+          3,
+          -1,
+          5,
+          -1,
+          5,
+          -2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          -2,
+          4,
+          0,
+          1,
+          4,
+          -1,
+          2,
+          -1,
+          0
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          3,
+          4,
+          0,
+          2,
+          3,
+          -3,
+          -1,
+          -2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          5,
+          -1,
+          -1
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          -2,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          3,
+          -2,
+          -3,
+          2,
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          0,
+          3,
+          2,
+          -3,
+          1,
+          -1,
+          4
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          2,
+          3
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          2,
+          -2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          -2
+        ]
+      ],
+      "expected": 1
+    }
+  ],
+  "solutions": [
+    {
+      "name": "DP with length and count arrays",
+      "time": "O(n^2)",
+      "space": "O(n)",
+      "explanation": "dp[i] is the best length ending at i and cnt[i] how many ways reach it. Combine information from every earlier smaller element.",
+      "code": "class Solution:\n    def findNumberOfLIS(self, nums: List[int]) -> int:\n        n = len(nums)\n        dp = [1] * n\n        cnt = [1] * n\n        for i in range(n):\n            for j in range(i):\n                if nums[j] < nums[i]:\n                    if dp[j] + 1 > dp[i]:\n                        dp[i] = dp[j] + 1\n                        cnt[i] = cnt[j]\n                    elif dp[j] + 1 == dp[i]:\n                        cnt[i] += cnt[j]\n        best = max(dp)\n        return sum(c for d, c in zip(dp, cnt) if d == best)\n"
+    },
+    {
+      "name": "Level lists with binary search",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Keep, for every subsequence length, the list of (ending value, running count) in the order added; ending values go down inside a level. Binary search finds the level for a new number and the range of counts that can precede it.",
+      "code": "class Solution:\n    def findNumberOfLIS(self, nums: List[int]) -> int:\n        levels = []  # levels[l] = [(end value, cumulative count)], end values non-increasing\n        for x in nums:\n            lo, hi = 0, len(levels)\n            while lo < hi:  # first level whose last end value is >= x\n                mid = (lo + hi) // 2\n                if levels[mid][-1][0] < x:\n                    lo = mid + 1\n                else:\n                    hi = mid\n            count = 1\n            if lo > 0:\n                prev = levels[lo - 1]\n                a, b = 0, len(prev)\n                while a < b:  # first entry whose end value is < x\n                    m = (a + b) // 2\n                    if prev[m][0] >= x:\n                        a = m + 1\n                    else:\n                        b = m\n                count = prev[-1][1] - (prev[a - 1][1] if a > 0 else 0)\n            if lo == len(levels):\n                levels.append([])\n            before = levels[lo][-1][1] if levels[lo] else 0\n            levels[lo].append((x, before + count))\n        return levels[-1][-1][1]\n"
+    }
+  ],
+  "lab": {
+    "week": 5,
+    "star": true
+  }
+}

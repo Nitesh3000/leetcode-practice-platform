@@ -1,0 +1,225 @@
+{
+  "platform": "LeetCode",
+  "number": 91,
+  "code": "91",
+  "title": "Decode Ways",
+  "difficulty": "Medium",
+  "tags": [
+    "string",
+    "dynamic-programming"
+  ],
+  "url": "https://leetcode.com/problems/decode-ways/",
+  "style": "solution",
+  "function": "numDecodings",
+  "statement": "<p>Letters are encoded as numbers: A = 1, B = 2, ..., Z = 26. A message is written by joining these numbers without separators, which makes a digit string ambiguous.</p>\n<p>Given a digit string <code>s</code>, return how many different letter messages encode to exactly <code>s</code>. A group may not start with 0 (so \"06\" is not a valid group), and the answer is 0 if no decoding exists.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"126\"\nOutput: 3\nExplanation: 1-2-6 (ABF), 12-6 (LF), 1-26 (AZ).</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"303\"\nOutput: 0\nExplanation: A lone 0 is invalid, and 30 is bigger than 26.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s.length &lt;= 100\ns contains only digits and may start with 0.</pre>",
+  "hints": [
+    "Look at the last one or two digits: they can each form a letter if the group is valid.",
+    "ways(i) = (ways(i-1) if s[i-1] is 1..9) + (ways(i-2) if s[i-2:i] is 10..26).",
+    "Only the previous two values are needed, so you can use O(1) memory."
+  ],
+  "starter": "class Solution:\n    def numDecodings(self, s: str) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "126"
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        "303"
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        "0"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "1"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "10"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "27"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "06"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "2101"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "1111111111"
+      ],
+      "expected": 89
+    },
+    {
+      "args": [
+        "100"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "2611055971756562"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "1111111111111111111111111111111111111111"
+      ],
+      "expected": 165580141
+    },
+    {
+      "args": [
+        "2224192121178221119"
+      ],
+      "expected": 1690
+    },
+    {
+      "args": [
+        "1210151214"
+      ],
+      "expected": 20
+    },
+    {
+      "args": [
+        "7"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "29261010160125211112021712411002701128"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "47117"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "112611"
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        "27112223032"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "11071"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "21102110114111150172280150829122621771153520"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "10241155642181"
+      ],
+      "expected": 18
+    },
+    {
+      "args": [
+        "22011234072226503233119868"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "922327"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "11"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "21178210112971222211951111122014221"
+      ],
+      "expected": 39780
+    },
+    {
+      "args": [
+        "1892210808116102251112111"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "028380211132051602201103"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "12711011050112021401113202401295017"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "122201021911822122245241112321110206522122021"
+      ],
+      "expected": 272160
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Top-down memo",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "ways(i) counts decodings of s[i:]. A '0' start gives 0; otherwise take one digit, and also two digits if they form 10..26. Cache by i.",
+      "code": "class Solution:\n    def numDecodings(self, s: str) -> int:\n        n = len(s)\n        memo = {n: 1}\n\n        def ways(i):\n            if i in memo:\n                return memo[i]\n            if s[i] == '0':\n                memo[i] = 0\n            else:\n                memo[i] = ways(i + 1)\n                if i + 1 < n and int(s[i:i + 2]) <= 26:\n                    memo[i] += ways(i + 2)\n            return memo[i]\n\n        return ways(0)\n"
+    },
+    {
+      "name": "Bottom-up, rolling",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Scan left to right keeping decodings of the prefixes of length i-1 and i-2. A digit 1..9 extends the previous prefix; a pair 10..26 extends the one before.",
+      "code": "class Solution:\n    def numDecodings(self, s: str) -> int:\n        prev2, prev1 = 1, 1 if s[0] != '0' else 0\n        for i in range(1, len(s)):\n            cur = 0\n            if s[i] != '0':\n                cur += prev1\n            if 10 <= int(s[i - 1:i + 1]) <= 26:\n                cur += prev2\n            prev2, prev1 = prev1, cur\n        return prev1\n"
+    }
+  ],
+  "lab": {
+    "week": 5,
+    "star": false
+  }
+}

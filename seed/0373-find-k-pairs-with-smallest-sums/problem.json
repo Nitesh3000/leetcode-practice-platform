@@ -1,0 +1,530 @@
+{
+  "platform": "LeetCode",
+  "number": 373,
+  "code": "373",
+  "title": "Find K Pairs with Smallest Sums",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "heap-priority-queue"
+  ],
+  "url": "https://leetcode.com/problems/find-k-pairs-with-smallest-sums/",
+  "style": "solution",
+  "function": "kSmallestPairs",
+  "statement": "<p>Two lists <code>nums1</code> and <code>nums2</code> are sorted ascending. A <b>pair</b> takes one number from each list, as <code>[u, v]</code>. Return the <code>k</code> pairs with the smallest sums <code>u + v</code>, or all pairs if there are fewer than k.</p>\n<p>Ties between equal sums can be broken any way: the judge checks that the returned pairs are real, that no index pair is used twice, and that their sums are the k smallest possible.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums1 = [1,7,11], nums2 = [2,4,6], k = 3\nOutput: [[1,2],[1,4],[1,6]]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums1 = [1,1,2], nums2 = [1,2,3], k = 2\nOutput: [[1,1],[1,1]]\nExplanation: Equal values at different positions give separate pairs.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: nums1 = [1,2], nums2 = [3], k = 3\nOutput: [[1,3],[2,3]]\nExplanation: Only two pairs exist.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums1.length, nums2.length &lt;= 10^5\n-10^9 &lt;= nums1[i], nums2[i] &lt;= 10^9\nBoth lists are sorted in non-decreasing order\n1 &lt;= k &lt;= 10^4</pre>",
+  "hints": [
+    "Building all n*m pairs and sorting is correct but far too large for big inputs.",
+    "The smallest sum is nums1[0] + nums2[0]. After taking pair (i, j), the next candidates are (i, j+1) (and (i+1, 0) when starting).",
+    "Keep a min-heap of candidate (sum, i, j). Start with (nums1[i] + nums2[0], i, 0) for the first min(k, n) values of i; pop, record, push (i, j+1)."
+  ],
+  "starter": "class Solution:\n    def kSmallestPairs(self, nums1: List[int], nums2: List[int], k: int) -> List[List[int]]:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          7,
+          11
+        ],
+        [
+          2,
+          4,
+          6
+        ],
+        3
+      ],
+      "check": "len(result) == 3 and sorted(a + b for a, b in result) == [3, 5, 7] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          2
+        ],
+        [
+          1,
+          2,
+          3
+        ],
+        2
+      ],
+      "check": "len(result) == 2 and sorted(a + b for a, b in result) == [2, 2] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ],
+        [
+          3
+        ],
+        3
+      ],
+      "check": "len(result) == 2 and sorted(a + b for a, b in result) == [4, 5] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        [
+          1
+        ],
+        1
+      ],
+      "check": "len(result) == 1 and sorted(a + b for a, b in result) == [2] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        [
+          1
+        ],
+        5
+      ],
+      "check": "len(result) == 1 and sorted(a + b for a, b in result) == [2] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          2,
+          3
+        ],
+        9
+      ],
+      "check": "len(result) == 9 and sorted(a + b for a, b in result) == [2, 3, 3, 4, 4, 4, 5, 5, 6] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ],
+        4
+      ],
+      "check": "len(result) == 4 and sorted(a + b for a, b in result) == [2, 2, 2, 2] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          -3,
+          0,
+          5
+        ],
+        [
+          -4,
+          2
+        ],
+        4
+      ],
+      "check": "len(result) == 4 and sorted(a + b for a, b in result) == [-7, -4, -1, 1] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ],
+        [
+          3
+        ],
+        1
+      ],
+      "check": "len(result) == 1 and sorted(a + b for a, b in result) == [4] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          -2,
+          -1
+        ],
+        [
+          -4,
+          3
+        ],
+        3
+      ],
+      "check": "len(result) == 3 and sorted(a + b for a, b in result) == [-6, -5, 1] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          5,
+          8
+        ],
+        [
+          -4,
+          -1,
+          2
+        ],
+        9
+      ],
+      "check": "len(result) == 9 and sorted(a + b for a, b in result) == [-3, -3, 0, 0, 1, 3, 3, 4, 4] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          -1,
+          0,
+          3
+        ],
+        [
+          -1,
+          0,
+          3,
+          3,
+          7
+        ],
+        3
+      ],
+      "check": "len(result) == 3 and sorted(a + b for a, b in result) == [-2, -1, -1] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          6
+        ],
+        [
+          5,
+          6
+        ],
+        7
+      ],
+      "check": "len(result) == 2 and sorted(a + b for a, b in result) == [11, 12] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          6
+        ],
+        [
+          -4,
+          -2,
+          2,
+          3
+        ],
+        8
+      ],
+      "check": "len(result) == 8 and sorted(a + b for a, b in result) == [-3, -1, -1, 1, 2, 3, 4, 4] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          3
+        ],
+        [
+          -1,
+          0,
+          2,
+          3
+        ],
+        8
+      ],
+      "check": "len(result) == 4 and sorted(a + b for a, b in result) == [2, 3, 5, 6] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          -1,
+          1,
+          3,
+          3,
+          8
+        ],
+        [
+          -4,
+          5
+        ],
+        4
+      ],
+      "check": "len(result) == 4 and sorted(a + b for a, b in result) == [-5, -3, -1, -1] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          -2,
+          5
+        ],
+        [
+          -4,
+          -3,
+          3,
+          7,
+          8
+        ],
+        7
+      ],
+      "check": "len(result) == 7 and sorted(a + b for a, b in result) == [-6, -5, 1, 1, 2, 5, 6] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          -1,
+          -1,
+          1,
+          3,
+          4
+        ],
+        [
+          0,
+          1,
+          4
+        ],
+        5
+      ],
+      "check": "len(result) == 5 and sorted(a + b for a, b in result) == [-1, -1, 0, 0, 1] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          0,
+          3
+        ],
+        [
+          -4
+        ],
+        5
+      ],
+      "check": "len(result) == 2 and sorted(a + b for a, b in result) == [-4, -1] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          7
+        ],
+        [
+          1,
+          1,
+          3,
+          3,
+          7
+        ],
+        6
+      ],
+      "check": "len(result) == 6 and sorted(a + b for a, b in result) == [1, 1, 2, 2, 3, 3] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          -4,
+          -2,
+          3,
+          3
+        ],
+        [
+          1,
+          8,
+          8
+        ],
+        9
+      ],
+      "check": "len(result) == 9 and sorted(a + b for a, b in result) == [-3, -1, 4, 4, 4, 4, 6, 6, 11] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          -4,
+          -3,
+          -1,
+          7
+        ],
+        [
+          -4,
+          0,
+          4
+        ],
+        4
+      ],
+      "check": "len(result) == 4 and sorted(a + b for a, b in result) == [-8, -7, -5, -4] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          2
+        ],
+        [
+          -4,
+          2,
+          5
+        ],
+        8
+      ],
+      "check": "len(result) == 3 and sorted(a + b for a, b in result) == [-2, 4, 7] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          6
+        ],
+        [
+          -1,
+          0,
+          4
+        ],
+        3
+      ],
+      "check": "len(result) == 3 and sorted(a + b for a, b in result) == [5, 6, 10] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          -3,
+          5,
+          6
+        ],
+        [
+          -1,
+          2
+        ],
+        8
+      ],
+      "check": "len(result) == 6 and sorted(a + b for a, b in result) == [-4, -1, 4, 5, 7, 8] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          -4,
+          8
+        ],
+        [
+          -4,
+          -1,
+          0,
+          4,
+          6
+        ],
+        3
+      ],
+      "check": "len(result) == 3 and sorted(a + b for a, b in result) == [-8, -5, -4] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          -1,
+          -1,
+          2
+        ],
+        [
+          -1,
+          3,
+          3,
+          4
+        ],
+        5
+      ],
+      "check": "len(result) == 5 and sorted(a + b for a, b in result) == [-2, -2, 1, 2, 2] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          -4,
+          -3,
+          -1,
+          7,
+          8
+        ],
+        [
+          -4,
+          -4,
+          -4,
+          -1,
+          6
+        ],
+        7
+      ],
+      "check": "len(result) == 7 and sorted(a + b for a, b in result) == [-8, -8, -8, -7, -7, -7, -5] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          2,
+          7
+        ],
+        [
+          -3,
+          -1
+        ],
+        1
+      ],
+      "check": "len(result) == 1 and sorted(a + b for a, b in result) == [-1] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          2,
+          4,
+          7
+        ],
+        [
+          3,
+          4,
+          5,
+          5
+        ],
+        7
+      ],
+      "check": "len(result) == 7 and sorted(a + b for a, b in result) == [5, 6, 7, 7, 7, 8, 9] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    },
+    {
+      "args": [
+        [
+          -4,
+          -2
+        ],
+        [
+          -2,
+          2,
+          3,
+          7
+        ],
+        6
+      ],
+      "check": "len(result) == 6 and sorted(a + b for a, b in result) == [-6, -4, -2, -1, 0, 1] and not (Counter(map(tuple, result)) - Counter((a, b) for a in nums1 for b in nums2))"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Min-heap of frontier pairs",
+      "time": "O(k log k)",
+      "space": "O(k)",
+      "explanation": "Seed the heap with each nums1 element paired with nums2[0]. Every pop emits the next smallest pair and pushes the same nums1 element paired with the following nums2 element.",
+      "code": "class Solution:\n    def kSmallestPairs(self, nums1: List[int], nums2: List[int], k: int) -> List[List[int]]:\n        if not nums1 or not nums2:\n            return []\n        heap = [(nums1[i] + nums2[0], i, 0) for i in range(min(k, len(nums1)))]\n        heapify(heap)\n        res = []\n        while heap and len(res) < k:\n            _, i, j = heappop(heap)\n            res.append([nums1[i], nums2[j]])\n            if j + 1 < len(nums2):\n                heappush(heap, (nums1[i] + nums2[j + 1], i, j + 1))\n        return res\n"
+    },
+    {
+      "name": "Brute force: all pairs, then take k",
+      "time": "O(n*m*log(n*m))",
+      "space": "O(n*m)",
+      "explanation": "Generate every pair, sort by sum and cut off the first k. Fine for small inputs but memory-hungry.",
+      "code": "class Solution:\n    def kSmallestPairs(self, nums1: List[int], nums2: List[int], k: int) -> List[List[int]]:\n        pairs = sorted(([a, b] for a in nums1 for b in nums2), key=lambda p: p[0] + p[1])\n        return pairs[:k]\n"
+    }
+  ],
+  "lab": {
+    "week": 6,
+    "star": false
+  }
+}

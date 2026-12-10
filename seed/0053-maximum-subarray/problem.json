@@ -1,0 +1,416 @@
+{
+  "platform": "LeetCode",
+  "number": 53,
+  "code": "53",
+  "title": "Maximum Subarray",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "dynamic-programming",
+    "divide-and-conquer"
+  ],
+  "url": "https://leetcode.com/problems/maximum-subarray/",
+  "style": "solution",
+  "function": "maxSubArray",
+  "statement": "<p>Find the contiguous, non-empty stretch of <code>nums</code> with the largest sum and return that sum.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [-2,1,-3,4,-1,2,1,-5,4]\nOutput: 6\nExplanation: The subarray [4, -1, 2, 1] sums to 6.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [1]\nOutput: 1</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: nums = [5,4,-1,7,8]\nOutput: 23\nExplanation: The whole array.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 10^5\n-10^4 &lt;= nums[i] &lt;= 10^4</pre>",
+  "hints": [
+    "Try every start and end: that is O(n^2) with running sums. Can you decide in one pass?",
+    "For each position, the best subarray ending here either extends the previous best or starts fresh at this element.",
+    "best_ending_here = max(x, best_ending_here + x); keep the largest value seen. (Kadane's algorithm)"
+  ],
+  "starter": "class Solution:\n    def maxSubArray(self, nums: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          -2,
+          1,
+          -3,
+          4,
+          -1,
+          2,
+          1,
+          -5,
+          4
+        ]
+      ],
+      "expected": 6,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          -1,
+          7,
+          8
+        ]
+      ],
+      "expected": 23,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          -1
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          -3,
+          -2,
+          -1
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          0,
+          0
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          2,
+          -5,
+          3
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          -5,
+          -9,
+          -3,
+          -3,
+          3,
+          0,
+          -9,
+          -8,
+          -1,
+          9,
+          7,
+          3
+        ]
+      ],
+      "expected": 19
+    },
+    {
+      "args": [
+        [
+          -2
+        ]
+      ],
+      "expected": -2
+    },
+    {
+      "args": [
+        [
+          1,
+          -10,
+          -1,
+          6,
+          3,
+          -5,
+          5,
+          -1
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          7,
+          7,
+          9,
+          6
+        ]
+      ],
+      "expected": 29
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          -1,
+          -8,
+          -4
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          -3,
+          -6,
+          -2,
+          3,
+          -2,
+          -8,
+          1
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          0,
+          6,
+          6,
+          -5,
+          -1,
+          9
+        ]
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          -8,
+          6,
+          6,
+          -3,
+          -5,
+          -7
+        ]
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          -4,
+          7,
+          4,
+          10,
+          5,
+          9,
+          4
+        ]
+      ],
+      "expected": 39
+    },
+    {
+      "args": [
+        [
+          -2,
+          10,
+          -8,
+          7
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          7
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          1,
+          -6,
+          -5,
+          2,
+          10,
+          10,
+          0,
+          6
+        ]
+      ],
+      "expected": 28
+    },
+    {
+      "args": [
+        [
+          4,
+          6
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          -4
+        ]
+      ],
+      "expected": -4
+    },
+    {
+      "args": [
+        [
+          -10,
+          6,
+          7,
+          8,
+          7,
+          0,
+          1,
+          6,
+          5,
+          -1,
+          0,
+          -10
+        ]
+      ],
+      "expected": 40
+    },
+    {
+      "args": [
+        [
+          5,
+          7,
+          2,
+          3,
+          2,
+          -1,
+          4,
+          10,
+          -6,
+          10,
+          -9,
+          1
+        ]
+      ],
+      "expected": 36
+    },
+    {
+      "args": [
+        [
+          -1,
+          -3,
+          0,
+          0,
+          5,
+          1,
+          9,
+          3,
+          0,
+          1,
+          6,
+          -3
+        ]
+      ],
+      "expected": 25
+    },
+    {
+      "args": [
+        [
+          9,
+          -10,
+          -8,
+          6,
+          -4,
+          3
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          4,
+          8,
+          -1,
+          3,
+          -10,
+          1,
+          -1,
+          10
+        ]
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          3,
+          -2
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          -6,
+          -1,
+          2,
+          -6,
+          -4,
+          -4,
+          -3,
+          -5
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          0,
+          -5,
+          -7,
+          -1,
+          6,
+          3,
+          -1,
+          -1,
+          -4,
+          -5
+        ]
+      ],
+      "expected": 9
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Brute force with running sums",
+      "time": "O(n^2)",
+      "space": "O(1)",
+      "explanation": "For every start index extend the end index one step at a time while keeping a running total; record the maximum total.",
+      "code": "class Solution:\n    def maxSubArray(self, nums: list[int]) -> int:\n        best = nums[0]\n        for i in range(len(nums)):\n            total = 0\n            for j in range(i, len(nums)):\n                total += nums[j]\n                best = max(best, total)\n        return best\n"
+    },
+    {
+      "name": "Kadane's algorithm",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "current is the best sum of a subarray ending at the current element. A negative running prefix only hurts, so restart whenever starting fresh is better.",
+      "code": "class Solution:\n    def maxSubArray(self, nums: list[int]) -> int:\n        current = best = nums[0]\n        for x in nums[1:]:\n            current = max(x, current + x)\n            best = max(best, current)\n        return best\n"
+    }
+  ],
+  "lab": {
+    "week": 4,
+    "star": true
+  }
+}

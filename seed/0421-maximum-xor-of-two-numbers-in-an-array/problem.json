@@ -1,0 +1,376 @@
+{
+  "platform": "LeetCode",
+  "number": 421,
+  "code": "421",
+  "title": "Maximum XOR of Two Numbers in an Array",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "hash-table",
+    "bit-manipulation",
+    "trie"
+  ],
+  "url": "https://leetcode.com/problems/maximum-xor-of-two-numbers-in-an-array/",
+  "style": "solution",
+  "function": "findMaximumXOR",
+  "statement": "<p>Given an array of non-negative integers, return the largest value of <code>nums[i] XOR nums[j]</code> over all pairs of indices <code>0 &lt;= i &lt;= j &lt; n</code> (a number XORed with itself gives 0, so a single-element array has answer 0).</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [3,10,5,25,2,8]\nOutput: 28\nExplanation: 5 XOR 25 = 28.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [14,70,53,83,49,91,36,80,92,51,66,70]\nOutput: 127</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 2 * 10^5\n0 &lt;= nums[i] &lt;= 2^31 - 1</pre>",
+  "hints": [
+    "Trying all pairs is O(n^2). Think bit by bit from the most significant bit.",
+    "Greedy: build the answer one bit at a time. To test whether the answer can have bit b set, look at the prefixes (bits above and including b) of all numbers.",
+    "If two prefixes a, c satisfy a XOR c == candidate, the bit can be set. A hash set of prefixes makes the test O(n) per bit, or use a binary trie to find each number's best partner."
+  ],
+  "starter": "class Solution:\n    def findMaximumXOR(self, nums: List[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          3,
+          10,
+          5,
+          25,
+          2,
+          8
+        ]
+      ],
+      "expected": 28,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          14,
+          70,
+          53,
+          83,
+          49,
+          91,
+          36,
+          80,
+          92,
+          51,
+          66,
+          70
+        ]
+      ],
+      "expected": 127,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          5
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          0,
+          0
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          2147483647,
+          0
+        ]
+      ],
+      "expected": 2147483647
+    },
+    {
+      "args": [
+        [
+          8,
+          10,
+          2
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          4,
+          6,
+          7
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          62,
+          7,
+          61,
+          38,
+          141,
+          125,
+          195
+        ]
+      ],
+      "expected": 254
+    },
+    {
+      "args": [
+        [
+          3,
+          3
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          103,
+          52,
+          113,
+          240
+        ]
+      ],
+      "expected": 196
+    },
+    {
+      "args": [
+        [
+          3
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          325026444,
+          263560775,
+          2117034666,
+          409412201,
+          1749704850
+        ]
+      ],
+      "expected": 2065031710
+    },
+    {
+      "args": [
+        [
+          6,
+          7,
+          5,
+          6
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          1,
+          28
+        ]
+      ],
+      "expected": 29
+    },
+    {
+      "args": [
+        [
+          8,
+          19
+        ]
+      ],
+      "expected": 27
+    },
+    {
+      "args": [
+        [
+          6
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1082339205,
+          1966452916,
+          1422474454,
+          82041560,
+          813383764,
+          360232447,
+          1153822579
+        ]
+      ],
+      "expected": 1958653735
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1,
+          25,
+          1
+        ]
+      ],
+      "expected": 24
+    },
+    {
+      "args": [
+        [
+          20,
+          15
+        ]
+      ],
+      "expected": 27
+    },
+    {
+      "args": [
+        [
+          226,
+          32,
+          89,
+          20,
+          130
+        ]
+      ],
+      "expected": 246
+    },
+    {
+      "args": [
+        [
+          156,
+          61,
+          2,
+          67,
+          184,
+          50
+        ]
+      ],
+      "expected": 251
+    },
+    {
+      "args": [
+        [
+          56,
+          89
+        ]
+      ],
+      "expected": 97
+    },
+    {
+      "args": [
+        [
+          81,
+          27,
+          231,
+          230,
+          187,
+          120,
+          3,
+          119
+        ]
+      ],
+      "expected": 253
+    },
+    {
+      "args": [
+        [
+          1,
+          108
+        ]
+      ],
+      "expected": 109
+    },
+    {
+      "args": [
+        [
+          103212407,
+          1330000940,
+          1501032311,
+          1116748958,
+          2001514336
+        ]
+      ],
+      "expected": 1902791191
+    },
+    {
+      "args": [
+        [
+          87,
+          174,
+          39,
+          245,
+          45,
+          142
+        ]
+      ],
+      "expected": 249
+    },
+    {
+      "args": [
+        [
+          8
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          547337932,
+          1738822701,
+          2032965176,
+          977935652
+        ]
+      ],
+      "expected": 1575897353
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Greedy over bits with a prefix set",
+      "time": "O(32 n)",
+      "space": "O(n)",
+      "explanation": "For bit b from high to low, collect the prefixes of all numbers and try the answer with bit b set. It is feasible if some pair of prefixes XORs to that candidate.",
+      "code": "class Solution:\n    def findMaximumXOR(self, nums: List[int]) -> int:\n        ans = 0\n        mask = 0\n        for b in range(30, -1, -1):\n            mask |= 1 << b\n            prefixes = {x & mask for x in nums}\n            cand = ans | (1 << b)\n            if any((cand ^ p) in prefixes for p in prefixes):\n                ans = cand\n        return ans\n"
+    },
+    {
+      "name": "Binary trie",
+      "time": "O(32 n)",
+      "space": "O(32 n)",
+      "explanation": "Insert every number into a binary trie. For each number walk the trie preferring the opposite bit at every level; that path gives its best partner.",
+      "code": "class Solution:\n    def findMaximumXOR(self, nums: List[int]) -> int:\n        root = {}\n        for x in nums:\n            node = root\n            for b in range(30, -1, -1):\n                node = node.setdefault((x >> b) & 1, {})\n        best = 0\n        for x in nums:\n            node = root\n            cur = 0\n            for b in range(30, -1, -1):\n                bit = (x >> b) & 1\n                if (1 - bit) in node:\n                    cur |= 1 << b\n                    node = node[1 - bit]\n                else:\n                    node = node[bit]\n            best = max(best, cur)\n        return best\n"
+    }
+  ],
+  "lab": {
+    "week": 10,
+    "star": false
+  }
+}

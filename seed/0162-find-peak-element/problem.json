@@ -1,0 +1,408 @@
+{
+  "platform": "LeetCode",
+  "number": 162,
+  "code": "162",
+  "title": "Find Peak Element",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "binary-search"
+  ],
+  "url": "https://leetcode.com/problems/find-peak-element/",
+  "style": "solution",
+  "function": "findPeakElement",
+  "statement": "<p>A peak is an element strictly greater than both of its neighbours. Treat the positions just outside the list as having value negative infinity, so the first and last elements can be peaks too. Return the index of <b>any</b> peak.</p>\n<p>No two adjacent elements are equal. The judge accepts any valid peak index. Aim for O(log n).</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [1,2,3,1]\nOutput: 2</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [1,2,1,3,5,6,4]\nOutput: 1 (index 5 is also a valid peak)</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 1000\n-2^31 &lt;= nums[i] &lt;= 2^31 - 1\nnums[i] != nums[i + 1] for every valid i</pre>",
+  "hints": [
+    "If you walk uphill you must eventually reach a peak, because the far side is treated as -infinity.",
+    "Look at nums[mid] and nums[mid + 1]. If the right neighbour is larger, a peak exists to the right; otherwise one exists at mid or to the left.",
+    "Use lo/hi binary search with lo = mid + 1 when nums[mid] < nums[mid + 1], else hi = mid."
+  ],
+  "starter": "class Solution:\n    def findPeakElement(self, nums: List[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          1
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          1,
+          3,
+          5,
+          6,
+          4
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          2,
+          1
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          4,
+          3,
+          2,
+          1
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          2,
+          3,
+          1
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          -5,
+          7,
+          -5,
+          7,
+          -5
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          1,
+          -1
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          8,
+          5,
+          6
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          7,
+          8,
+          5,
+          4,
+          3,
+          5,
+          0,
+          3,
+          4,
+          -4,
+          -8,
+          1
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          1,
+          8,
+          7,
+          4,
+          5,
+          8
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          6,
+          -1,
+          7,
+          8
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          -1
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          -8
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          8,
+          5,
+          8,
+          2,
+          3,
+          1,
+          -4,
+          0,
+          5,
+          3,
+          6,
+          -1
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          0
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          -3,
+          3,
+          1,
+          -4,
+          -3,
+          0
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          5,
+          0,
+          -7,
+          8,
+          6,
+          1,
+          -6,
+          -8,
+          -3
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          -2,
+          -5,
+          1,
+          5
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          -2,
+          -8,
+          3,
+          4,
+          -5,
+          8,
+          -1
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          8,
+          5,
+          -7,
+          -8
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          -1,
+          7
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          -3,
+          -7,
+          5
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          0,
+          -1,
+          -3,
+          0,
+          6,
+          -4,
+          7,
+          1,
+          -2,
+          -1,
+          0,
+          7
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          -3
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          7,
+          -1,
+          1,
+          3,
+          -8
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          4,
+          6,
+          7,
+          -5
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          3,
+          2
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    },
+    {
+      "args": [
+        [
+          1,
+          -7,
+          5,
+          8,
+          -4,
+          8,
+          -8,
+          8,
+          6,
+          7,
+          1
+        ]
+      ],
+      "check": "isinstance(result, int) and 0 <= result < len(nums) and (result == 0 or nums[result] > nums[result - 1]) and (result == len(nums) - 1 or nums[result] > nums[result + 1])"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Binary search uphill",
+      "time": "O(log n)",
+      "space": "O(1)",
+      "explanation": "Always move toward the larger neighbour; a peak must exist in that direction.",
+      "code": "class Solution:\n    def findPeakElement(self, nums: List[int]) -> int:\n        lo, hi = 0, len(nums) - 1\n        while lo < hi:\n            mid = (lo + hi) // 2\n            if nums[mid] < nums[mid + 1]:\n                lo = mid + 1\n            else:\n                hi = mid\n        return lo\n"
+    },
+    {
+      "name": "Linear scan",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "The first index that is larger than its right neighbour is a peak (everything before it was rising). If none, the last element is the peak.",
+      "code": "class Solution:\n    def findPeakElement(self, nums: List[int]) -> int:\n        for i in range(len(nums) - 1):\n            if nums[i] > nums[i + 1]:\n                return i\n        return len(nums) - 1\n"
+    }
+  ],
+  "lab": {
+    "week": 7,
+    "star": false
+  }
+}

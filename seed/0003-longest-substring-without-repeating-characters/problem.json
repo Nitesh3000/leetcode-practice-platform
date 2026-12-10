@@ -1,0 +1,251 @@
+{
+  "platform": "LeetCode",
+  "number": 3,
+  "code": "3",
+  "title": "Longest Substring Without Repeating Characters",
+  "difficulty": "Medium",
+  "tags": [
+    "string",
+    "sliding-window",
+    "hash-table"
+  ],
+  "url": "https://leetcode.com/problems/longest-substring-without-repeating-characters/",
+  "style": "solution",
+  "function": "lengthOfLongestSubstring",
+  "statement": "<p>Given a string <code>s</code>, return the length of the longest <b>substring</b> (a contiguous piece) in which no character appears twice.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"abcabcbb\"\nOutput: 3\nExplanation: The longest such substring is \"abc\".</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"bbbbb\"\nOutput: 1\nExplanation: Only \"b\" is possible.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: s = \"pwwkew\"\nOutput: 3\nExplanation: \"wke\" has length 3. Note \"pwke\" is a subsequence, not a substring.</pre>\n<p><b>Constraints:</b></p>\n<pre>0 &lt;= s.length &lt;= 5 * 10^4\ns consists of letters, digits, symbols and spaces.</pre>",
+  "hints": [
+    "Every substring is a candidate, but checking all of them is far too slow for 50,000 characters.",
+    "Keep a window [left, right]. When s[right] already sits inside the window, the window has to shrink.",
+    "Store the last index of each character. On a repeat inside the window, jump left to last_index + 1."
+  ],
+  "starter": "class Solution:\n    def lengthOfLongestSubstring(self, s: str) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "abcabcbb"
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        "bbbbb"
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        "pwwkew"
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        ""
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        " "
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "au"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "dvdf"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "abba"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "tmmzuxt"
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "aeabc dadca"
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "e  eaabc"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "be cceab ea"
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "eeadeda"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "b  b"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "e eeac caebced"
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "bdadeebb"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "ab"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "beb aca "
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "   d eeac"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "d"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "eaaebcbdce"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        " bcead"
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "ecbd   cd a"
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "a bcba c"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "add b ae "
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "a bdb d"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "c  ac"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "abbaacdcb"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "da cb "
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "bed"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "e ceecdbecddd"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "bbded b aebdab"
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "eeeaabcb  bde"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "accc aadeeb"
+      ],
+      "expected": 3
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Brute force with a set",
+      "time": "O(n^2)",
+      "space": "O(min(n, alphabet))",
+      "explanation": "Start a window at every index and extend it to the right until a character repeats, tracking the longest window seen.",
+      "code": "class Solution:\n    def lengthOfLongestSubstring(self, s: str) -> int:\n        best = 0\n        for start in range(len(s)):\n            seen = set()\n            for end in range(start, len(s)):\n                if s[end] in seen:\n                    break\n                seen.add(s[end])\n            best = max(best, len(seen))\n        return best\n"
+    },
+    {
+      "name": "Sliding window with last-seen index",
+      "time": "O(n)",
+      "space": "O(min(n, alphabet))",
+      "explanation": "Move right through the string. If the character was seen at an index inside the current window, move left just past it. The window never contains a repeat, so its size is always a valid answer.",
+      "code": "class Solution:\n    def lengthOfLongestSubstring(self, s: str) -> int:\n        last = {}\n        left = best = 0\n        for right, ch in enumerate(s):\n            if ch in last and last[ch] >= left:\n                left = last[ch] + 1\n            last[ch] = right\n            best = max(best, right - left + 1)\n        return best\n"
+    }
+  ],
+  "lab": {
+    "week": 8,
+    "star": true
+  }
+}

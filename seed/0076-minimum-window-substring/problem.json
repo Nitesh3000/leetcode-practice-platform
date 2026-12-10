@@ -1,0 +1,285 @@
+{
+  "platform": "LeetCode",
+  "number": 76,
+  "code": "76",
+  "title": "Minimum Window Substring",
+  "difficulty": "Hard",
+  "tags": [
+    "string",
+    "sliding-window",
+    "hash-table"
+  ],
+  "url": "https://leetcode.com/problems/minimum-window-substring/",
+  "style": "solution",
+  "function": "minWindow",
+  "statement": "<p>Find the shortest contiguous piece of <code>s</code> that contains every character of <code>t</code>, counting repeats (if <code>t</code> has two 'A's, the piece needs at least two 'A's). Return that piece, or the empty string if no piece qualifies.</p>\n<p>The tests only use inputs where the shortest piece is unique. Letters are case sensitive.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"ADOBECODEBANC\", t = \"ABC\"\nOutput: \"BANC\"</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"a\", t = \"a\"\nOutput: \"a\"</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: s = \"a\", t = \"aa\"\nOutput: \"\"\nExplanation: s only has one 'a', but t needs two.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s.length, t.length &lt;= 10^5\ns and t consist of uppercase and lowercase English letters\nIf a valid window exists, the shortest one is unique.</pre>",
+  "hints": [
+    "Any window containing t works; you want the smallest. Which windows are worth examining?",
+    "Use two pointers. Expand the right end until the window has everything from t; then shrink from the left while it stays valid.",
+    "Track how many distinct letters of t are currently fully satisfied (count in window >= needed). When that number equals the number of distinct letters in t, the window is valid."
+  ],
+  "starter": "class Solution:\n    def minWindow(self, s: str, t: str) -> str:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "ADOBECODEBANC",
+        "ABC"
+      ],
+      "expected": "BANC",
+      "example": true
+    },
+    {
+      "args": [
+        "a",
+        "a"
+      ],
+      "expected": "a",
+      "example": true
+    },
+    {
+      "args": [
+        "a",
+        "aa"
+      ],
+      "expected": "",
+      "example": true
+    },
+    {
+      "args": [
+        "A",
+        "B"
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        "AB",
+        "B"
+      ],
+      "expected": "B"
+    },
+    {
+      "args": [
+        "ab",
+        "A"
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        "ab",
+        "b"
+      ],
+      "expected": "b"
+    },
+    {
+      "args": [
+        "aa",
+        "aa"
+      ],
+      "expected": "aa"
+    },
+    {
+      "args": [
+        "abc",
+        "cba"
+      ],
+      "expected": "abc"
+    },
+    {
+      "args": [
+        "bba",
+        "ab"
+      ],
+      "expected": "ba"
+    },
+    {
+      "args": [
+        "aaflslflsldkalskaaa",
+        "aaa"
+      ],
+      "expected": "aaa"
+    },
+    {
+      "args": [
+        "abcdef",
+        "fa"
+      ],
+      "expected": "abcdef"
+    },
+    {
+      "args": [
+        "CAaCBCBBBBAA",
+        "aaAA"
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        "aBBBBaa",
+        "aaA"
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        "BABAaa",
+        "CC"
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        "Aa",
+        "a"
+      ],
+      "expected": "a"
+    },
+    {
+      "args": [
+        "BBaACaCCa",
+        "Ba"
+      ],
+      "expected": "Ba"
+    },
+    {
+      "args": [
+        "AAB",
+        "aa"
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        "aAABaa",
+        "aA"
+      ],
+      "expected": "aA"
+    },
+    {
+      "args": [
+        "AAACCaBBa",
+        "AB"
+      ],
+      "expected": "ACCaB"
+    },
+    {
+      "args": [
+        "aCACCBBABaaAAA",
+        "A"
+      ],
+      "expected": "A"
+    },
+    {
+      "args": [
+        "aaACACB",
+        "aCBC"
+      ],
+      "expected": "aACACB"
+    },
+    {
+      "args": [
+        "AaBBB",
+        "aCaa"
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        "aACAaCCCaBAaa",
+        "aBCC"
+      ],
+      "expected": "CCaB"
+    },
+    {
+      "args": [
+        "CAaa",
+        "CA"
+      ],
+      "expected": "CA"
+    },
+    {
+      "args": [
+        "AAaCACaABCBAC",
+        "AA"
+      ],
+      "expected": "AA"
+    },
+    {
+      "args": [
+        "ACACCCCBC",
+        "aaB"
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        "BABaCBBAABCCAB",
+        "A"
+      ],
+      "expected": "A"
+    },
+    {
+      "args": [
+        "BCaCBABAaaBC",
+        "a"
+      ],
+      "expected": "a"
+    },
+    {
+      "args": [
+        "aaCACCABBaB",
+        "a"
+      ],
+      "expected": "a"
+    },
+    {
+      "args": [
+        "aCCaBA",
+        "CaA"
+      ],
+      "expected": "CaBA"
+    },
+    {
+      "args": [
+        "aaABCCCAB",
+        "ABa"
+      ],
+      "expected": "aAB"
+    },
+    {
+      "args": [
+        "CCBACCBC",
+        "C"
+      ],
+      "expected": "C"
+    },
+    {
+      "args": [
+        "BBABAC",
+        "BB"
+      ],
+      "expected": "BB"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Try every start",
+      "time": "O(n^2 * 52)",
+      "space": "O(52)",
+      "explanation": "For each starting index, extend right until the window covers t, and keep the shortest.",
+      "code": "from collections import Counter\n\n\nclass Solution:\n    def minWindow(self, s: str, t: str) -> str:\n        need = Counter(t)\n        best = ''\n        for i in range(len(s)):\n            have = Counter()\n            for j in range(i, len(s)):\n                have[s[j]] += 1\n                if all(have[ch] >= v for ch, v in need.items()):\n                    if not best or j - i + 1 < len(best):\n                        best = s[i:j + 1]\n                    break\n        return best\n"
+    },
+    {
+      "name": "Sliding window with a satisfied counter",
+      "time": "O(|s| + |t|)",
+      "space": "O(52)",
+      "explanation": "Expand right, counting letters. Once every distinct letter of t is satisfied, record the window and shrink from the left as far as it stays satisfied, recording each smaller valid window.",
+      "code": "from collections import Counter\n\n\nclass Solution:\n    def minWindow(self, s: str, t: str) -> str:\n        need = Counter(t)\n        have = Counter()\n        satisfied = 0\n        best = (float('inf'), 0, 0)\n        left = 0\n        for right, ch in enumerate(s):\n            have[ch] += 1\n            if ch in need and have[ch] == need[ch]:\n                satisfied += 1\n            while satisfied == len(need):\n                if right - left + 1 < best[0]:\n                    best = (right - left + 1, left, right)\n                out = s[left]\n                have[out] -= 1\n                if out in need and have[out] < need[out]:\n                    satisfied -= 1\n                left += 1\n        return '' if best[0] == float('inf') else s[best[1]:best[2] + 1]\n"
+    }
+  ],
+  "lab": {
+    "week": 0,
+    "star": false
+  }
+}

@@ -1,0 +1,869 @@
+{
+  "platform": "LeetCode",
+  "number": 630,
+  "code": "630",
+  "title": "Course Schedule III",
+  "difficulty": "Hard",
+  "tags": [
+    "array",
+    "greedy",
+    "heap",
+    "dynamic-programming"
+  ],
+  "url": "https://leetcode.com/problems/course-schedule-iii/",
+  "style": "solution",
+  "function": "scheduleCourse",
+  "statement": "<p>There are courses numbered by their position in <code>courses</code>, where <code>courses[i] = [duration, lastDay]</code> means course <code>i</code> takes <code>duration</code> days of continuous study and must be <b>finished</b> on or before day <code>lastDay</code>.</p>\n<p>You start on day 1, take one course at a time and cannot overlap courses. Return the maximum number of courses you can complete.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: courses = [[100,200],[200,1300],[1000,1250],[2000,3200]]\nOutput: 3\nExplanation: Take the first, third and second course in that order (finishing on days 100, 1100, 1300); the fourth no longer fits.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: courses = [[1,2]]\nOutput: 1</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: courses = [[3,2],[4,3]]\nOutput: 0</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= courses.length &lt;= 10^4\n1 &lt;= duration, lastDay &lt;= 10^4</pre>",
+  "hints": [
+    "If you decide on a set of courses, doing them in order of deadline is always best.",
+    "So sort by lastDay and add courses one by one. When the total time exceeds the current deadline, you must drop something.",
+    "Drop the longest course taken so far (a max-heap of durations); that lowers the total time the most while losing just one course."
+  ],
+  "starter": "class Solution:\n    def scheduleCourse(self, courses: List[List[int]]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          [
+            100,
+            200
+          ],
+          [
+            200,
+            1300
+          ],
+          [
+            1000,
+            1250
+          ],
+          [
+            2000,
+            3200
+          ]
+        ]
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            3,
+            2
+          ],
+          [
+            4,
+            3
+          ]
+        ]
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            5
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            4
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            1,
+            4
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            7,
+            16
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            12
+          ],
+          [
+            3,
+            14
+          ],
+          [
+            10,
+            19
+          ],
+          [
+            10,
+            16
+          ],
+          [
+            6,
+            8
+          ],
+          [
+            6,
+            11
+          ],
+          [
+            3,
+            13
+          ],
+          [
+            6,
+            16
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            15
+          ],
+          [
+            3,
+            19
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            5,
+            16
+          ],
+          [
+            8,
+            14
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            2,
+            19
+          ]
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            8
+          ],
+          [
+            5,
+            11
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            4,
+            13
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            3,
+            7
+          ],
+          [
+            1,
+            9
+          ],
+          [
+            5,
+            9
+          ],
+          [
+            3,
+            12
+          ]
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          [
+            4,
+            9
+          ],
+          [
+            3,
+            4
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            14
+          ],
+          [
+            1,
+            9
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            14
+          ],
+          [
+            4,
+            15
+          ],
+          [
+            2,
+            14
+          ]
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          [
+            6,
+            8
+          ],
+          [
+            4,
+            7
+          ],
+          [
+            6,
+            14
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            12
+          ],
+          [
+            1,
+            12
+          ]
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          [
+            6,
+            11
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            6,
+            9
+          ],
+          [
+            6,
+            8
+          ],
+          [
+            5,
+            11
+          ],
+          [
+            5,
+            8
+          ],
+          [
+            2,
+            4
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            8
+          ],
+          [
+            5,
+            16
+          ],
+          [
+            4,
+            9
+          ],
+          [
+            5,
+            16
+          ],
+          [
+            5,
+            9
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            8
+          ],
+          [
+            5,
+            15
+          ],
+          [
+            1,
+            10
+          ],
+          [
+            2,
+            8
+          ],
+          [
+            1,
+            12
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            5,
+            9
+          ]
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          [
+            6,
+            17
+          ],
+          [
+            5,
+            16
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            6,
+            18
+          ],
+          [
+            6,
+            13
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            9
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            3,
+            7
+          ],
+          [
+            2,
+            8
+          ],
+          [
+            3,
+            7
+          ],
+          [
+            6,
+            9
+          ],
+          [
+            5,
+            9
+          ],
+          [
+            3,
+            13
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            6,
+            12
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            4,
+            5
+          ],
+          [
+            6,
+            11
+          ],
+          [
+            2,
+            14
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            6,
+            8
+          ],
+          [
+            1,
+            13
+          ],
+          [
+            3,
+            14
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            13
+          ],
+          [
+            6,
+            12
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            3,
+            8
+          ],
+          [
+            6,
+            16
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            4,
+            15
+          ],
+          [
+            6,
+            17
+          ],
+          [
+            5,
+            13
+          ],
+          [
+            5,
+            7
+          ],
+          [
+            2,
+            14
+          ],
+          [
+            2,
+            9
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            6,
+            6
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            5,
+            14
+          ],
+          [
+            6,
+            13
+          ],
+          [
+            1,
+            5
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            3,
+            6
+          ],
+          [
+            6,
+            13
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            5,
+            8
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            9
+          ],
+          [
+            2,
+            14
+          ],
+          [
+            5,
+            13
+          ],
+          [
+            3,
+            14
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            4,
+            14
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            5,
+            15
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            5,
+            15
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            1,
+            12
+          ],
+          [
+            6,
+            9
+          ]
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          [
+            6,
+            12
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            6,
+            17
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            6,
+            15
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            6,
+            10
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            1,
+            10
+          ],
+          [
+            4,
+            9
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            5
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            4,
+            5
+          ]
+        ]
+      ],
+      "expected": 2
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Greedy with a max-heap",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Sort by deadline. Add each course's duration to the running time and push it on a max-heap; if the time passes the deadline, pop the longest duration and subtract it.",
+      "code": "class Solution:\n    def scheduleCourse(self, courses: List[List[int]]) -> int:\n        heap = []\n        total = 0\n        for duration, last in sorted(courses, key=lambda c: c[1]):\n            heappush(heap, -duration)\n            total += duration\n            if total > last:\n                total += heappop(heap)\n        return len(heap)\n"
+    },
+    {
+      "name": "DP over number of courses",
+      "time": "O(n^2)",
+      "space": "O(n)",
+      "explanation": "After sorting by deadline, dp[j] is the least total time needed to finish exactly j of the courses seen so far. Course (d, last) can extend dp[j-1] if dp[j-1] + d <= last.",
+      "code": "class Solution:\n    def scheduleCourse(self, courses: List[List[int]]) -> int:\n        courses = sorted(courses, key=lambda c: c[1])\n        n = len(courses)\n        dp = [0] + [inf] * n\n        for d, last in courses:\n            for j in range(n, 0, -1):\n                if dp[j - 1] + d <= last and dp[j - 1] + d < dp[j]:\n                    dp[j] = dp[j - 1] + d\n        return max(j for j in range(n + 1) if dp[j] < inf)\n"
+    }
+  ],
+  "lab": {
+    "week": 0,
+    "star": false
+  }
+}

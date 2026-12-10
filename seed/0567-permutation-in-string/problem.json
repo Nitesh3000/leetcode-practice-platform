@@ -1,0 +1,285 @@
+{
+  "platform": "LeetCode",
+  "number": 567,
+  "code": "567",
+  "title": "Permutation in String",
+  "difficulty": "Medium",
+  "tags": [
+    "string",
+    "sliding-window",
+    "two-pointers",
+    "hash-table"
+  ],
+  "url": "https://leetcode.com/problems/permutation-in-string/",
+  "style": "solution",
+  "function": "checkInclusion",
+  "statement": "<p>Return <code>True</code> if some contiguous substring of <code>s2</code> is a rearrangement (permutation) of <code>s1</code>, that is, it uses exactly the same letters with the same counts. Otherwise return <code>False</code>.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s1 = \"ab\", s2 = \"eidbaooo\"\nOutput: true\nExplanation: \"ba\" at positions 3-4 is a permutation of \"ab\".</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s1 = \"ab\", s2 = \"eidboaoo\"\nOutput: false</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s1.length, s2.length &lt;= 10^4\ns1 and s2 consist of lowercase English letters</pre>",
+  "hints": [
+    "A permutation has the same length as s1, so only windows of that exact length in s2 matter.",
+    "Two strings are permutations of each other when their letter counts match.",
+    "Slide the window across s2 updating counts in O(1): add the new letter, remove the one that left, and compare with the target counts."
+  ],
+  "starter": "class Solution:\n    def checkInclusion(self, s1: str, s2: str) -> bool:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "ab",
+        "eidbaooo"
+      ],
+      "expected": true,
+      "example": true
+    },
+    {
+      "args": [
+        "ab",
+        "eidboaoo"
+      ],
+      "expected": false,
+      "example": true
+    },
+    {
+      "args": [
+        "a",
+        "a"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "a",
+        "b"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "ab",
+        "a"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "ab",
+        "ab"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "ab",
+        "ba"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "aa",
+        "aba"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "aab",
+        "baa"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "abc",
+        "ccccbbbbaaaa"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "abc",
+        "cbabcacab"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "adc",
+        "dcda"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "ac",
+        "ccddabdaabca"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "cb",
+        "bbddddbcbcbd"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "ca",
+        "bdccadcdaa"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "cc",
+        "cc"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "bc",
+        "dadcc"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "caab",
+        "bacbdacaacac"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "c",
+        "cccabababa"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "abba",
+        "acccacdbbd"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "a",
+        "bcbaacdcacb"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "b",
+        "bbccb"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "a",
+        "baaaa"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "abaa",
+        "dbb"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "ba",
+        "ccdcbcbacdbc"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "a",
+        "bddddddd"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "cb",
+        "caadbdddd"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "bb",
+        "acaaddcca"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "bbc",
+        "bbc"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "acb",
+        "bdbdbbaccbc"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "a",
+        "bccbabcb"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "aabc",
+        "bd"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "bca",
+        "dabaccb"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "cbb",
+        "bcacdb"
+      ],
+      "expected": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Sort every window",
+      "time": "O(n * k log k)",
+      "space": "O(k)",
+      "explanation": "For each window of length len(s1) in s2, sort it and compare to the sorted s1.",
+      "code": "class Solution:\n    def checkInclusion(self, s1: str, s2: str) -> bool:\n        n = len(s1)\n        target = sorted(s1)\n        for i in range(len(s2) - n + 1):\n            if sorted(s2[i:i + n]) == target:\n                return True\n        return False\n"
+    },
+    {
+      "name": "Sliding window of counts",
+      "time": "O(len(s2))",
+      "space": "O(26)",
+      "explanation": "Keep a 26-slot count array for the current window and for s1. Slide one step at a time (one letter in, one out) and compare the two arrays, which costs a constant 26 operations.",
+      "code": "class Solution:\n    def checkInclusion(self, s1: str, s2: str) -> bool:\n        n = len(s1)\n        if n > len(s2):\n            return False\n        need = [0] * 26\n        window = [0] * 26\n        for ch in s1:\n            need[ord(ch) - 97] += 1\n        for i, ch in enumerate(s2):\n            window[ord(ch) - 97] += 1\n            if i >= n:\n                window[ord(s2[i - n]) - 97] -= 1\n            if window == need:\n                return True\n        return False\n"
+    }
+  ],
+  "lab": {
+    "week": 7,
+    "star": false
+  }
+}

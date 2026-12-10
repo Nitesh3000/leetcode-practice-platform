@@ -1,0 +1,531 @@
+{
+  "platform": "LeetCode",
+  "number": 127,
+  "code": "127",
+  "title": "Word Ladder",
+  "difficulty": "Hard",
+  "tags": [
+    "hash-table",
+    "string",
+    "breadth-first-search"
+  ],
+  "url": "https://leetcode.com/problems/word-ladder/",
+  "style": "solution",
+  "function": "ladderLength",
+  "statement": "<p>You turn <code>beginWord</code> into <code>endWord</code> by changing <b>exactly one letter at a time</b>. After every change the new word must be in <code>wordList</code>. The starting word itself does not need to be in the list.</p>\n<p>Return the number of words in the shortest such sequence, counting both <code>beginWord</code> and <code>endWord</code>. Return 0 if the target cannot be reached.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: beginWord = \"cat\", endWord = \"dog\", wordList = [\"cot\",\"cog\",\"dot\",\"dog\"]\nOutput: 4\nExplanation: cat -&gt; cot -&gt; cog -&gt; dog is 4 words (cat -&gt; cot -&gt; dot -&gt; dog also works).</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: beginWord = \"cat\", endWord = \"dog\", wordList = [\"cot\",\"dot\"]\nOutput: 0\nExplanation: dog is not in the list, so it can never be reached.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: beginWord = \"aa\", endWord = \"bb\", wordList = [\"ab\",\"bb\"]\nOutput: 3</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= beginWord.length &lt;= 10\nendWord.length == beginWord.length\n1 &lt;= wordList.length &lt;= 5000\nAll words have the same length and use lowercase letters.\nbeginWord != endWord\nAll words in wordList are distinct.</pre>",
+  "hints": [
+    "Treat words as graph nodes, with an edge between two words that differ in exactly one position. You want the shortest path in an unweighted graph.",
+    "Shortest path in an unweighted graph = BFS. Comparing every pair of words is slow; instead group words by wildcard patterns such as 'c*t'.",
+    "Words sharing a pattern are neighbours. Run BFS from beginWord, counting levels, and stop when you reach endWord. Return 0 if endWord is not in the list."
+  ],
+  "starter": "class Solution:\n    def ladderLength(self, beginWord: str, endWord: str, wordList: List[str]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "cat",
+        "dog",
+        [
+          "cot",
+          "cog",
+          "dot",
+          "dog"
+        ]
+      ],
+      "expected": 4,
+      "example": true
+    },
+    {
+      "args": [
+        "cat",
+        "dog",
+        [
+          "cot",
+          "dot"
+        ]
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        "aa",
+        "bb",
+        [
+          "ab",
+          "bb"
+        ]
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        "a",
+        "c",
+        [
+          "a",
+          "b",
+          "c"
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "ab",
+        "ba",
+        [
+          "aa",
+          "bb",
+          "ba"
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "abc",
+        "abd",
+        [
+          "abd"
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "abc",
+        "abd",
+        [
+          "abc"
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "aaa",
+        "bbb",
+        [
+          "aab",
+          "abb",
+          "bbb"
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "aaa",
+        "bbb",
+        [
+          "aab",
+          "bbb"
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "abc",
+        "cba",
+        [
+          "cbc",
+          "abc",
+          "cba",
+          "aba"
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "aa",
+        "ac",
+        [
+          "ad",
+          "ac",
+          "aa",
+          "dd",
+          "bd",
+          "bb",
+          "cc",
+          "dc",
+          "ba",
+          "cb",
+          "db",
+          "da"
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "abba",
+        "aaba",
+        [
+          "baba",
+          "bbaa",
+          "aaba",
+          "bbbb",
+          "aaaa",
+          "baab",
+          "aaab",
+          "abba",
+          "abaa",
+          "aabb"
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "bab",
+        "aba",
+        [
+          "baa",
+          "bbb",
+          "abb",
+          "bab",
+          "aba",
+          "bba"
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "abab",
+        "baba",
+        [
+          "baba",
+          "bbba"
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "aca",
+        "aac",
+        [
+          "cac",
+          "aac",
+          "cbc",
+          "cca",
+          "cab",
+          "cbb",
+          "abc",
+          "ccb",
+          "bba"
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "bcb",
+        "abb",
+        [
+          "abb",
+          "cab"
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "aaab",
+        "abba",
+        [
+          "abaa",
+          "aaab",
+          "babb",
+          "baab",
+          "bbba",
+          "aaaa",
+          "bbbb",
+          "abba",
+          "abab",
+          "bbaa",
+          "aaba",
+          "baaa",
+          "abbb",
+          "bbab"
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "bcb",
+        "bcc",
+        [
+          "aaa",
+          "cba",
+          "caa",
+          "bca",
+          "ccc",
+          "cbc",
+          "bcc"
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "ccc",
+        "bcb",
+        [
+          "bab",
+          "bbc",
+          "cbb",
+          "cac",
+          "bcb",
+          "aab",
+          "acc"
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "aabb",
+        "aaab",
+        [
+          "aaab",
+          "baaa",
+          "abbb",
+          "babb",
+          "aaba",
+          "bbba",
+          "bbaa",
+          "abaa",
+          "aaaa"
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "baaa",
+        "baab",
+        [
+          "aabb",
+          "babb",
+          "bbba",
+          "baba",
+          "bbab",
+          "aaab",
+          "abbb",
+          "aaaa",
+          "abba",
+          "baab",
+          "abaa",
+          "bbaa",
+          "baaa"
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "aac",
+        "aca",
+        [
+          "cab",
+          "aac",
+          "aca",
+          "aab",
+          "acb",
+          "bac",
+          "aba",
+          "bab",
+          "cba"
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "bbaa",
+        "abba",
+        [
+          "bbab",
+          "baab",
+          "abba",
+          "abbb",
+          "abaa",
+          "abab"
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "aa",
+        "bb",
+        [
+          "dc",
+          "bc",
+          "ad",
+          "bb",
+          "ab",
+          "dd",
+          "da",
+          "ac",
+          "bd",
+          "db",
+          "cb"
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "aaa",
+        "baa",
+        [
+          "bab",
+          "baa"
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "bbba",
+        "aaaa",
+        [
+          "abba",
+          "abab",
+          "abaa",
+          "baab",
+          "aaaa",
+          "baaa",
+          "bbbb"
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "bba",
+        "aba",
+        [
+          "abb",
+          "bba",
+          "baa",
+          "aba",
+          "aaa",
+          "bbb",
+          "aab"
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "aaab",
+        "aaaa",
+        [
+          "bbba",
+          "abba",
+          "bbab",
+          "aaba",
+          "bbbb",
+          "baba",
+          "aaaa",
+          "abbb",
+          "abaa",
+          "baaa",
+          "aaab"
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "baaa",
+        "abba",
+        [
+          "bbba",
+          "baba",
+          "abaa",
+          "bbaa",
+          "aaaa",
+          "babb",
+          "aaba",
+          "baab",
+          "aaab",
+          "bbbb",
+          "bbab",
+          "abba"
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "dd",
+        "bd",
+        [
+          "cb",
+          "cd",
+          "ab",
+          "dc",
+          "da",
+          "dd",
+          "bd",
+          "bb"
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "caa",
+        "bba",
+        [
+          "cab",
+          "bba"
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "ad",
+        "dd",
+        [
+          "ba",
+          "cc",
+          "dd",
+          "bd",
+          "cb",
+          "db",
+          "ab",
+          "dc",
+          "bb"
+        ]
+      ],
+      "expected": 2
+    }
+  ],
+  "solutions": [
+    {
+      "name": "BFS with wildcard buckets",
+      "time": "O(N * L^2)",
+      "space": "O(N * L^2)",
+      "explanation": "Map every pattern obtained by hiding one letter to the words that match it. BFS from beginWord: the neighbours of a word are all words in the buckets of its L patterns. The BFS level at endWord is the answer.",
+      "code": "class Solution:\n    def ladderLength(self, beginWord: str, endWord: str, wordList: List[str]) -> int:\n        if endWord not in wordList:\n            return 0\n        buckets = defaultdict(list)\n        for w in wordList + [beginWord]:\n            for i in range(len(w)):\n                buckets[w[:i] + '*' + w[i + 1:]].append(w)\n        seen = {beginWord}\n        queue = deque([(beginWord, 1)])\n        while queue:\n            w, d = queue.popleft()\n            if w == endWord:\n                return d\n            for i in range(len(w)):\n                key = w[:i] + '*' + w[i + 1:]\n                for nxt in buckets[key]:\n                    if nxt not in seen:\n                        seen.add(nxt)\n                        queue.append((nxt, d + 1))\n        return 0\n"
+    },
+    {
+      "name": "Bidirectional BFS",
+      "time": "O(N * L * 26) in the worst case, usually much faster",
+      "space": "O(N * L)",
+      "explanation": "Search from both ends at once, always expanding the smaller frontier by trying all 26 replacements per position. When a candidate lies in the opposite frontier the two searches have met.",
+      "code": "class Solution:\n    def ladderLength(self, beginWord: str, endWord: str, wordList: List[str]) -> int:\n        words = set(wordList)\n        if endWord not in words:\n            return 0\n        front, back = {beginWord}, {endWord}\n        seen = {beginWord, endWord}\n        steps = 1\n        letters = string.ascii_lowercase\n        while front and back:\n            if len(front) > len(back):\n                front, back = back, front\n            nxt = set()\n            for w in front:\n                for i in range(len(w)):\n                    for ch in letters:\n                        x = w[:i] + ch + w[i + 1:]\n                        if x in back:\n                            return steps + 1\n                        if x in words and x not in seen:\n                            seen.add(x)\n                            nxt.add(x)\n            front = nxt\n            steps += 1\n        return 0\n"
+    }
+  ]
+}

@@ -1,0 +1,578 @@
+{
+  "platform": "LeetCode",
+  "number": 472,
+  "code": "472",
+  "title": "Concatenated Words",
+  "difficulty": "Hard",
+  "tags": [
+    "array",
+    "string",
+    "dynamic-programming",
+    "depth-first-search",
+    "trie"
+  ],
+  "url": "https://leetcode.com/problems/concatenated-words/",
+  "style": "solution",
+  "function": "findAllConcatenatedWordsInADict",
+  "statement": "<p><code>words</code> is a list of distinct non-empty strings. A word is <i>concatenated</i> if it can be written as two or more words from the same list placed one after another (the pieces may repeat, and a word cannot use itself as a piece).</p>\n<p>Return every concatenated word in the list, in any order.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: words = [\"cat\",\"cats\",\"catsdogcats\",\"dog\",\"dogcatsdog\",\"hippopotamuses\",\"rat\",\"ratcatdogcat\"]\nOutput: [\"catsdogcats\",\"dogcatsdog\",\"ratcatdogcat\"]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: words = [\"cat\",\"dog\",\"catdog\"]\nOutput: [\"catdog\"]</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= words.length &lt;= 10^4\n1 &lt;= words[i].length &lt;= 30\nwords[i] consists of lowercase English letters\nAll strings in words are unique</pre>",
+  "hints": [
+    "For one word, 'can it be split into dictionary words?' is the classic word-break problem.",
+    "Only the word itself must be excluded as a piece. With a set of the other words, dp[i] = some j < i with dp[j] true and w[j:i] in the set.",
+    "Alternatively sort by length and test each word against the set of shorter words seen so far, then add it to the set."
+  ],
+  "starter": "class Solution:\n    def findAllConcatenatedWordsInADict(self, words: List[str]) -> List[str]:\n        pass\n",
+  "compare": "unordered",
+  "tests": [
+    {
+      "args": [
+        [
+          "cat",
+          "cats",
+          "catsdogcats",
+          "dog",
+          "dogcatsdog",
+          "hippopotamuses",
+          "rat",
+          "ratcatdogcat"
+        ]
+      ],
+      "expected": [
+        "catsdogcats",
+        "dogcatsdog",
+        "ratcatdogcat"
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "cat",
+          "dog",
+          "catdog"
+        ]
+      ],
+      "expected": [
+        "catdog"
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "a"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "a",
+          "aa"
+        ]
+      ],
+      "expected": [
+        "aa"
+      ]
+    },
+    {
+      "args": [
+        [
+          "a",
+          "aa",
+          "aaa",
+          "aaaa"
+        ]
+      ],
+      "expected": [
+        "aa",
+        "aaa",
+        "aaaa"
+      ]
+    },
+    {
+      "args": [
+        [
+          "ab",
+          "ba",
+          "abba",
+          "baab"
+        ]
+      ],
+      "expected": [
+        "abba",
+        "baab"
+      ]
+    },
+    {
+      "args": [
+        [
+          "x",
+          "y",
+          "xy",
+          "yx",
+          "xyx",
+          "q"
+        ]
+      ],
+      "expected": [
+        "xy",
+        "yx",
+        "xyx"
+      ]
+    },
+    {
+      "args": [
+        [
+          "a",
+          "b",
+          "ab",
+          "abc",
+          "c",
+          "abcabc"
+        ]
+      ],
+      "expected": [
+        "ab",
+        "abc",
+        "abcabc"
+      ]
+    },
+    {
+      "args": [
+        [
+          "ab",
+          "bbb",
+          "abbbb",
+          "aaaab",
+          "bbbb",
+          "abbab",
+          "a",
+          "babb",
+          "aab",
+          "aabab"
+        ]
+      ],
+      "expected": [
+        "abbbb",
+        "aaaab",
+        "aab",
+        "aabab"
+      ]
+    },
+    {
+      "args": [
+        [
+          "bb",
+          "aa",
+          "ab",
+          "ba",
+          "abaa",
+          "a"
+        ]
+      ],
+      "expected": [
+        "aa",
+        "abaa"
+      ]
+    },
+    {
+      "args": [
+        [
+          "a",
+          "aaaaa",
+          "aaa",
+          "aaaa",
+          "aa"
+        ]
+      ],
+      "expected": [
+        "aaaaa",
+        "aaa",
+        "aaaa",
+        "aa"
+      ]
+    },
+    {
+      "args": [
+        [
+          "abb",
+          "aaaaa",
+          "bbaa",
+          "b",
+          "baa",
+          "aba",
+          "babb",
+          "aaaba",
+          "bb"
+        ]
+      ],
+      "expected": [
+        "bbaa",
+        "babb",
+        "bb"
+      ]
+    },
+    {
+      "args": [
+        [
+          "aaa",
+          "aaaaa",
+          "aaaa"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "bab",
+          "aa",
+          "abaab",
+          "bb",
+          "abb",
+          "bbab",
+          "bbbab",
+          "aaab",
+          "aaba",
+          "bbba"
+        ]
+      ],
+      "expected": [
+        "bbbab"
+      ]
+    },
+    {
+      "args": [
+        [
+          "aa",
+          "a",
+          "aaaa",
+          "aaa",
+          "aaaaa"
+        ]
+      ],
+      "expected": [
+        "aa",
+        "aaaa",
+        "aaa",
+        "aaaaa"
+      ]
+    },
+    {
+      "args": [
+        [
+          "aaa",
+          "aa",
+          "aaaaa",
+          "a"
+        ]
+      ],
+      "expected": [
+        "aaa",
+        "aa",
+        "aaaaa"
+      ]
+    },
+    {
+      "args": [
+        [
+          "aaaaa",
+          "aaaa",
+          "aa",
+          "a",
+          "aaa"
+        ]
+      ],
+      "expected": [
+        "aaaaa",
+        "aaaa",
+        "aa",
+        "aaa"
+      ]
+    },
+    {
+      "args": [
+        [
+          "aa",
+          "bbb",
+          "abaab",
+          "a",
+          "bbbab",
+          "abb",
+          "b",
+          "bba",
+          "bb"
+        ]
+      ],
+      "expected": [
+        "aa",
+        "bbb",
+        "abaab",
+        "bbbab",
+        "abb",
+        "bba",
+        "bb"
+      ]
+    },
+    {
+      "args": [
+        [
+          "a",
+          "aaaaa",
+          "aaa",
+          "aa"
+        ]
+      ],
+      "expected": [
+        "aaaaa",
+        "aaa",
+        "aa"
+      ]
+    },
+    {
+      "args": [
+        [
+          "a",
+          "baaab",
+          "b",
+          "aaa",
+          "bbbaa",
+          "aabaa",
+          "baa",
+          "ba"
+        ]
+      ],
+      "expected": [
+        "baaab",
+        "aaa",
+        "bbbaa",
+        "aabaa",
+        "baa",
+        "ba"
+      ]
+    },
+    {
+      "args": [
+        [
+          "aa",
+          "bbb",
+          "a",
+          "ba",
+          "aaab",
+          "b",
+          "bb"
+        ]
+      ],
+      "expected": [
+        "aa",
+        "bbb",
+        "ba",
+        "aaab",
+        "bb"
+      ]
+    },
+    {
+      "args": [
+        [
+          "baa",
+          "a",
+          "aabb",
+          "baab",
+          "aba",
+          "b",
+          "abbaa"
+        ]
+      ],
+      "expected": [
+        "baa",
+        "aabb",
+        "baab",
+        "aba",
+        "abbaa"
+      ]
+    },
+    {
+      "args": [
+        [
+          "aaaaa",
+          "aaa",
+          "aaaa"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "a",
+          "bbba",
+          "bbbbb"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "bbbba",
+          "bbb",
+          "aa",
+          "abaa",
+          "a"
+        ]
+      ],
+      "expected": [
+        "aa"
+      ]
+    },
+    {
+      "args": [
+        [
+          "abbab",
+          "b",
+          "abb"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "aaa",
+          "aaaaa",
+          "a"
+        ]
+      ],
+      "expected": [
+        "aaa",
+        "aaaaa"
+      ]
+    },
+    {
+      "args": [
+        [
+          "b",
+          "bbab",
+          "bbbb",
+          "baaa",
+          "bbb",
+          "a",
+          "aaaa"
+        ]
+      ],
+      "expected": [
+        "bbab",
+        "bbbb",
+        "baaa",
+        "bbb",
+        "aaaa"
+      ]
+    },
+    {
+      "args": [
+        [
+          "b",
+          "a",
+          "ba",
+          "aba",
+          "bb"
+        ]
+      ],
+      "expected": [
+        "ba",
+        "aba",
+        "bb"
+      ]
+    },
+    {
+      "args": [
+        [
+          "a",
+          "b",
+          "ab",
+          "bbabb",
+          "aa"
+        ]
+      ],
+      "expected": [
+        "ab",
+        "bbabb",
+        "aa"
+      ]
+    },
+    {
+      "args": [
+        [
+          "baba",
+          "ba"
+        ]
+      ],
+      "expected": [
+        "baba"
+      ]
+    },
+    {
+      "args": [
+        [
+          "aaaaa",
+          "aaaa",
+          "a"
+        ]
+      ],
+      "expected": [
+        "aaaaa",
+        "aaaa"
+      ]
+    },
+    {
+      "args": [
+        [
+          "abbb",
+          "bbb",
+          "a",
+          "aab",
+          "baab"
+        ]
+      ],
+      "expected": [
+        "abbb"
+      ]
+    },
+    {
+      "args": [
+        [
+          "abbb",
+          "b",
+          "aaaab",
+          "bbbb",
+          "ab"
+        ]
+      ],
+      "expected": [
+        "abbb",
+        "bbbb"
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Word-break DP per word",
+      "time": "O(total of L^2)",
+      "space": "O(L)",
+      "explanation": "For each word run the word-break DP against the set of all words, but forbid the single piece that is the whole word. If the full length is reachable the word is concatenated.",
+      "code": "class Solution:\n    def findAllConcatenatedWordsInADict(self, words: List[str]) -> List[str]:\n        ws = set(words)\n        res = []\n        for w in words:\n            n = len(w)\n            dp = [False] * (n + 1)\n            dp[0] = True\n            for i in range(1, n + 1):\n                for j in range(i):\n                    if dp[j] and w[j:i] in ws and not (j == 0 and i == n):\n                        dp[i] = True\n                        break\n            if dp[n]:\n                res.append(w)\n        return res\n"
+    },
+    {
+      "name": "Shortest first against a growing set",
+      "time": "O(total of L^2)",
+      "space": "O(total length)",
+      "explanation": "Process words from short to long. A concatenated word can only use shorter words, which are already in the set, so run word-break against that set, then insert the word.",
+      "code": "class Solution:\n    def findAllConcatenatedWordsInADict(self, words: List[str]) -> List[str]:\n        seen = set()\n        res = []\n\n        def can(w):\n            if not seen:\n                return False\n            n = len(w)\n            dp = [False] * (n + 1)\n            dp[0] = True\n            for i in range(1, n + 1):\n                for j in range(i):\n                    if dp[j] and w[j:i] in seen:\n                        dp[i] = True\n                        break\n            return dp[n]\n\n        for w in sorted(words, key=len):\n            if can(w):\n                res.append(w)\n            seen.add(w)\n        return res\n"
+    }
+  ],
+  "lab": {
+    "week": 0,
+    "star": false
+  }
+}

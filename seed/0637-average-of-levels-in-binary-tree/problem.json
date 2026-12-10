@@ -1,0 +1,609 @@
+{
+  "platform": "LeetCode",
+  "number": 637,
+  "code": "637",
+  "title": "Average of Levels in Binary Tree",
+  "difficulty": "Easy",
+  "tags": [
+    "tree",
+    "breadth-first-search",
+    "binary-tree"
+  ],
+  "url": "https://leetcode.com/problems/average-of-levels-in-binary-tree/",
+  "style": "solution",
+  "function": "averageOfLevels",
+  "statement": "<p>Given the root of a non-empty binary tree, return a list with the average value of the nodes on each level, from the top level down. Answers within <code>1e-5</code> of the true value are accepted.</p>\n<p>In the examples the tree is given in level-order with <code>null</code> for missing children.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: root = [3,9,20,null,null,15,7]\nOutput: [3.0,14.5,11.0]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: root = [3,9,20,15,7]\nOutput: [3.0,14.5,11.0]</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= number of nodes &lt;= 10^4\n-2^31 &lt;= Node.val &lt;= 2^31 - 1</pre>",
+  "hints": [
+    "The nodes of one level should be processed together; that is what breadth-first search does naturally.",
+    "Take len(queue) at the start of each round: those nodes are exactly one level.",
+    "Add the values of that level, divide by its size, and push the children for the next round."
+  ],
+  "starter": "# Definition for a binary tree node (provided by the judge):\n# class TreeNode:\n#     def __init__(self, val=0, left=None, right=None):\n#         self.val = val\n#         self.left = left\n#         self.right = right\nclass Solution:\n    def averageOfLevels(self, root: Optional[TreeNode]) -> List[float]:\n        pass\n",
+  "arg_types": [
+    "tree_node"
+  ],
+  "tests": [
+    {
+      "args": [
+        [
+          3,
+          9,
+          20,
+          null,
+          null,
+          15,
+          7
+        ]
+      ],
+      "expected": [
+        3.0,
+        14.5,
+        11.0
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          3,
+          9,
+          20,
+          15,
+          7
+        ]
+      ],
+      "expected": [
+        3.0,
+        14.5,
+        11.0
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": [
+        1.0
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          null,
+          3
+        ]
+      ],
+      "expected": [
+        1.0,
+        2.0,
+        3.0
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": [
+        5.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          -3,
+          null,
+          -3
+        ]
+      ],
+      "expected": [
+        -3.0,
+        -3.0,
+        -3.0
+      ]
+    },
+    {
+      "args": [
+        [
+          2147483647,
+          2147483647,
+          2147483647
+        ]
+      ],
+      "expected": [
+        2147483647.0,
+        2147483647.0
+      ]
+    },
+    {
+      "args": [
+        [
+          6,
+          6,
+          1,
+          null,
+          null,
+          -2
+        ]
+      ],
+      "expected": [
+        6.0,
+        3.5,
+        -2.0
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          0,
+          0,
+          null,
+          null,
+          -1,
+          null,
+          8,
+          null,
+          6,
+          null,
+          null,
+          1,
+          -2,
+          null,
+          null,
+          -5,
+          null,
+          -6
+        ]
+      ],
+      "expected": [
+        5.0,
+        0.0,
+        -1.0,
+        8.0,
+        6.0,
+        1.0,
+        -2.0,
+        -5.0,
+        -6.0
+      ]
+    },
+    {
+      "args": [
+        [
+          4,
+          1,
+          7,
+          null,
+          5,
+          -1,
+          3,
+          null,
+          null,
+          -6,
+          2,
+          4
+        ]
+      ],
+      "expected": [
+        4.0,
+        4.0,
+        2.3333333333333335,
+        0.0
+      ]
+    },
+    {
+      "args": [
+        [
+          -7,
+          null,
+          -3
+        ]
+      ],
+      "expected": [
+        -7.0,
+        -3.0
+      ]
+    },
+    {
+      "args": [
+        [
+          9
+        ]
+      ],
+      "expected": [
+        9.0
+      ]
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          4,
+          3,
+          null,
+          null,
+          null,
+          null,
+          -1
+        ]
+      ],
+      "expected": [
+        0.0,
+        2.0,
+        3.0,
+        -1.0
+      ]
+    },
+    {
+      "args": [
+        [
+          -7,
+          -2,
+          4,
+          null,
+          null,
+          4,
+          7
+        ]
+      ],
+      "expected": [
+        -7.0,
+        1.0,
+        5.5
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          5
+        ]
+      ],
+      "expected": [
+        2.0,
+        5.0
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          -7,
+          -7,
+          -6,
+          3
+        ]
+      ],
+      "expected": [
+        3.0,
+        -7.0,
+        -1.5
+      ]
+    },
+    {
+      "args": [
+        [
+          -5,
+          -2,
+          null,
+          7,
+          -9,
+          null,
+          null,
+          -6,
+          null,
+          -2,
+          null,
+          7,
+          null,
+          6
+        ]
+      ],
+      "expected": [
+        -5.0,
+        -2.0,
+        -1.0,
+        -6.0,
+        -2.0,
+        7.0,
+        6.0
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          0,
+          null,
+          null,
+          -1,
+          -3
+        ]
+      ],
+      "expected": [
+        5.0,
+        0.0,
+        -1.0,
+        -3.0
+      ]
+    },
+    {
+      "args": [
+        [
+          7,
+          8,
+          3,
+          3,
+          -4,
+          4,
+          null,
+          null,
+          null,
+          null,
+          null,
+          -5,
+          -5,
+          null,
+          null,
+          -5,
+          null,
+          null,
+          9
+        ]
+      ],
+      "expected": [
+        7.0,
+        5.5,
+        1.0,
+        -5.0,
+        -5.0,
+        9.0
+      ]
+    },
+    {
+      "args": [
+        [
+          -9,
+          null,
+          -9,
+          2,
+          -2
+        ]
+      ],
+      "expected": [
+        -9.0,
+        -9.0,
+        0.0
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          null,
+          8,
+          null,
+          4
+        ]
+      ],
+      "expected": [
+        2.0,
+        8.0,
+        4.0
+      ]
+    },
+    {
+      "args": [
+        [
+          -9,
+          7,
+          null,
+          -9,
+          -3
+        ]
+      ],
+      "expected": [
+        -9.0,
+        7.0,
+        -6.0
+      ]
+    },
+    {
+      "args": [
+        [
+          4
+        ]
+      ],
+      "expected": [
+        4.0
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          null,
+          -7,
+          -9,
+          null,
+          9,
+          -7,
+          3,
+          null,
+          -8,
+          null,
+          3,
+          null,
+          null,
+          9
+        ]
+      ],
+      "expected": [
+        1.0,
+        -7.0,
+        -9.0,
+        1.0,
+        -2.5,
+        6.0
+      ]
+    },
+    {
+      "args": [
+        [
+          0,
+          2,
+          0,
+          null,
+          null,
+          4,
+          8,
+          null,
+          2,
+          -8,
+          null,
+          null,
+          null,
+          null,
+          2
+        ]
+      ],
+      "expected": [
+        0.0,
+        1.0,
+        6.0,
+        -3.0,
+        2.0
+      ]
+    },
+    {
+      "args": [
+        [
+          4,
+          -9,
+          6,
+          null,
+          -5
+        ]
+      ],
+      "expected": [
+        4.0,
+        -1.5,
+        -5.0
+      ]
+    },
+    {
+      "args": [
+        [
+          7,
+          8,
+          null,
+          -6,
+          null,
+          -1,
+          7,
+          null,
+          null,
+          0,
+          null,
+          null,
+          -7,
+          null,
+          7
+        ]
+      ],
+      "expected": [
+        7.0,
+        8.0,
+        -6.0,
+        3.0,
+        0.0,
+        -7.0,
+        7.0
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          -4,
+          null,
+          8,
+          null,
+          9,
+          8,
+          null,
+          -4,
+          null,
+          null,
+          9,
+          null,
+          null,
+          1
+        ]
+      ],
+      "expected": [
+        1.0,
+        -4.0,
+        8.0,
+        8.5,
+        -4.0,
+        9.0,
+        1.0
+      ]
+    },
+    {
+      "args": [
+        [
+          -9,
+          -5,
+          -2,
+          null,
+          5,
+          8
+        ]
+      ],
+      "expected": [
+        -9.0,
+        -3.5,
+        6.5
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "BFS by level",
+      "time": "O(n)",
+      "space": "O(w)",
+      "explanation": "Process the queue one level at a time, summing values and averaging by the level size.",
+      "code": "class Solution:\n    def averageOfLevels(self, root: Optional[TreeNode]) -> List[float]:\n        res, level = [], [root]\n        while level:\n            res.append(sum(n.val for n in level) / len(level))\n            level = [c for n in level for c in (n.left, n.right) if c]\n        return res\n"
+    },
+    {
+      "name": "DFS with per-depth totals",
+      "time": "O(n)",
+      "space": "O(h + d)",
+      "explanation": "Walk the tree recursively and keep a running sum and count for every depth. Divide at the end.",
+      "code": "class Solution:\n    def averageOfLevels(self, root: Optional[TreeNode]) -> List[float]:\n        sums, counts = [], []\n\n        def dfs(node, depth):\n            if not node:\n                return\n            if depth == len(sums):\n                sums.append(0)\n                counts.append(0)\n            sums[depth] += node.val\n            counts[depth] += 1\n            dfs(node.left, depth + 1)\n            dfs(node.right, depth + 1)\n\n        dfs(root, 0)\n        return [s / c for s, c in zip(sums, counts)]\n"
+    }
+  ],
+  "lab": {
+    "week": 2,
+    "star": true
+  }
+}

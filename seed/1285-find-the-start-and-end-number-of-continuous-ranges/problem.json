@@ -1,0 +1,369 @@
+{
+  "platform": "LeetCode",
+  "number": 1285,
+  "code": "1285",
+  "title": "Find the Start and End Number of Continuous Ranges",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "window",
+    "group-by"
+  ],
+  "url": "https://leetcode.com/problems/find-the-start-and-end-number-of-continuous-ranges/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p><code>Logs</code> holds distinct integer log ids, with gaps. Group them into maximal <b>ranges of consecutive integers</b> (each id belongs to exactly one range; a lone id is a range of length one).</p><p>Return <code>start_id</code> and <code>end_id</code> of every range, ordered by <code>start_id</code>.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Logs</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>log_id</code></td><td>integer (primary key)</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows matters here.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Logs</code></p><table class=\"ex\"><thead><tr><th>log_id</th></tr></thead><tbody><tr><td>1</td></tr><tr><td>2</td></tr><tr><td>3</td></tr><tr><td>7</td></tr><tr><td>8</td></tr><tr><td>10</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>start_id</th><th>end_id</th></tr></thead><tbody><tr><td>1</td><td>3</td></tr><tr><td>7</td><td>8</td></tr><tr><td>10</td><td>10</td></tr></tbody></table>\n<p><b>Example 2</b></p>\n<p>Input: <code>Logs</code></p><table class=\"ex\"><thead><tr><th>log_id</th></tr></thead><tbody><tr><td>4</td></tr><tr><td>6</td></tr><tr><td>9</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>start_id</th><th>end_id</th></tr></thead><tbody><tr><td>4</td><td>4</td></tr><tr><td>6</td><td>6</td></tr><tr><td>9</td><td>9</td></tr></tbody></table>",
+  "hints": [
+    "Ids in the same run keep a constant difference between log_id and their position in sorted order.",
+    "log_id - ROW_NUMBER() OVER (ORDER BY log_id) is the same for every id of one run.",
+    "GROUP BY that difference and take MIN(log_id) and MAX(log_id); ORDER BY start_id."
+  ],
+  "starter": "-- Return start_id, end_id of every run of consecutive log_ids\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Logs (log_id INTEGER PRIMARY KEY);\nINSERT INTO Logs VALUES\n  (1),\n  (2),\n  (3),\n  (7),\n  (8),\n  (10);\n",
+      "expected": {
+        "columns": [
+          "start_id",
+          "end_id"
+        ],
+        "rows": [
+          [
+            1,
+            3
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            10,
+            10
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Logs (log_id INTEGER PRIMARY KEY);\nINSERT INTO Logs VALUES\n  (4),\n  (6),\n  (9);\n",
+      "expected": {
+        "columns": [
+          "start_id",
+          "end_id"
+        ],
+        "rows": [
+          [
+            4,
+            4
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            9,
+            9
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Logs (log_id INTEGER PRIMARY KEY);\n",
+      "expected": {
+        "columns": [
+          "start_id",
+          "end_id"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (log_id INTEGER PRIMARY KEY);\nINSERT INTO Logs VALUES\n  (5);\n",
+      "expected": {
+        "columns": [
+          "start_id",
+          "end_id"
+        ],
+        "rows": [
+          [
+            5,
+            5
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (log_id INTEGER PRIMARY KEY);\nINSERT INTO Logs VALUES\n  (1),\n  (2),\n  (3),\n  (4);\n",
+      "expected": {
+        "columns": [
+          "start_id",
+          "end_id"
+        ],
+        "rows": [
+          [
+            1,
+            4
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (log_id INTEGER PRIMARY KEY);\nINSERT INTO Logs VALUES\n  (1),\n  (3),\n  (5),\n  (7);\n",
+      "expected": {
+        "columns": [
+          "start_id",
+          "end_id"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            7,
+            7
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (log_id INTEGER PRIMARY KEY);\nINSERT INTO Logs VALUES\n  (1),\n  (3),\n  (4),\n  (13);\n",
+      "expected": {
+        "columns": [
+          "start_id",
+          "end_id"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            13,
+            13
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (log_id INTEGER PRIMARY KEY);\nINSERT INTO Logs VALUES\n  (2),\n  (4),\n  (6),\n  (9),\n  (12),\n  (13),\n  (14);\n",
+      "expected": {
+        "columns": [
+          "start_id",
+          "end_id"
+        ],
+        "rows": [
+          [
+            2,
+            2
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            9,
+            9
+          ],
+          [
+            12,
+            14
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (log_id INTEGER PRIMARY KEY);\nINSERT INTO Logs VALUES\n  (2),\n  (3),\n  (6),\n  (7),\n  (8),\n  (9),\n  (10),\n  (11),\n  (13);\n",
+      "expected": {
+        "columns": [
+          "start_id",
+          "end_id"
+        ],
+        "rows": [
+          [
+            2,
+            3
+          ],
+          [
+            6,
+            11
+          ],
+          [
+            13,
+            13
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (log_id INTEGER PRIMARY KEY);\nINSERT INTO Logs VALUES\n  (1),\n  (2),\n  (3),\n  (6),\n  (10),\n  (12),\n  (13),\n  (14);\n",
+      "expected": {
+        "columns": [
+          "start_id",
+          "end_id"
+        ],
+        "rows": [
+          [
+            1,
+            3
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            12,
+            14
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (log_id INTEGER PRIMARY KEY);\nINSERT INTO Logs VALUES\n  (8);\n",
+      "expected": {
+        "columns": [
+          "start_id",
+          "end_id"
+        ],
+        "rows": [
+          [
+            8,
+            8
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (log_id INTEGER PRIMARY KEY);\nINSERT INTO Logs VALUES\n  (3),\n  (4),\n  (6),\n  (9),\n  (11);\n",
+      "expected": {
+        "columns": [
+          "start_id",
+          "end_id"
+        ],
+        "rows": [
+          [
+            3,
+            4
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            9,
+            9
+          ],
+          [
+            11,
+            11
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (log_id INTEGER PRIMARY KEY);\nINSERT INTO Logs VALUES\n  (1),\n  (2),\n  (3),\n  (5),\n  (6),\n  (12);\n",
+      "expected": {
+        "columns": [
+          "start_id",
+          "end_id"
+        ],
+        "rows": [
+          [
+            1,
+            3
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            12,
+            12
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Logs (log_id INTEGER PRIMARY KEY);\nINSERT INTO Logs VALUES\n  (5),\n  (6),\n  (7),\n  (12),\n  (13),\n  (14);\n",
+      "expected": {
+        "columns": [
+          "start_id",
+          "end_id"
+        ],
+        "rows": [
+          [
+            5,
+            7
+          ],
+          [
+            12,
+            14
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Id minus row number",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Consecutive ids share the same value of log_id - row_number; group by it.",
+      "code": "WITH g AS (\n  SELECT log_id,\n         log_id - ROW_NUMBER() OVER (ORDER BY log_id) AS grp\n  FROM Logs\n)\nSELECT MIN(log_id) AS start_id, MAX(log_id) AS end_id\nFROM g\nGROUP BY grp\nORDER BY start_id;\n"
+    },
+    {
+      "name": "Starts and their ends",
+      "time": "O(n^2)",
+      "space": "O(1)",
+      "explanation": "A range starts where id-1 is absent; its end is the first id at or after the start whose successor is absent.",
+      "code": "SELECT s.log_id AS start_id,\n       (SELECT MIN(e.log_id)\n        FROM Logs e\n        WHERE e.log_id >= s.log_id\n          AND e.log_id + 1 NOT IN (SELECT log_id FROM Logs)) AS end_id\nFROM Logs s\nWHERE s.log_id - 1 NOT IN (SELECT log_id FROM Logs)\nORDER BY start_id;\n"
+    }
+  ]
+}

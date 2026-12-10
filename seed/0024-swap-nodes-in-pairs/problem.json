@@ -1,0 +1,534 @@
+{
+  "platform": "LeetCode",
+  "number": 24,
+  "code": "24",
+  "title": "Swap Nodes in Pairs",
+  "difficulty": "Medium",
+  "tags": [
+    "linked-list",
+    "recursion"
+  ],
+  "url": "https://leetcode.com/problems/swap-nodes-in-pairs/",
+  "style": "solution",
+  "function": "swapPairs",
+  "statement": "<p>Swap every two adjacent nodes of a linked list (1st with 2nd, 3rd with 4th, and so on) and return the new head. If the length is odd, the last node stays where it is.</p>\n<p>You must change the links; changing node values is not allowed.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: head = [1,2,3,4]\nOutput: [2,1,4,3]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: head = []\nOutput: []</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: head = [1,2,3]\nOutput: [2,1,3]</pre>\n<p><b>Constraints:</b></p>\n<pre>0 &lt;= number of nodes &lt;= 100\n0 &lt;= Node.val &lt;= 100</pre>",
+  "hints": [
+    "Handle one pair at a time; the pair's first node ends up second and must point to whatever follows the pair.",
+    "A dummy node before the head lets you treat the first pair like all others.",
+    "With prev pointing before the pair (a, b): prev.next = b, a.next = b.next, b.next = a, then prev = a."
+  ],
+  "starter": "# Definition for singly-linked list (provided by the judge):\n# class ListNode:\n#     def __init__(self, val=0, next=None):\n#         self.val = val\n#         self.next = next\nclass Solution:\n    def swapPairs(self, head: Optional[ListNode]) -> Optional[ListNode]:\n        pass\n",
+  "arg_types": [
+    "list_node"
+  ],
+  "return_type": "list_node",
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4
+        ]
+      ],
+      "expected": [
+        2,
+        1,
+        4,
+        3
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        []
+      ],
+      "expected": [],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": [
+        2,
+        1,
+        3
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": [
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": [
+        2,
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      ],
+      "expected": [
+        2,
+        1,
+        4,
+        3,
+        6,
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          5,
+          5,
+          5
+        ]
+      ],
+      "expected": [
+        5,
+        5,
+        5,
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          60,
+          20,
+          80,
+          62,
+          33,
+          84,
+          69
+        ]
+      ],
+      "expected": [
+        20,
+        60,
+        62,
+        80,
+        84,
+        33,
+        69
+      ]
+    },
+    {
+      "args": [
+        [
+          75,
+          53,
+          44,
+          67,
+          73
+        ]
+      ],
+      "expected": [
+        53,
+        75,
+        67,
+        44,
+        73
+      ]
+    },
+    {
+      "args": [
+        [
+          95,
+          36,
+          81,
+          24,
+          96,
+          96
+        ]
+      ],
+      "expected": [
+        36,
+        95,
+        24,
+        81,
+        96,
+        96
+      ]
+    },
+    {
+      "args": [
+        [
+          25,
+          9
+        ]
+      ],
+      "expected": [
+        9,
+        25
+      ]
+    },
+    {
+      "args": [
+        [
+          27,
+          85,
+          59,
+          71,
+          71,
+          6
+        ]
+      ],
+      "expected": [
+        85,
+        27,
+        71,
+        59,
+        6,
+        71
+      ]
+    },
+    {
+      "args": [
+        [
+          98,
+          3,
+          89,
+          85,
+          66,
+          45,
+          59,
+          69
+        ]
+      ],
+      "expected": [
+        3,
+        98,
+        85,
+        89,
+        45,
+        66,
+        69,
+        59
+      ]
+    },
+    {
+      "args": [
+        [
+          72,
+          79,
+          46,
+          73
+        ]
+      ],
+      "expected": [
+        79,
+        72,
+        73,
+        46
+      ]
+    },
+    {
+      "args": [
+        [
+          48,
+          10,
+          3,
+          96,
+          95,
+          40,
+          65,
+          57
+        ]
+      ],
+      "expected": [
+        10,
+        48,
+        96,
+        3,
+        40,
+        95,
+        57,
+        65
+      ]
+    },
+    {
+      "args": [
+        [
+          20,
+          86,
+          87,
+          37,
+          36,
+          79,
+          70,
+          16
+        ]
+      ],
+      "expected": [
+        86,
+        20,
+        37,
+        87,
+        79,
+        36,
+        16,
+        70
+      ]
+    },
+    {
+      "args": [
+        [
+          22,
+          80,
+          20,
+          89,
+          63,
+          34,
+          71
+        ]
+      ],
+      "expected": [
+        80,
+        22,
+        89,
+        20,
+        34,
+        63,
+        71
+      ]
+    },
+    {
+      "args": [
+        [
+          26
+        ]
+      ],
+      "expected": [
+        26
+      ]
+    },
+    {
+      "args": [
+        [
+          15,
+          17,
+          93
+        ]
+      ],
+      "expected": [
+        17,
+        15,
+        93
+      ]
+    },
+    {
+      "args": [
+        [
+          84,
+          31,
+          75,
+          48
+        ]
+      ],
+      "expected": [
+        31,
+        84,
+        48,
+        75
+      ]
+    },
+    {
+      "args": [
+        [
+          71,
+          9,
+          30,
+          70,
+          77,
+          97,
+          47
+        ]
+      ],
+      "expected": [
+        9,
+        71,
+        70,
+        30,
+        97,
+        77,
+        47
+      ]
+    },
+    {
+      "args": [
+        [
+          34,
+          69
+        ]
+      ],
+      "expected": [
+        69,
+        34
+      ]
+    },
+    {
+      "args": [
+        [
+          80,
+          62,
+          36,
+          72,
+          21,
+          16,
+          17
+        ]
+      ],
+      "expected": [
+        62,
+        80,
+        72,
+        36,
+        16,
+        21,
+        17
+      ]
+    },
+    {
+      "args": [
+        [
+          24,
+          26,
+          88,
+          3,
+          36,
+          38,
+          22
+        ]
+      ],
+      "expected": [
+        26,
+        24,
+        3,
+        88,
+        38,
+        36,
+        22
+      ]
+    },
+    {
+      "args": [
+        [
+          10,
+          68,
+          60,
+          85,
+          72
+        ]
+      ],
+      "expected": [
+        68,
+        10,
+        85,
+        60,
+        72
+      ]
+    },
+    {
+      "args": [
+        [
+          93
+        ]
+      ],
+      "expected": [
+        93
+      ]
+    },
+    {
+      "args": [
+        [
+          90,
+          69,
+          26
+        ]
+      ],
+      "expected": [
+        69,
+        90,
+        26
+      ]
+    },
+    {
+      "args": [
+        [
+          95,
+          24,
+          80,
+          72,
+          4
+        ]
+      ],
+      "expected": [
+        24,
+        95,
+        72,
+        80,
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          91
+        ]
+      ],
+      "expected": [
+        91
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Iterative with a dummy head",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Re-link three pointers for each pair and move prev to the end of the swapped pair.",
+      "code": "class Solution:\n    def swapPairs(self, head: Optional[ListNode]) -> Optional[ListNode]:\n        dummy = ListNode(0, head)\n        prev = dummy\n        while prev.next and prev.next.next:\n            a, b = prev.next, prev.next.next\n            prev.next = b\n            a.next = b.next\n            b.next = a\n            prev = a\n        return dummy.next\n"
+    },
+    {
+      "name": "Recursion",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Swap the first two nodes and let the recursion handle the rest of the list, which becomes the new second node's tail.",
+      "code": "class Solution:\n    def swapPairs(self, head: Optional[ListNode]) -> Optional[ListNode]:\n        if not head or not head.next:\n            return head\n        second = head.next\n        head.next = self.swapPairs(second.next)\n        second.next = head\n        return second\n"
+    }
+  ],
+  "lab": {
+    "week": 6,
+    "star": true
+  }
+}

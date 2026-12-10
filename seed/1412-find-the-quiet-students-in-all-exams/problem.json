@@ -1,0 +1,225 @@
+{
+  "platform": "LeetCode",
+  "number": 1412,
+  "code": "1412",
+  "title": "Find the Quiet Students in All Exams",
+  "difficulty": "Hard",
+  "tags": [
+    "sql",
+    "window",
+    "subquery",
+    "join"
+  ],
+  "url": "https://leetcode.com/problems/find-the-quiet-students-in-all-exams/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p><code>Student</code> lists students; <code>Exam</code> has one row per student per exam they sat, with the score. Within one exam the participants have a highest score and a lowest score (ties for either extreme all count).</p><p>A student is <b>quiet</b> if they took at least one exam and, in every exam they took, they were neither among the highest scorers nor among the lowest scorers. Return <code>student_id</code> and <code>student_name</code> for every quiet student. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Student</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>student_id</code></td><td>integer (primary key)</td></tr><tr><td><code>student_name</code></td><td>text</td></tr></tbody></table>\n<p><b>Table <code>Exam</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>exam_id</code></td><td>integer (primary key)</td></tr><tr><td><code>student_id</code></td><td>integer (primary key)</td></tr><tr><td><code>score</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Student</code></p><table class=\"ex\"><thead><tr><th>student_id</th><th>student_name</th></tr></thead><tbody><tr><td>1</td><td>Ana</td></tr><tr><td>2</td><td>Ben</td></tr><tr><td>3</td><td>Cara</td></tr><tr><td>4</td><td>Dev</td></tr></tbody></table>\n<p>Input: <code>Exam</code></p><table class=\"ex\"><thead><tr><th>exam_id</th><th>student_id</th><th>score</th></tr></thead><tbody><tr><td>10</td><td>1</td><td>70</td></tr><tr><td>10</td><td>2</td><td>50</td></tr><tr><td>10</td><td>3</td><td>90</td></tr><tr><td>20</td><td>1</td><td>30</td></tr><tr><td>20</td><td>3</td><td>60</td></tr><tr><td>20</td><td>4</td><td>80</td></tr><tr><td>30</td><td>1</td><td>40</td></tr><tr><td>30</td><td>2</td><td>40</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>student_id</th><th>student_name</th></tr></thead><tbody><tr><td colspan=\"2\"><i>(no rows)</i></td></tr></tbody></table>",
+  "hints": [
+    "It is easier to find the loud students (highest or lowest at least once) and exclude them.",
+    "MAX(score) OVER (PARTITION BY exam_id) and MIN(...) give each exam's extremes on every row.",
+    "Students with at least one Exam row and no row where score equals that exam's max or min are the answer."
+  ],
+  "starter": "-- Return student_id, student_name of students never highest or lowest in any exam they took\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Student (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Exam (exam_id INTEGER, student_id INTEGER, score INTEGER, PRIMARY KEY (exam_id, student_id));\nINSERT INTO Student VALUES\n  (1, 'Ana'),\n  (2, 'Ben'),\n  (3, 'Cara'),\n  (4, 'Dev');\nINSERT INTO Exam VALUES\n  (10, 1, 70),\n  (10, 2, 50),\n  (10, 3, 90),\n  (20, 1, 30),\n  (20, 3, 60),\n  (20, 4, 80),\n  (30, 1, 40),\n  (30, 2, 40);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Student (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Exam (exam_id INTEGER, student_id INTEGER, score INTEGER, PRIMARY KEY (exam_id, student_id));\nINSERT INTO Student VALUES\n  (1, 'A');\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Student (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Exam (exam_id INTEGER, student_id INTEGER, score INTEGER, PRIMARY KEY (exam_id, student_id));\nINSERT INTO Student VALUES\n  (1, 'A');\nINSERT INTO Exam VALUES\n  (1, 1, 50);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Student (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Exam (exam_id INTEGER, student_id INTEGER, score INTEGER, PRIMARY KEY (exam_id, student_id));\nINSERT INTO Student VALUES\n  (1, 'A'),\n  (2, 'B'),\n  (3, 'C');\nINSERT INTO Exam VALUES\n  (1, 1, 10),\n  (1, 2, 50),\n  (1, 3, 90);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name"
+        ],
+        "rows": [
+          [
+            2,
+            "B"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Student (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Exam (exam_id INTEGER, student_id INTEGER, score INTEGER, PRIMARY KEY (exam_id, student_id));\nINSERT INTO Student VALUES\n  (1, 'A'),\n  (2, 'B'),\n  (3, 'C'),\n  (4, 'D');\nINSERT INTO Exam VALUES\n  (1, 1, 10),\n  (1, 2, 50),\n  (1, 3, 50),\n  (1, 4, 90);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name"
+        ],
+        "rows": [
+          [
+            2,
+            "B"
+          ],
+          [
+            3,
+            "C"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Student (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Exam (exam_id INTEGER, student_id INTEGER, score INTEGER, PRIMARY KEY (exam_id, student_id));\nINSERT INTO Student VALUES\n  (1, 'Ben'),\n  (2, 'Cara'),\n  (3, 'Dev'),\n  (4, 'Eli');\nINSERT INTO Exam VALUES\n  (1, 4, 30),\n  (1, 1, 90),\n  (1, 3, 30);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Student (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Exam (exam_id INTEGER, student_id INTEGER, score INTEGER, PRIMARY KEY (exam_id, student_id));\nINSERT INTO Student VALUES\n  (1, 'Ben'),\n  (2, 'Cara'),\n  (3, 'Dev');\nINSERT INTO Exam VALUES\n  (1, 1, 30),\n  (1, 2, 50),\n  (1, 3, 50),\n  (2, 3, 50),\n  (2, 1, 50),\n  (3, 1, 50),\n  (3, 2, 70),\n  (3, 3, 90);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Student (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Exam (exam_id INTEGER, student_id INTEGER, score INTEGER, PRIMARY KEY (exam_id, student_id));\nINSERT INTO Student VALUES\n  (1, 'Ben'),\n  (2, 'Cara'),\n  (3, 'Dev'),\n  (4, 'Eli'),\n  (5, 'Fay');\nINSERT INTO Exam VALUES\n  (1, 1, 50),\n  (1, 4, 30),\n  (1, 2, 90),\n  (2, 5, 90),\n  (2, 2, 90),\n  (2, 4, 50),\n  (3, 3, 30);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name"
+        ],
+        "rows": [
+          [
+            1,
+            "Ben"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Student (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Exam (exam_id INTEGER, student_id INTEGER, score INTEGER, PRIMARY KEY (exam_id, student_id));\nINSERT INTO Student VALUES\n  (1, 'Ben'),\n  (2, 'Cara'),\n  (3, 'Dev'),\n  (4, 'Eli'),\n  (5, 'Fay');\nINSERT INTO Exam VALUES\n  (1, 2, 70),\n  (1, 5, 50),\n  (1, 3, 30),\n  (1, 4, 90);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name"
+        ],
+        "rows": [
+          [
+            2,
+            "Cara"
+          ],
+          [
+            5,
+            "Fay"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Student (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Exam (exam_id INTEGER, student_id INTEGER, score INTEGER, PRIMARY KEY (exam_id, student_id));\nINSERT INTO Student VALUES\n  (1, 'Ben'),\n  (2, 'Cara'),\n  (3, 'Dev');\nINSERT INTO Exam VALUES\n  (1, 1, 70),\n  (1, 2, 70),\n  (1, 3, 70);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Student (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Exam (exam_id INTEGER, student_id INTEGER, score INTEGER, PRIMARY KEY (exam_id, student_id));\nINSERT INTO Student VALUES\n  (1, 'Ben'),\n  (2, 'Cara'),\n  (3, 'Dev'),\n  (4, 'Eli');\nINSERT INTO Exam VALUES\n  (1, 2, 90),\n  (1, 1, 50),\n  (1, 3, 90),\n  (1, 4, 90),\n  (2, 3, 30),\n  (3, 4, 50),\n  (3, 3, 50);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Student (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Exam (exam_id INTEGER, student_id INTEGER, score INTEGER, PRIMARY KEY (exam_id, student_id));\nINSERT INTO Student VALUES\n  (1, 'Ben'),\n  (2, 'Cara'),\n  (3, 'Dev');\nINSERT INTO Exam VALUES\n  (1, 1, 30);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Student (student_id INTEGER PRIMARY KEY, student_name TEXT);\nCREATE TABLE Exam (exam_id INTEGER, student_id INTEGER, score INTEGER, PRIMARY KEY (exam_id, student_id));\nINSERT INTO Student VALUES\n  (1, 'Ben'),\n  (2, 'Cara'),\n  (3, 'Dev'),\n  (4, 'Eli'),\n  (5, 'Fay');\nINSERT INTO Exam VALUES\n  (1, 2, 70),\n  (1, 1, 70),\n  (1, 4, 30),\n  (1, 3, 50),\n  (2, 1, 90),\n  (2, 4, 50),\n  (2, 3, 90),\n  (3, 2, 30);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "student_name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Window max/min then exclude",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Flag each score that equals its exam's max or min, then keep students who took an exam and have no flagged row.",
+      "code": "WITH s AS (\n  SELECT student_id,\n         CASE WHEN score = MAX(score) OVER (PARTITION BY exam_id)\n                OR score = MIN(score) OVER (PARTITION BY exam_id)\n              THEN 1 ELSE 0 END AS loud\n  FROM Exam\n),\nq AS (\n  SELECT student_id\n  FROM s\n  GROUP BY student_id\n  HAVING SUM(loud) = 0\n)\nSELECT st.student_id, st.student_name\nFROM Student st\nJOIN q ON q.student_id = st.student_id;\n"
+    },
+    {
+      "name": "NOT EXISTS extremes",
+      "time": "O(n^2)",
+      "space": "O(1)",
+      "explanation": "Require some exam row and forbid any row that matches its exam's max or min.",
+      "code": "SELECT st.student_id, st.student_name\nFROM Student st\nWHERE EXISTS (SELECT 1 FROM Exam e WHERE e.student_id = st.student_id)\n  AND NOT EXISTS (\n    SELECT 1 FROM Exam e\n    WHERE e.student_id = st.student_id\n      AND (e.score = (SELECT MAX(score) FROM Exam x WHERE x.exam_id = e.exam_id)\n        OR e.score = (SELECT MIN(score) FROM Exam x WHERE x.exam_id = e.exam_id))\n  );\n"
+    }
+  ]
+}

@@ -1,0 +1,277 @@
+{
+  "platform": "LeetCode",
+  "number": 1661,
+  "code": "1661",
+  "title": "Average Time of Process per Machine",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "join",
+    "group-by",
+    "aggregate"
+  ],
+  "url": "https://leetcode.com/problems/average-time-of-process-per-machine/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Each machine runs several processes. For every (machine, process) pair there is exactly one <code>'start'</code> row and one <code>'end'</code> row in <code>Activity</code>, with a numeric <code>timestamp</code> in seconds. A process's duration is end minus start.</p><p>For each machine, return the <b>average duration</b> of its processes, rounded to <b>3 decimal places</b>. Columns: <code>machine_id</code>, <code>processing_time</code>. Any order.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Activity</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>machine_id</code></td><td>integer (primary key)</td></tr><tr><td><code>process_id</code></td><td>integer (primary key)</td></tr><tr><td><code>activity_type</code></td><td>text (primary key)</td></tr><tr><td><code>timestamp</code></td><td>real</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Activity</code></p><table class=\"ex\"><thead><tr><th>machine_id</th><th>process_id</th><th>activity_type</th><th>timestamp</th></tr></thead><tbody><tr><td>0</td><td>0</td><td>start</td><td>0.5</td></tr><tr><td>0</td><td>0</td><td>end</td><td>2.0</td></tr><tr><td>0</td><td>1</td><td>start</td><td>3.0</td></tr><tr><td>0</td><td>1</td><td>end</td><td>4.5</td></tr><tr><td>1</td><td>0</td><td>start</td><td>1.0</td></tr><tr><td>1</td><td>0</td><td>end</td><td>1.25</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>machine_id</th><th>processing_time</th></tr></thead><tbody><tr><td>0</td><td>1.5</td></tr><tr><td>1</td><td>0.25</td></tr></tbody></table>",
+  "hints": [
+    "Put the start row and the end row of the same process side by side.",
+    "Self-join Activity on machine_id and process_id, with one side 'start' and the other 'end'.",
+    "Then GROUP BY machine_id and take ROUND(AVG(e.timestamp - s.timestamp), 3)."
+  ],
+  "starter": "-- machine_id and average process duration rounded to 3 decimals\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Activity (machine_id INTEGER, process_id INTEGER, activity_type TEXT, timestamp REAL, PRIMARY KEY (machine_id, process_id, activity_type));\nINSERT INTO Activity VALUES\n  (0, 0, 'start', 0.5),\n  (0, 0, 'end', 2.0),\n  (0, 1, 'start', 3.0),\n  (0, 1, 'end', 4.5),\n  (1, 0, 'start', 1.0),\n  (1, 0, 'end', 1.25);\n",
+      "expected": {
+        "columns": [
+          "machine_id",
+          "processing_time"
+        ],
+        "rows": [
+          [
+            0,
+            1.5
+          ],
+          [
+            1,
+            0.25
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Activity (machine_id INTEGER, process_id INTEGER, activity_type TEXT, timestamp REAL, PRIMARY KEY (machine_id, process_id, activity_type));\n",
+      "expected": {
+        "columns": [
+          "machine_id",
+          "processing_time"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (machine_id INTEGER, process_id INTEGER, activity_type TEXT, timestamp REAL, PRIMARY KEY (machine_id, process_id, activity_type));\nINSERT INTO Activity VALUES\n  (7, 3, 'start', 1.0),\n  (7, 3, 'end', 9.5);\n",
+      "expected": {
+        "columns": [
+          "machine_id",
+          "processing_time"
+        ],
+        "rows": [
+          [
+            7,
+            8.5
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (machine_id INTEGER, process_id INTEGER, activity_type TEXT, timestamp REAL, PRIMARY KEY (machine_id, process_id, activity_type));\nINSERT INTO Activity VALUES\n  (1, 1, 'end', 5.0),\n  (1, 1, 'start', 2.0),\n  (1, 2, 'start', 0.0),\n  (1, 2, 'end', 1.0);\n",
+      "expected": {
+        "columns": [
+          "machine_id",
+          "processing_time"
+        ],
+        "rows": [
+          [
+            1,
+            2.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (machine_id INTEGER, process_id INTEGER, activity_type TEXT, timestamp REAL, PRIMARY KEY (machine_id, process_id, activity_type));\nINSERT INTO Activity VALUES\n  (1, 1, 'start', 0.0),\n  (1, 1, 'end', 0.01),\n  (1, 2, 'start', 0.0),\n  (1, 2, 'end', 0.02);\n",
+      "expected": {
+        "columns": [
+          "machine_id",
+          "processing_time"
+        ],
+        "rows": [
+          [
+            1,
+            0.015
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (machine_id INTEGER, process_id INTEGER, activity_type TEXT, timestamp REAL, PRIMARY KEY (machine_id, process_id, activity_type));\nINSERT INTO Activity VALUES\n  (0, 2, 'end', 1.64),\n  (0, 0, 'start', 2.66),\n  (0, 1, 'end', 3.99),\n  (0, 0, 'end', 5.86),\n  (0, 2, 'start', 1.35),\n  (0, 1, 'start', 2.97);\n",
+      "expected": {
+        "columns": [
+          "machine_id",
+          "processing_time"
+        ],
+        "rows": [
+          [
+            0,
+            1.503
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (machine_id INTEGER, process_id INTEGER, activity_type TEXT, timestamp REAL, PRIMARY KEY (machine_id, process_id, activity_type));\nINSERT INTO Activity VALUES\n  (1, 1, 'start', 2.94),\n  (1, 0, 'start', 3.57),\n  (0, 0, 'end', 7.0),\n  (1, 0, 'end', 4.31),\n  (0, 0, 'start', 3.18),\n  (1, 1, 'end', 4.71);\n",
+      "expected": {
+        "columns": [
+          "machine_id",
+          "processing_time"
+        ],
+        "rows": [
+          [
+            0,
+            3.82
+          ],
+          [
+            1,
+            1.255
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (machine_id INTEGER, process_id INTEGER, activity_type TEXT, timestamp REAL, PRIMARY KEY (machine_id, process_id, activity_type));\nINSERT INTO Activity VALUES\n  (1, 2, 'end', 4.49),\n  (0, 1, 'start', 4.09),\n  (1, 0, 'start', 2.09),\n  (0, 0, 'start', 3.52),\n  (1, 2, 'start', 1.84),\n  (1, 1, 'end', 5.17),\n  (1, 0, 'end', 2.45),\n  (1, 1, 'start', 2.96),\n  (0, 0, 'end', 6.44),\n  (0, 1, 'end', 4.23);\n",
+      "expected": {
+        "columns": [
+          "machine_id",
+          "processing_time"
+        ],
+        "rows": [
+          [
+            0,
+            1.53
+          ],
+          [
+            1,
+            1.74
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (machine_id INTEGER, process_id INTEGER, activity_type TEXT, timestamp REAL, PRIMARY KEY (machine_id, process_id, activity_type));\nINSERT INTO Activity VALUES\n  (1, 0, 'start', 3.4),\n  (0, 1, 'start', 2.3),\n  (0, 2, 'end', 3.53),\n  (0, 1, 'end', 5.82),\n  (0, 0, 'end', 4.4),\n  (1, 0, 'end', 5.34),\n  (1, 1, 'start', 4.91),\n  (0, 0, 'start', 1.05),\n  (0, 2, 'start', 1.32),\n  (1, 1, 'end', 5.82);\n",
+      "expected": {
+        "columns": [
+          "machine_id",
+          "processing_time"
+        ],
+        "rows": [
+          [
+            0,
+            3.027
+          ],
+          [
+            1,
+            1.425
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (machine_id INTEGER, process_id INTEGER, activity_type TEXT, timestamp REAL, PRIMARY KEY (machine_id, process_id, activity_type));\nINSERT INTO Activity VALUES\n  (1, 0, 'start', 4.48),\n  (0, 2, 'end', 4.49),\n  (0, 1, 'end', 3.28),\n  (0, 2, 'start', 2.67),\n  (0, 1, 'start', 2.84),\n  (0, 0, 'start', 1.82),\n  (1, 0, 'end', 4.62),\n  (0, 0, 'end', 3.85);\n",
+      "expected": {
+        "columns": [
+          "machine_id",
+          "processing_time"
+        ],
+        "rows": [
+          [
+            0,
+            1.43
+          ],
+          [
+            1,
+            0.14
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (machine_id INTEGER, process_id INTEGER, activity_type TEXT, timestamp REAL, PRIMARY KEY (machine_id, process_id, activity_type));\nINSERT INTO Activity VALUES\n  (0, 0, 'start', 3.89),\n  (0, 2, 'end', 6.05),\n  (0, 1, 'end', 8.36),\n  (0, 1, 'start', 4.95),\n  (0, 0, 'end', 6.88),\n  (0, 2, 'start', 4.55);\n",
+      "expected": {
+        "columns": [
+          "machine_id",
+          "processing_time"
+        ],
+        "rows": [
+          [
+            0,
+            2.633
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (machine_id INTEGER, process_id INTEGER, activity_type TEXT, timestamp REAL, PRIMARY KEY (machine_id, process_id, activity_type));\nINSERT INTO Activity VALUES\n  (0, 0, 'end', 2.94),\n  (0, 0, 'start', 0.81);\n",
+      "expected": {
+        "columns": [
+          "machine_id",
+          "processing_time"
+        ],
+        "rows": [
+          [
+            0,
+            2.13
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (machine_id INTEGER, process_id INTEGER, activity_type TEXT, timestamp REAL, PRIMARY KEY (machine_id, process_id, activity_type));\nINSERT INTO Activity VALUES\n  (0, 0, 'start', 2.62),\n  (0, 0, 'end', 3.58),\n  (0, 1, 'end', 8.09),\n  (0, 1, 'start', 4.61),\n  (0, 2, 'end', 2.15),\n  (0, 2, 'start', 0.58);\n",
+      "expected": {
+        "columns": [
+          "machine_id",
+          "processing_time"
+        ],
+        "rows": [
+          [
+            0,
+            2.003
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Self join start/end",
+      "time": "O(n)",
+      "space": "O(m)",
+      "explanation": "Pair each start row with its end row, subtract, and average per machine.",
+      "code": "SELECT s.machine_id,\n       ROUND(AVG(e.timestamp - s.timestamp), 3) AS processing_time\nFROM Activity s\nJOIN Activity e\n  ON e.machine_id = s.machine_id\n AND e.process_id = s.process_id\n AND e.activity_type = 'end'\nWHERE s.activity_type = 'start'\nGROUP BY s.machine_id;\n"
+    },
+    {
+      "name": "Signed sum",
+      "time": "O(n)",
+      "space": "O(m)",
+      "explanation": "Add end timestamps and subtract start timestamps; divide by the number of processes (half the rows).",
+      "code": "SELECT machine_id,\n       ROUND(SUM(CASE WHEN activity_type = 'end' THEN timestamp ELSE -timestamp END) / (COUNT(*) / 2.0), 3) AS processing_time\nFROM Activity\nGROUP BY machine_id;\n"
+    }
+  ]
+}

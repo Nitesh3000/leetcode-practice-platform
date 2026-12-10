@@ -1,0 +1,429 @@
+{
+  "platform": "LeetCode",
+  "number": 300,
+  "code": "300",
+  "title": "Longest Increasing Subsequence",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "binary-search",
+    "dynamic-programming"
+  ],
+  "url": "https://leetcode.com/problems/longest-increasing-subsequence/",
+  "style": "solution",
+  "function": "lengthOfLIS",
+  "statement": "<p>Return the length of the longest <b>strictly increasing subsequence</b> of <code>nums</code>. A subsequence keeps the original order but may skip elements; they do not need to be adjacent.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [10,9,2,5,3,7,101,18]\nOutput: 4\nExplanation: One longest choice is [2, 3, 7, 101].</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [0,1,0,3,2,3]\nOutput: 4</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: nums = [7,7,7,7,7,7,7]\nOutput: 1\nExplanation: Strictly increasing: equal values do not count.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 2500\n-10^4 &lt;= nums[i] &lt;= 10^4</pre>",
+  "hints": [
+    "Let dp[i] be the length of the best increasing subsequence that ends at index i.",
+    "dp[i] = 1 + max(dp[j]) over all j < i with nums[j] < nums[i]. That is O(n^2).",
+    "For O(n log n) keep a list tails where tails[k] is the smallest possible last value of an increasing subsequence of length k+1; place each number with binary search (bisect_left)."
+  ],
+  "starter": "class Solution:\n    def lengthOfLIS(self, nums: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          10,
+          9,
+          2,
+          5,
+          3,
+          7,
+          101,
+          18
+        ]
+      ],
+      "expected": 4,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          0,
+          3,
+          2,
+          3
+        ]
+      ],
+      "expected": 4,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          5
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          2,
+          4,
+          3,
+          5
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          9,
+          6,
+          5,
+          -1,
+          10,
+          1,
+          2,
+          -5,
+          1
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          3
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -1,
+          7,
+          6,
+          4,
+          -2,
+          -2,
+          -3,
+          1,
+          4
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          5,
+          -3,
+          -3,
+          5,
+          5,
+          7,
+          6,
+          -3
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          -3,
+          8,
+          6,
+          -5,
+          7,
+          4
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          8,
+          -3,
+          -5,
+          -2,
+          2,
+          0,
+          7,
+          -1,
+          -2,
+          1
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          4,
+          10,
+          9,
+          2,
+          10,
+          3,
+          9,
+          -2
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          -2,
+          1,
+          10,
+          5,
+          -2
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          9,
+          2,
+          -3,
+          8,
+          -2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          10,
+          -5,
+          10,
+          -4,
+          -2,
+          3,
+          8
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          3,
+          -5,
+          9,
+          1,
+          -3,
+          2,
+          -1,
+          9,
+          7
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          5,
+          -1,
+          7,
+          7,
+          0,
+          3
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          -5,
+          7,
+          0,
+          -3,
+          4,
+          -1,
+          2,
+          5,
+          3,
+          2
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          -2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          3,
+          6,
+          5,
+          1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          -1,
+          -4
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -5,
+          2,
+          1,
+          3,
+          4,
+          -3,
+          6
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          -4,
+          -5,
+          9,
+          10,
+          2,
+          6,
+          8,
+          5,
+          8,
+          7
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          4
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          0,
+          5,
+          -4,
+          0,
+          3,
+          -5,
+          3,
+          10,
+          6
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          1,
+          7,
+          8,
+          4,
+          5,
+          5,
+          4,
+          4
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          2,
+          4,
+          0,
+          -1,
+          -2,
+          8
+        ]
+      ],
+      "expected": 3
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Dynamic programming",
+      "time": "O(n^2)",
+      "space": "O(n)",
+      "explanation": "dp[i] = best length ending at i. For each i look back at all smaller earlier values and extend the best one.",
+      "code": "class Solution:\n    def lengthOfLIS(self, nums: list[int]) -> int:\n        dp = [1] * len(nums)\n        for i in range(len(nums)):\n            for j in range(i):\n                if nums[j] < nums[i]:\n                    dp[i] = max(dp[i], dp[j] + 1)\n        return max(dp)\n"
+    },
+    {
+      "name": "Patience sorting with binary search",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "tails[k] holds the smallest tail of any increasing subsequence of length k + 1. For each number find its slot with bisect_left: replace the tail, or append if it extends the longest one.",
+      "code": "from bisect import bisect_left\n\n\nclass Solution:\n    def lengthOfLIS(self, nums: list[int]) -> int:\n        tails = []\n        for x in nums:\n            i = bisect_left(tails, x)\n            if i == len(tails):\n                tails.append(x)\n            else:\n                tails[i] = x\n        return len(tails)\n"
+    }
+  ],
+  "lab": {
+    "week": 4,
+    "star": true
+  }
+}

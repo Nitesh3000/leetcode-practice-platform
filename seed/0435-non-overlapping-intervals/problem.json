@@ -1,0 +1,811 @@
+{
+  "platform": "LeetCode",
+  "number": 435,
+  "code": "435",
+  "title": "Non-overlapping Intervals",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "greedy",
+    "sorting",
+    "dynamic-programming"
+  ],
+  "url": "https://leetcode.com/problems/non-overlapping-intervals/",
+  "style": "solution",
+  "function": "eraseOverlapIntervals",
+  "statement": "<p>Each entry of <code>intervals</code> is a pair <code>[start, end]</code>. Remove as few intervals as you can so that no two of the remaining ones overlap. Intervals that merely touch at an endpoint (one ends exactly where another begins) do not overlap.</p>\n<p>Return how many intervals must be removed.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: intervals = [[1,2],[2,3],[3,4],[1,3]]\nOutput: 1\nExplanation: Remove [1, 3]; the other three only touch.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: intervals = [[5,6],[5,6],[5,6]]\nOutput: 2\nExplanation: Keep one copy, remove the two others.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= intervals.length &lt;= 10^5\nintervals[i].length == 2\n-5 * 10^4 &lt;= start &lt; end &lt;= 5 * 10^4</pre>",
+  "hints": [
+    "Removing the fewest is the same as keeping the most. So: pick the largest set of mutually non-overlapping intervals.",
+    "Greedy by end time: always keep the interval that finishes earliest, because it leaves the most room for the rest.",
+    "Sort by end. Keep an interval when its start is >= the end of the last kept one; otherwise count a removal."
+  ],
+  "starter": "class Solution:\n    def eraseOverlapIntervals(self, intervals: list[list[int]]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            1,
+            3
+          ]
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            6
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            5,
+            6
+          ]
+        ]
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            1
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            5
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            100
+          ],
+          [
+            11,
+            22
+          ],
+          [
+            1,
+            11
+          ],
+          [
+            2,
+            12
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            4,
+            6
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            -5,
+            5
+          ],
+          [
+            -4,
+            -3
+          ],
+          [
+            -2,
+            -1
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          [
+            2,
+            5
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          [
+            7,
+            12
+          ],
+          [
+            -3,
+            -2
+          ],
+          [
+            -5,
+            -2
+          ],
+          [
+            -7,
+            -6
+          ],
+          [
+            -3,
+            -1
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            -6,
+            0
+          ],
+          [
+            7,
+            13
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            8,
+            12
+          ],
+          [
+            8,
+            14
+          ],
+          [
+            8,
+            11
+          ],
+          [
+            -3,
+            0
+          ],
+          [
+            4,
+            6
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            0,
+            6
+          ]
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          [
+            2,
+            3
+          ],
+          [
+            -1,
+            0
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            -2,
+            2
+          ],
+          [
+            5,
+            8
+          ],
+          [
+            8,
+            9
+          ],
+          [
+            -5,
+            -1
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            2,
+            3
+          ],
+          [
+            7,
+            9
+          ],
+          [
+            -8,
+            -4
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            3,
+            5
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            2
+          ],
+          [
+            -7,
+            -4
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            1,
+            7
+          ],
+          [
+            -7,
+            -2
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            -2,
+            3
+          ],
+          [
+            -8,
+            -2
+          ],
+          [
+            8,
+            11
+          ],
+          [
+            0,
+            6
+          ],
+          [
+            5,
+            8
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            -2,
+            -1
+          ],
+          [
+            -1,
+            0
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            -6,
+            -5
+          ],
+          [
+            -5,
+            -2
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          [
+            3,
+            7
+          ],
+          [
+            4,
+            9
+          ],
+          [
+            -6,
+            -1
+          ],
+          [
+            -7,
+            -1
+          ],
+          [
+            -3,
+            -1
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            8,
+            13
+          ]
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            8
+          ],
+          [
+            -2,
+            2
+          ],
+          [
+            5,
+            7
+          ],
+          [
+            2,
+            6
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            -3,
+            -1
+          ],
+          [
+            7,
+            13
+          ],
+          [
+            -7,
+            -4
+          ],
+          [
+            -7,
+            -4
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            -3,
+            -1
+          ],
+          [
+            -7,
+            -1
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            -1,
+            4
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          [
+            -1,
+            2
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            2,
+            7
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            -3,
+            -1
+          ],
+          [
+            8,
+            11
+          ],
+          [
+            -2,
+            -1
+          ],
+          [
+            8,
+            13
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            -8,
+            -4
+          ],
+          [
+            7,
+            13
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            5,
+            9
+          ],
+          [
+            6,
+            10
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            -1,
+            3
+          ],
+          [
+            -3,
+            -1
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            -7,
+            -4
+          ],
+          [
+            -1,
+            2
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          [
+            6,
+            10
+          ],
+          [
+            -4,
+            -3
+          ],
+          [
+            -2,
+            0
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            1,
+            7
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            7
+          ],
+          [
+            -8,
+            -5
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            -1,
+            0
+          ],
+          [
+            4,
+            7
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            8,
+            12
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            7
+          ],
+          [
+            -5,
+            -2
+          ],
+          [
+            -1,
+            1
+          ],
+          [
+            -7,
+            -1
+          ],
+          [
+            -3,
+            2
+          ],
+          [
+            7,
+            9
+          ],
+          [
+            -3,
+            -1
+          ],
+          [
+            -4,
+            2
+          ]
+        ]
+      ],
+      "expected": 5
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Sort by end, greedy",
+      "time": "O(n log n)",
+      "space": "O(1)",
+      "explanation": "Sort by end time. Walk through, keeping an interval if it starts no earlier than the last kept end; otherwise it overlaps and must be removed.",
+      "code": "class Solution:\n    def eraseOverlapIntervals(self, intervals: list[list[int]]) -> int:\n        intervals = sorted(intervals, key=lambda iv: iv[1])\n        removed = 0\n        last_end = float('-inf')\n        for start, end in intervals:\n            if start >= last_end:\n                last_end = end\n            else:\n                removed += 1\n        return removed\n"
+    },
+    {
+      "name": "Sort by start, drop the longer reach",
+      "time": "O(n log n)",
+      "space": "O(1)",
+      "explanation": "Sort by start. When two neighbours overlap, remove the one that ends later (keep the smaller end), since it blocks fewer later intervals.",
+      "code": "class Solution:\n    def eraseOverlapIntervals(self, intervals: list[list[int]]) -> int:\n        intervals = sorted(intervals)\n        removed = 0\n        prev_end = intervals[0][1]\n        for start, end in intervals[1:]:\n            if start < prev_end:\n                removed += 1\n                prev_end = min(prev_end, end)\n            else:\n                prev_end = end\n        return removed\n"
+    }
+  ],
+  "lab": {
+    "week": 6,
+    "star": true
+  }
+}

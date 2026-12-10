@@ -1,0 +1,489 @@
+{
+  "platform": "LeetCode",
+  "number": 122,
+  "code": "122",
+  "title": "Best Time to Buy and Sell Stock II",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "dynamic-programming",
+    "greedy"
+  ],
+  "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock-ii/",
+  "style": "solution",
+  "function": "maxProfit",
+  "statement": "<p><code>prices[i]</code> is a stock's price on day <code>i</code>. You may buy and sell as many times as you like, but you can hold at most one share, so you must sell before you buy again (selling and buying on the same day is allowed).</p>\n<p>Return the largest profit you can make in total.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: prices = [2,5,1,4]\nOutput: 6\nExplanation: Buy at 2, sell at 5 (+3); buy at 1, sell at 4 (+3).</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: prices = [9,7,4,2]\nOutput: 0\nExplanation: Prices only fall, so never trade.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= prices.length &lt;= 3 * 10^4\n0 &lt;= prices[i] &lt;= 10^4</pre>",
+  "hints": [
+    "Because you may trade every day, a long rise is the same as the sum of its day-to-day rises.",
+    "So you can collect every single upward step: whenever prices[i] > prices[i-1], gain the difference.",
+    "Sum all positive differences between consecutive days."
+  ],
+  "starter": "class Solution:\n    def maxProfit(self, prices: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          2,
+          5,
+          1,
+          4
+        ]
+      ],
+      "expected": 6,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          9,
+          7,
+          4,
+          2
+        ]
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          5
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          2,
+          1
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          7,
+          1,
+          5,
+          3,
+          6,
+          4
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          3,
+          3,
+          3
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          0,
+          10000,
+          0,
+          10000
+        ]
+      ],
+      "expected": 20000
+    },
+    {
+      "args": [
+        [
+          1,
+          5,
+          2,
+          8,
+          3,
+          9
+        ]
+      ],
+      "expected": 16
+    },
+    {
+      "args": [
+        [
+          6,
+          14,
+          16,
+          15,
+          5,
+          19
+        ]
+      ],
+      "expected": 24
+    },
+    {
+      "args": [
+        [
+          5,
+          3,
+          12,
+          9,
+          13,
+          2,
+          15,
+          3,
+          13,
+          14
+        ]
+      ],
+      "expected": 37
+    },
+    {
+      "args": [
+        [
+          18,
+          19,
+          19,
+          5
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          8436,
+          844,
+          8185,
+          3470,
+          4621,
+          7085,
+          7046,
+          7327,
+          2977,
+          8493,
+          7015
+        ]
+      ],
+      "expected": 16753
+    },
+    {
+      "args": [
+        [
+          3,
+          4,
+          3,
+          1,
+          0,
+          5,
+          0,
+          5,
+          0,
+          4,
+          2,
+          4
+        ]
+      ],
+      "expected": 17
+    },
+    {
+      "args": [
+        [
+          0,
+          3,
+          0
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          0,
+          5,
+          4,
+          4,
+          5,
+          3,
+          4,
+          5,
+          4,
+          0,
+          0,
+          3,
+          0,
+          2,
+          0,
+          4,
+          1,
+          4,
+          3,
+          4,
+          4,
+          0,
+          1,
+          1,
+          1,
+          1,
+          5,
+          3,
+          3,
+          0,
+          4,
+          5,
+          3,
+          1,
+          0,
+          3,
+          3,
+          1,
+          3,
+          0
+        ]
+      ],
+      "expected": 36
+    },
+    {
+      "args": [
+        [
+          6687,
+          2571,
+          1916,
+          1878,
+          4878
+        ]
+      ],
+      "expected": 3000
+    },
+    {
+      "args": [
+        [
+          13
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          5,
+          2
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          3113,
+          5535,
+          5969,
+          9128,
+          5300,
+          6593,
+          11,
+          9872,
+          3080,
+          9756,
+          6532,
+          1809,
+          2596,
+          5684,
+          2326,
+          3726,
+          8496,
+          4414,
+          8733,
+          4584,
+          6194,
+          9355,
+          1934,
+          3736
+        ]
+      ],
+      "expected": 44782
+    },
+    {
+      "args": [
+        [
+          5,
+          2,
+          0
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          4,
+          5
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          7,
+          16,
+          14,
+          8,
+          17,
+          8,
+          8,
+          6,
+          17,
+          1,
+          12,
+          19,
+          17,
+          11,
+          7,
+          4,
+          10,
+          3,
+          10,
+          3,
+          4,
+          11,
+          2,
+          18,
+          2,
+          16
+        ]
+      ],
+      "expected": 98
+    },
+    {
+      "args": [
+        [
+          5,
+          2,
+          4,
+          5,
+          2,
+          0,
+          2,
+          1,
+          0,
+          1,
+          5,
+          0,
+          4,
+          2,
+          2,
+          4,
+          2,
+          2,
+          3,
+          0,
+          5,
+          4,
+          3,
+          5,
+          3,
+          2,
+          4,
+          5,
+          1,
+          2,
+          1,
+          3
+        ]
+      ],
+      "expected": 30
+    },
+    {
+      "args": [
+        [
+          1943,
+          4270,
+          612,
+          7863,
+          9059,
+          9131,
+          6433,
+          9079,
+          7958,
+          488,
+          1485
+        ]
+      ],
+      "expected": 14489
+    },
+    {
+      "args": [
+        [
+          4071,
+          8708,
+          6429,
+          8661,
+          943,
+          9159,
+          6434
+        ]
+      ],
+      "expected": 15085
+    },
+    {
+      "args": [
+        [
+          4,
+          5,
+          3
+        ]
+      ],
+      "expected": 1
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Sum of positive daily gains",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Any profitable climb from a valley to a peak equals the sum of the daily increases along the way, so add every positive day-to-day difference.",
+      "code": "class Solution:\n    def maxProfit(self, prices: list[int]) -> int:\n        return sum(max(0, prices[i] - prices[i - 1]) for i in range(1, len(prices)))\n"
+    },
+    {
+      "name": "Two-state DP (hold / free)",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Keep the best profit when holding a share and when not. Each day either buy (from free), sell (from hold), or do nothing.",
+      "code": "class Solution:\n    def maxProfit(self, prices: list[int]) -> int:\n        free, hold = 0, float('-inf')\n        for p in prices:\n            free, hold = max(free, hold + p), max(hold, free - p)\n        return free\n"
+    }
+  ]
+}

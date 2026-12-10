@@ -1,0 +1,666 @@
+{
+  "platform": "LeetCode",
+  "number": 841,
+  "code": "841",
+  "title": "Keys and Rooms",
+  "difficulty": "Medium",
+  "tags": [
+    "depth-first-search",
+    "breadth-first-search",
+    "graph"
+  ],
+  "url": "https://leetcode.com/problems/keys-and-rooms/",
+  "style": "solution",
+  "function": "canVisitAllRooms",
+  "statement": "<p>A building has <code>n</code> locked rooms numbered <code>0</code> to <code>n - 1</code>. Room 0 is open and you start there. <code>rooms[i]</code> is the list of keys lying in room <code>i</code>; key <code>j</code> opens room <code>j</code>.</p>\n<p>Whenever you enter a room you may pick up all its keys and use them any time. Return <code>true</code> if you can eventually enter every room, otherwise <code>false</code>.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: rooms = [[1],[2],[3],[]]\nOutput: true</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: rooms = [[2],[],[1]]\nOutput: true\nExplanation: Room 0 gives the key to room 2, whose key opens room 1.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: rooms = [[1],[0],[]]\nOutput: false\nExplanation: Nothing ever leads to room 2.</pre>\n<p><b>Constraints:</b></p>\n<pre>2 &lt;= n &lt;= 1000\n0 &lt;= rooms[i].length &lt;= 1000\nThe total number of keys in all rooms is at most 3000.\n0 &lt;= rooms[i][j] &lt; n\nAll keys inside one room are distinct.</pre>",
+  "hints": [
+    "Rooms are nodes and each key is a directed edge from the room containing it to the room it opens.",
+    "Start at room 0 and explore with DFS or BFS, remembering which rooms you have been in.",
+    "You can visit all rooms exactly when the number of visited rooms equals n."
+  ],
+  "starter": "class Solution:\n    def canVisitAllRooms(self, rooms: List[List[int]]) -> bool:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          []
+        ]
+      ],
+      "expected": true,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            2
+          ],
+          [],
+          [
+            1
+          ]
+        ]
+      ],
+      "expected": true,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            1
+          ],
+          [
+            0
+          ],
+          []
+        ]
+      ],
+      "expected": false,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          []
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [],
+          []
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            1
+          ],
+          []
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            0
+          ],
+          [
+            0
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            2,
+            3
+          ],
+          [],
+          [],
+          []
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            0
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            3
+          ],
+          [],
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [],
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            0,
+            2
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [],
+          [
+            4
+          ],
+          [
+            4,
+            2
+          ],
+          [],
+          [
+            1
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            2
+          ],
+          [],
+          [],
+          [
+            3
+          ],
+          [],
+          []
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            3,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            1,
+            0,
+            3
+          ],
+          [
+            1
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [],
+          [],
+          [
+            2,
+            1
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [],
+          [],
+          [
+            3,
+            5
+          ],
+          [
+            5,
+            3
+          ],
+          [],
+          [
+            2,
+            5
+          ],
+          [
+            6,
+            4
+          ],
+          [
+            7,
+            1
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            0
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            0
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            0
+          ],
+          [
+            2,
+            0
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            1
+          ],
+          [
+            5,
+            7,
+            3
+          ],
+          [
+            7
+          ],
+          [
+            5
+          ],
+          [
+            3,
+            4
+          ],
+          [],
+          [
+            2,
+            5
+          ],
+          [
+            1,
+            6
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            5
+          ],
+          [
+            3
+          ],
+          [
+            2
+          ],
+          [
+            4
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            2,
+            5,
+            1
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            2,
+            5
+          ],
+          [],
+          [],
+          []
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            0,
+            2
+          ],
+          [
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [],
+          [
+            4
+          ],
+          [],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            2
+          ],
+          [
+            1
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            2,
+            6
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            5
+          ],
+          [
+            5,
+            7
+          ],
+          [
+            6,
+            7,
+            2
+          ],
+          [
+            1
+          ],
+          [
+            5
+          ],
+          [
+            1,
+            5,
+            3
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [],
+          [
+            0
+          ],
+          [
+            1
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [],
+          [
+            2
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [],
+          [
+            0,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          []
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            2
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            5
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            4
+          ]
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            3
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2
+          ],
+          [
+            4
+          ],
+          [
+            2
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            4
+          ],
+          [],
+          [],
+          [
+            0
+          ],
+          [
+            3
+          ],
+          [],
+          [
+            3,
+            2
+          ]
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            3,
+            1,
+            2
+          ],
+          [],
+          [
+            1,
+            3
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      ],
+      "expected": true
+    }
+  ],
+  "solutions": [
+    {
+      "name": "DFS with a stack",
+      "time": "O(n + K)",
+      "space": "O(n)",
+      "explanation": "Keep a stack of rooms to enter. When entering a room, push every key whose room has not been visited. At the end compare the visited count with n.",
+      "code": "class Solution:\n    def canVisitAllRooms(self, rooms: List[List[int]]) -> bool:\n        seen = {0}\n        stack = [0]\n        while stack:\n            for key in rooms[stack.pop()]:\n                if key not in seen:\n                    seen.add(key)\n                    stack.append(key)\n        return len(seen) == len(rooms)\n"
+    },
+    {
+      "name": "BFS with a queue",
+      "time": "O(n + K)",
+      "space": "O(n)",
+      "explanation": "Same traversal with a FIFO queue: enter rooms in the order their keys are found.",
+      "code": "class Solution:\n    def canVisitAllRooms(self, rooms: List[List[int]]) -> bool:\n        visited = [False] * len(rooms)\n        visited[0] = True\n        queue = deque([0])\n        count = 1\n        while queue:\n            for key in rooms[queue.popleft()]:\n                if not visited[key]:\n                    visited[key] = True\n                    count += 1\n                    queue.append(key)\n        return count == len(rooms)\n"
+    }
+  ]
+}

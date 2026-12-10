@@ -1,0 +1,484 @@
+{
+  "platform": "LeetCode",
+  "number": 209,
+  "code": "209",
+  "title": "Minimum Size Subarray Sum",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "binary-search",
+    "sliding-window",
+    "prefix-sum"
+  ],
+  "url": "https://leetcode.com/problems/minimum-size-subarray-sum/",
+  "style": "solution",
+  "function": "minSubArrayLen",
+  "statement": "<p>Given an array of positive integers <code>nums</code> and a positive integer <code>target</code>, find the length of the shortest contiguous subarray whose sum is at least <code>target</code>.</p>\n<p>If no subarray reaches the target, return 0.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: target = 7, nums = [2,3,1,2,4,3]\nOutput: 2\nExplanation: [4,3] sums to 7 and no single element reaches 7.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: target = 4, nums = [1,4,4]\nOutput: 1</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: target = 11, nums = [1,1,1,1,1,1,1,1]\nOutput: 0</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= target &lt;= 10^9\n1 &lt;= nums.length &lt;= 10^5\n1 &lt;= nums[i] &lt;= 10^4</pre>",
+  "hints": [
+    "Try every start index and extend until the sum reaches target. That is O(n^2).",
+    "All numbers are positive, so adding an element only increases the sum and removing one only decreases it. A window that grows on the right and shrinks on the left is monotone.",
+    "Expand right; while the window sum is >= target, record its length and shrink from the left."
+  ],
+  "starter": "class Solution:\n    def minSubArrayLen(self, target: int, nums: List[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        7,
+        [
+          2,
+          3,
+          1,
+          2,
+          4,
+          3
+        ]
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        4,
+        [
+          1,
+          4,
+          4
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        11,
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        5,
+        [
+          5
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        6,
+        [
+          5
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        3,
+        [
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        100,
+        [
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        15,
+        [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        4,
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          5
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        11,
+        [
+          2,
+          1,
+          7,
+          6,
+          6
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        23,
+        [
+          3,
+          1,
+          2,
+          1,
+          5,
+          5,
+          9
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        37,
+        [
+          6,
+          3,
+          1,
+          9,
+          7,
+          7,
+          4,
+          7
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        14,
+        [
+          4,
+          7,
+          2,
+          2,
+          7,
+          2,
+          9
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        12,
+        [
+          7,
+          2
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        43,
+        [
+          7,
+          3,
+          7,
+          1,
+          9,
+          9,
+          2,
+          8,
+          2,
+          2
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        15,
+        [
+          4,
+          6,
+          4,
+          8
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        34,
+        [
+          7,
+          7,
+          5,
+          6,
+          4,
+          7,
+          7,
+          2,
+          1,
+          1,
+          5,
+          4
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        4,
+        [
+          6,
+          6,
+          4
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        33,
+        [
+          3,
+          5,
+          9,
+          5,
+          6,
+          7,
+          2,
+          5,
+          4,
+          2
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        2,
+        [
+          1,
+          1,
+          7,
+          3,
+          5,
+          5,
+          2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        21,
+        [
+          7,
+          8,
+          9,
+          8
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        10,
+        [
+          4,
+          4,
+          1
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        16,
+        [
+          2,
+          3,
+          3,
+          8,
+          5
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        9,
+        [
+          3,
+          3
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        20,
+        [
+          5,
+          5,
+          9
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        20,
+        [
+          2,
+          4,
+          8,
+          6,
+          9,
+          7
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        54,
+        [
+          9,
+          5,
+          7,
+          2,
+          8,
+          7,
+          9,
+          3,
+          2
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        20,
+        [
+          8,
+          1,
+          2,
+          8,
+          8,
+          6,
+          8,
+          9,
+          4,
+          7,
+          2
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        5,
+        [
+          8,
+          5,
+          4,
+          8,
+          6,
+          4
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        48,
+        [
+          6,
+          2,
+          2,
+          9,
+          1,
+          1,
+          4,
+          7,
+          7,
+          1,
+          9,
+          9
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        31,
+        [
+          6,
+          1,
+          5,
+          8,
+          3,
+          9,
+          5,
+          8
+        ]
+      ],
+      "expected": 5
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Sliding window",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Keep a running window sum. Each time it reaches the target, shrink from the left as far as possible and record the length.",
+      "code": "class Solution:\n    def minSubArrayLen(self, target: int, nums: List[int]) -> int:\n        best = inf\n        left = total = 0\n        for right, x in enumerate(nums):\n            total += x\n            while total >= target:\n                best = min(best, right - left + 1)\n                total -= nums[left]\n                left += 1\n        return 0 if best == inf else best\n"
+    },
+    {
+      "name": "Prefix sums + binary search",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Prefix sums are strictly increasing because every number is positive. For each start i binary search the first prefix >= pre[i] + target.",
+      "code": "class Solution:\n    def minSubArrayLen(self, target: int, nums: List[int]) -> int:\n        pre = [0]\n        for x in nums:\n            pre.append(pre[-1] + x)\n        n = len(nums)\n        best = inf\n        for i in range(n):\n            j = bisect_left(pre, pre[i] + target)\n            if j <= n:\n                best = min(best, j - i)\n        return 0 if best == inf else best\n"
+    }
+  ],
+  "lab": {
+    "week": 7,
+    "star": true
+  }
+}

@@ -1,0 +1,232 @@
+{
+  "platform": "LeetCode",
+  "number": 1204,
+  "code": "1204",
+  "title": "Last Person to Fit in the Bus",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "window",
+    "cte",
+    "aggregate"
+  ],
+  "url": "https://leetcode.com/problems/last-person-to-fit-in-the-bus/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>People wait in a line and board a bus one at a time in increasing order of <code>turn</code>. The bus can carry at most <b>1000</b> kg in total (a total of exactly 1000 is allowed). Boarding stops as soon as the next person would push the total weight over the limit.</p><p>Return a single column <code>person_name</code> with the name of the <b>last person who gets on</b>. If nobody fits, return no rows. Every <code>turn</code> is unique and every weight is positive.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Queue</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>person_id</code></td><td>integer (primary key)</td></tr><tr><td><code>person_name</code></td><td>text</td></tr><tr><td><code>weight</code></td><td>integer</td></tr><tr><td><code>turn</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Queue</code></p><table class=\"ex\"><thead><tr><th>person_id</th><th>person_name</th><th>weight</th><th>turn</th></tr></thead><tbody><tr><td>5</td><td>Alice</td><td>250</td><td>1</td></tr><tr><td>4</td><td>Bob</td><td>175</td><td>5</td></tr><tr><td>3</td><td>Alex</td><td>350</td><td>2</td></tr><tr><td>6</td><td>John</td><td>400</td><td>3</td></tr><tr><td>1</td><td>Winston</td><td>500</td><td>6</td></tr><tr><td>2</td><td>Marie</td><td>200</td><td>4</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>person_name</th></tr></thead><tbody><tr><td>John</td></tr></tbody></table>\n<p>Running totals by turn: 250, 600, 1000, 1200, ... John arrives third and brings the bus to exactly 1000.</p>",
+  "hints": [
+    "Order people by turn and compute how heavy the bus is after each of them boards.",
+    "SUM(weight) OVER (ORDER BY turn) gives that running total in one pass.",
+    "Keep rows with running total <= 1000; the one with the largest total (or turn) is the answer, so use ORDER BY ... DESC LIMIT 1."
+  ],
+  "starter": "-- Name of the last person who still fits under 1000 kg\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Queue (person_id INTEGER PRIMARY KEY, person_name TEXT, weight INTEGER, turn INTEGER);\nINSERT INTO Queue VALUES\n  (5, 'Alice', 250, 1),\n  (4, 'Bob', 175, 5),\n  (3, 'Alex', 350, 2),\n  (6, 'John', 400, 3),\n  (1, 'Winston', 500, 6),\n  (2, 'Marie', 200, 4);\n",
+      "expected": {
+        "columns": [
+          "person_name"
+        ],
+        "rows": [
+          [
+            "John"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Queue (person_id INTEGER PRIMARY KEY, person_name TEXT, weight INTEGER, turn INTEGER);\nINSERT INTO Queue VALUES\n  (1, 'Ana', 1200, 1);\n",
+      "expected": {
+        "columns": [
+          "person_name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queue (person_id INTEGER PRIMARY KEY, person_name TEXT, weight INTEGER, turn INTEGER);\nINSERT INTO Queue VALUES\n  (1, 'Ana', 1000, 1),\n  (2, 'Ben', 100, 2);\n",
+      "expected": {
+        "columns": [
+          "person_name"
+        ],
+        "rows": [
+          [
+            "Ana"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queue (person_id INTEGER PRIMARY KEY, person_name TEXT, weight INTEGER, turn INTEGER);\nINSERT INTO Queue VALUES\n  (1, 'Ana', 400, 2),\n  (2, 'Ben', 500, 1),\n  (3, 'Cara', 50, 3);\n",
+      "expected": {
+        "columns": [
+          "person_name"
+        ],
+        "rows": [
+          [
+            "Cara"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queue (person_id INTEGER PRIMARY KEY, person_name TEXT, weight INTEGER, turn INTEGER);\nINSERT INTO Queue VALUES\n  (1, 'Ana', 500, 1),\n  (2, 'Ben', 700, 2),\n  (3, 'Cara', 10, 3);\n",
+      "expected": {
+        "columns": [
+          "person_name"
+        ],
+        "rows": [
+          [
+            "Ana"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queue (person_id INTEGER PRIMARY KEY, person_name TEXT, weight INTEGER, turn INTEGER);\nINSERT INTO Queue VALUES\n  (1, 'Ana', 200, 3),\n  (2, 'Raj', 250, 1),\n  (3, 'Mo', 300, 2);\n",
+      "expected": {
+        "columns": [
+          "person_name"
+        ],
+        "rows": [
+          [
+            "Ana"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queue (person_id INTEGER PRIMARY KEY, person_name TEXT, weight INTEGER, turn INTEGER);\nINSERT INTO Queue VALUES\n  (1, 'Cara', 100, 4),\n  (2, 'Dev', 150, 2),\n  (3, 'Mo', 300, 3),\n  (4, 'Ben', 150, 1);\n",
+      "expected": {
+        "columns": [
+          "person_name"
+        ],
+        "rows": [
+          [
+            "Cara"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queue (person_id INTEGER PRIMARY KEY, person_name TEXT, weight INTEGER, turn INTEGER);\nINSERT INTO Queue VALUES\n  (1, 'Nia', 200, 6),\n  (2, 'Omar', 300, 1),\n  (3, 'Dev', 150, 5),\n  (4, 'Gus', 300, 3),\n  (5, 'Ana', 300, 4),\n  (6, 'Kai', 400, 2);\n",
+      "expected": {
+        "columns": [
+          "person_name"
+        ],
+        "rows": [
+          [
+            "Gus"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queue (person_id INTEGER PRIMARY KEY, person_name TEXT, weight INTEGER, turn INTEGER);\nINSERT INTO Queue VALUES\n  (1, 'Lena', 400, 4),\n  (2, 'Pia', 250, 5),\n  (3, 'Gus', 500, 6),\n  (4, 'Kai', 400, 1),\n  (5, 'Jo', 300, 2),\n  (6, 'Quin', 250, 3),\n  (7, 'Tom', 100, 7);\n",
+      "expected": {
+        "columns": [
+          "person_name"
+        ],
+        "rows": [
+          [
+            "Quin"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queue (person_id INTEGER PRIMARY KEY, person_name TEXT, weight INTEGER, turn INTEGER);\nINSERT INTO Queue VALUES\n  (1, 'Mo', 400, 3),\n  (2, 'Eli', 500, 5),\n  (3, 'Lena', 500, 6),\n  (4, 'Hana', 500, 8),\n  (5, 'Ben', 100, 7),\n  (6, 'Gus', 400, 1),\n  (7, 'Ana', 200, 2),\n  (8, 'Sia', 500, 4);\n",
+      "expected": {
+        "columns": [
+          "person_name"
+        ],
+        "rows": [
+          [
+            "Mo"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queue (person_id INTEGER PRIMARY KEY, person_name TEXT, weight INTEGER, turn INTEGER);\nINSERT INTO Queue VALUES\n  (1, 'Tom', 300, 1),\n  (2, 'Dev', 500, 6),\n  (3, 'Hana', 300, 4),\n  (4, 'Mo', 100, 7),\n  (5, 'Ben', 250, 3),\n  (6, 'Nia', 150, 2),\n  (7, 'Fay', 300, 5),\n  (8, 'Lena', 200, 8);\n",
+      "expected": {
+        "columns": [
+          "person_name"
+        ],
+        "rows": [
+          [
+            "Hana"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queue (person_id INTEGER PRIMARY KEY, person_name TEXT, weight INTEGER, turn INTEGER);\nINSERT INTO Queue VALUES\n  (1, 'Omar', 400, 1),\n  (2, 'Nia', 200, 5),\n  (3, 'Hana', 200, 7),\n  (4, 'Gus', 200, 6),\n  (5, 'Kai', 400, 3),\n  (6, 'Ben', 100, 4),\n  (7, 'Sia', 150, 2);\n",
+      "expected": {
+        "columns": [
+          "person_name"
+        ],
+        "rows": [
+          [
+            "Kai"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queue (person_id INTEGER PRIMARY KEY, person_name TEXT, weight INTEGER, turn INTEGER);\nINSERT INTO Queue VALUES\n  (1, 'Jo', 300, 1),\n  (2, 'Mo', 250, 3),\n  (3, 'Tom', 200, 2);\n",
+      "expected": {
+        "columns": [
+          "person_name"
+        ],
+        "rows": [
+          [
+            "Mo"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Running total window",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Compute the cumulative weight in turn order, drop rows over the limit, and take the one with the highest turn.",
+      "code": "WITH loaded AS (\n  SELECT person_name, turn,\n         SUM(weight) OVER (ORDER BY turn) AS total_weight\n  FROM Queue\n)\nSELECT person_name\nFROM loaded\nWHERE total_weight <= 1000\nORDER BY turn DESC\nLIMIT 1;\n"
+    },
+    {
+      "name": "Self join running total",
+      "time": "O(n^2)",
+      "space": "O(n)",
+      "explanation": "For each person sum the weights of everyone with an equal or earlier turn using a self join.",
+      "code": "SELECT a.person_name\nFROM Queue a\nJOIN Queue b ON b.turn <= a.turn\nGROUP BY a.person_id, a.person_name, a.turn\nHAVING SUM(b.weight) <= 1000\nORDER BY a.turn DESC\nLIMIT 1;\n"
+    }
+  ]
+}

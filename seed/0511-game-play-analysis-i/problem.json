@@ -1,0 +1,316 @@
+{
+  "platform": "LeetCode",
+  "number": 511,
+  "code": "511",
+  "title": "Game Play Analysis I",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "group-by",
+    "aggregate"
+  ],
+  "url": "https://leetcode.com/problems/game-play-analysis-i/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>The <code>Activity</code> table records every day on which a player logged in, with the device used and the number of games played that day. For each player, find the date of their <b>first</b> login.</p><p>Return two columns: <code>player_id</code> and <code>first_login</code>. One row per player, any order.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Activity</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>player_id</code></td><td>integer (primary key)</td></tr><tr><td><code>device_id</code></td><td>integer</td></tr><tr><td><code>event_date</code></td><td>text (primary key)</td></tr><tr><td><code>games_played</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Activity</code></p><table class=\"ex\"><thead><tr><th>player_id</th><th>device_id</th><th>event_date</th><th>games_played</th></tr></thead><tbody><tr><td>1</td><td>2</td><td>2024-03-01</td><td>5</td></tr><tr><td>1</td><td>2</td><td>2024-03-02</td><td>6</td></tr><tr><td>2</td><td>3</td><td>2024-03-02</td><td>1</td></tr><tr><td>2</td><td>4</td><td>2024-03-01</td><td>0</td></tr><tr><td>3</td><td>1</td><td>2024-03-04</td><td>5</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>player_id</th><th>first_login</th></tr></thead><tbody><tr><td>1</td><td>2024-03-01</td></tr><tr><td>2</td><td>2024-03-01</td></tr><tr><td>3</td><td>2024-03-04</td></tr></tbody></table>",
+  "hints": [
+    "You need one answer per player, so think about grouping.",
+    "The earliest of a set of dates is its minimum.",
+    "SELECT player_id, MIN(event_date) AS first_login ... GROUP BY player_id."
+  ],
+  "starter": "-- player_id and the earliest event_date, as first_login\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (1, 2, '2024-03-01', 5),\n  (1, 2, '2024-03-02', 6),\n  (2, 3, '2024-03-02', 1),\n  (2, 4, '2024-03-01', 0),\n  (3, 1, '2024-03-04', 5);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "first_login"
+        ],
+        "rows": [
+          [
+            1,
+            "2024-03-01"
+          ],
+          [
+            2,
+            "2024-03-01"
+          ],
+          [
+            3,
+            "2024-03-04"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "first_login"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (7, 1, '2024-03-05', 3);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "first_login"
+        ],
+        "rows": [
+          [
+            7,
+            "2024-03-05"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (1, 1, '2024-03-03', 0),\n  (1, 1, '2024-03-01', 2),\n  (1, 2, '2024-03-02', 2);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "first_login"
+        ],
+        "rows": [
+          [
+            1,
+            "2024-03-01"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (1, 1, '2024-03-01', 1),\n  (2, 1, '2024-03-01', 1);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "first_login"
+        ],
+        "rows": [
+          [
+            1,
+            "2024-03-01"
+          ],
+          [
+            2,
+            "2024-03-01"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (1, 1, '2024-03-05', 7),\n  (1, 1, '2024-03-06', 9);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "first_login"
+        ],
+        "rows": [
+          [
+            1,
+            "2024-03-05"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (2, 2, '2024-03-03', 4),\n  (1, 1, '2024-03-05', 5),\n  (3, 4, '2024-03-06', 8),\n  (4, 3, '2024-03-01', 2),\n  (4, 2, '2024-03-06', 5),\n  (1, 1, '2024-03-06', 7),\n  (4, 3, '2024-03-05', 9),\n  (1, 4, '2024-03-03', 2);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "first_login"
+        ],
+        "rows": [
+          [
+            1,
+            "2024-03-03"
+          ],
+          [
+            2,
+            "2024-03-03"
+          ],
+          [
+            3,
+            "2024-03-06"
+          ],
+          [
+            4,
+            "2024-03-01"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (3, 1, '2024-03-01', 8),\n  (1, 1, '2024-03-05', 2),\n  (1, 3, '2024-03-01', 3),\n  (4, 1, '2024-03-05', 9),\n  (5, 4, '2024-03-02', 5);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "first_login"
+        ],
+        "rows": [
+          [
+            1,
+            "2024-03-01"
+          ],
+          [
+            3,
+            "2024-03-01"
+          ],
+          [
+            4,
+            "2024-03-05"
+          ],
+          [
+            5,
+            "2024-03-02"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (1, 1, '2024-03-01', 6),\n  (1, 2, '2024-03-06', 2),\n  (1, 4, '2024-03-05', 2),\n  (1, 3, '2024-03-03', 1);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "first_login"
+        ],
+        "rows": [
+          [
+            1,
+            "2024-03-01"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (2, 4, '2024-03-03', 2),\n  (2, 2, '2024-03-02', 0);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "first_login"
+        ],
+        "rows": [
+          [
+            2,
+            "2024-03-02"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (1, 4, '2024-03-04', 3),\n  (3, 4, '2024-03-02', 7),\n  (2, 4, '2024-03-03', 1);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "first_login"
+        ],
+        "rows": [
+          [
+            1,
+            "2024-03-04"
+          ],
+          [
+            2,
+            "2024-03-03"
+          ],
+          [
+            3,
+            "2024-03-02"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (5, 4, '2024-03-03', 0),\n  (6, 3, '2024-03-04', 9);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "first_login"
+        ],
+        "rows": [
+          [
+            5,
+            "2024-03-03"
+          ],
+          [
+            6,
+            "2024-03-04"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (1, 4, '2024-03-06', 4),\n  (2, 2, '2024-03-01', 6),\n  (3, 2, '2024-03-01', 9),\n  (2, 3, '2024-03-05', 8),\n  (1, 1, '2024-03-04', 4),\n  (3, 1, '2024-03-06', 0),\n  (2, 4, '2024-03-04', 4),\n  (3, 2, '2024-03-05', 3),\n  (4, 3, '2024-03-01', 9),\n  (4, 2, '2024-03-02', 2),\n  (1, 4, '2024-03-03', 4),\n  (4, 3, '2024-03-04', 0);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "first_login"
+        ],
+        "rows": [
+          [
+            1,
+            "2024-03-03"
+          ],
+          [
+            2,
+            "2024-03-01"
+          ],
+          [
+            3,
+            "2024-03-01"
+          ],
+          [
+            4,
+            "2024-03-01"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "GROUP BY with MIN",
+      "time": "O(n)",
+      "space": "O(p)",
+      "explanation": "Group the rows by player and take the smallest date in each group.",
+      "code": "SELECT player_id,\n       MIN(event_date) AS first_login\nFROM Activity\nGROUP BY player_id;\n"
+    },
+    {
+      "name": "Window function",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Rank each player's days from the earliest and keep rank 1.",
+      "code": "WITH ranked AS (\n  SELECT player_id, event_date,\n         ROW_NUMBER() OVER (PARTITION BY player_id ORDER BY event_date) AS rn\n  FROM Activity\n)\nSELECT player_id, event_date AS first_login\nFROM ranked\nWHERE rn = 1;\n"
+    }
+  ]
+}

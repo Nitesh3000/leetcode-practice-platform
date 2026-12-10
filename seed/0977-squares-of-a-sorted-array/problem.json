@@ -1,0 +1,834 @@
+{
+  "platform": "LeetCode",
+  "number": 977,
+  "code": "977",
+  "title": "Squares of a Sorted Array",
+  "difficulty": "Easy",
+  "tags": [
+    "array",
+    "two-pointers",
+    "sorting"
+  ],
+  "url": "https://leetcode.com/problems/squares-of-a-sorted-array/",
+  "style": "solution",
+  "function": "sortedSquares",
+  "statement": "<p><code>nums</code> is sorted in non-decreasing order and may contain negative numbers. Return a new list of the squares of its elements, also sorted in non-decreasing order.</p>\n<p>Sorting the squares is simple; try to do it in linear time using the fact that the input is already ordered.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [-3,-1,0,2]\nOutput: [0,1,4,9]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [1,2,3]\nOutput: [1,4,9]</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 10^4\n-10^4 &lt;= nums[i] &lt;= 10^4\nnums is sorted in non-decreasing order.</pre>",
+  "hints": [
+    "The squares are not sorted because large negatives become large positives. But the largest square is always at one of the two ends.",
+    "Use two pointers at the left and right ends and compare absolute values.",
+    "Fill the output from the back: put the larger square in the last free slot and move that pointer inwards."
+  ],
+  "starter": "class Solution:\n    def sortedSquares(self, nums: list[int]) -> list[int]:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          -3,
+          -1,
+          0,
+          2
+        ]
+      ],
+      "expected": [
+        0,
+        1,
+        4,
+        9
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": [
+        1,
+        4,
+        9
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0
+        ]
+      ],
+      "expected": [
+        0
+      ]
+    },
+    {
+      "args": [
+        [
+          -5
+        ]
+      ],
+      "expected": [
+        25
+      ]
+    },
+    {
+      "args": [
+        [
+          -2,
+          -2
+        ]
+      ],
+      "expected": [
+        4,
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          -4,
+          -1,
+          0,
+          3,
+          10
+        ]
+      ],
+      "expected": [
+        0,
+        1,
+        9,
+        16,
+        100
+      ]
+    },
+    {
+      "args": [
+        [
+          -7,
+          -3,
+          2,
+          3,
+          11
+        ]
+      ],
+      "expected": [
+        4,
+        9,
+        9,
+        49,
+        121
+      ]
+    },
+    {
+      "args": [
+        [
+          -5,
+          -4,
+          -3,
+          -2,
+          -1
+        ]
+      ],
+      "expected": [
+        1,
+        4,
+        9,
+        16,
+        25
+      ]
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "args": [
+        [
+          -10000,
+          10000
+        ]
+      ],
+      "expected": [
+        100000000,
+        100000000
+      ]
+    },
+    {
+      "args": [
+        [
+          -1,
+          0,
+          1
+        ]
+      ],
+      "expected": [
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          -8669,
+          -8590,
+          -8018,
+          -6819,
+          -6553,
+          -5921,
+          -5906,
+          -5418,
+          -4822,
+          -4738,
+          -3931,
+          -3525,
+          -1880,
+          -1553,
+          -1133,
+          -1065,
+          -763,
+          -647,
+          -376,
+          3809,
+          4233,
+          4657,
+          4770,
+          4843,
+          5122,
+          5181,
+          7636,
+          7684,
+          8235,
+          8486,
+          8903,
+          9364,
+          9643,
+          9941
+        ]
+      ],
+      "expected": [
+        141376,
+        418609,
+        582169,
+        1134225,
+        1283689,
+        2411809,
+        3534400,
+        12425625,
+        14508481,
+        15452761,
+        17918289,
+        21687649,
+        22448644,
+        22752900,
+        23251684,
+        23454649,
+        26234884,
+        26842761,
+        29354724,
+        34880836,
+        35058241,
+        42941809,
+        46498761,
+        58308496,
+        59043856,
+        64288324,
+        67815225,
+        72012196,
+        73788100,
+        75151561,
+        79263409,
+        87684496,
+        92987449,
+        98823481
+      ]
+    },
+    {
+      "args": [
+        [
+          -9229,
+          -7246,
+          -6932,
+          -6661,
+          -6304,
+          -6013,
+          -5925,
+          -5908,
+          -5540,
+          -4279,
+          -3835,
+          -3649,
+          -3116,
+          -3070,
+          -2716,
+          -2395,
+          -2013,
+          -25,
+          567,
+          690,
+          1025,
+          1228,
+          1455,
+          1523,
+          2846,
+          2863,
+          3572,
+          4009,
+          4791,
+          4975,
+          5880,
+          6083,
+          6305,
+          6975,
+          7256,
+          7405,
+          7418,
+          8235,
+          9907
+        ]
+      ],
+      "expected": [
+        625,
+        321489,
+        476100,
+        1050625,
+        1507984,
+        2117025,
+        2319529,
+        4052169,
+        5736025,
+        7376656,
+        8099716,
+        8196769,
+        9424900,
+        9709456,
+        12759184,
+        13315201,
+        14707225,
+        16072081,
+        18309841,
+        22953681,
+        24750625,
+        30691600,
+        34574400,
+        34904464,
+        35105625,
+        36156169,
+        37002889,
+        39740416,
+        39753025,
+        44368921,
+        48052624,
+        48650625,
+        52504516,
+        52649536,
+        54834025,
+        55026724,
+        67815225,
+        85174441,
+        98148649
+      ]
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": [
+        0,
+        1,
+        4,
+        9
+      ]
+    },
+    {
+      "args": [
+        [
+          -8840,
+          -8642,
+          -4662,
+          -966,
+          -648,
+          -251,
+          5682,
+          9205
+        ]
+      ],
+      "expected": [
+        63001,
+        419904,
+        933156,
+        21734244,
+        32285124,
+        74684164,
+        78145600,
+        84732025
+      ]
+    },
+    {
+      "args": [
+        [
+          2
+        ]
+      ],
+      "expected": [
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          7,
+          10
+        ]
+      ],
+      "expected": [
+        4,
+        9,
+        49,
+        100
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          9,
+          9,
+          9
+        ]
+      ],
+      "expected": [
+        4,
+        9,
+        81,
+        81,
+        81
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          -3,
+          -3,
+          -2,
+          -2,
+          -2,
+          -2,
+          -2,
+          -2,
+          -2,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          3,
+          3,
+          3
+        ]
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          -2,
+          -2,
+          0,
+          1
+        ]
+      ],
+      "expected": [
+        0,
+        1,
+        4,
+        4,
+        9
+      ]
+    },
+    {
+      "args": [
+        [
+          -8,
+          -7,
+          1,
+          2,
+          3,
+          4,
+          7,
+          8,
+          9
+        ]
+      ],
+      "expected": [
+        1,
+        4,
+        9,
+        16,
+        49,
+        49,
+        64,
+        64,
+        81
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          -3,
+          -3,
+          -3,
+          -3,
+          -2,
+          -2,
+          -2,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          3,
+          3,
+          3
+        ]
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          -2,
+          -1,
+          0,
+          0,
+          3,
+          3
+        ]
+      ],
+      "expected": [
+        0,
+        0,
+        1,
+        4,
+        9,
+        9,
+        9
+      ]
+    },
+    {
+      "args": [
+        [
+          -10,
+          -9,
+          -7,
+          -6,
+          -5,
+          -4,
+          -2,
+          -1,
+          3,
+          3,
+          6,
+          6,
+          9,
+          10
+        ]
+      ],
+      "expected": [
+        1,
+        4,
+        9,
+        9,
+        16,
+        25,
+        36,
+        36,
+        36,
+        49,
+        81,
+        81,
+        100,
+        100
+      ]
+    },
+    {
+      "args": [
+        [
+          -8,
+          -7,
+          -6,
+          -5,
+          -5,
+          -4,
+          4,
+          5,
+          6,
+          6,
+          7,
+          7,
+          7,
+          8
+        ]
+      ],
+      "expected": [
+        16,
+        16,
+        25,
+        25,
+        25,
+        36,
+        36,
+        36,
+        49,
+        49,
+        49,
+        49,
+        64,
+        64
+      ]
+    },
+    {
+      "args": [
+        [
+          -2
+        ]
+      ],
+      "expected": [
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          -2,
+          1
+        ]
+      ],
+      "expected": [
+        1,
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          -3,
+          -3,
+          -3,
+          -3,
+          -3,
+          -3,
+          -2,
+          -2,
+          -2,
+          -2,
+          -2,
+          -2,
+          -2,
+          -1,
+          -1,
+          -1,
+          0,
+          0,
+          0,
+          1,
+          2,
+          2,
+          2,
+          3,
+          3,
+          3,
+          3
+        ]
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9
+      ]
+    },
+    {
+      "args": [
+        [
+          -10,
+          -9,
+          -9,
+          -6,
+          -3,
+          -1,
+          0,
+          2,
+          2,
+          3,
+          3,
+          6,
+          7,
+          10
+        ]
+      ],
+      "expected": [
+        0,
+        1,
+        4,
+        4,
+        9,
+        9,
+        9,
+        36,
+        36,
+        49,
+        81,
+        81,
+        100,
+        100
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Two pointers, fill from the end",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Compare |nums[left]| and |nums[right]|. The larger one gives the next-largest square, written at the end of the result; move that pointer inward.",
+      "code": "class Solution:\n    def sortedSquares(self, nums: list[int]) -> list[int]:\n        n = len(nums)\n        result = [0] * n\n        left, right = 0, n - 1\n        for pos in range(n - 1, -1, -1):\n            if abs(nums[left]) > abs(nums[right]):\n                result[pos] = nums[left] ** 2\n                left += 1\n            else:\n                result[pos] = nums[right] ** 2\n                right -= 1\n        return result\n"
+    },
+    {
+      "name": "Square and sort",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Square every element and sort the new list. Easy and fast in practice, but it ignores the existing order.",
+      "code": "class Solution:\n    def sortedSquares(self, nums: list[int]) -> list[int]:\n        return sorted(x * x for x in nums)\n"
+    }
+  ],
+  "lab": {
+    "week": 2,
+    "star": false
+  }
+}

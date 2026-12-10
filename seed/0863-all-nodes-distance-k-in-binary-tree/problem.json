@@ -1,0 +1,656 @@
+{
+  "platform": "LeetCode",
+  "number": 863,
+  "code": "863",
+  "title": "All Nodes Distance K in Binary Tree",
+  "difficulty": "Medium",
+  "tags": [
+    "tree",
+    "depth-first-search",
+    "breadth-first-search",
+    "hash-table",
+    "binary-tree"
+  ],
+  "url": "https://leetcode.com/problems/all-nodes-distance-k-in-binary-tree/",
+  "style": "solution",
+  "function": "distanceK",
+  "statement": "<p>All node values in a binary tree are distinct. <code>target</code> is the <b>value</b> of one node of the tree. Return the values of all nodes whose distance from the target node is exactly <code>k</code>, where distance counts edges travelled along tree edges in any direction (up to the parent or down to a child). The answer may be in any order.</p>\n<p>A tree is written as a level-order list in which <code>null</code> marks a missing child (for example <code>[1,null,2]</code>); the judge turns it into real <code>TreeNode</code> objects for you.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: root = [3,5,1,6,2,0,8,null,null,7,4], target = 5, k = 2\nOutput: [7,4,1]\nExplanation: Nodes 7 and 4 are two steps below 5; node 1 is two steps away via the root 3.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: root = [1], target = 1, k = 3\nOutput: []</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= number of nodes &lt;= 500\n0 &lt;= Node.val &lt;= 500\nAll values are distinct\ntarget is the value of a node in the tree\n0 &lt;= k &lt;= 1000</pre>",
+  "hints": [
+    "Going down is easy; going up is the hard part, because nodes do not know their parents.",
+    "First walk the tree once and record each node's parent (or turn the tree into an undirected graph).",
+    "Then BFS outward from the target for k levels; the nodes in the last layer are the answer."
+  ],
+  "starter": "# Definition for a binary tree node (provided by the judge):\n# class TreeNode:\n#     def __init__(self, val=0, left=None, right=None):\n#         self.val = val\n#         self.left = left\n#         self.right = right\nclass Solution:\n    def distanceK(self, root: TreeNode, target: int, k: int) -> List[int]:\n        pass\n",
+  "arg_types": [
+    "tree_node",
+    null,
+    null
+  ],
+  "compare": "unordered",
+  "tests": [
+    {
+      "args": [
+        [
+          3,
+          5,
+          1,
+          6,
+          2,
+          0,
+          8,
+          null,
+          null,
+          7,
+          4
+        ],
+        5,
+        2
+      ],
+      "expected": [
+        7,
+        4,
+        1
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        1,
+        3
+      ],
+      "expected": [],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        1,
+        0
+      ],
+      "expected": [
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ],
+        2,
+        1
+      ],
+      "expected": [
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ],
+        1,
+        1
+      ],
+      "expected": [
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          null,
+          3,
+          2
+        ],
+        2,
+        1
+      ],
+      "expected": [
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          0,
+          2,
+          1,
+          null,
+          null,
+          3
+        ],
+        3,
+        3
+      ],
+      "expected": [
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        4,
+        4
+      ],
+      "expected": [
+        6,
+        7
+      ]
+    },
+    {
+      "args": [
+        [
+          36,
+          null,
+          44,
+          26,
+          3,
+          54,
+          null,
+          11,
+          30,
+          56
+        ],
+        3,
+        2
+      ],
+      "expected": [
+        36,
+        26
+      ]
+    },
+    {
+      "args": [
+        [
+          33,
+          43
+        ],
+        43,
+        2
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          22,
+          48,
+          43,
+          1,
+          32,
+          null,
+          3,
+          null,
+          null,
+          null,
+          55,
+          39
+        ],
+        32,
+        3
+      ],
+      "expected": [
+        43
+      ]
+    },
+    {
+      "args": [
+        [
+          33,
+          null,
+          7,
+          null,
+          1,
+          null,
+          53,
+          null,
+          16
+        ],
+        33,
+        5
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          60,
+          32,
+          33,
+          41,
+          37,
+          29,
+          null,
+          4,
+          null,
+          null,
+          8
+        ],
+        32,
+        5
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          25,
+          26,
+          52,
+          29,
+          10,
+          null,
+          null,
+          5,
+          53,
+          null,
+          31,
+          null,
+          null,
+          11,
+          null,
+          null,
+          null,
+          null,
+          19,
+          54,
+          null,
+          null,
+          56
+        ],
+        29,
+        3
+      ],
+      "expected": [
+        52,
+        31,
+        19
+      ]
+    },
+    {
+      "args": [
+        [
+          40,
+          17,
+          57,
+          null,
+          9,
+          15,
+          null,
+          49,
+          18,
+          50,
+          null,
+          44
+        ],
+        18,
+        0
+      ],
+      "expected": [
+        18
+      ]
+    },
+    {
+      "args": [
+        [
+          22
+        ],
+        22,
+        5
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          14,
+          19,
+          13,
+          null,
+          null,
+          null,
+          1,
+          null,
+          57
+        ],
+        19,
+        1
+      ],
+      "expected": [
+        14
+      ]
+    },
+    {
+      "args": [
+        [
+          48,
+          null,
+          40,
+          13
+        ],
+        13,
+        5
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          40,
+          null,
+          27,
+          0,
+          58,
+          null,
+          11,
+          null,
+          null,
+          null,
+          8
+        ],
+        58,
+        5
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          7,
+          13,
+          36,
+          null,
+          null,
+          16
+        ],
+        16,
+        4
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          21,
+          18,
+          45,
+          51,
+          13,
+          30,
+          null,
+          37,
+          38,
+          32,
+          35,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          58,
+          20,
+          null,
+          49,
+          null,
+          19
+        ],
+        20,
+        4
+      ],
+      "expected": [
+        21,
+        51,
+        58
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          41,
+          30,
+          3,
+          14,
+          null,
+          56,
+          53,
+          null,
+          null,
+          null,
+          51,
+          25,
+          27,
+          6,
+          null,
+          null,
+          null,
+          34,
+          4,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          48
+        ],
+        41,
+        1
+      ],
+      "expected": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "args": [
+        [
+          10,
+          41
+        ],
+        41,
+        3
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          33,
+          36
+        ],
+        36,
+        5
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          24,
+          null,
+          18,
+          null,
+          37,
+          55,
+          35,
+          57,
+          34
+        ],
+        55,
+        1
+      ],
+      "expected": [
+        37,
+        57,
+        34
+      ]
+    },
+    {
+      "args": [
+        [
+          20,
+          null,
+          0,
+          43,
+          21,
+          16,
+          null,
+          null,
+          null,
+          7
+        ],
+        20,
+        5
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          22,
+          null,
+          57,
+          20,
+          44,
+          0,
+          null,
+          null,
+          48,
+          12,
+          null,
+          41,
+          null,
+          null,
+          null,
+          null,
+          4,
+          18,
+          15
+        ],
+        18,
+        4
+      ],
+      "expected": [
+        44
+      ]
+    },
+    {
+      "args": [
+        [
+          16,
+          null,
+          48,
+          4,
+          31,
+          13,
+          56,
+          null,
+          null,
+          39,
+          33,
+          null,
+          null,
+          28,
+          52,
+          null,
+          null,
+          null,
+          null,
+          null,
+          40,
+          18,
+          null,
+          null,
+          35
+        ],
+        16,
+        3
+      ],
+      "expected": [
+        13,
+        56
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          48,
+          29,
+          45,
+          59,
+          null,
+          null,
+          41,
+          null,
+          null,
+          39
+        ],
+        45,
+        5
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          40,
+          30,
+          47,
+          null,
+          null,
+          19,
+          53,
+          null,
+          27
+        ],
+        30,
+        2
+      ],
+      "expected": [
+        47
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Parent map + BFS",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Record each node's parent, then run a BFS from the target through left, right and parent links for k steps.",
+      "code": "class Solution:\n    def distanceK(self, root: TreeNode, target: int, k: int) -> List[int]:\n        parent = {root: None}\n        start = None\n        stack = [root]\n        while stack:\n            node = stack.pop()\n            if node.val == target:\n                start = node\n            for child in (node.left, node.right):\n                if child:\n                    parent[child] = node\n                    stack.append(child)\n        seen = {start}\n        frontier = [start]\n        for _ in range(k):\n            nxt = []\n            for node in frontier:\n                for nb in (node.left, node.right, parent[node]):\n                    if nb and nb not in seen:\n                        seen.add(nb)\n                        nxt.append(nb)\n            frontier = nxt\n        return [node.val for node in frontier]\n"
+    },
+    {
+      "name": "One DFS returning the distance to the target",
+      "time": "O(n)",
+      "space": "O(h)",
+      "explanation": "dfs(node) returns the distance from node to the target if the target is in its subtree (else -1). On the way back up, collect nodes in the opposite subtree at the matching depth.",
+      "code": "class Solution:\n    def distanceK(self, root: TreeNode, target: int, k: int) -> List[int]:\n        res = []\n\n        def collect(node, d):\n            if not node:\n                return\n            if d == k:\n                res.append(node.val)\n                return\n            collect(node.left, d + 1)\n            collect(node.right, d + 1)\n\n        def dfs(node):\n            if not node:\n                return -1\n            if node.val == target:\n                collect(node, 0)\n                return 0\n            l = dfs(node.left)\n            r = dfs(node.right)\n            if l == -1 and r == -1:\n                return -1\n            d = (l if l != -1 else r) + 1\n            if d == k:\n                res.append(node.val)\n            elif d < k:\n                collect(node.right if l != -1 else node.left, d + 1)\n            return d\n\n        dfs(root)\n        return res\n"
+    }
+  ],
+  "lab": {
+    "week": 9,
+    "star": true
+  }
+}

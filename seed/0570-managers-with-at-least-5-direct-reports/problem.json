@@ -1,0 +1,214 @@
+{
+  "platform": "LeetCode",
+  "number": 570,
+  "code": "570",
+  "title": "Managers with at Least 5 Direct Reports",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "group-by",
+    "having",
+    "self-join"
+  ],
+  "url": "https://leetcode.com/problems/managers-with-at-least-5-direct-reports/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Each row of <code>Employee</code> may point to a manager through <code>managerId</code> (which is the <code>id</code> of another employee, or <code>NULL</code> for someone with no manager). Find the managers that have <b>five or more</b> employees reporting directly to them.</p><p>Return only the manager's <code>name</code>. Any order.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Employee</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>name</code></td><td>text</td></tr><tr><td><code>department</code></td><td>text</td></tr><tr><td><code>managerId</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Employee</code></p><table class=\"ex\"><thead><tr><th>id</th><th>name</th><th>department</th><th>managerId</th></tr></thead><tbody><tr><td>1</td><td>Ola</td><td>A</td><td>NULL</td></tr><tr><td>2</td><td>Pat</td><td>A</td><td>1</td></tr><tr><td>3</td><td>Quy</td><td>A</td><td>1</td></tr><tr><td>4</td><td>Rue</td><td>A</td><td>1</td></tr><tr><td>5</td><td>Sam</td><td>B</td><td>1</td></tr><tr><td>6</td><td>Tia</td><td>B</td><td>1</td></tr><tr><td>7</td><td>Uma</td><td>B</td><td>5</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>name</th></tr></thead><tbody><tr><td>Ola</td></tr></tbody></table>",
+  "hints": [
+    "Count how many rows point at each managerId.",
+    "Keep only the groups whose count is at least 5 (HAVING), ignoring NULL managers.",
+    "Join the surviving manager ids back to Employee to get the names."
+  ],
+  "starter": "-- names of employees with at least 5 direct reports\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, department TEXT, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Ola', 'A', NULL),\n  (2, 'Pat', 'A', 1),\n  (3, 'Quy', 'A', 1),\n  (4, 'Rue', 'A', 1),\n  (5, 'Sam', 'B', 1),\n  (6, 'Tia', 'B', 1),\n  (7, 'Uma', 'B', 5);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Ola"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, department TEXT, managerId INTEGER);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, department TEXT, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Mira', 'Dev', NULL),\n  (2, 'Emp0', 'Dev', 1),\n  (3, 'Emp1', 'Dev', 1),\n  (4, 'Emp2', 'Dev', 1),\n  (5, 'Emp3', 'Dev', 1);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, department TEXT, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Mira', 'Dev', NULL),\n  (2, 'Emp0', 'Dev', 1),\n  (3, 'Emp1', 'Dev', 1),\n  (4, 'Emp2', 'Dev', 1),\n  (5, 'Emp3', 'Dev', 1),\n  (6, 'Emp4', 'Dev', 1);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Mira"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, department TEXT, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'A', 'x', NULL),\n  (2, 'B', 'x', 1);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, department TEXT, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Mira', 'Dev', NULL),\n  (2, 'Emp0', 'Dev', 1),\n  (3, 'Emp1', 'Dev', 1),\n  (4, 'Emp2', 'Dev', 1),\n  (5, 'Emp3', 'Dev', 1),\n  (6, 'Emp4', 'Dev', 1),\n  (10, 'Z0', 'x', 2),\n  (11, 'Z1', 'x', 2),\n  (12, 'Z2', 'x', 2),\n  (13, 'Z3', 'x', 2),\n  (14, 'Z4', 'x', 2);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Emp0"
+          ],
+          [
+            "Mira"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, department TEXT, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Nia', 'Dev', 3),\n  (2, 'Hana', 'Dev', NULL),\n  (3, 'Lena', 'Ops', NULL),\n  (4, 'Cara', 'Dev', 1),\n  (5, 'Ana', 'Dev', 1),\n  (6, 'Sia', 'Ops', 2),\n  (7, 'Ivan', 'Dev', 2),\n  (8, 'Kai', 'Ops', 2),\n  (9, 'Jo', 'Ops', 2),\n  (10, 'Pia', 'Ops', 2),\n  (11, 'Quin', 'Ops', 1),\n  (12, 'Omar', 'Dev', 1);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Hana"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, department TEXT, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Ivan', 'Ops', 3),\n  (2, 'Ben', 'Dev', NULL),\n  (3, 'Pia', 'Dev', 1),\n  (4, 'Gus', 'Ops', 3),\n  (5, 'Jo', 'Ops', 2),\n  (6, 'Lena', 'Ops', 3),\n  (7, 'Mo', 'Dev', 1),\n  (8, 'Fay', 'Dev', NULL),\n  (9, 'Raj', 'Ops', 1);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, department TEXT, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Kai', 'Ops', NULL),\n  (2, 'Quin', 'Ops', 1),\n  (3, 'Fay', 'Ops', NULL),\n  (4, 'Ben', 'Ops', NULL),\n  (5, 'Nia', 'Dev', 2),\n  (6, 'Lena', 'Ops', NULL),\n  (7, 'Hana', 'Dev', 3),\n  (8, 'Omar', 'Dev', 2),\n  (9, 'Ana', 'Ops', 3),\n  (10, 'Dev', 'Dev', 3),\n  (11, 'Tom', 'Dev', 2);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, department TEXT, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Ben', 'Ops', NULL),\n  (2, 'Quin', 'Ops', NULL),\n  (3, 'Ivan', 'Ops', 1),\n  (4, 'Ana', 'Dev', 3),\n  (5, 'Dev', 'Dev', 2),\n  (6, 'Eli', 'Ops', 3),\n  (7, 'Kai', 'Ops', 2),\n  (8, 'Raj', 'Ops', 3);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, department TEXT, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Jo', 'Dev', 3),\n  (2, 'Ivan', 'Dev', NULL),\n  (3, 'Mo', 'Ops', 1),\n  (4, 'Cara', 'Ops', NULL),\n  (5, 'Nia', 'Dev', 1),\n  (6, 'Pia', 'Ops', 3),\n  (7, 'Tom', 'Dev', NULL),\n  (8, 'Hana', 'Ops', 1),\n  (9, 'Eli', 'Ops', 2),\n  (10, 'Omar', 'Ops', NULL),\n  (11, 'Lena', 'Dev', 3),\n  (12, 'Dev', 'Dev', 3);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, department TEXT, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Ben', 'Ops', NULL),\n  (2, 'Jo', 'Dev', 3),\n  (3, 'Dev', 'Ops', 2),\n  (4, 'Hana', 'Ops', NULL),\n  (5, 'Pia', 'Ops', 1);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, department TEXT, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Quin', 'Ops', NULL),\n  (2, 'Mo', 'Ops', 3),\n  (3, 'Gus', 'Ops', 1),\n  (4, 'Ivan', 'Ops', 3),\n  (5, 'Ben', 'Dev', 3),\n  (6, 'Omar', 'Ops', NULL),\n  (7, 'Raj', 'Dev', 1),\n  (8, 'Tom', 'Ops', 2);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, department TEXT, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Dev', 'Ops', NULL),\n  (2, 'Ben', 'Ops', NULL),\n  (3, 'Hana', 'Ops', NULL),\n  (4, 'Sia', 'Ops', NULL),\n  (5, 'Gus', 'Dev', 3),\n  (6, 'Ana', 'Dev', NULL),\n  (7, 'Fay', 'Dev', NULL),\n  (8, 'Lena', 'Ops', 3);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "GROUP BY + HAVING + JOIN",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Count reports per manager id, keep counts of 5 or more, then look up the manager's name.",
+      "code": "WITH counts AS (\n  SELECT managerId, COUNT(*) AS reports\n  FROM Employee\n  WHERE managerId IS NOT NULL\n  GROUP BY managerId\n  HAVING COUNT(*) >= 5\n)\nSELECT e.name\nFROM counts c\nJOIN Employee e ON e.id = c.managerId;\n"
+    },
+    {
+      "name": "Correlated subquery",
+      "time": "O(n^2)",
+      "space": "O(1)",
+      "explanation": "For every employee, count the rows that name them as manager.",
+      "code": "SELECT name\nFROM Employee e\nWHERE (SELECT COUNT(*) FROM Employee r WHERE r.managerId = e.id) >= 5;\n"
+    }
+  ]
+}

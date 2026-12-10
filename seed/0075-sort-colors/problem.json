@@ -1,0 +1,506 @@
+{
+  "platform": "LeetCode",
+  "number": 75,
+  "code": "75",
+  "title": "Sort Colors",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "two-pointers",
+    "sorting"
+  ],
+  "url": "https://leetcode.com/problems/sort-colors/",
+  "style": "solution",
+  "function": "sortColors",
+  "statement": "<p><code>nums</code> contains only the values 0, 1 and 2 (think of them as red, white and blue). Rearrange the list <b>in place</b> so all 0s come first, then all 1s, then all 2s. Do not use a library sort.</p>\n<p>The function returns nothing; the judge inspects <code>nums</code> afterwards. Try to do it in a single pass with O(1) extra space.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [2,0,2,1,1,0]\nOutput: nums = [0,0,1,1,2,2]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [2,0,1]\nOutput: nums = [0,1,2]</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 300\nnums[i] is 0, 1 or 2</pre>",
+  "hints": [
+    "Counting how many 0s, 1s and 2s there are and rewriting the list works, but needs two passes.",
+    "Keep three regions: 0s on the left, 2s on the right, and an unknown middle. A pointer scans the middle.",
+    "Dutch national flag: swap a 0 into the left region, a 2 into the right region (do not advance the scan pointer after a swap with the right), and just step over 1s."
+  ],
+  "starter": "class Solution:\n    def sortColors(self, nums: list[int]) -> None:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          2,
+          0,
+          2,
+          1,
+          1,
+          0
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 0, 1, 1, 2, 2]",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          2,
+          0,
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 1, 2]",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0]"
+    },
+    {
+      "args": [
+        [
+          2
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [2]"
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [1, 1, 1]"
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          0,
+          0
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 0, 2, 2]"
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          2
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 1, 2]"
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          0
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 1, 2]"
+    },
+    {
+      "args": [
+        [
+          1,
+          0
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 1]"
+    },
+    {
+      "args": [
+        [
+          0,
+          2,
+          0,
+          2,
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 0, 1, 2, 2]"
+    },
+    {
+      "args": [
+        [
+          2,
+          0,
+          0,
+          1,
+          2,
+          1,
+          0
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 0, 0, 1, 1, 2, 2]"
+    },
+    {
+      "args": [
+        [
+          2,
+          0,
+          2,
+          0,
+          0,
+          2,
+          1,
+          2,
+          2,
+          1,
+          0
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 0, 0, 0, 1, 1, 2, 2, 2, 2, 2]"
+    },
+    {
+      "args": [
+        [
+          2,
+          0,
+          2,
+          2,
+          1,
+          2,
+          2,
+          2,
+          1,
+          1,
+          2,
+          2,
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2]"
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          0,
+          2,
+          2,
+          1,
+          1,
+          1,
+          0,
+          0,
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2]"
+    },
+    {
+      "args": [
+        [
+          0,
+          2,
+          2,
+          2,
+          2,
+          0,
+          1,
+          2,
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 0, 1, 1, 2, 2, 2, 2, 2]"
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          1,
+          2,
+          1,
+          2,
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [1, 1, 1, 1, 1, 1, 2, 2]"
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          2
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [1, 1, 2]"
+    },
+    {
+      "args": [
+        [
+          2,
+          0,
+          0,
+          1,
+          2,
+          2
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 0, 1, 2, 2, 2]"
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          0,
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 1, 1, 1]"
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          2,
+          2,
+          0,
+          2,
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 1, 1, 2, 2, 2, 2]"
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          1,
+          0,
+          1,
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 1, 1, 1, 2, 2]"
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          0,
+          2,
+          2,
+          0
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 0, 1, 1, 2, 2]"
+    },
+    {
+      "args": [
+        [
+          1,
+          0,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 1, 2, 2, 2, 2, 2]"
+    },
+    {
+      "args": [
+        [
+          2,
+          0,
+          2,
+          2,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 0, 0, 0, 0, 0, 2, 2, 2, 2]"
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          0,
+          0,
+          0,
+          1,
+          2,
+          2,
+          2,
+          0,
+          0
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 2]"
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [1]"
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          1,
+          1,
+          2,
+          2,
+          1,
+          2,
+          1,
+          1,
+          1,
+          2,
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2]"
+    },
+    {
+      "args": [
+        [
+          2,
+          0,
+          0,
+          2,
+          2,
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 0, 1, 2, 2, 2]"
+    },
+    {
+      "args": [
+        [
+          0,
+          2,
+          0,
+          2,
+          0,
+          1,
+          1,
+          0
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 0, 0, 0, 1, 1, 2, 2]"
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          2,
+          1,
+          0,
+          2,
+          2,
+          2,
+          2,
+          1,
+          0,
+          0
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2]"
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [0, 0, 1, 1, 1, 1, 1, 1]"
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          2,
+          1,
+          1
+        ]
+      ],
+      "expected": null,
+      "check": "nums == [1, 1, 1, 1, 2]"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Count and overwrite",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Count each colour in one pass, then write the right number of 0s, 1s and 2s back. Two passes, but very simple.",
+      "code": "class Solution:\n    def sortColors(self, nums: list[int]) -> None:\n        counts = [0, 0, 0]\n        for x in nums:\n            counts[x] += 1\n        i = 0\n        for color in range(3):\n            for _ in range(counts[color]):\n                nums[i] = color\n                i += 1\n"
+    },
+    {
+      "name": "Dutch national flag (one pass)",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "lo marks the end of the 0 region, hi the start of the 2 region, and i scans. A 0 is swapped to lo, a 2 is swapped to hi (and re-examined, since the value that arrives is unknown), a 1 is skipped.",
+      "code": "class Solution:\n    def sortColors(self, nums: list[int]) -> None:\n        lo, i, hi = 0, 0, len(nums) - 1\n        while i <= hi:\n            if nums[i] == 0:\n                nums[lo], nums[i] = nums[i], nums[lo]\n                lo += 1\n                i += 1\n            elif nums[i] == 2:\n                nums[hi], nums[i] = nums[i], nums[hi]\n                hi -= 1\n            else:\n                i += 1\n"
+    }
+  ],
+  "lab": {
+    "week": 10,
+    "star": false
+  }
+}

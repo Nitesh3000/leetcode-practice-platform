@@ -1,0 +1,927 @@
+{
+  "platform": "LeetCode",
+  "number": 778,
+  "code": "778",
+  "title": "Swim in Rising Water",
+  "difficulty": "Hard",
+  "tags": [
+    "array",
+    "binary-search",
+    "depth-first-search",
+    "breadth-first-search",
+    "union-find",
+    "heap-priority-queue",
+    "matrix"
+  ],
+  "url": "https://leetcode.com/problems/swim-in-rising-water/",
+  "style": "solution",
+  "function": "swimInWater",
+  "statement": "<p><code>grid</code> is an <code>n x n</code> square in which <code>grid[i][j]</code> is the elevation of that cell. Every value from <code>0</code> to <code>n*n - 1</code> appears exactly once.</p>\n<p>At time <code>t</code> the water level is <code>t</code>, and you may stand on or move into a cell only if its elevation is at most <code>t</code>. You can move to the four neighbouring cells instantly and swim as far as you like within one instant. Starting at the top-left cell at time 0, return the earliest time at which you can reach the bottom-right cell.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: grid = [[0,2],[1,3]]\nOutput: 3\nExplanation: The destination itself has elevation 3, so you cannot arrive before time 3.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: grid = [[2,0,8],[7,5,3],[1,4,6]]\nOutput: 6\nExplanation: Path 2, 0, 5, 4, 6 has maximum 6.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: grid = [[0]]\nOutput: 0</pre>\n<p><b>Constraints:</b></p>\n<pre>n == grid.length == grid[i].length\n1 &lt;= n &lt;= 50\n0 &lt;= grid[i][j] &lt; n * n\nAll values of grid are unique.</pre>",
+  "hints": [
+    "The time you need is the smallest possible maximum elevation along some path from corner to corner.",
+    "Idea 1: binary search the answer t, and test with a flood fill whether the end is reachable using only cells <= t.",
+    "Idea 2: Dijkstra-style search with a heap keyed by the largest elevation seen so far on the path; the first time you pop the target is the answer."
+  ],
+  "starter": "class Solution:\n    def swimInWater(self, grid: List[List[int]]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            3
+          ]
+        ]
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            2,
+            0,
+            8
+          ],
+          [
+            7,
+            5,
+            3
+          ],
+          [
+            1,
+            4,
+            6
+          ]
+        ]
+      ],
+      "expected": 6,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            0
+          ]
+        ]
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            3,
+            2
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            3,
+            4,
+            5
+          ],
+          [
+            6,
+            7,
+            8
+          ]
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          [
+            8,
+            7,
+            6
+          ],
+          [
+            5,
+            4,
+            3
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            3
+          ],
+          [
+            2,
+            1
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            5,
+            6
+          ],
+          [
+            1,
+            4,
+            7
+          ],
+          [
+            2,
+            3,
+            8
+          ]
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          [
+            9,
+            14,
+            4,
+            24,
+            8
+          ],
+          [
+            7,
+            2,
+            19,
+            5,
+            0
+          ],
+          [
+            6,
+            15,
+            12,
+            3,
+            16
+          ],
+          [
+            17,
+            13,
+            1,
+            10,
+            21
+          ],
+          [
+            23,
+            11,
+            22,
+            18,
+            20
+          ]
+        ]
+      ],
+      "expected": 20
+    },
+    {
+      "args": [
+        [
+          [
+            6,
+            2,
+            0
+          ],
+          [
+            8,
+            3,
+            1
+          ],
+          [
+            4,
+            5,
+            7
+          ]
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          [
+            2,
+            1
+          ],
+          [
+            0,
+            3
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            29,
+            9,
+            16,
+            0,
+            26,
+            25
+          ],
+          [
+            20,
+            17,
+            1,
+            6,
+            33,
+            5
+          ],
+          [
+            11,
+            27,
+            35,
+            31,
+            28,
+            23
+          ],
+          [
+            3,
+            24,
+            4,
+            21,
+            13,
+            8
+          ],
+          [
+            12,
+            22,
+            32,
+            7,
+            30,
+            2
+          ],
+          [
+            10,
+            34,
+            14,
+            19,
+            15,
+            18
+          ]
+        ]
+      ],
+      "expected": 29
+    },
+    {
+      "args": [
+        [
+          [
+            15,
+            14,
+            5,
+            7
+          ],
+          [
+            4,
+            10,
+            3,
+            9
+          ],
+          [
+            12,
+            6,
+            0,
+            8
+          ],
+          [
+            2,
+            13,
+            11,
+            1
+          ]
+        ]
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          [
+            13,
+            24,
+            14,
+            5,
+            7
+          ],
+          [
+            8,
+            9,
+            17,
+            20,
+            4
+          ],
+          [
+            10,
+            0,
+            22,
+            12,
+            15
+          ],
+          [
+            19,
+            3,
+            6,
+            16,
+            21
+          ],
+          [
+            18,
+            1,
+            23,
+            2,
+            11
+          ]
+        ]
+      ],
+      "expected": 16
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            11,
+            19,
+            13,
+            22
+          ],
+          [
+            15,
+            17,
+            20,
+            7,
+            14
+          ],
+          [
+            12,
+            23,
+            6,
+            4,
+            2
+          ],
+          [
+            24,
+            9,
+            3,
+            18,
+            16
+          ],
+          [
+            10,
+            8,
+            21,
+            0,
+            5
+          ]
+        ]
+      ],
+      "expected": 19
+    },
+    {
+      "args": [
+        [
+          [
+            4,
+            8,
+            0
+          ],
+          [
+            1,
+            2,
+            7
+          ],
+          [
+            5,
+            3,
+            6
+          ]
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          [
+            2,
+            8,
+            4
+          ],
+          [
+            3,
+            1,
+            5
+          ],
+          [
+            0,
+            6,
+            7
+          ]
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            1
+          ],
+          [
+            3,
+            2
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            4,
+            16,
+            22,
+            13,
+            18
+          ],
+          [
+            6,
+            1,
+            0,
+            23,
+            11
+          ],
+          [
+            9,
+            21,
+            3,
+            12,
+            2
+          ],
+          [
+            7,
+            24,
+            20,
+            15,
+            19
+          ],
+          [
+            17,
+            10,
+            8,
+            5,
+            14
+          ]
+        ]
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          [
+            3,
+            1
+          ],
+          [
+            2,
+            0
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            2
+          ],
+          [
+            3,
+            1
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            3,
+            1
+          ],
+          [
+            0,
+            2
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            2,
+            21,
+            5,
+            16,
+            23
+          ],
+          [
+            20,
+            10,
+            0,
+            1,
+            9
+          ],
+          [
+            22,
+            6,
+            4,
+            12,
+            3
+          ],
+          [
+            18,
+            15,
+            7,
+            19,
+            8
+          ],
+          [
+            13,
+            14,
+            24,
+            17,
+            11
+          ]
+        ]
+      ],
+      "expected": 20
+    },
+    {
+      "args": [
+        [
+          [
+            14,
+            3,
+            11,
+            15
+          ],
+          [
+            12,
+            13,
+            9,
+            6
+          ],
+          [
+            2,
+            5,
+            7,
+            8
+          ],
+          [
+            1,
+            4,
+            0,
+            10
+          ]
+        ]
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          [
+            6,
+            8,
+            14,
+            12
+          ],
+          [
+            0,
+            5,
+            1,
+            7
+          ],
+          [
+            4,
+            11,
+            10,
+            15
+          ],
+          [
+            3,
+            2,
+            13,
+            9
+          ]
+        ]
+      ],
+      "expected": 13
+    },
+    {
+      "args": [
+        [
+          [
+            4,
+            14,
+            5,
+            7
+          ],
+          [
+            13,
+            2,
+            9,
+            1
+          ],
+          [
+            10,
+            6,
+            11,
+            0
+          ],
+          [
+            15,
+            12,
+            3,
+            8
+          ]
+        ]
+      ],
+      "expected": 13
+    },
+    {
+      "args": [
+        [
+          [
+            24,
+            23,
+            17,
+            4,
+            13,
+            29
+          ],
+          [
+            3,
+            30,
+            2,
+            21,
+            28,
+            10
+          ],
+          [
+            5,
+            9,
+            32,
+            34,
+            22,
+            1
+          ],
+          [
+            20,
+            31,
+            35,
+            15,
+            18,
+            7
+          ],
+          [
+            6,
+            19,
+            27,
+            26,
+            14,
+            0
+          ],
+          [
+            8,
+            25,
+            16,
+            11,
+            33,
+            12
+          ]
+        ]
+      ],
+      "expected": 26
+    },
+    {
+      "args": [
+        [
+          [
+            16,
+            17,
+            6,
+            0,
+            19
+          ],
+          [
+            2,
+            15,
+            24,
+            22,
+            5
+          ],
+          [
+            7,
+            3,
+            20,
+            4,
+            12
+          ],
+          [
+            11,
+            14,
+            1,
+            10,
+            8
+          ],
+          [
+            23,
+            21,
+            9,
+            18,
+            13
+          ]
+        ]
+      ],
+      "expected": 16
+    },
+    {
+      "args": [
+        [
+          [
+            18,
+            8,
+            34,
+            19,
+            26,
+            10
+          ],
+          [
+            14,
+            35,
+            29,
+            17,
+            6,
+            12
+          ],
+          [
+            20,
+            2,
+            27,
+            31,
+            30,
+            3
+          ],
+          [
+            23,
+            33,
+            11,
+            24,
+            28,
+            5
+          ],
+          [
+            0,
+            16,
+            25,
+            21,
+            1,
+            15
+          ],
+          [
+            32,
+            13,
+            9,
+            22,
+            4,
+            7
+          ]
+        ]
+      ],
+      "expected": 23
+    },
+    {
+      "args": [
+        [
+          [
+            3,
+            24,
+            1,
+            0,
+            10,
+            13
+          ],
+          [
+            9,
+            32,
+            6,
+            35,
+            8,
+            26
+          ],
+          [
+            18,
+            11,
+            20,
+            2,
+            16,
+            14
+          ],
+          [
+            25,
+            28,
+            4,
+            29,
+            17,
+            22
+          ],
+          [
+            5,
+            12,
+            19,
+            21,
+            31,
+            33
+          ],
+          [
+            23,
+            30,
+            34,
+            27,
+            7,
+            15
+          ]
+        ]
+      ],
+      "expected": 27
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Dijkstra / Prim style with a heap",
+      "time": "O(n^2 log n)",
+      "space": "O(n^2)",
+      "explanation": "Heap entries are (largest elevation on the path so far, cell). Pop the smallest, and push each unvisited neighbour with max(current, neighbour elevation). When the bottom-right cell is popped its key is the answer.",
+      "code": "class Solution:\n    def swimInWater(self, grid: List[List[int]]) -> int:\n        n = len(grid)\n        heap = [(grid[0][0], 0, 0)]\n        seen = {(0, 0)}\n        while heap:\n            t, r, c = heappop(heap)\n            if (r, c) == (n - 1, n - 1):\n                return t\n            for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n                nr, nc = r + dr, c + dc\n                if 0 <= nr < n and 0 <= nc < n and (nr, nc) not in seen:\n                    seen.add((nr, nc))\n                    heappush(heap, (max(t, grid[nr][nc]), nr, nc))\n"
+    },
+    {
+      "name": "Binary search on time + flood fill",
+      "time": "O(n^2 log n)",
+      "space": "O(n^2)",
+      "explanation": "A time t works if the target is reachable from the start using only cells with elevation <= t. Reachability only gets easier as t grows, so binary search the smallest working t between max(start, end) and n*n - 1.",
+      "code": "class Solution:\n    def swimInWater(self, grid: List[List[int]]) -> int:\n        n = len(grid)\n\n        def reachable(t):\n            if grid[0][0] > t:\n                return False\n            seen = {(0, 0)}\n            queue = deque([(0, 0)])\n            while queue:\n                r, c = queue.popleft()\n                if (r, c) == (n - 1, n - 1):\n                    return True\n                for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n                    nr, nc = r + dr, c + dc\n                    if 0 <= nr < n and 0 <= nc < n and (nr, nc) not in seen and grid[nr][nc] <= t:\n                        seen.add((nr, nc))\n                        queue.append((nr, nc))\n            return False\n\n        lo, hi = max(grid[0][0], grid[n - 1][n - 1]), n * n - 1\n        while lo < hi:\n            mid = (lo + hi) // 2\n            if reachable(mid):\n                hi = mid\n            else:\n                lo = mid + 1\n        return lo\n"
+    }
+  ]
+}

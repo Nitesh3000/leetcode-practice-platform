@@ -1,0 +1,498 @@
+{
+  "platform": "LeetCode",
+  "number": 494,
+  "code": "494",
+  "title": "Target Sum",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "dynamic-programming",
+    "backtracking"
+  ],
+  "url": "https://leetcode.com/problems/target-sum/",
+  "style": "solution",
+  "function": "findTargetSumWays",
+  "statement": "<p>Put a '+' or a '-' in front of every number in <code>nums</code> and evaluate the resulting sum. Return how many different sign assignments make the total equal <code>target</code>.</p>\n<p>Two assignments are different if some position gets a different sign, even when the numbers are equal (so zeros double the count).</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [1,1,1], target = 1\nOutput: 3\nExplanation: +1+1-1, +1-1+1, -1+1+1.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [5], target = 3\nOutput: 0</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 20\n0 &lt;= nums[i] &lt;= 1000\n0 &lt;= sum(nums) &lt;= 1000\n-1000 &lt;= target &lt;= 1000</pre>",
+  "hints": [
+    "Brute force tries 2^n sign patterns, which is already fine for n = 20 but wasteful. Look for repeated sub-problems: (index, running total).",
+    "If P is the sum of numbers marked '+' and S the total, then P - (S - P) = target, so P = (S + target) / 2.",
+    "That turns it into: count subsets of nums with sum exactly P (return 0 if (S + target) is odd or out of range)."
+  ],
+  "starter": "class Solution:\n    def findTargetSumWays(self, nums: list[int], target: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          1,
+          1
+        ],
+        1
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          5
+        ],
+        3
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0
+        ],
+        0
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          0
+        ],
+        0
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        -1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        2
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          2,
+          2
+        ],
+        0
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          1,
+          0
+        ],
+        1
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        1
+      ],
+      "expected": 1024
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        3
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        0
+      ],
+      "expected": 184756
+    },
+    {
+      "args": [
+        [
+          1000
+        ],
+        -1000
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          2,
+          1,
+          1,
+          3,
+          0,
+          1,
+          0,
+          3,
+          3,
+          0,
+          2,
+          1,
+          0,
+          1,
+          0
+        ],
+        6
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          2,
+          0,
+          0
+        ],
+        1
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        -1
+      ],
+      "expected": 640
+    },
+    {
+      "args": [
+        [
+          1,
+          0,
+          7,
+          7,
+          4,
+          4
+        ],
+        -9
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          8,
+          6,
+          3,
+          7,
+          2,
+          1,
+          0,
+          9
+        ],
+        -27
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          0,
+          3,
+          2
+        ],
+        4
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          6,
+          1,
+          4,
+          2,
+          9
+        ],
+        12
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          8
+        ],
+        7
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          2,
+          2,
+          1
+        ],
+        10
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          0,
+          3,
+          0,
+          0,
+          2,
+          3,
+          3,
+          3,
+          1,
+          0,
+          3,
+          1,
+          2,
+          1,
+          3,
+          2
+        ],
+        -5
+      ],
+      "expected": 19872
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          0,
+          1,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        5
+      ],
+      "expected": 3584
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          0,
+          0,
+          1,
+          1
+        ],
+        -1
+      ],
+      "expected": 24
+    },
+    {
+      "args": [
+        [
+          1,
+          0,
+          0,
+          1,
+          1
+        ],
+        -1
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          0
+        ],
+        -2
+      ],
+      "expected": 960
+    },
+    {
+      "args": [
+        [
+          6
+        ],
+        6
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          3,
+          3,
+          1,
+          0,
+          3,
+          0,
+          3,
+          3
+        ],
+        -14
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          3,
+          2,
+          1,
+          2,
+          0,
+          0,
+          2,
+          1,
+          0
+        ],
+        5
+      ],
+      "expected": 56
+    },
+    {
+      "args": [
+        [
+          4,
+          6,
+          2,
+          6,
+          3,
+          0,
+          8,
+          6,
+          6,
+          8,
+          1
+        ],
+        -27
+      ],
+      "expected": 0
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Subset-sum counting",
+      "time": "O(n * sum)",
+      "space": "O(sum)",
+      "explanation": "Numbers with '+' sum to P and the rest to S - P, so P - (S - P) = target. Count subsets summing to P = (S + target) / 2 with a 0/1 knapsack, iterating sums downward.",
+      "code": "class Solution:\n    def findTargetSumWays(self, nums: list[int], target: int) -> int:\n        total = sum(nums)\n        if abs(target) > total or (total + target) % 2:\n            return 0\n        goal = (total + target) // 2\n        ways = [1] + [0] * goal\n        for x in nums:\n            for s in range(goal, x - 1, -1):\n                ways[s] += ways[s - x]\n        return ways[goal]\n"
+    },
+    {
+      "name": "Dictionary of running totals",
+      "time": "O(n * sum)",
+      "space": "O(sum)",
+      "explanation": "Walk through the numbers keeping a map from each reachable running total to the number of sign choices producing it. Every number splits each entry into +x and -x.",
+      "code": "from collections import defaultdict\n\n\nclass Solution:\n    def findTargetSumWays(self, nums: list[int], target: int) -> int:\n        counts = {0: 1}\n        for x in nums:\n            nxt = defaultdict(int)\n            for t, c in counts.items():\n                nxt[t + x] += c\n                nxt[t - x] += c\n            counts = nxt\n        return counts.get(target, 0)\n"
+    }
+  ],
+  "lab": {
+    "week": 4,
+    "star": true
+  }
+}

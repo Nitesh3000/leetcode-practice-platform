@@ -1,0 +1,235 @@
+{
+  "platform": "LeetCode",
+  "number": 586,
+  "code": "586",
+  "title": "Customer Placing the Largest Number of Orders",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "group-by",
+    "aggregate"
+  ],
+  "url": "https://leetcode.com/problems/customer-placing-the-largest-number-of-orders/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Find the customer who placed the most orders. You may assume that in every test exactly one customer has the highest count, so there are no ties and the table is never empty.</p><p>Return one row with one column, <code>customer_number</code>.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Orders</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>order_number</code></td><td>integer (primary key)</td></tr><tr><td><code>customer_number</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Orders</code></p><table class=\"ex\"><thead><tr><th>order_number</th><th>customer_number</th></tr></thead><tbody><tr><td>1</td><td>5</td></tr><tr><td>2</td><td>7</td></tr><tr><td>3</td><td>7</td></tr><tr><td>4</td><td>9</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>customer_number</th></tr></thead><tbody><tr><td>7</td></tr></tbody></table>",
+  "hints": [
+    "Count orders per customer.",
+    "Sort the groups by that count, biggest first.",
+    "Because there is no tie, LIMIT 1 is enough."
+  ],
+  "starter": "-- the customer_number with the most orders\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Orders (order_number INTEGER PRIMARY KEY, customer_number INTEGER);\nINSERT INTO Orders VALUES\n  (1, 5),\n  (2, 7),\n  (3, 7),\n  (4, 9);\n",
+      "expected": {
+        "columns": [
+          "customer_number"
+        ],
+        "rows": [
+          [
+            7
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Orders (order_number INTEGER PRIMARY KEY, customer_number INTEGER);\nINSERT INTO Orders VALUES\n  (1, 3);\n",
+      "expected": {
+        "columns": [
+          "customer_number"
+        ],
+        "rows": [
+          [
+            3
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Orders (order_number INTEGER PRIMARY KEY, customer_number INTEGER);\nINSERT INTO Orders VALUES\n  (1, 1),\n  (2, 2),\n  (3, 2);\n",
+      "expected": {
+        "columns": [
+          "customer_number"
+        ],
+        "rows": [
+          [
+            2
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Orders (order_number INTEGER PRIMARY KEY, customer_number INTEGER);\nINSERT INTO Orders VALUES\n  (1, 4),\n  (2, 4),\n  (3, 4),\n  (4, 1),\n  (5, 1);\n",
+      "expected": {
+        "columns": [
+          "customer_number"
+        ],
+        "rows": [
+          [
+            4
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Orders (order_number INTEGER PRIMARY KEY, customer_number INTEGER);\nINSERT INTO Orders VALUES\n  (1, 8),\n  (2, 3),\n  (3, 3),\n  (4, 8),\n  (5, 8);\n",
+      "expected": {
+        "columns": [
+          "customer_number"
+        ],
+        "rows": [
+          [
+            8
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Orders (order_number INTEGER PRIMARY KEY, customer_number INTEGER);\nINSERT INTO Orders VALUES\n  (1, 3),\n  (2, 3);\n",
+      "expected": {
+        "columns": [
+          "customer_number"
+        ],
+        "rows": [
+          [
+            3
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Orders (order_number INTEGER PRIMARY KEY, customer_number INTEGER);\nINSERT INTO Orders VALUES\n  (1, 1),\n  (2, 2),\n  (3, 2),\n  (4, 1),\n  (5, 4),\n  (6, 2);\n",
+      "expected": {
+        "columns": [
+          "customer_number"
+        ],
+        "rows": [
+          [
+            2
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Orders (order_number INTEGER PRIMARY KEY, customer_number INTEGER);\nINSERT INTO Orders VALUES\n  (1, 1),\n  (2, 4),\n  (3, 3),\n  (4, 3),\n  (5, 3),\n  (6, 3),\n  (7, 2),\n  (8, 4),\n  (9, 3),\n  (10, 4),\n  (11, 3);\n",
+      "expected": {
+        "columns": [
+          "customer_number"
+        ],
+        "rows": [
+          [
+            3
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Orders (order_number INTEGER PRIMARY KEY, customer_number INTEGER);\nINSERT INTO Orders VALUES\n  (1, 1),\n  (2, 3),\n  (3, 3),\n  (4, 3),\n  (5, 2),\n  (6, 3);\n",
+      "expected": {
+        "columns": [
+          "customer_number"
+        ],
+        "rows": [
+          [
+            3
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Orders (order_number INTEGER PRIMARY KEY, customer_number INTEGER);\nINSERT INTO Orders VALUES\n  (1, 2),\n  (2, 3),\n  (3, 2),\n  (4, 4),\n  (5, 1),\n  (6, 3),\n  (7, 3);\n",
+      "expected": {
+        "columns": [
+          "customer_number"
+        ],
+        "rows": [
+          [
+            3
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Orders (order_number INTEGER PRIMARY KEY, customer_number INTEGER);\nINSERT INTO Orders VALUES\n  (1, 3),\n  (2, 2),\n  (3, 4),\n  (4, 2),\n  (5, 4),\n  (6, 1),\n  (7, 1),\n  (8, 4),\n  (9, 2),\n  (10, 4);\n",
+      "expected": {
+        "columns": [
+          "customer_number"
+        ],
+        "rows": [
+          [
+            4
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Orders (order_number INTEGER PRIMARY KEY, customer_number INTEGER);\nINSERT INTO Orders VALUES\n  (1, 2),\n  (2, 2),\n  (3, 2),\n  (4, 1),\n  (5, 3),\n  (6, 4),\n  (7, 2),\n  (8, 1),\n  (9, 4),\n  (10, 4);\n",
+      "expected": {
+        "columns": [
+          "customer_number"
+        ],
+        "rows": [
+          [
+            2
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Orders (order_number INTEGER PRIMARY KEY, customer_number INTEGER);\nINSERT INTO Orders VALUES\n  (1, 1),\n  (2, 2),\n  (3, 3),\n  (4, 3),\n  (5, 1),\n  (6, 3);\n",
+      "expected": {
+        "columns": [
+          "customer_number"
+        ],
+        "rows": [
+          [
+            3
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "GROUP BY, ORDER BY, LIMIT",
+      "time": "O(n log n)",
+      "space": "O(c)",
+      "explanation": "Group by customer, order groups by size descending and take the first.",
+      "code": "SELECT customer_number\nFROM Orders\nGROUP BY customer_number\nORDER BY COUNT(*) DESC\nLIMIT 1;\n"
+    },
+    {
+      "name": "HAVING against the maximum",
+      "time": "O(n)",
+      "space": "O(c)",
+      "explanation": "Keep the group whose count equals the largest count of any group.",
+      "code": "WITH per AS (\n  SELECT customer_number, COUNT(*) AS cnt\n  FROM Orders\n  GROUP BY customer_number\n)\nSELECT customer_number\nFROM per\nWHERE cnt = (SELECT MAX(cnt) FROM per);\n"
+    }
+  ]
+}

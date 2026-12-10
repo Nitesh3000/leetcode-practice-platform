@@ -1,0 +1,270 @@
+{
+  "platform": "LeetCode",
+  "number": 1456,
+  "code": "1456",
+  "title": "Maximum Number of Vowels in a Substring of Given Length",
+  "difficulty": "Medium",
+  "tags": [
+    "string",
+    "sliding-window"
+  ],
+  "url": "https://leetcode.com/problems/maximum-number-of-vowels-in-a-substring-of-given-length/",
+  "style": "solution",
+  "function": "maxVowels",
+  "statement": "<p>Among all substrings of <code>s</code> that have exactly <code>k</code> characters, find the largest number of vowels (<code>a, e, i, o, u</code>) that any one of them contains.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"abciiidef\", k = 3\nOutput: 3\nExplanation: \"iii\" has three vowels.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"aeiou\", k = 2\nOutput: 2</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: s = \"leetcode\", k = 3\nOutput: 2\nExplanation: \"lee\", \"eet\" and \"ode\" contain 2 vowels each.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s.length &lt;= 10^5\ns consists of lowercase English letters\n1 &lt;= k &lt;= s.length</pre>",
+  "hints": [
+    "Counting vowels from scratch in every window is O(n * k).",
+    "Slide the window one step: add the vowel status of the new character, subtract that of the character that left.",
+    "Keep the maximum count seen after each step; stop early if it reaches k."
+  ],
+  "starter": "class Solution:\n    def maxVowels(self, s: str, k: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "abciiidef",
+        3
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        "aeiou",
+        2
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        "leetcode",
+        3
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        "a",
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "b",
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "bbbb",
+        2
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "aaaa",
+        4
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "abab",
+        4
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "rhythms",
+        3
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "ibpbhixfiouhdljnjfflpapptrxgcomvnb",
+        33
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        "zcabayebz",
+        6
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "bbbadiidizyzi",
+        11
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "dabzda",
+        5
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "xzydax",
+        2
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "dbeadddayxidx",
+        2
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "cdbza",
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "x",
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "edecaazd",
+        3
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "xzxydiaiac",
+        2
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "ybzexda",
+        3
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "dadzeibxzaxae",
+        2
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "ibecexidy",
+        2
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "xzcceaizxezycc",
+        13
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "ca",
+        2
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "czy",
+        2
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "yaxexzzbdd",
+        7
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "xzeycbeazzi",
+        11
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "yb",
+        2
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "xyazcdaiaizib",
+        3
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "ycz",
+        3
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "yiiae",
+        5
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "azaycbdy",
+        8
+      ],
+      "expected": 2
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Sliding window count",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Maintain the vowel count of the current k-window by adding the entering character and removing the leaving one.",
+      "code": "class Solution:\n    def maxVowels(self, s: str, k: int) -> int:\n        vowels = set(\"aeiou\")\n        cur = sum(c in vowels for c in s[:k])\n        best = cur\n        for i in range(k, len(s)):\n            cur += s[i] in vowels\n            cur -= s[i - k] in vowels\n            best = max(best, cur)\n        return best\n"
+    },
+    {
+      "name": "Prefix sums",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "pre[i] counts vowels in s[:i]; a window ending at i has pre[i] - pre[i - k] vowels.",
+      "code": "class Solution:\n    def maxVowels(self, s: str, k: int) -> int:\n        pre = [0]\n        for c in s:\n            pre.append(pre[-1] + (c in \"aeiou\"))\n        return max(pre[i] - pre[i - k] for i in range(k, len(s) + 1))\n"
+    }
+  ],
+  "lab": {
+    "week": 10,
+    "star": false
+  }
+}

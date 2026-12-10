@@ -1,0 +1,704 @@
+{
+  "platform": "LeetCode",
+  "number": 480,
+  "code": "480",
+  "title": "Sliding Window Median",
+  "difficulty": "Hard",
+  "tags": [
+    "array",
+    "hash-table",
+    "sliding-window",
+    "heap"
+  ],
+  "url": "https://leetcode.com/problems/sliding-window-median/",
+  "style": "solution",
+  "function": "medianSlidingWindow",
+  "statement": "<p>A window of size <code>k</code> slides over <code>nums</code> from the left end to the right end, moving one position at a time. For every position of the window report the median of the <code>k</code> numbers inside it. The median of an odd-sized window is its middle value once sorted; for an even size it is the average of the two middle values.</p>\n<p>Return the list of medians as floating-point numbers. Answers within 1e-5 of the true value are accepted.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [1,3,-1,-3,5,3,6,7], k = 3\nOutput: [1.0,-1.0,-1.0,3.0,5.0,6.0]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [1,2,3,4,2,3,1,4,2], k = 3\nOutput: [2.0,3.0,3.0,3.0,2.0,3.0,2.0]</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: nums = [1,4,2,3], k = 4\nOutput: [2.5]</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= k &lt;= nums.length &lt;= 10^5\n-2^31 &lt;= nums[i] &lt;= 2^31 - 1</pre>",
+  "hints": [
+    "Sorting every window costs O(k log k) each: too slow for large k.",
+    "Keep the current window in a sorted list. When the window moves, delete the outgoing value and insert the incoming one using binary search.",
+    "For O(n log k) use two heaps (a max-heap for the lower half, a min-heap for the upper half) with lazy deletion of values that left the window."
+  ],
+  "starter": "class Solution:\n    def medianSlidingWindow(self, nums: List[int], k: int) -> List[float]:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          3,
+          -1,
+          -3,
+          5,
+          3,
+          6,
+          7
+        ],
+        3
+      ],
+      "expected": [
+        1.0,
+        -1.0,
+        -1.0,
+        3.0,
+        5.0,
+        6.0
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          2,
+          3,
+          1,
+          4,
+          2
+        ],
+        3
+      ],
+      "expected": [
+        2.0,
+        3.0,
+        3.0,
+        3.0,
+        2.0,
+        3.0,
+        2.0
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          4,
+          2,
+          3
+        ],
+        4
+      ],
+      "expected": [
+        2.5
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          5
+        ],
+        1
+      ],
+      "expected": [
+        5.0
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ],
+        2
+      ],
+      "expected": [
+        1.5
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ],
+        1
+      ],
+      "expected": [
+        1.0,
+        2.0
+      ]
+    },
+    {
+      "args": [
+        [
+          2147483647,
+          2147483647
+        ],
+        2
+      ],
+      "expected": [
+        2147483647.0
+      ]
+    },
+    {
+      "args": [
+        [
+          -2147483648,
+          -2147483648,
+          2147483647
+        ],
+        2
+      ],
+      "expected": [
+        -2147483648.0,
+        -0.5
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          1
+        ],
+        3
+      ],
+      "expected": [
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "args": [
+        [
+          7,
+          3,
+          5,
+          1
+        ],
+        4
+      ],
+      "expected": [
+        4.0
+      ]
+    },
+    {
+      "args": [
+        [
+          -6,
+          -7,
+          -8,
+          -8,
+          -5,
+          -1,
+          2,
+          1,
+          -3
+        ],
+        8
+      ],
+      "expected": [
+        -5.5,
+        -4.0
+      ]
+    },
+    {
+      "args": [
+        [
+          3
+        ],
+        1
+      ],
+      "expected": [
+        3.0
+      ]
+    },
+    {
+      "args": [
+        [
+          -8,
+          10,
+          -7,
+          -4,
+          3,
+          -2,
+          9,
+          -6,
+          10,
+          -10,
+          -10
+        ],
+        8
+      ],
+      "expected": [
+        -3.0,
+        0.5,
+        -3.0,
+        -3.0
+      ]
+    },
+    {
+      "args": [
+        [
+          9,
+          3,
+          2,
+          1,
+          0,
+          10,
+          -3
+        ],
+        5
+      ],
+      "expected": [
+        2.0,
+        2.0,
+        1.0
+      ]
+    },
+    {
+      "args": [
+        [
+          -8,
+          6
+        ],
+        2
+      ],
+      "expected": [
+        -1.0
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          -10,
+          -10,
+          5,
+          5,
+          6,
+          -1
+        ],
+        5
+      ],
+      "expected": [
+        1.0,
+        5.0,
+        5.0
+      ]
+    },
+    {
+      "args": [
+        [
+          -1,
+          0,
+          -6,
+          4
+        ],
+        3
+      ],
+      "expected": [
+        -1.0,
+        0.0
+      ]
+    },
+    {
+      "args": [
+        [
+          6,
+          -4,
+          7,
+          5,
+          7,
+          -8,
+          0
+        ],
+        4
+      ],
+      "expected": [
+        5.5,
+        6.0,
+        6.0,
+        2.5
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          10,
+          -1,
+          -10,
+          -9,
+          5,
+          0,
+          -8
+        ],
+        2
+      ],
+      "expected": [
+        6.5,
+        4.5,
+        -5.5,
+        -9.5,
+        -2.0,
+        2.5,
+        -4.0
+      ]
+    },
+    {
+      "args": [
+        [
+          9,
+          0,
+          -6,
+          4,
+          8,
+          -5,
+          -1,
+          0,
+          9,
+          -6,
+          2,
+          6
+        ],
+        2
+      ],
+      "expected": [
+        4.5,
+        -3.0,
+        -1.0,
+        6.0,
+        1.5,
+        -3.0,
+        -0.5,
+        4.5,
+        1.5,
+        -2.0,
+        4.0
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          -5,
+          -1,
+          -1,
+          -2
+        ],
+        5
+      ],
+      "expected": [
+        -2.0
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          8,
+          8,
+          8,
+          -5,
+          2,
+          7,
+          7,
+          -3
+        ],
+        3
+      ],
+      "expected": [
+        2.0,
+        8.0,
+        8.0,
+        8.0,
+        2.0,
+        2.0,
+        7.0,
+        7.0
+      ]
+    },
+    {
+      "args": [
+        [
+          4,
+          7,
+          -2,
+          -6,
+          -1,
+          -4,
+          -5,
+          -7
+        ],
+        8
+      ],
+      "expected": [
+        -3.0
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          4,
+          6
+        ],
+        2
+      ],
+      "expected": [
+        2.0,
+        3.5,
+        5.0
+      ]
+    },
+    {
+      "args": [
+        [
+          10,
+          -6,
+          -3,
+          -5,
+          -4,
+          10,
+          -9
+        ],
+        3
+      ],
+      "expected": [
+        -3.0,
+        -5.0,
+        -4.0,
+        -4.0,
+        -4.0
+      ]
+    },
+    {
+      "args": [
+        [
+          7,
+          9,
+          2,
+          3,
+          -5,
+          8,
+          5,
+          -3
+        ],
+        5
+      ],
+      "expected": [
+        3.0,
+        3.0,
+        3.0,
+        3.0
+      ]
+    },
+    {
+      "args": [
+        [
+          10,
+          -9,
+          -3,
+          8,
+          3,
+          6,
+          -8,
+          10,
+          7,
+          6
+        ],
+        10
+      ],
+      "expected": [
+        6.0
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          9,
+          -3,
+          -5,
+          4,
+          -2,
+          8,
+          -6,
+          5,
+          7,
+          10
+        ],
+        3
+      ],
+      "expected": [
+        -3.0,
+        -3.0,
+        -3.0,
+        -2.0,
+        4.0,
+        -2.0,
+        5.0,
+        5.0,
+        7.0
+      ]
+    },
+    {
+      "args": [
+        [
+          8,
+          9,
+          2,
+          4,
+          1,
+          2,
+          9,
+          -10,
+          -7,
+          -3,
+          1,
+          9,
+          -10
+        ],
+        11
+      ],
+      "expected": [
+        2.0,
+        2.0,
+        1.0
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          -3,
+          -5,
+          -9,
+          6,
+          6,
+          0,
+          8,
+          -8,
+          0,
+          -6,
+          8,
+          -9
+        ],
+        7
+      ],
+      "expected": [
+        -3.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "args": [
+        [
+          4
+        ],
+        1
+      ],
+      "expected": [
+        4.0
+      ]
+    },
+    {
+      "args": [
+        [
+          -6,
+          -6,
+          -3,
+          0,
+          -7,
+          5,
+          9,
+          7
+        ],
+        3
+      ],
+      "expected": [
+        -6.0,
+        -3.0,
+        -3.0,
+        0.0,
+        5.0,
+        7.0
+      ]
+    },
+    {
+      "args": [
+        [
+          -1,
+          5,
+          -8,
+          5,
+          4,
+          7,
+          9,
+          -10,
+          10,
+          8
+        ],
+        3
+      ],
+      "expected": [
+        -1.0,
+        5.0,
+        4.0,
+        5.0,
+        7.0,
+        7.0,
+        9.0,
+        8.0
+      ]
+    },
+    {
+      "args": [
+        [
+          -8,
+          -2,
+          10,
+          -9,
+          6,
+          9,
+          3,
+          -8,
+          6,
+          9,
+          7
+        ],
+        7
+      ],
+      "expected": [
+        3.0,
+        3.0,
+        6.0,
+        6.0,
+        6.0
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Sorted list with bisect",
+      "time": "O(n * k) worst (list insert/delete), fast in practice",
+      "space": "O(k)",
+      "explanation": "Keep the window sorted. Remove the leaving value with bisect_left and insort the entering one; read the middle element(s).",
+      "code": "class Solution:\n    def medianSlidingWindow(self, nums: List[int], k: int) -> List[float]:\n        window = sorted(nums[:k])\n        res = []\n        for i in range(k, len(nums) + 1):\n            if k % 2:\n                res.append(float(window[k // 2]))\n            else:\n                res.append((window[k // 2 - 1] + window[k // 2]) / 2)\n            if i == len(nums):\n                break\n            del window[bisect_left(window, nums[i - k])]\n            insort(window, nums[i])\n        return res\n"
+    },
+    {
+      "name": "Two heaps with lazy deletion",
+      "time": "O(n log k)",
+      "space": "O(n)",
+      "explanation": "A max-heap holds the smaller half and a min-heap the larger half. Removing a value just marks it as delayed; stale tops are discarded when they surface. Sizes are tracked separately from the heaps.",
+      "code": "class Solution:\n    def medianSlidingWindow(self, nums: List[int], k: int) -> List[float]:\n        small, large = [], []\n        delayed = defaultdict(int)\n        sizes = [0, 0]\n\n        def prune(heap, neg):\n            while heap:\n                x = -heap[0] if neg else heap[0]\n                if delayed[x] > 0:\n                    delayed[x] -= 1\n                    heappop(heap)\n                else:\n                    break\n\n        def balance():\n            if sizes[0] > sizes[1] + 1:\n                heappush(large, -heappop(small))\n                sizes[0] -= 1\n                sizes[1] += 1\n                prune(small, True)\n            elif sizes[0] < sizes[1]:\n                heappush(small, -heappop(large))\n                sizes[0] += 1\n                sizes[1] -= 1\n                prune(large, False)\n\n        def add(x):\n            if not small or x <= -small[0]:\n                heappush(small, -x)\n                sizes[0] += 1\n            else:\n                heappush(large, x)\n                sizes[1] += 1\n            balance()\n\n        def remove(x):\n            delayed[x] += 1\n            if x <= -small[0]:\n                sizes[0] -= 1\n                if x == -small[0]:\n                    prune(small, True)\n            else:\n                sizes[1] -= 1\n                if large and x == large[0]:\n                    prune(large, False)\n            balance()\n\n        def median():\n            return float(-small[0]) if k % 2 else (-small[0] + large[0]) / 2\n\n        for x in nums[:k]:\n            add(x)\n        res = [median()]\n        for i in range(k, len(nums)):\n            add(nums[i])\n            remove(nums[i - k])\n            res.append(median())\n        return res\n"
+    }
+  ],
+  "lab": {
+    "week": 0,
+    "star": false
+  }
+}

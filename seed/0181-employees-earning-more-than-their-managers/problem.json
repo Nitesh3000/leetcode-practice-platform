@@ -1,0 +1,241 @@
+{
+  "platform": "LeetCode",
+  "number": 181,
+  "code": "181",
+  "title": "Employees Earning More Than Their Managers",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "join",
+    "self-join"
+  ],
+  "url": "https://leetcode.com/problems/employees-earning-more-than-their-managers/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Each row of <code>Employee</code> may point to the employee's boss through <code>managerId</code> (which is <code>NULL</code> for people with no boss). List the <code>name</code> of every employee whose salary is <b>strictly greater</b> than their manager's salary.</p><p>Return one column called <code>Employee</code>. People without a manager are never in the result. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Employee</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>name</code></td><td>text</td></tr><tr><td><code>salary</code></td><td>integer</td></tr><tr><td><code>managerId</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Employee</code></p><table class=\"ex\"><thead><tr><th>id</th><th>name</th><th>salary</th><th>managerId</th></tr></thead><tbody><tr><td>1</td><td>Mira</td><td>90</td><td>NULL</td></tr><tr><td>2</td><td>Noel</td><td>100</td><td>1</td></tr><tr><td>3</td><td>Olga</td><td>70</td><td>1</td></tr><tr><td>4</td><td>Pavel</td><td>70</td><td>2</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>Employee</th></tr></thead><tbody><tr><td>Noel</td></tr></tbody></table>\n<p>Noel (100) earns more than Mira (90). Olga and Pavel earn the same as or less than their managers.</p>",
+  "hints": [
+    "The manager is just another row of the same table.",
+    "Join Employee to itself: one copy for the worker, one for the boss, linked by managerId = id.",
+    "Keep the pairs where the worker's salary is greater than the boss's salary and select the worker's name AS Employee."
+  ],
+  "starter": "-- Names (column Employee) of people who earn more than their manager\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Mira', 90, NULL),\n  (2, 'Noel', 100, 1),\n  (3, 'Olga', 70, 1),\n  (4, 'Pavel', 70, 2);\n",
+      "expected": {
+        "columns": [
+          "Employee"
+        ],
+        "rows": [
+          [
+            "Noel"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'A', 10, NULL);\n",
+      "expected": {
+        "columns": [
+          "Employee"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'A', 10, NULL),\n  (2, 'B', 10, 1),\n  (3, 'C', 9, 1);\n",
+      "expected": {
+        "columns": [
+          "Employee"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'A', 5, NULL),\n  (2, 'B', 50, 1),\n  (3, 'C', 60, 2),\n  (4, 'D', 70, 3);\n",
+      "expected": {
+        "columns": [
+          "Employee"
+        ],
+        "rows": [
+          [
+            "B"
+          ],
+          [
+            "C"
+          ],
+          [
+            "D"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Mo', 60, 8),\n  (2, 'Pia', 80, 4),\n  (3, 'Omar', 90, 8),\n  (4, 'Cara', 70, 2),\n  (5, 'Nia', 90, NULL),\n  (6, 'Tom', 60, 3),\n  (7, 'Lena', 90, 8),\n  (8, 'Jo', 60, 3);\n",
+      "expected": {
+        "columns": [
+          "Employee"
+        ],
+        "rows": [
+          [
+            "Pia"
+          ],
+          [
+            "Omar"
+          ],
+          [
+            "Lena"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Fay', 90, 2),\n  (2, 'Ben', 50, 5),\n  (3, 'Pia', 70, NULL),\n  (4, 'Lena', 80, 5),\n  (5, 'Mo', 60, 7),\n  (6, 'Gus', 50, 3),\n  (7, 'Dev', 50, 6),\n  (8, 'Ana', 60, NULL),\n  (9, 'Sia', 50, 7);\n",
+      "expected": {
+        "columns": [
+          "Employee"
+        ],
+        "rows": [
+          [
+            "Fay"
+          ],
+          [
+            "Lena"
+          ],
+          [
+            "Mo"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Gus', 90, NULL),\n  (2, 'Cara', 50, 3),\n  (3, 'Omar', 60, 1);\n",
+      "expected": {
+        "columns": [
+          "Employee"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Mo', 70, NULL),\n  (2, 'Eli', 70, 6),\n  (3, 'Nia', 60, NULL),\n  (4, 'Kai', 70, 1),\n  (5, 'Ivan', 90, 4),\n  (6, 'Gus', 80, NULL);\n",
+      "expected": {
+        "columns": [
+          "Employee"
+        ],
+        "rows": [
+          [
+            "Ivan"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Ivan', 60, 2),\n  (2, 'Mo', 70, NULL),\n  (3, 'Omar', 80, 2),\n  (4, 'Fay', 70, NULL),\n  (5, 'Ben', 50, 3),\n  (6, 'Hana', 70, NULL),\n  (7, 'Raj', 90, 3),\n  (8, 'Cara', 60, 7);\n",
+      "expected": {
+        "columns": [
+          "Employee"
+        ],
+        "rows": [
+          [
+            "Omar"
+          ],
+          [
+            "Raj"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Fay', 80, 9),\n  (2, 'Raj', 80, NULL),\n  (3, 'Mo', 90, 8),\n  (4, 'Quin', 80, 7),\n  (5, 'Kai', 50, NULL),\n  (6, 'Ivan', 60, 5),\n  (7, 'Sia', 80, 10),\n  (8, 'Lena', 70, NULL),\n  (9, 'Tom', 70, 2),\n  (10, 'Pia', 50, 2);\n",
+      "expected": {
+        "columns": [
+          "Employee"
+        ],
+        "rows": [
+          [
+            "Fay"
+          ],
+          [
+            "Mo"
+          ],
+          [
+            "Ivan"
+          ],
+          [
+            "Sia"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Sia', 50, NULL),\n  (2, 'Omar', 90, 3),\n  (3, 'Gus', 50, NULL);\n",
+      "expected": {
+        "columns": [
+          "Employee"
+        ],
+        "rows": [
+          [
+            "Omar"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, managerId INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Mo', 90, NULL),\n  (2, 'Fay', 70, NULL),\n  (3, 'Cara', 80, NULL),\n  (4, 'Tom', 90, 5),\n  (5, 'Quin', 50, NULL),\n  (6, 'Lena', 50, 4),\n  (7, 'Nia', 70, 5);\n",
+      "expected": {
+        "columns": [
+          "Employee"
+        ],
+        "rows": [
+          [
+            "Tom"
+          ],
+          [
+            "Nia"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Self join",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Match each employee with the row of their manager and compare the two salaries.",
+      "code": "SELECT e.name AS Employee\nFROM Employee e\nJOIN Employee m ON m.id = e.managerId\nWHERE e.salary > m.salary;\n"
+    },
+    {
+      "name": "Correlated subquery",
+      "time": "O(n log n)",
+      "space": "O(1)",
+      "explanation": "For each employee look up the manager's salary with a scalar subquery; NULL comparisons drop people without managers.",
+      "code": "SELECT name AS Employee\nFROM Employee e\nWHERE salary > (SELECT salary FROM Employee m WHERE m.id = e.managerId);\n"
+    }
+  ]
+}

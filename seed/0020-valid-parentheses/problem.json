@@ -1,0 +1,289 @@
+{
+  "platform": "LeetCode",
+  "number": 20,
+  "code": "20",
+  "title": "Valid Parentheses",
+  "difficulty": "Easy",
+  "tags": [
+    "string",
+    "stack"
+  ],
+  "url": "https://leetcode.com/problems/valid-parentheses/",
+  "style": "solution",
+  "function": "isValid",
+  "statement": "<p>The string <code>s</code> contains only the characters <code>()[]{}</code>. It is valid when every opening bracket is closed by the same type of bracket, in the correct order, and every closing bracket has a matching opener.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"()\"\nOutput: true</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"()[]{}\"\nOutput: true</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: s = \"(]\"\nOutput: false</pre>\n<p><b>Example 4:</b></p>\n<pre>Input: s = \"([])\"\nOutput: true</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s.length &lt;= 10^4\ns consists only of '()[]{}'.</pre>",
+  "hints": [
+    "The most recently opened bracket must be closed first. Which data structure behaves that way?",
+    "Push each opening bracket. On a closing bracket, the top of the stack must be its matching opener.",
+    "Return false on a mismatch or when the stack is empty at a closer; at the end the stack must be empty."
+  ],
+  "starter": "class Solution:\n    def isValid(self, s: str) -> bool:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "()"
+      ],
+      "expected": true,
+      "example": true
+    },
+    {
+      "args": [
+        "()[]{}"
+      ],
+      "expected": true,
+      "example": true
+    },
+    {
+      "args": [
+        "(]"
+      ],
+      "expected": false,
+      "example": true
+    },
+    {
+      "args": [
+        "([])"
+      ],
+      "expected": true,
+      "example": true
+    },
+    {
+      "args": [
+        "("
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        ")"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "(("
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "{[]}"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "([)]"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "]["
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "((()))"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "([{)]["
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "([{}]{})()"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "{})}[{)]]]"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "[()]"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "(({})){}[][]"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "{(){}}}([])}"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "{{{]}{"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "({({)]}({[}("
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "(){}"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "{[]}(())()"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "({[{([){))"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "[{[]}]"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "{[(]"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "[[){}][]"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "[{()}()]"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "{()}"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "({[]]{][[](("
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "{[{}([])]}"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "[}}]"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "()({})()"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "(([{[]}])())"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        ")()[{("
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "}(}}(("
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "(}[){}}{}("
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "(([]{[]}))"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "(}})[("
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "[][{}{()}{}]"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "([}[]{"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "[]"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "]))[]){{]"
+      ],
+      "expected": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Stack",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Push openers. When you meet a closer, pop and check it matches. A leftover opener or an unmatched closer makes the string invalid.",
+      "code": "class Solution:\n    def isValid(self, s: str) -> bool:\n        pairs = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n        stack = []\n        for ch in s:\n            if ch in pairs:\n                if not stack or stack.pop() != pairs[ch]:\n                    return False\n            else:\n                stack.append(ch)\n        return not stack\n"
+    },
+    {
+      "name": "Repeatedly remove matched pairs",
+      "time": "O(n^2)",
+      "space": "O(n)",
+      "explanation": "Delete the adjacent pairs '()', '[]' and '{}' over and over. If the whole string disappears the brackets were balanced.",
+      "code": "class Solution:\n    def isValid(self, s: str) -> bool:\n        previous = None\n        while previous != s:\n            previous = s\n            s = s.replace(\"()\", \"\").replace(\"[]\", \"\").replace(\"{}\", \"\")\n        return s == \"\"\n"
+    }
+  ]
+}

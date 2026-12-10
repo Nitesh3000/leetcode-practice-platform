@@ -1,0 +1,233 @@
+{
+  "platform": "LeetCode",
+  "number": 1593,
+  "code": "1593",
+  "title": "Split a String Into the Max Number of Unique Substrings",
+  "difficulty": "Medium",
+  "tags": [
+    "hash-table",
+    "string",
+    "backtracking"
+  ],
+  "url": "https://leetcode.com/problems/split-a-string-into-the-max-number-of-unique-substrings/",
+  "style": "solution",
+  "function": "maxUniqueSplit",
+  "statement": "<p>Cut the string <code>s</code> into consecutive non-empty pieces (the pieces joined in order give back <code>s</code>) such that no two pieces are equal. Return the largest number of pieces you can obtain.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"ababccc\"\nOutput: 5\nExplanation: One optimal split is a | b | ab | c | cc.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"aba\"\nOutput: 2\nExplanation: a | ba works; a | b | a would repeat \"a\".</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: s = \"aa\"\nOutput: 1</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s.length &lt;= 16\ns contains only lowercase English letters</pre>",
+  "hints": [
+    "With length at most 16 there are at most 2^15 ways to place cuts. Exhaustive search is allowed.",
+    "Backtrack: choose the next piece s[i:j] not already used, recurse from j, then un-use it.",
+    "Prune: if the pieces used so far plus the number of characters left (at most one piece per character) cannot beat the best answer, stop."
+  ],
+  "starter": "class Solution:\n    def maxUniqueSplit(self, s: str) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "ababccc"
+      ],
+      "expected": 5,
+      "example": true
+    },
+    {
+      "args": [
+        "aba"
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        "aa"
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        "a"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "ab"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "aaaa"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "abcdef"
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "abababab"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "ababccabcaabcb"
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        "aaaaaaaaaaaaaaaa"
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "abcabcabcabc"
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        "bcaab"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "bbb"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "cbbba"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "acaaaaaab"
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "ba"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "ababbab"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "abbabbb"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "abacabaaba"
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "ca"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "bcaa"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "cabb"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "aaabbbb"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "babbabab"
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "cbacbbb"
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "acbbab"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "aaab"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "babc"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "baaaccbbabb"
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        "bababb"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "accabbcb"
+      ],
+      "expected": 5
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Backtracking with pruning",
+      "time": "O(2^n) worst",
+      "space": "O(n)",
+      "explanation": "Try every next piece that is not used yet. Skip branches that cannot exceed the best count found (used + remaining characters <= best).",
+      "code": "class Solution:\n    def maxUniqueSplit(self, s: str) -> int:\n        n = len(s)\n        best = 0\n        used = set()\n\n        def go(i):\n            nonlocal best\n            if len(used) + (n - i) <= best:\n                return\n            if i == n:\n                best = len(used)\n                return\n            for j in range(i + 1, n + 1):\n                piece = s[i:j]\n                if piece not in used:\n                    used.add(piece)\n                    go(j)\n                    used.remove(piece)\n\n        go(0)\n        return best\n"
+    },
+    {
+      "name": "Enumerate all cut masks",
+      "time": "O(2^n * n)",
+      "space": "O(n)",
+      "explanation": "Each of the n - 1 gaps either has a cut or not. For every mask cut the string, and if all pieces are distinct count them.",
+      "code": "class Solution:\n    def maxUniqueSplit(self, s: str) -> int:\n        n = len(s)\n        best = 1\n        for mask in range(1 << (n - 1)):\n            pieces, start = [], 0\n            for i in range(n - 1):\n                if mask >> i & 1:\n                    pieces.append(s[start:i + 1])\n                    start = i + 1\n            pieces.append(s[start:])\n            if len(set(pieces)) == len(pieces):\n                best = max(best, len(pieces))\n        return best\n"
+    }
+  ],
+  "lab": {
+    "week": 10,
+    "star": false
+  }
+}

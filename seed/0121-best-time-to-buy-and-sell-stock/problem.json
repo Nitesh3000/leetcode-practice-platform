@@ -1,0 +1,398 @@
+{
+  "platform": "LeetCode",
+  "number": 121,
+  "code": "121",
+  "title": "Best Time to Buy and Sell Stock",
+  "difficulty": "Easy",
+  "tags": [
+    "array",
+    "dynamic-programming"
+  ],
+  "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock/",
+  "style": "solution",
+  "function": "maxProfit",
+  "statement": "<p><code>prices[i]</code> is a stock's price on day <code>i</code>. You may buy on one day and sell on a <b>later</b> day, once. Return the maximum profit you can make, or <code>0</code> if no profitable trade exists.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: prices = [7,1,5,3,6,4]\nOutput: 5\nExplanation: Buy at 1 (day 2), sell at 6 (day 5).</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: prices = [7,6,4,3,1]\nOutput: 0\nExplanation: Prices only fall, so do not trade.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= prices.length &lt;= 10^5\n0 &lt;= prices[i] &lt;= 10^4</pre>",
+  "hints": [
+    "Compare every buy day with every later sell day: O(n^2).",
+    "When standing on day j, the best day to have bought is the cheapest day before it.",
+    "Track the minimum price so far while scanning; profit candidate = price - minimum."
+  ],
+  "starter": "class Solution:\n    def maxProfit(self, prices: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          7,
+          1,
+          5,
+          3,
+          6,
+          4
+        ]
+      ],
+      "expected": 5,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          7,
+          6,
+          4,
+          3,
+          1
+        ]
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          2,
+          1,
+          0,
+          1,
+          2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          0,
+          5
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          5,
+          5,
+          5
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          8,
+          9,
+          9,
+          14,
+          17,
+          6,
+          15,
+          13,
+          10
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          6,
+          9,
+          1,
+          20,
+          11,
+          13,
+          3,
+          0,
+          11
+        ]
+      ],
+      "expected": 19
+    },
+    {
+      "args": [
+        [
+          4
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          9,
+          11,
+          7,
+          18,
+          17
+        ]
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        [
+          6,
+          13,
+          0,
+          14,
+          8,
+          11,
+          11
+        ]
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          13,
+          4,
+          18,
+          20,
+          9,
+          19,
+          13,
+          15
+        ]
+      ],
+      "expected": 16
+    },
+    {
+      "args": [
+        [
+          1,
+          7,
+          1,
+          1,
+          0,
+          11,
+          11,
+          19,
+          3
+        ]
+      ],
+      "expected": 19
+    },
+    {
+      "args": [
+        [
+          16,
+          15,
+          8,
+          2,
+          11,
+          17,
+          19,
+          4,
+          1
+        ]
+      ],
+      "expected": 17
+    },
+    {
+      "args": [
+        [
+          6,
+          13,
+          13,
+          4,
+          16,
+          0,
+          12,
+          4,
+          10,
+          16,
+          6
+        ]
+      ],
+      "expected": 16
+    },
+    {
+      "args": [
+        [
+          6,
+          9
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          1,
+          0,
+          1,
+          1,
+          6
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          8
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          13,
+          9,
+          6,
+          5
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          19,
+          10,
+          11,
+          4,
+          1,
+          13,
+          3,
+          10,
+          19,
+          3,
+          1,
+          9
+        ]
+      ],
+      "expected": 18
+    },
+    {
+      "args": [
+        [
+          16,
+          18,
+          12
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          20,
+          11,
+          16,
+          19,
+          1,
+          0
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          17,
+          19,
+          20,
+          4,
+          6,
+          18,
+          6,
+          14,
+          13,
+          5
+        ]
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          20
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          10
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          12,
+          10,
+          13,
+          18,
+          18,
+          16,
+          14,
+          8
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          16,
+          9
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          16,
+          0,
+          19,
+          0,
+          17,
+          1,
+          6,
+          6,
+          13,
+          9
+        ]
+      ],
+      "expected": 19
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Brute force",
+      "time": "O(n^2)",
+      "space": "O(1)",
+      "explanation": "Try every (buy, sell) pair with buy before sell.",
+      "code": "class Solution:\n    def maxProfit(self, prices: list[int]) -> int:\n        best = 0\n        for i in range(len(prices)):\n            for j in range(i + 1, len(prices)):\n                best = max(best, prices[j] - prices[i])\n        return best\n"
+    },
+    {
+      "name": "One pass with running minimum",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Keep the lowest price seen so far. Selling today would earn price - lowest, so update the best profit, then update the lowest.",
+      "code": "class Solution:\n    def maxProfit(self, prices: list[int]) -> int:\n        lowest = prices[0]\n        best = 0\n        for price in prices[1:]:\n            best = max(best, price - lowest)\n            lowest = min(lowest, price)\n        return best\n"
+    }
+  ],
+  "lab": {
+    "week": 1,
+    "star": true
+  }
+}

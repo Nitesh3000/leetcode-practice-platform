@@ -1,0 +1,710 @@
+{
+  "platform": "LeetCode",
+  "number": 130,
+  "code": "130",
+  "title": "Surrounded Regions",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "depth-first-search",
+    "breadth-first-search",
+    "union-find",
+    "matrix"
+  ],
+  "url": "https://leetcode.com/problems/surrounded-regions/",
+  "style": "solution",
+  "function": "solve",
+  "statement": "<p><code>board</code> is a grid of <code>'X'</code> and <code>'O'</code>. Group the <code>'O'</code> cells into regions of cells connected up, down, left or right. A region is <b>surrounded</b> when none of its cells lies on the border of the board (first or last row or column).</p>\n<p>Change every cell of every surrounded region from <code>'O'</code> to <code>'X'</code>. Modify <code>board</code> <b>in place</b> and return nothing. The judge compares the final board.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: board = [[\"X\",\"X\",\"X\",\"X\"],[\"X\",\"O\",\"O\",\"X\"],[\"X\",\"X\",\"O\",\"X\"],[\"X\",\"O\",\"X\",\"X\"]]\nOutput: [[\"X\",\"X\",\"X\",\"X\"],[\"X\",\"X\",\"X\",\"X\"],[\"X\",\"X\",\"X\",\"X\"],[\"X\",\"O\",\"X\",\"X\"]]\nExplanation: The three O cells in the middle are enclosed. The O in the bottom row is on the border, so it stays (and is not connected to the others).</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: board = [[\"O\"]]\nOutput: [[\"O\"]]</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= rows, cols &lt;= 200\nboard[i][j] is 'X' or 'O'.</pre>",
+  "hints": [
+    "Deciding which regions are surrounded directly is awkward. Ask the opposite question: which O cells are safe?",
+    "A region is safe exactly when it contains a border cell. Start a flood fill from every border 'O' and mark everything reached (for example as '#').",
+    "Finally sweep the board once: 'O' (never reached) becomes 'X', and '#' goes back to 'O'."
+  ],
+  "starter": "class Solution:\n    def solve(self, board: List[List[str]]) -> None:\n        \"\"\"Modify board in place, do not return anything.\"\"\"\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          [
+            "X",
+            "X",
+            "X",
+            "X"
+          ],
+          [
+            "X",
+            "O",
+            "O",
+            "X"
+          ],
+          [
+            "X",
+            "X",
+            "O",
+            "X"
+          ],
+          [
+            "X",
+            "O",
+            "X",
+            "X"
+          ]
+        ]
+      ],
+      "check": "board == [[\"X\",\"X\",\"X\",\"X\"],[\"X\",\"X\",\"X\",\"X\"],[\"X\",\"X\",\"X\",\"X\"],[\"X\",\"O\",\"X\",\"X\"]]",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            "O"
+          ]
+        ]
+      ],
+      "check": "board == [[\"O\"]]",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            "X"
+          ]
+        ]
+      ],
+      "check": "board == [[\"X\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "O",
+            "O"
+          ],
+          [
+            "O",
+            "O"
+          ]
+        ]
+      ],
+      "check": "board == [[\"O\",\"O\"],[\"O\",\"O\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "X",
+            "X",
+            "X"
+          ],
+          [
+            "X",
+            "O",
+            "X"
+          ],
+          [
+            "X",
+            "X",
+            "X"
+          ]
+        ]
+      ],
+      "check": "board == [[\"X\",\"X\",\"X\"],[\"X\",\"X\",\"X\"],[\"X\",\"X\",\"X\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "X",
+            "O",
+            "X"
+          ],
+          [
+            "O",
+            "O",
+            "O"
+          ],
+          [
+            "X",
+            "O",
+            "X"
+          ]
+        ]
+      ],
+      "check": "board == [[\"X\",\"O\",\"X\"],[\"O\",\"O\",\"O\"],[\"X\",\"O\",\"X\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "O",
+            "X",
+            "O"
+          ],
+          [
+            "X",
+            "O",
+            "X"
+          ],
+          [
+            "O",
+            "X",
+            "O"
+          ]
+        ]
+      ],
+      "check": "board == [[\"O\",\"X\",\"O\"],[\"X\",\"X\",\"X\"],[\"O\",\"X\",\"O\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "X",
+            "X",
+            "X",
+            "X",
+            "X"
+          ],
+          [
+            "X",
+            "O",
+            "O",
+            "O",
+            "X"
+          ],
+          [
+            "X",
+            "O",
+            "X",
+            "O",
+            "X"
+          ],
+          [
+            "X",
+            "O",
+            "O",
+            "O",
+            "X"
+          ],
+          [
+            "X",
+            "X",
+            "X",
+            "X",
+            "X"
+          ]
+        ]
+      ],
+      "check": "board == [[\"X\",\"X\",\"X\",\"X\",\"X\"],[\"X\",\"X\",\"X\",\"X\",\"X\"],[\"X\",\"X\",\"X\",\"X\",\"X\"],[\"X\",\"X\",\"X\",\"X\",\"X\"],[\"X\",\"X\",\"X\",\"X\",\"X\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "O",
+            "O",
+            "X"
+          ],
+          [
+            "O",
+            "O",
+            "X"
+          ],
+          [
+            "O",
+            "O",
+            "O"
+          ],
+          [
+            "X",
+            "O",
+            "X"
+          ]
+        ]
+      ],
+      "check": "board == [[\"O\",\"O\",\"X\"],[\"O\",\"O\",\"X\"],[\"O\",\"O\",\"O\"],[\"X\",\"O\",\"X\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "O",
+            "X",
+            "O",
+            "O",
+            "X"
+          ],
+          [
+            "O",
+            "X",
+            "O",
+            "O",
+            "X"
+          ],
+          [
+            "O",
+            "O",
+            "O",
+            "O",
+            "O"
+          ],
+          [
+            "O",
+            "O",
+            "O",
+            "O",
+            "O"
+          ]
+        ]
+      ],
+      "check": "board == [[\"O\",\"X\",\"O\",\"O\",\"X\"],[\"O\",\"X\",\"O\",\"O\",\"X\"],[\"O\",\"O\",\"O\",\"O\",\"O\"],[\"O\",\"O\",\"O\",\"O\",\"O\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "O"
+          ],
+          [
+            "O"
+          ],
+          [
+            "O"
+          ],
+          [
+            "O"
+          ]
+        ]
+      ],
+      "check": "board == [[\"O\"],[\"O\"],[\"O\"],[\"O\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "X"
+          ],
+          [
+            "O"
+          ]
+        ]
+      ],
+      "check": "board == [[\"X\"],[\"O\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "X",
+            "O",
+            "O",
+            "X",
+            "O"
+          ],
+          [
+            "O",
+            "X",
+            "X",
+            "O",
+            "O"
+          ],
+          [
+            "X",
+            "X",
+            "O",
+            "X",
+            "X"
+          ],
+          [
+            "O",
+            "X",
+            "X",
+            "O",
+            "X"
+          ],
+          [
+            "X",
+            "O",
+            "X",
+            "O",
+            "X"
+          ],
+          [
+            "X",
+            "O",
+            "X",
+            "X",
+            "X"
+          ]
+        ]
+      ],
+      "check": "board == [[\"X\",\"O\",\"O\",\"X\",\"O\"],[\"O\",\"X\",\"X\",\"O\",\"O\"],[\"X\",\"X\",\"X\",\"X\",\"X\"],[\"O\",\"X\",\"X\",\"X\",\"X\"],[\"X\",\"O\",\"X\",\"X\",\"X\"],[\"X\",\"O\",\"X\",\"X\",\"X\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "O",
+            "X"
+          ],
+          [
+            "O",
+            "X"
+          ],
+          [
+            "X",
+            "X"
+          ],
+          [
+            "O",
+            "X"
+          ]
+        ]
+      ],
+      "check": "board == [[\"O\",\"X\"],[\"O\",\"X\"],[\"X\",\"X\"],[\"O\",\"X\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "O"
+          ],
+          [
+            "X"
+          ]
+        ]
+      ],
+      "check": "board == [[\"O\"],[\"X\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "O",
+            "O",
+            "X",
+            "O",
+            "O",
+            "O"
+          ],
+          [
+            "O",
+            "O",
+            "O",
+            "O",
+            "X",
+            "O"
+          ]
+        ]
+      ],
+      "check": "board == [[\"O\",\"O\",\"X\",\"O\",\"O\",\"O\"],[\"O\",\"O\",\"O\",\"O\",\"X\",\"O\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "X",
+            "X",
+            "O",
+            "X",
+            "X",
+            "O"
+          ],
+          [
+            "X",
+            "X",
+            "O",
+            "O",
+            "X",
+            "O"
+          ],
+          [
+            "X",
+            "X",
+            "X",
+            "X",
+            "O",
+            "O"
+          ],
+          [
+            "X",
+            "O",
+            "X",
+            "X",
+            "X",
+            "X"
+          ],
+          [
+            "X",
+            "O",
+            "X",
+            "O",
+            "X",
+            "X"
+          ]
+        ]
+      ],
+      "check": "board == [[\"X\",\"X\",\"O\",\"X\",\"X\",\"O\"],[\"X\",\"X\",\"O\",\"O\",\"X\",\"O\"],[\"X\",\"X\",\"X\",\"X\",\"O\",\"O\"],[\"X\",\"O\",\"X\",\"X\",\"X\",\"X\"],[\"X\",\"O\",\"X\",\"O\",\"X\",\"X\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "O",
+            "O"
+          ],
+          [
+            "X",
+            "O"
+          ],
+          [
+            "O",
+            "O"
+          ],
+          [
+            "O",
+            "O"
+          ],
+          [
+            "O",
+            "X"
+          ]
+        ]
+      ],
+      "check": "board == [[\"O\",\"O\"],[\"X\",\"O\"],[\"O\",\"O\"],[\"O\",\"O\"],[\"O\",\"X\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "O"
+          ],
+          [
+            "O"
+          ]
+        ]
+      ],
+      "check": "board == [[\"O\"],[\"O\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "O",
+            "X",
+            "X"
+          ],
+          [
+            "X",
+            "X",
+            "O"
+          ],
+          [
+            "X",
+            "X",
+            "X"
+          ],
+          [
+            "X",
+            "X",
+            "X"
+          ],
+          [
+            "O",
+            "X",
+            "O"
+          ]
+        ]
+      ],
+      "check": "board == [[\"O\",\"X\",\"X\"],[\"X\",\"X\",\"O\"],[\"X\",\"X\",\"X\"],[\"X\",\"X\",\"X\"],[\"O\",\"X\",\"O\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "O",
+            "O",
+            "O"
+          ],
+          [
+            "X",
+            "X",
+            "O"
+          ]
+        ]
+      ],
+      "check": "board == [[\"O\",\"O\",\"O\"],[\"X\",\"X\",\"O\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "X",
+            "O",
+            "X",
+            "X"
+          ]
+        ]
+      ],
+      "check": "board == [[\"X\",\"O\",\"X\",\"X\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "X",
+            "O",
+            "X"
+          ]
+        ]
+      ],
+      "check": "board == [[\"X\",\"O\",\"X\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "X",
+            "O"
+          ],
+          [
+            "O",
+            "O"
+          ]
+        ]
+      ],
+      "check": "board == [[\"X\",\"O\"],[\"O\",\"O\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "X",
+            "X",
+            "X"
+          ]
+        ]
+      ],
+      "check": "board == [[\"X\",\"X\",\"X\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "O"
+          ],
+          [
+            "X"
+          ],
+          [
+            "O"
+          ],
+          [
+            "X"
+          ],
+          [
+            "X"
+          ],
+          [
+            "X"
+          ]
+        ]
+      ],
+      "check": "board == [[\"O\"],[\"X\"],[\"O\"],[\"X\"],[\"X\"],[\"X\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "X",
+            "O",
+            "O",
+            "X",
+            "O"
+          ],
+          [
+            "O",
+            "O",
+            "O",
+            "O",
+            "O"
+          ],
+          [
+            "X",
+            "O",
+            "O",
+            "O",
+            "X"
+          ],
+          [
+            "O",
+            "O",
+            "O",
+            "O",
+            "X"
+          ],
+          [
+            "O",
+            "O",
+            "O",
+            "O",
+            "O"
+          ],
+          [
+            "O",
+            "O",
+            "O",
+            "O",
+            "X"
+          ]
+        ]
+      ],
+      "check": "board == [[\"X\",\"O\",\"O\",\"X\",\"O\"],[\"O\",\"O\",\"O\",\"O\",\"O\"],[\"X\",\"O\",\"O\",\"O\",\"X\"],[\"O\",\"O\",\"O\",\"O\",\"X\"],[\"O\",\"O\",\"O\",\"O\",\"O\"],[\"O\",\"O\",\"O\",\"O\",\"X\"]]"
+    },
+    {
+      "args": [
+        [
+          [
+            "X",
+            "O",
+            "O",
+            "X",
+            "X"
+          ],
+          [
+            "O",
+            "O",
+            "O",
+            "O",
+            "O"
+          ],
+          [
+            "O",
+            "O",
+            "X",
+            "O",
+            "O"
+          ]
+        ]
+      ],
+      "check": "board == [[\"X\",\"O\",\"O\",\"X\",\"X\"],[\"O\",\"O\",\"O\",\"O\",\"O\"],[\"O\",\"O\",\"X\",\"O\",\"O\"]]"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Flood fill from the border",
+      "time": "O(R*C)",
+      "space": "O(R*C)",
+      "explanation": "Every O connected to the border survives. Mark those with '#' using a stack-based fill started at each border O, then convert the remaining O to X and '#' back to O.",
+      "code": "class Solution:\n    def solve(self, board: List[List[str]]) -> None:\n        rows, cols = len(board), len(board[0])\n        stack = [(r, c) for r in range(rows) for c in range(cols)\n                 if (r in (0, rows - 1) or c in (0, cols - 1)) and board[r][c] == 'O']\n        while stack:\n            r, c = stack.pop()\n            if 0 <= r < rows and 0 <= c < cols and board[r][c] == 'O':\n                board[r][c] = '#'\n                stack.extend(((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)))\n        for r in range(rows):\n            for c in range(cols):\n                board[r][c] = 'O' if board[r][c] == '#' else 'X'\n"
+    },
+    {
+      "name": "Union-Find with a border node",
+      "time": "O(R*C * alpha)",
+      "space": "O(R*C)",
+      "explanation": "Add one extra node meaning 'the border'. Union every border O with it, and union neighbouring O cells with each other. Any O whose set is not the border's set is surrounded.",
+      "code": "class Solution:\n    def solve(self, board: List[List[str]]) -> None:\n        rows, cols = len(board), len(board[0])\n        border = rows * cols\n        parent = list(range(border + 1))\n\n        def find(x):\n            while parent[x] != x:\n                parent[x] = parent[parent[x]]\n                x = parent[x]\n            return x\n\n        def union(a, b):\n            parent[find(a)] = find(b)\n\n        for r in range(rows):\n            for c in range(cols):\n                if board[r][c] != 'O':\n                    continue\n                i = r * cols + c\n                if r in (0, rows - 1) or c in (0, cols - 1):\n                    union(i, border)\n                if r + 1 < rows and board[r + 1][c] == 'O':\n                    union(i, i + cols)\n                if c + 1 < cols and board[r][c + 1] == 'O':\n                    union(i, i + 1)\n        for r in range(rows):\n            for c in range(cols):\n                if board[r][c] == 'O' and find(r * cols + c) != find(border):\n                    board[r][c] = 'X'\n"
+    }
+  ]
+}

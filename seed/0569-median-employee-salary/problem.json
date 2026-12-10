@@ -1,0 +1,472 @@
+{
+  "platform": "LeetCode",
+  "number": 569,
+  "code": "569",
+  "title": "Median Employee Salary",
+  "difficulty": "Hard",
+  "tags": [
+    "sql",
+    "window",
+    "aggregate"
+  ],
+  "url": "https://leetcode.com/problems/median-employee-salary/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Each employee belongs to one company and has a salary. For every company, return the row or rows that sit in the <b>middle</b> of that company's employees when sorted by salary. If the company has an odd number of employees, return the single middle row; if even, return the two middle rows.</p><p>Several employees of a company may share the same salary, so break ties by <code>id</code> (smaller id first) when ordering. Return <code>id</code>, <code>company</code> and <code>salary</code> for each chosen row. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Employee</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>company</code></td><td>text</td></tr><tr><td><code>salary</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Employee</code></p><table class=\"ex\"><thead><tr><th>id</th><th>company</th><th>salary</th></tr></thead><tbody><tr><td>1</td><td>Acme</td><td>500</td></tr><tr><td>2</td><td>Acme</td><td>300</td></tr><tr><td>3</td><td>Acme</td><td>400</td></tr><tr><td>4</td><td>Bolt</td><td>700</td></tr><tr><td>5</td><td>Bolt</td><td>100</td></tr><tr><td>6</td><td>Bolt</td><td>900</td></tr><tr><td>7</td><td>Bolt</td><td>100</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>id</th><th>company</th><th>salary</th></tr></thead><tbody><tr><td>3</td><td>Acme</td><td>400</td></tr><tr><td>7</td><td>Bolt</td><td>100</td></tr><tr><td>4</td><td>Bolt</td><td>700</td></tr></tbody></table>",
+  "hints": [
+    "Number the employees inside each company in salary order, and also count how many each company has.",
+    "ROW_NUMBER() OVER (PARTITION BY company ORDER BY salary, id) and COUNT(*) OVER (PARTITION BY company).",
+    "With n employees the middle positions are (n+1)/2 and (n+2)/2 using integer division."
+  ],
+  "starter": "-- Return id, company, salary of the middle row(s) of each company (order by salary, then id)\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, company TEXT, salary INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Acme', 500),\n  (2, 'Acme', 300),\n  (3, 'Acme', 400),\n  (4, 'Bolt', 700),\n  (5, 'Bolt', 100),\n  (6, 'Bolt', 900),\n  (7, 'Bolt', 100);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "company",
+          "salary"
+        ],
+        "rows": [
+          [
+            3,
+            "Acme",
+            400
+          ],
+          [
+            7,
+            "Bolt",
+            100
+          ],
+          [
+            4,
+            "Bolt",
+            700
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, company TEXT, salary INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'A', 10);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "company",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            "A",
+            10
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, company TEXT, salary INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'A', 10),\n  (2, 'A', 10);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "company",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            "A",
+            10
+          ],
+          [
+            2,
+            "A",
+            10
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, company TEXT, salary INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'A', 5),\n  (2, 'A', 5),\n  (3, 'A', 5),\n  (4, 'A', 5);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "company",
+          "salary"
+        ],
+        "rows": [
+          [
+            2,
+            "A",
+            5
+          ],
+          [
+            3,
+            "A",
+            5
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, company TEXT, salary INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'A', 1),\n  (2, 'B', 2),\n  (3, 'A', 3),\n  (4, 'B', 4),\n  (5, 'A', 5);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "company",
+          "salary"
+        ],
+        "rows": [
+          [
+            3,
+            "A",
+            3
+          ],
+          [
+            2,
+            "B",
+            2
+          ],
+          [
+            4,
+            "B",
+            4
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, company TEXT, salary INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Acme', 300),\n  (2, 'Core', 200),\n  (3, 'Bolt', 300),\n  (4, 'Core', 200),\n  (5, 'Acme', 400),\n  (6, 'Acme', 100),\n  (7, 'Bolt', 300),\n  (8, 'Core', 200),\n  (9, 'Core', 400),\n  (10, 'Core', 100),\n  (11, 'Acme', 400),\n  (12, 'Core', 100),\n  (13, 'Core', 300);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "company",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            "Acme",
+            300
+          ],
+          [
+            5,
+            "Acme",
+            400
+          ],
+          [
+            4,
+            "Core",
+            200
+          ],
+          [
+            3,
+            "Bolt",
+            300
+          ],
+          [
+            7,
+            "Bolt",
+            300
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, company TEXT, salary INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Bolt', 300),\n  (2, 'Acme', 100),\n  (3, 'Bolt', 200),\n  (4, 'Bolt', 200),\n  (5, 'Core', 200),\n  (6, 'Acme', 400),\n  (7, 'Core', 200),\n  (8, 'Bolt', 100);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "company",
+          "salary"
+        ],
+        "rows": [
+          [
+            3,
+            "Bolt",
+            200
+          ],
+          [
+            4,
+            "Bolt",
+            200
+          ],
+          [
+            2,
+            "Acme",
+            100
+          ],
+          [
+            6,
+            "Acme",
+            400
+          ],
+          [
+            5,
+            "Core",
+            200
+          ],
+          [
+            7,
+            "Core",
+            200
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, company TEXT, salary INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Core', 400),\n  (2, 'Bolt', 400),\n  (3, 'Core', 400),\n  (4, 'Core', 100),\n  (5, 'Acme', 100),\n  (6, 'Core', 300),\n  (7, 'Acme', 300),\n  (8, 'Bolt', 100),\n  (9, 'Core', 100);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "company",
+          "salary"
+        ],
+        "rows": [
+          [
+            6,
+            "Core",
+            300
+          ],
+          [
+            8,
+            "Bolt",
+            100
+          ],
+          [
+            2,
+            "Bolt",
+            400
+          ],
+          [
+            5,
+            "Acme",
+            100
+          ],
+          [
+            7,
+            "Acme",
+            300
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, company TEXT, salary INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Acme', 300),\n  (2, 'Core', 200),\n  (3, 'Acme', 300),\n  (4, 'Core', 100),\n  (5, 'Bolt', 100),\n  (6, 'Bolt', 200);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "company",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            "Acme",
+            300
+          ],
+          [
+            3,
+            "Acme",
+            300
+          ],
+          [
+            4,
+            "Core",
+            100
+          ],
+          [
+            2,
+            "Core",
+            200
+          ],
+          [
+            5,
+            "Bolt",
+            100
+          ],
+          [
+            6,
+            "Bolt",
+            200
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, company TEXT, salary INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Core', 400),\n  (2, 'Bolt', 400),\n  (3, 'Core', 200),\n  (4, 'Core', 300),\n  (5, 'Acme', 200),\n  (6, 'Acme', 200),\n  (7, 'Core', 100),\n  (8, 'Acme', 400),\n  (9, 'Acme', 300),\n  (10, 'Acme', 400),\n  (11, 'Bolt', 300);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "company",
+          "salary"
+        ],
+        "rows": [
+          [
+            3,
+            "Core",
+            200
+          ],
+          [
+            4,
+            "Core",
+            300
+          ],
+          [
+            11,
+            "Bolt",
+            300
+          ],
+          [
+            2,
+            "Bolt",
+            400
+          ],
+          [
+            9,
+            "Acme",
+            300
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, company TEXT, salary INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Acme', 200),\n  (2, 'Core', 100),\n  (3, 'Acme', 100),\n  (4, 'Bolt', 100),\n  (5, 'Core', 300),\n  (6, 'Bolt', 400),\n  (7, 'Acme', 400),\n  (8, 'Acme', 300),\n  (9, 'Core', 400),\n  (10, 'Core', 200),\n  (11, 'Core', 100),\n  (12, 'Core', 400);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "company",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            "Acme",
+            200
+          ],
+          [
+            8,
+            "Acme",
+            300
+          ],
+          [
+            10,
+            "Core",
+            200
+          ],
+          [
+            5,
+            "Core",
+            300
+          ],
+          [
+            4,
+            "Bolt",
+            100
+          ],
+          [
+            6,
+            "Bolt",
+            400
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, company TEXT, salary INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Bolt', 100),\n  (2, 'Bolt', 100),\n  (3, 'Bolt', 100),\n  (4, 'Bolt', 400),\n  (5, 'Acme', 200),\n  (6, 'Bolt', 200),\n  (7, 'Bolt', 100),\n  (8, 'Bolt', 200);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "company",
+          "salary"
+        ],
+        "rows": [
+          [
+            7,
+            "Bolt",
+            100
+          ],
+          [
+            5,
+            "Acme",
+            200
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (id INTEGER PRIMARY KEY, company TEXT, salary INTEGER);\nINSERT INTO Employee VALUES\n  (1, 'Core', 200),\n  (2, 'Acme', 200),\n  (3, 'Bolt', 200),\n  (4, 'Acme', 300),\n  (5, 'Bolt', 200),\n  (6, 'Bolt', 200);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "company",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            "Core",
+            200
+          ],
+          [
+            2,
+            "Acme",
+            200
+          ],
+          [
+            4,
+            "Acme",
+            300
+          ],
+          [
+            5,
+            "Bolt",
+            200
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "ROW_NUMBER with integer middle",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Rank rows per company by (salary, id) and keep positions (n+1)/2 and (n+2)/2, which are the same row for odd n.",
+      "code": "WITH r AS (\n  SELECT id, company, salary,\n         ROW_NUMBER() OVER (PARTITION BY company ORDER BY salary, id) AS rn,\n         COUNT(*) OVER (PARTITION BY company) AS cnt\n  FROM Employee\n)\nSELECT id, company, salary\nFROM r\nWHERE rn IN ((cnt + 1) / 2, (cnt + 2) / 2);\n"
+    },
+    {
+      "name": "Range around n/2",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "A position is a median when it lies between n/2 and n/2 + 1.",
+      "code": "WITH r AS (\n  SELECT id, company, salary,\n         ROW_NUMBER() OVER (PARTITION BY company ORDER BY salary, id) AS rn,\n         COUNT(*) OVER (PARTITION BY company) AS cnt\n  FROM Employee\n)\nSELECT id, company, salary\nFROM r\nWHERE rn BETWEEN cnt * 1.0 / 2 AND cnt / 2 + 1;\n"
+    }
+  ]
+}

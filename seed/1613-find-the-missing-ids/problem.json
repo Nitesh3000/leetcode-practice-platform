@@ -1,0 +1,364 @@
+{
+  "platform": "LeetCode",
+  "number": 1613,
+  "code": "1613",
+  "title": "Find the Missing IDs",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "recursive",
+    "cte"
+  ],
+  "url": "https://leetcode.com/problems/find-the-missing-ids/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p><code>Customers</code> has positive integer ids that are not necessarily contiguous. Consider every integer from 1 up to the largest <code>customer_id</code> present. Return the ones that are <b>not</b> used by any customer, as a single column <code>ids</code>, in ascending order. If the table is empty or nothing is missing, return no rows.</p><p>Tip: SQLite has no built-in number series, so generate 1..max with a recursive CTE.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Customers</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>customer_id</code></td><td>integer (primary key)</td></tr><tr><td><code>customer_name</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows matters here.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Customers</code></p><table class=\"ex\"><thead><tr><th>customer_id</th><th>customer_name</th></tr></thead><tbody><tr><td>1</td><td>Ana</td></tr><tr><td>4</td><td>Dev</td></tr><tr><td>5</td><td>Eli</td></tr><tr><td>8</td><td>Hana</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>ids</th></tr></thead><tbody><tr><td>2</td></tr><tr><td>3</td></tr><tr><td>6</td></tr><tr><td>7</td></tr></tbody></table>\n<p><b>Example 2</b></p>\n<p>Input: <code>Customers</code></p><table class=\"ex\"><thead><tr><th>customer_id</th><th>customer_name</th></tr></thead><tbody><tr><td>2</td><td>Ben</td></tr><tr><td>3</td><td>Cara</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>ids</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>",
+  "hints": [
+    "Build the full list 1, 2, 3, ... up to MAX(customer_id) first.",
+    "WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < (SELECT MAX(customer_id) FROM Customers)).",
+    "Then keep the n values that have no matching customer_id, and ORDER BY n. Guard the empty-table case in the anchor row."
+  ],
+  "starter": "-- Return the missing ids (column ids) between 1 and the maximum customer_id, ascending\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Customers (customer_id INTEGER PRIMARY KEY, customer_name TEXT);\nINSERT INTO Customers VALUES\n  (1, 'Ana'),\n  (4, 'Dev'),\n  (5, 'Eli'),\n  (8, 'Hana');\n",
+      "expected": {
+        "columns": [
+          "ids"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Customers (customer_id INTEGER PRIMARY KEY, customer_name TEXT);\nINSERT INTO Customers VALUES\n  (2, 'Ben'),\n  (3, 'Cara');\n",
+      "expected": {
+        "columns": [
+          "ids"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Customers (customer_id INTEGER PRIMARY KEY, customer_name TEXT);\n",
+      "expected": {
+        "columns": [
+          "ids"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customers (customer_id INTEGER PRIMARY KEY, customer_name TEXT);\nINSERT INTO Customers VALUES\n  (1, 'A');\n",
+      "expected": {
+        "columns": [
+          "ids"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customers (customer_id INTEGER PRIMARY KEY, customer_name TEXT);\nINSERT INTO Customers VALUES\n  (1, 'A'),\n  (2, 'B'),\n  (3, 'C');\n",
+      "expected": {
+        "columns": [
+          "ids"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customers (customer_id INTEGER PRIMARY KEY, customer_name TEXT);\nINSERT INTO Customers VALUES\n  (7, 'G');\n",
+      "expected": {
+        "columns": [
+          "ids"
+        ],
+        "rows": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customers (customer_id INTEGER PRIMARY KEY, customer_name TEXT);\nINSERT INTO Customers VALUES\n  (6, 'Gus'),\n  (2, 'Cara'),\n  (1, 'Ben'),\n  (11, 'Lena');\n",
+      "expected": {
+        "columns": [
+          "ids"
+        ],
+        "rows": [
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            7
+          ],
+          [
+            8
+          ],
+          [
+            9
+          ],
+          [
+            10
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customers (customer_id INTEGER PRIMARY KEY, customer_name TEXT);\nINSERT INTO Customers VALUES\n  (8, 'Ivan'),\n  (5, 'Fay');\n",
+      "expected": {
+        "columns": [
+          "ids"
+        ],
+        "rows": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customers (customer_id INTEGER PRIMARY KEY, customer_name TEXT);\nINSERT INTO Customers VALUES\n  (7, 'Hana'),\n  (11, 'Lena'),\n  (3, 'Dev'),\n  (1, 'Ben'),\n  (2, 'Cara'),\n  (9, 'Jo');\n",
+      "expected": {
+        "columns": [
+          "ids"
+        ],
+        "rows": [
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            8
+          ],
+          [
+            10
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customers (customer_id INTEGER PRIMARY KEY, customer_name TEXT);\nINSERT INTO Customers VALUES\n  (2, 'Cara'),\n  (5, 'Fay'),\n  (6, 'Gus'),\n  (3, 'Dev'),\n  (11, 'Lena'),\n  (1, 'Ben'),\n  (10, 'Kai'),\n  (9, 'Jo');\n",
+      "expected": {
+        "columns": [
+          "ids"
+        ],
+        "rows": [
+          [
+            4
+          ],
+          [
+            7
+          ],
+          [
+            8
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customers (customer_id INTEGER PRIMARY KEY, customer_name TEXT);\nINSERT INTO Customers VALUES\n  (10, 'Kai'),\n  (2, 'Cara'),\n  (3, 'Dev'),\n  (6, 'Gus'),\n  (5, 'Fay'),\n  (9, 'Jo');\n",
+      "expected": {
+        "columns": [
+          "ids"
+        ],
+        "rows": [
+          [
+            1
+          ],
+          [
+            4
+          ],
+          [
+            7
+          ],
+          [
+            8
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customers (customer_id INTEGER PRIMARY KEY, customer_name TEXT);\nINSERT INTO Customers VALUES\n  (3, 'Dev'),\n  (7, 'Hana'),\n  (4, 'Eli'),\n  (10, 'Kai'),\n  (11, 'Lena'),\n  (1, 'Ben'),\n  (9, 'Jo');\n",
+      "expected": {
+        "columns": [
+          "ids"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            8
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customers (customer_id INTEGER PRIMARY KEY, customer_name TEXT);\nINSERT INTO Customers VALUES\n  (3, 'Dev'),\n  (10, 'Kai');\n",
+      "expected": {
+        "columns": [
+          "ids"
+        ],
+        "rows": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ],
+          [
+            8
+          ],
+          [
+            9
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Customers (customer_id INTEGER PRIMARY KEY, customer_name TEXT);\nINSERT INTO Customers VALUES\n  (1, 'Ben'),\n  (3, 'Dev'),\n  (8, 'Ivan');\n",
+      "expected": {
+        "columns": [
+          "ids"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Recursive series with NOT IN",
+      "time": "O(M)",
+      "space": "O(M)",
+      "explanation": "Generate 1..max inside a recursive CTE, then drop every number that exists in Customers.",
+      "code": "SELECT n AS ids\nFROM (\n  WITH RECURSIVE seq(n) AS (\n    SELECT 1 WHERE EXISTS (SELECT 1 FROM Customers)\n    UNION ALL\n    SELECT n + 1 FROM seq\n    WHERE n < (SELECT MAX(customer_id) FROM Customers)\n  )\n  SELECT n FROM seq\n)\nWHERE n NOT IN (SELECT customer_id FROM Customers)\nORDER BY n;\n"
+    },
+    {
+      "name": "Recursive series with anti-join",
+      "time": "O(M)",
+      "space": "O(M)",
+      "explanation": "Same series, but find the gaps with a LEFT JOIN and an IS NULL test.",
+      "code": "WITH RECURSIVE seq(n) AS (\n  SELECT 1 WHERE EXISTS (SELECT 1 FROM Customers)\n  UNION ALL\n  SELECT n + 1 FROM seq\n  WHERE n < (SELECT MAX(customer_id) FROM Customers)\n)\nSELECT seq.n AS ids\nFROM seq\nLEFT JOIN Customers c ON c.customer_id = seq.n\nWHERE c.customer_id IS NULL\nORDER BY seq.n;\n"
+    }
+  ]
+}

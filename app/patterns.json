@@ -1,0 +1,263 @@
+[
+ {
+  "id": "two-pointers",
+  "name": "Two pointers",
+  "tags": [
+   "two-pointers"
+  ],
+  "cues": [
+   "Sorted array or string, looking for a pair/triple with some property",
+   "Compare or swap from both ends, or keep a slow write pointer and a fast read pointer",
+   "Remove/merge in place with O(1) extra space"
+  ],
+  "idea": "Two indices walk the data so each step rules out a whole group of options. Sorted order is what lets you decide which pointer to move.",
+  "template": "l, r = 0, len(a) - 1\nwhile l < r:\n    s = a[l] + a[r]\n    if s == target:\n        return [l, r]\n    if s < target:\n        l += 1      # need a bigger sum\n    else:\n        r -= 1      # need a smaller sum",
+  "complexity": "O(n) after sorting, O(1) space"
+ },
+ {
+  "id": "sliding-window",
+  "name": "Sliding window",
+  "tags": [
+   "sliding-window"
+  ],
+  "cues": [
+   "Longest/shortest contiguous subarray or substring with a condition",
+   "\"At most K distinct\", \"sum at least S\", \"no repeats\"",
+   "All values positive, or the condition only breaks in one direction"
+  ],
+  "idea": "Grow the right edge, and shrink the left edge only while the window is invalid. Every element enters and leaves once.",
+  "template": "left = 0\nbest = 0\nfor right, x in enumerate(a):\n    add(x)                      # update counts / sum\n    while window_is_bad():\n        remove(a[left]); left += 1\n    best = max(best, right - left + 1)",
+  "complexity": "O(n) time, space for the counts"
+ },
+ {
+  "id": "binary-search",
+  "name": "Binary search",
+  "tags": [
+   "binary-search"
+  ],
+  "cues": [
+   "Sorted or rotated-sorted data, or O(log n) is demanded",
+   "\"Smallest value such that X works\" (search the answer)",
+   "A yes/no test that flips once from false to true"
+  ],
+  "idea": "Keep a range [lo, hi] that always contains the answer. Test the middle, and throw away the half that cannot hold it.",
+  "template": "lo, hi = 0, len(a) - 1\nwhile lo < hi:\n    mid = (lo + hi) // 2\n    if ok(mid):         # first index where ok is true\n        hi = mid\n    else:\n        lo = mid + 1\nreturn lo",
+  "complexity": "O(log n) steps"
+ },
+ {
+  "id": "hash-map",
+  "name": "Hash map / set",
+  "tags": [
+   "hash-table",
+   "counting"
+  ],
+  "cues": [
+   "Need O(1) lookup of something seen before",
+   "Counting frequencies, finding duplicates, grouping",
+   "Pair with a given sum or difference"
+  ],
+  "idea": "Trade memory for time: remember what you have seen so the question \"have I met the partner of x?\" costs O(1).",
+  "template": "seen = {}\nfor i, x in enumerate(a):\n    if target - x in seen:\n        return [seen[target - x], i]\n    seen[x] = i",
+  "complexity": "O(n) time, O(n) space"
+ },
+ {
+  "id": "prefix-sum",
+  "name": "Prefix sums",
+  "tags": [
+   "prefix-sum"
+  ],
+  "cues": [
+   "Many range-sum queries, or \"subarray with sum K\"",
+   "Product/sum of everything except one element",
+   "Counting subarrays with a property"
+  ],
+  "idea": "pre[i] is the sum of the first i items, so any range sum is pre[j] - pre[i]. With a hash map of earlier prefix values you can count subarrays in one pass.",
+  "template": "pre = [0]\nfor x in a:\n    pre.append(pre[-1] + x)\nrange_sum = pre[r + 1] - pre[l]\n\n# count subarrays summing to k\ncount, run, seen = 0, 0, {0: 1}\nfor x in a:\n    run += x\n    count += seen.get(run - k, 0)\n    seen[run] = seen.get(run, 0) + 1",
+  "complexity": "O(n)"
+ },
+ {
+  "id": "stack",
+  "name": "Stack / monotonic stack",
+  "tags": [
+   "stack",
+   "monotonic-stack",
+   "monotonic-queue"
+  ],
+  "cues": [
+   "Matching brackets, nested structure, undo",
+   "\"Next greater/smaller element\"",
+   "Expression evaluation"
+  ],
+  "idea": "A stack remembers unfinished work. A monotonic stack keeps its items sorted, so each item is popped when the next bigger/smaller one shows up.",
+  "template": "stack = []                       # holds indexes with decreasing values\nres = [0] * len(a)\nfor i, x in enumerate(a):\n    while stack and a[stack[-1]] < x:\n        j = stack.pop()\n        res[j] = i - j          # j found its next greater element\n    stack.append(i)",
+  "complexity": "O(n)"
+ },
+ {
+  "id": "linked-list",
+  "name": "Linked list tricks",
+  "tags": [
+   "linked-list",
+   "doubly-linked-list"
+  ],
+  "cues": [
+   "Cycle, middle, or n-th from the end",
+   "Reverse or reorder in place",
+   "Merging sorted lists"
+  ],
+  "idea": "Slow/fast pointers find the middle and cycles. A dummy head removes special cases. Reversing is three moving pointers: prev, cur, next.",
+  "template": "dummy = ListNode(0, head)\nslow = fast = dummy\nwhile fast and fast.next:\n    slow = slow.next\n    fast = fast.next.next\n\n# reverse\nprev, cur = None, head\nwhile cur:\n    cur.next, prev, cur = prev, cur, cur.next",
+  "complexity": "O(n) time, O(1) space"
+ },
+ {
+  "id": "tree-dfs",
+  "name": "Tree DFS (recursion)",
+  "tags": [
+   "tree",
+   "binary-tree",
+   "binary-search-tree",
+   "depth-first-search"
+  ],
+  "cues": [
+   "Anything computed from both subtrees: depth, diameter, balanced, path sum",
+   "Validate or search a BST",
+   "\"Same\", \"subtree\", \"ancestor\""
+  ],
+  "idea": "Trust the recursion: assume dfs(child) returns the right answer for the child, then combine. Decide what each call returns and what it updates on the side.",
+  "template": "def dfs(node):\n    if not node:\n        return 0\n    l, r = dfs(node.left), dfs(node.right)\n    self.best = max(self.best, l + r)   # answer through this node\n    return 1 + max(l, r)                # what the parent needs",
+  "complexity": "O(n) time, O(height) stack"
+ },
+ {
+  "id": "bfs",
+  "name": "BFS / level order",
+  "tags": [
+   "breadth-first-search",
+   "queue"
+  ],
+  "cues": [
+   "Shortest path in an unweighted graph or grid",
+   "Level-by-level tree questions",
+   "Minimum number of steps / moves"
+  ],
+  "idea": "A queue explores everything at distance d before distance d+1, so the first time you reach a node is the shortest way.",
+  "template": "from collections import deque\nq = deque([start]); seen = {start}; steps = 0\nwhile q:\n    for _ in range(len(q)):          # one whole level\n        node = q.popleft()\n        if node == goal:\n            return steps\n        for nxt in neighbours(node):\n            if nxt not in seen:\n                seen.add(nxt); q.append(nxt)\n    steps += 1",
+  "complexity": "O(V + E)"
+ },
+ {
+  "id": "graph",
+  "name": "Graphs: DFS, union-find, topological sort",
+  "tags": [
+   "graph",
+   "union-find",
+   "topological-sort",
+   "matrix"
+  ],
+  "cues": [
+   "Islands, regions, connected components",
+   "Prerequisites / ordering with dependencies",
+   "Detect a cycle"
+  ],
+  "idea": "Mark visited as you go. For dependencies, repeatedly take nodes with in-degree 0 (Kahn). For \"are these connected?\" use union-find.",
+  "template": "# Kahn's topological sort\nindeg = [0] * n\nfor a, b in edges: adj[a].append(b); indeg[b] += 1\nq = deque(i for i in range(n) if indeg[i] == 0)\norder = []\nwhile q:\n    u = q.popleft(); order.append(u)\n    for v in adj[u]:\n        indeg[v] -= 1\n        if indeg[v] == 0: q.append(v)\nreturn order if len(order) == n else []   # [] means a cycle",
+  "complexity": "O(V + E)"
+ },
+ {
+  "id": "backtracking",
+  "name": "Backtracking",
+  "tags": [
+   "backtracking"
+  ],
+  "cues": [
+   "Generate all subsets, permutations, combinations, partitions",
+   "\"Return every valid ...\" with small n",
+   "Place things on a board with constraints"
+  ],
+  "idea": "Build the answer one choice at a time. Choose, recurse, then undo the choice so the next branch starts clean. Prune as soon as a branch cannot work.",
+  "template": "res, path = [], []\ndef go(start):\n    res.append(path[:])            # or only when path is complete\n    for i in range(start, len(a)):\n        path.append(a[i])          # choose\n        go(i + 1)                  # explore\n        path.pop()                 # un-choose\ngo(0)",
+  "complexity": "Exponential: 2^n subsets, n! permutations"
+ },
+ {
+  "id": "dp",
+  "name": "Dynamic programming",
+  "tags": [
+   "dynamic-programming",
+   "memoization",
+   "kadane"
+  ],
+  "cues": [
+   "\"How many ways\", \"minimum cost\", \"is it possible\"",
+   "Overlapping subproblems: brute force recomputes the same thing",
+   "Choices at each step with the best result built from smaller results"
+  ],
+  "idea": "Define dp[state] in one sentence, write how it follows from smaller states, set the base cases, and fill in an order that always has the smaller states ready.",
+  "template": "# coin change: fewest coins for each amount\ndp = [0] + [float('inf')] * amount\nfor a in range(1, amount + 1):\n    for c in coins:\n        if c <= a:\n            dp[a] = min(dp[a], dp[a - c] + 1)\nreturn dp[amount] if dp[amount] != float('inf') else -1",
+  "complexity": "states x choices"
+ },
+ {
+  "id": "heap",
+  "name": "Heap / top-K",
+  "tags": [
+   "heap-priority-queue",
+   "heap",
+   "quickselect",
+   "bucket-sort",
+   "data-stream"
+  ],
+  "cues": [
+   "K largest / smallest / most frequent",
+   "Merge K sorted things",
+   "Running median or a stream"
+  ],
+  "idea": "A heap of size K keeps the best K seen so far in O(log K) per item. Two heaps split a stream into a low half and a high half for the median.",
+  "template": "import heapq\nh = []\nfor x in a:\n    heapq.heappush(h, x)\n    if len(h) > k:\n        heapq.heappop(h)      # drop the smallest, keeping the K largest\nreturn h[0]                   # K-th largest",
+  "complexity": "O(n log k)"
+ },
+ {
+  "id": "intervals",
+  "name": "Intervals & greedy",
+  "tags": [
+   "intervals",
+   "greedy",
+   "line-sweep"
+  ],
+  "cues": [
+   "Meetings, schedules, merging ranges",
+   "Pick the most / fewest items without overlap",
+   "A locally best choice that never needs to be undone"
+  ],
+  "idea": "Sort by start (to merge) or by end (to pick the most non-overlapping). Then one pass keeping the current interval.",
+  "template": "intervals.sort(key=lambda x: x[0])\nmerged = [intervals[0]]\nfor s, e in intervals[1:]:\n    if s <= merged[-1][1]:\n        merged[-1][1] = max(merged[-1][1], e)\n    else:\n        merged.append([s, e])",
+  "complexity": "O(n log n)"
+ },
+ {
+  "id": "bits",
+  "name": "Bit tricks",
+  "tags": [
+   "bit-manipulation",
+   "bitmask"
+  ],
+  "cues": [
+   "\"Without extra space\" with pairs of duplicates",
+   "Counting set bits, powers of two",
+   "Subsets of a small set"
+  ],
+  "idea": "x ^ x = 0 and x ^ 0 = x, so XOR cancels pairs. x & (x-1) clears the lowest set bit.",
+  "template": "single = 0\nfor x in a:\n    single ^= x            # pairs cancel out\n\ncount = 0\nwhile n:\n    n &= n - 1             # drop the lowest 1-bit\n    count += 1",
+  "complexity": "O(n)"
+ },
+ {
+  "id": "trie",
+  "name": "Trie / strings",
+  "tags": [
+   "trie",
+   "string-matching",
+   "hash-function"
+  ],
+  "cues": [
+   "Prefix lookups, autocomplete, word search on a dictionary",
+   "Many words sharing prefixes"
+  ],
+  "idea": "A tree of characters: each node's children are the next letters. Walking a word costs O(length) no matter how many words are stored.",
+  "template": "root = {}\nfor w in words:\n    node = root\n    for ch in w:\n        node = node.setdefault(ch, {})\n    node['$'] = True        # end of word",
+  "complexity": "O(total characters)"
+ }
+]

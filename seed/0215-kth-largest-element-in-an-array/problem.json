@@ -1,0 +1,513 @@
+{
+  "platform": "LeetCode",
+  "number": 215,
+  "code": "215",
+  "title": "Kth Largest Element in an Array",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "divide-and-conquer",
+    "sorting",
+    "heap-priority-queue",
+    "quickselect"
+  ],
+  "url": "https://leetcode.com/problems/kth-largest-element-in-an-array/",
+  "style": "solution",
+  "function": "findKthLargest",
+  "statement": "<p>Return the k-th largest value of <code>nums</code>, as it would appear in the array sorted in descending order. Duplicates count separately: in <code>[2, 2, 1]</code> the 2nd largest is 2.</p>\n<p>Try to do better than sorting the whole array.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [3,2,1,5,6,4], k = 2\nOutput: 5</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [3,2,3,1,2,4,5,5,6], k = 4\nOutput: 4</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= k &lt;= nums.length &lt;= 10^5\n-10^4 &lt;= nums[i] &lt;= 10^4</pre>",
+  "hints": [
+    "Sorting and indexing from the end is correct and takes O(n log n).",
+    "A min-heap that never grows beyond k elements ends up holding the k largest values; its minimum is the answer.",
+    "For average O(n), use quickselect: partition around a pivot and continue only in the side that contains the target position."
+  ],
+  "starter": "class Solution:\n    def findKthLargest(self, nums: List[int], k: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          3,
+          2,
+          1,
+          5,
+          6,
+          4
+        ],
+        2
+      ],
+      "expected": 5,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          3,
+          2,
+          3,
+          1,
+          2,
+          4,
+          5,
+          5,
+          6
+        ],
+        4
+      ],
+      "expected": 4,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          2
+        ],
+        2
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ],
+        1
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ],
+        2
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -1,
+          -1,
+          -2
+        ],
+        3
+      ],
+      "expected": -2
+    },
+    {
+      "args": [
+        [
+          7,
+          6,
+          5,
+          4,
+          3,
+          2,
+          1
+        ],
+        7
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          7,
+          -8,
+          -4,
+          -8,
+          -1,
+          -1,
+          7,
+          -7,
+          9,
+          6,
+          -5
+        ],
+        5
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          8,
+          5,
+          -3,
+          -1,
+          2,
+          -7,
+          -3,
+          10,
+          1
+        ],
+        6
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          6,
+          -7,
+          1,
+          -4,
+          1,
+          7,
+          -7,
+          -2,
+          2,
+          2,
+          -7,
+          -10
+        ],
+        10
+      ],
+      "expected": -7
+    },
+    {
+      "args": [
+        [
+          8,
+          -8,
+          -10,
+          -10,
+          -10
+        ],
+        1
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          -9,
+          -1,
+          -5,
+          -7,
+          -1,
+          1,
+          9,
+          4
+        ],
+        6
+      ],
+      "expected": -5
+    },
+    {
+      "args": [
+        [
+          5,
+          -8,
+          10,
+          1,
+          -3
+        ],
+        4
+      ],
+      "expected": -3
+    },
+    {
+      "args": [
+        [
+          4,
+          0,
+          5
+        ],
+        3
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          10,
+          -2,
+          6,
+          -9
+        ],
+        4
+      ],
+      "expected": -9
+    },
+    {
+      "args": [
+        [
+          -9,
+          9,
+          -6,
+          -6,
+          8,
+          -5,
+          -6,
+          -7,
+          -3,
+          -8,
+          -10
+        ],
+        10
+      ],
+      "expected": -9
+    },
+    {
+      "args": [
+        [
+          -2,
+          -4,
+          5,
+          -7,
+          -5,
+          9,
+          -6,
+          3,
+          7
+        ],
+        8
+      ],
+      "expected": -6
+    },
+    {
+      "args": [
+        [
+          3,
+          -8,
+          -2,
+          -7,
+          -1,
+          9,
+          2,
+          -1,
+          7
+        ],
+        7
+      ],
+      "expected": -2
+    },
+    {
+      "args": [
+        [
+          -4
+        ],
+        1
+      ],
+      "expected": -4
+    },
+    {
+      "args": [
+        [
+          9,
+          -1,
+          -9,
+          1,
+          -6
+        ],
+        3
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          -5,
+          4
+        ],
+        1
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          -10,
+          0,
+          -3,
+          -5
+        ],
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          9,
+          6,
+          0,
+          -1,
+          -2,
+          -3
+        ],
+        5
+      ],
+      "expected": -2
+    },
+    {
+      "args": [
+        [
+          -4,
+          1,
+          0,
+          -9,
+          -6,
+          9,
+          3,
+          -8,
+          -7,
+          -8,
+          -2
+        ],
+        6
+      ],
+      "expected": -4
+    },
+    {
+      "args": [
+        [
+          5
+        ],
+        1
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          -4,
+          5,
+          -9,
+          -9,
+          3
+        ],
+        4
+      ],
+      "expected": -9
+    },
+    {
+      "args": [
+        [
+          -5,
+          9,
+          1,
+          -5
+        ],
+        1
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          -8,
+          9
+        ],
+        1
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          2,
+          6,
+          -8,
+          10,
+          -10,
+          0,
+          -2,
+          -10,
+          5
+        ],
+        7
+      ],
+      "expected": -8
+    },
+    {
+      "args": [
+        [
+          -5,
+          -5,
+          3,
+          -4,
+          10,
+          -2
+        ],
+        3
+      ],
+      "expected": -2
+    },
+    {
+      "args": [
+        [
+          10,
+          1,
+          5,
+          -7
+        ],
+        2
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          -4,
+          2,
+          -3,
+          0,
+          -1,
+          5,
+          1,
+          -8
+        ],
+        2
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          6,
+          -4,
+          10,
+          -10
+        ],
+        4
+      ],
+      "expected": -10
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Min-heap of size k",
+      "time": "O(n log k)",
+      "space": "O(k)",
+      "explanation": "Push every number into a min-heap, popping the smallest whenever the heap exceeds k elements. What remains are the k largest; the root is the k-th largest.",
+      "code": "import heapq\n\n\nclass Solution:\n    def findKthLargest(self, nums: List[int], k: int) -> int:\n        heap = []\n        for x in nums:\n            heapq.heappush(heap, x)\n            if len(heap) > k:\n                heapq.heappop(heap)\n        return heap[0]\n"
+    },
+    {
+      "name": "Quickselect",
+      "time": "O(n) average, O(n^2) worst",
+      "space": "O(n)",
+      "explanation": "The k-th largest is at index n - k of the sorted array. Partition around a random pivot into smaller, equal and larger groups, and recurse only into the group that contains that index.",
+      "code": "import random\n\n\nclass Solution:\n    def findKthLargest(self, nums: List[int], k: int) -> int:\n        target = len(nums) - k\n        arr = list(nums)\n        while True:\n            pivot = random.choice(arr)\n            smaller = [x for x in arr if x < pivot]\n            equal = [x for x in arr if x == pivot]\n            if target < len(smaller):\n                arr = smaller\n            elif target < len(smaller) + len(equal):\n                return pivot\n            else:\n                target -= len(smaller) + len(equal)\n                arr = [x for x in arr if x > pivot]\n"
+    }
+  ],
+  "lab": {
+    "week": 8,
+    "star": true
+  }
+}

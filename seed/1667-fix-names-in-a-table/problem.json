@@ -1,0 +1,387 @@
+{
+  "platform": "LeetCode",
+  "number": 1667,
+  "code": "1667",
+  "title": "Fix Names in a Table",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "string"
+  ],
+  "url": "https://leetcode.com/problems/fix-names-in-a-table/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>The names in <code>Users</code> were typed with random capitalisation. Return <code>user_id</code> and a cleaned <code>name</code> in which the <b>first letter is upper case and every other letter is lower case</b> (so <code>cArLa</code> becomes <code>Carla</code>). Names are plain ASCII letters and are never empty.</p><p>Order the result by <code>user_id</code> ascending.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Users</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>user_id</code></td><td>integer (primary key)</td></tr><tr><td><code>name</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows matters here.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Users</code></p><table class=\"ex\"><thead><tr><th>user_id</th><th>name</th></tr></thead><tbody><tr><td>1</td><td>aLice</td></tr><tr><td>2</td><td>bOB</td></tr><tr><td>3</td><td>C</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>user_id</th><th>name</th></tr></thead><tbody><tr><td>1</td><td>Alice</td></tr><tr><td>2</td><td>Bob</td></tr><tr><td>3</td><td>C</td></tr></tbody></table>",
+  "hints": [
+    "Split the name into its first character and the rest with substr(name, 1, 1) and substr(name, 2).",
+    "UPPER the first part, LOWER the second part.",
+    "Join them with the || operator and finish with ORDER BY user_id."
+  ],
+  "starter": "-- user_id and the name with a capital first letter\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Users VALUES\n  (1, 'aLice'),\n  (2, 'bOB'),\n  (3, 'C');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "Alice"
+          ],
+          [
+            2,
+            "Bob"
+          ],
+          [
+            3,
+            "C"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Users VALUES\n  (1, 'x');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "X"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Users VALUES\n  (2, 'ZED'),\n  (1, 'zed');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "Zed"
+          ],
+          [
+            2,
+            "Zed"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Users VALUES\n  (1, 'Already'),\n  (2, 'mIXED'),\n  (3, 'q');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "Already"
+          ],
+          [
+            2,
+            "Mixed"
+          ],
+          [
+            3,
+            "Q"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Users VALUES\n  (1, 'e'),\n  (2, 'F'),\n  (3, 'anna'),\n  (4, 'HANA'),\n  (5, 'gus'),\n  (6, 'e'),\n  (7, 'cArLa'),\n  (8, 'HANA');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "E"
+          ],
+          [
+            2,
+            "F"
+          ],
+          [
+            3,
+            "Anna"
+          ],
+          [
+            4,
+            "Hana"
+          ],
+          [
+            5,
+            "Gus"
+          ],
+          [
+            6,
+            "E"
+          ],
+          [
+            7,
+            "Carla"
+          ],
+          [
+            8,
+            "Hana"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Users VALUES\n  (1, 'gus'),\n  (2, 'dEV'),\n  (3, 'cArLa'),\n  (4, 'anna'),\n  (5, 'dEV');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "Gus"
+          ],
+          [
+            2,
+            "Dev"
+          ],
+          [
+            3,
+            "Carla"
+          ],
+          [
+            4,
+            "Anna"
+          ],
+          [
+            5,
+            "Dev"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Users VALUES\n  (1, 'e'),\n  (2, 'dEV'),\n  (3, 'gus'),\n  (4, 'dEV'),\n  (5, 'F'),\n  (6, 'e'),\n  (7, 'gus'),\n  (8, 'dEV');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "E"
+          ],
+          [
+            2,
+            "Dev"
+          ],
+          [
+            3,
+            "Gus"
+          ],
+          [
+            4,
+            "Dev"
+          ],
+          [
+            5,
+            "F"
+          ],
+          [
+            6,
+            "E"
+          ],
+          [
+            7,
+            "Gus"
+          ],
+          [
+            8,
+            "Dev"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Users VALUES\n  (1, 'F'),\n  (2, 'cArLa');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "F"
+          ],
+          [
+            2,
+            "Carla"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Users VALUES\n  (1, 'dEV'),\n  (2, 'BOB'),\n  (3, 'dEV'),\n  (4, 'HANA');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "Dev"
+          ],
+          [
+            2,
+            "Bob"
+          ],
+          [
+            3,
+            "Dev"
+          ],
+          [
+            4,
+            "Hana"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Users VALUES\n  (1, 'gus'),\n  (2, 'BOB');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "Gus"
+          ],
+          [
+            2,
+            "Bob"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Users VALUES\n  (1, 'anna'),\n  (2, 'anna'),\n  (3, 'gus'),\n  (4, 'cArLa');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "Anna"
+          ],
+          [
+            2,
+            "Anna"
+          ],
+          [
+            3,
+            "Gus"
+          ],
+          [
+            4,
+            "Carla"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO Users VALUES\n  (1, 'cArLa'),\n  (2, 'e'),\n  (3, 'anna'),\n  (4, 'e'),\n  (5, 'cArLa'),\n  (6, 'gus');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "Carla"
+          ],
+          [
+            2,
+            "E"
+          ],
+          [
+            3,
+            "Anna"
+          ],
+          [
+            4,
+            "E"
+          ],
+          [
+            5,
+            "Carla"
+          ],
+          [
+            6,
+            "Gus"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "UPPER + LOWER with substr",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Capitalise the first character, lower-case the remainder and concatenate.",
+      "code": "WITH parts AS (\n  SELECT user_id,\n         substr(name, 1, 1) AS first_ch,\n         substr(name, 2) AS rest\n  FROM Users\n)\nSELECT user_id, UPPER(first_ch) || LOWER(rest) AS name\nFROM parts\nORDER BY user_id;\n"
+    },
+    {
+      "name": "Lower first, then fix first letter",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Lower-case everything, then replace the first character with its upper-case version using substr on the lowered text.",
+      "code": "SELECT user_id, UPPER(substr(name, 1, 1)) || substr(LOWER(name), 2) AS name\nFROM Users\nORDER BY user_id;\n"
+    }
+  ]
+}

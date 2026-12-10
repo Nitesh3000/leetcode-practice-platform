@@ -1,0 +1,274 @@
+{
+  "platform": "LeetCode",
+  "number": 10,
+  "code": "10",
+  "title": "Regular Expression Matching",
+  "difficulty": "Hard",
+  "tags": [
+    "string",
+    "dynamic-programming",
+    "recursion"
+  ],
+  "url": "https://leetcode.com/problems/regular-expression-matching/",
+  "style": "solution",
+  "function": "isMatch",
+  "statement": "<p>Implement a tiny pattern matcher. The pattern <code>p</code> may contain lowercase letters, <code>.</code> (matches any single character) and <code>*</code> (matches zero or more copies of the character that comes right before it).</p>\n<p>Return whether the pattern matches the <b>entire</b> string <code>s</code>, not just a part of it.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"aab\", p = \"a*b\"\nOutput: true\nExplanation: 'a*' covers 'aa', then 'b' matches 'b'.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"abc\", p = \"ab\"\nOutput: false\nExplanation: The pattern ends before the string does.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: s = \"xyz\", p = \".*\"\nOutput: true\nExplanation: '.*' can stand for any string.</pre>\n<p><b>Constraints:</b></p>\n<pre>0 &lt;= s.length &lt;= 20\n1 &lt;= p.length &lt;= 20\ns contains only lowercase letters.\np contains lowercase letters, '.' and '*'.\nEvery '*' has a valid character in front of it (never at the start, never after another '*').</pre>",
+  "hints": [
+    "Look at the first character of p and whether the next one is '*'. Without a star it is a simple single-character match.",
+    "With a star you have two choices: use the starred item zero times (skip two pattern characters), or use it once (if it matches the current character) and stay on the same pattern position.",
+    "State (i, j) = how much of s and p are consumed. dp[i][j] is true when s[i:] matches p[j:]; memoise it or fill the table from the end."
+  ],
+  "starter": "class Solution:\n    def isMatch(self, s: str, p: str) -> bool:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "aab",
+        "a*b"
+      ],
+      "expected": true,
+      "example": true
+    },
+    {
+      "args": [
+        "abc",
+        "ab"
+      ],
+      "expected": false,
+      "example": true
+    },
+    {
+      "args": [
+        "xyz",
+        ".*"
+      ],
+      "expected": true,
+      "example": true
+    },
+    {
+      "args": [
+        "",
+        "a*"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "",
+        "."
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "a",
+        ""
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "a",
+        "."
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "a",
+        "a*a"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "aaa",
+        "a*a"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "aaa",
+        "ab*a*c*a"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "mississippi",
+        "mis*is*ip*."
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "mississippi",
+        "mis*is*p*."
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "ab",
+        ".*c"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "aaaaaaaaaaaaaaaaaaaa",
+        "a*a*a*a*a*a*b"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "abcd",
+        "d*"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "aaa",
+        "...*"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "abbbacc",
+        "c*.b*b..*"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "cb",
+        ".b*"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "bc",
+        "...b*"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "b",
+        "."
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "a",
+        ".*."
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "bababacc",
+        ".*"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "aaaaaaaaa",
+        "a*.*.a.*a"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "bb",
+        ".b"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "aacba",
+        "aac.a"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "bbca",
+        "b.c.*b*"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "aaaaaaaa",
+        "aa*aa*a*"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "aaaa",
+        "a*aa*.*a*"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "bbccabbb",
+        "bbcc*a.*"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "aab",
+        "aab"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "aaa",
+        ".*"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "aa",
+        ".a"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "b",
+        "b"
+      ],
+      "expected": true
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Top-down memo",
+      "time": "O(m * n)",
+      "space": "O(m * n)",
+      "explanation": "match(i, j) asks whether s[i:] fits p[j:]. If p[j+1] is '*', either skip the starred item or consume one matching character and stay at j. Otherwise both must match the head character.",
+      "code": "class Solution:\n    def isMatch(self, s: str, p: str) -> bool:\n        memo = {}\n\n        def match(i, j):\n            if j == len(p):\n                return i == len(s)\n            if (i, j) in memo:\n                return memo[(i, j)]\n            first = i < len(s) and p[j] in (s[i], '.')\n            if j + 1 < len(p) and p[j + 1] == '*':\n                res = match(i, j + 2) or (first and match(i + 1, j))\n            else:\n                res = first and match(i + 1, j + 1)\n            memo[(i, j)] = res\n            return res\n\n        return match(0, 0)\n"
+    },
+    {
+      "name": "Bottom-up DP",
+      "time": "O(m * n)",
+      "space": "O(m * n)",
+      "explanation": "dp[i][j] means s[:i] matches p[:j]. A '*' at p[j-1] either drops the pair (dp[i][j-2]) or absorbs one more character when the one before the star matches s[i-1] (dp[i-1][j]).",
+      "code": "class Solution:\n    def isMatch(self, s: str, p: str) -> bool:\n        m, n = len(s), len(p)\n        dp = [[False] * (n + 1) for _ in range(m + 1)]\n        dp[0][0] = True\n        for i in range(m + 1):\n            for j in range(1, n + 1):\n                if p[j - 1] == '*':\n                    dp[i][j] = dp[i][j - 2]\n                    if i and p[j - 2] in (s[i - 1], '.'):\n                        dp[i][j] = dp[i][j] or dp[i - 1][j]\n                elif i and p[j - 1] in (s[i - 1], '.'):\n                    dp[i][j] = dp[i - 1][j - 1]\n        return dp[m][n]\n"
+    }
+  ]
+}

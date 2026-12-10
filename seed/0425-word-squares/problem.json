@@ -1,0 +1,741 @@
+{
+  "platform": "LeetCode",
+  "number": 425,
+  "code": "425",
+  "title": "Word Squares",
+  "difficulty": "Hard",
+  "tags": [
+    "array",
+    "string",
+    "backtracking",
+    "trie"
+  ],
+  "url": "https://leetcode.com/problems/word-squares/",
+  "style": "solution",
+  "function": "wordSquares",
+  "statement": "<p>All strings in <code>words</code> are distinct and have the same length <code>L</code>. A <i>word square</i> is a list of <code>L</code> words, written as the rows of a grid, such that the <code>k</code>-th row equals the <code>k</code>-th column for every <code>k</code>. The same word may be used more than once in a square.</p>\n<p>Return all word squares that can be built, each as the list of its rows from top to bottom; the squares may be listed in any order.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: words = [\"area\",\"lead\",\"wall\",\"lady\",\"ball\"]\nOutput: [[\"ball\",\"area\",\"lead\",\"lady\"],[\"wall\",\"area\",\"lead\",\"lady\"]]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: words = [\"abat\",\"baba\",\"atan\",\"atal\"]\nOutput: [[\"baba\",\"abat\",\"baba\",\"atal\"],[\"baba\",\"abat\",\"baba\",\"atan\"]]</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= words.length &lt;= 1000\n1 &lt;= words[i].length &lt;= 4\nall words have the same length\nwords[i] consists of lowercase English letters\nall words are unique</pre>",
+  "hints": [
+    "After choosing the first k rows, the (k+1)-th row is forced to start with a known prefix: the (k+1)-th letter of each row so far.",
+    "Backtrack row by row; at each step only words with the required prefix are candidates.",
+    "Precompute a dictionary from every prefix to the list of words having it (or use a trie) so candidates are found without scanning all words."
+  ],
+  "starter": "class Solution:\n    def wordSquares(self, words: List[str]) -> List[List[str]]:\n        pass\n",
+  "compare": "unordered",
+  "tests": [
+    {
+      "args": [
+        [
+          "area",
+          "lead",
+          "wall",
+          "lady",
+          "ball"
+        ]
+      ],
+      "expected": [
+        [
+          "ball",
+          "area",
+          "lead",
+          "lady"
+        ],
+        [
+          "wall",
+          "area",
+          "lead",
+          "lady"
+        ]
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "abat",
+          "baba",
+          "atan",
+          "atal"
+        ]
+      ],
+      "expected": [
+        [
+          "baba",
+          "abat",
+          "baba",
+          "atal"
+        ],
+        [
+          "baba",
+          "abat",
+          "baba",
+          "atan"
+        ]
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "a"
+        ]
+      ],
+      "expected": [
+        [
+          "a"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "a",
+          "b"
+        ]
+      ],
+      "expected": [
+        [
+          "a"
+        ],
+        [
+          "b"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "ab",
+          "ba"
+        ]
+      ],
+      "expected": [
+        [
+          "ab",
+          "ba"
+        ],
+        [
+          "ba",
+          "ab"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "aa"
+        ]
+      ],
+      "expected": [
+        [
+          "aa",
+          "aa"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "abc",
+          "bca",
+          "cab",
+          "aaa"
+        ]
+      ],
+      "expected": [
+        [
+          "abc",
+          "bca",
+          "cab"
+        ],
+        [
+          "bca",
+          "cab",
+          "abc"
+        ],
+        [
+          "cab",
+          "abc",
+          "bca"
+        ],
+        [
+          "aaa",
+          "aaa",
+          "aaa"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "ab",
+          "aa",
+          "ba",
+          "bb"
+        ]
+      ],
+      "expected": [
+        [
+          "ab",
+          "ba"
+        ],
+        [
+          "ab",
+          "bb"
+        ],
+        [
+          "aa",
+          "ab"
+        ],
+        [
+          "aa",
+          "aa"
+        ],
+        [
+          "ba",
+          "ab"
+        ],
+        [
+          "ba",
+          "aa"
+        ],
+        [
+          "bb",
+          "ba"
+        ],
+        [
+          "bb",
+          "bb"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "bac",
+          "aca",
+          "cbb",
+          "bbc"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "bba",
+          "cba"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "ba",
+          "bb",
+          "ab"
+        ]
+      ],
+      "expected": [
+        [
+          "ba",
+          "ab"
+        ],
+        [
+          "bb",
+          "ba"
+        ],
+        [
+          "bb",
+          "bb"
+        ],
+        [
+          "ab",
+          "ba"
+        ],
+        [
+          "ab",
+          "bb"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "cbb",
+          "acb",
+          "acc",
+          "aab"
+        ]
+      ],
+      "expected": [
+        [
+          "acc",
+          "cbb",
+          "cbb"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "abbb",
+          "acba",
+          "ccab",
+          "bbcc"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "ca",
+          "bb",
+          "bc"
+        ]
+      ],
+      "expected": [
+        [
+          "bb",
+          "bb"
+        ],
+        [
+          "bb",
+          "bc"
+        ],
+        [
+          "bc",
+          "ca"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "ab",
+          "bb"
+        ]
+      ],
+      "expected": [
+        [
+          "ab",
+          "bb"
+        ],
+        [
+          "bb",
+          "bb"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "c",
+          "b"
+        ]
+      ],
+      "expected": [
+        [
+          "c"
+        ],
+        [
+          "b"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "abb"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "aaca",
+          "bacc",
+          "aaab",
+          "baab",
+          "bbca"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "aa",
+          "ab"
+        ]
+      ],
+      "expected": [
+        [
+          "aa",
+          "aa"
+        ],
+        [
+          "aa",
+          "ab"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "bbb",
+          "abb",
+          "baa",
+          "aaa"
+        ]
+      ],
+      "expected": [
+        [
+          "bbb",
+          "bbb",
+          "bbb"
+        ],
+        [
+          "bbb",
+          "baa",
+          "baa"
+        ],
+        [
+          "abb",
+          "bbb",
+          "bbb"
+        ],
+        [
+          "abb",
+          "baa",
+          "baa"
+        ],
+        [
+          "baa",
+          "abb",
+          "abb"
+        ],
+        [
+          "baa",
+          "aaa",
+          "aaa"
+        ],
+        [
+          "aaa",
+          "abb",
+          "abb"
+        ],
+        [
+          "aaa",
+          "aaa",
+          "aaa"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "aab",
+          "bab",
+          "bba",
+          "aaa"
+        ]
+      ],
+      "expected": [
+        [
+          "aab",
+          "aab",
+          "bba"
+        ],
+        [
+          "aab",
+          "aaa",
+          "bab"
+        ],
+        [
+          "bab",
+          "aab",
+          "bba"
+        ],
+        [
+          "bab",
+          "aaa",
+          "bab"
+        ],
+        [
+          "bba",
+          "bba",
+          "aab"
+        ],
+        [
+          "bba",
+          "bba",
+          "aaa"
+        ],
+        [
+          "aaa",
+          "aaa",
+          "aab"
+        ],
+        [
+          "aaa",
+          "aaa",
+          "aaa"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "b",
+          "a",
+          "c"
+        ]
+      ],
+      "expected": [
+        [
+          "b"
+        ],
+        [
+          "a"
+        ],
+        [
+          "c"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "aaa"
+        ]
+      ],
+      "expected": [
+        [
+          "aaa",
+          "aaa",
+          "aaa"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "ba",
+          "ca"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "aa",
+          "ab",
+          "bb"
+        ]
+      ],
+      "expected": [
+        [
+          "aa",
+          "aa"
+        ],
+        [
+          "aa",
+          "ab"
+        ],
+        [
+          "ab",
+          "bb"
+        ],
+        [
+          "bb",
+          "bb"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "b"
+        ]
+      ],
+      "expected": [
+        [
+          "b"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "ba",
+          "ab",
+          "aa",
+          "bb"
+        ]
+      ],
+      "expected": [
+        [
+          "ba",
+          "ab"
+        ],
+        [
+          "ba",
+          "aa"
+        ],
+        [
+          "ab",
+          "ba"
+        ],
+        [
+          "ab",
+          "bb"
+        ],
+        [
+          "aa",
+          "ab"
+        ],
+        [
+          "aa",
+          "aa"
+        ],
+        [
+          "bb",
+          "ba"
+        ],
+        [
+          "bb",
+          "bb"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "aaac"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "aa",
+          "ba"
+        ]
+      ],
+      "expected": [
+        [
+          "aa",
+          "aa"
+        ],
+        [
+          "ba",
+          "aa"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "bba",
+          "cac",
+          "ccc"
+        ]
+      ],
+      "expected": [
+        [
+          "ccc",
+          "cac",
+          "ccc"
+        ],
+        [
+          "ccc",
+          "ccc",
+          "ccc"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "aabb",
+          "abbb",
+          "aaaa",
+          "baab"
+        ]
+      ],
+      "expected": [
+        [
+          "aaaa",
+          "aabb",
+          "abbb",
+          "abbb"
+        ],
+        [
+          "aaaa",
+          "abbb",
+          "abbb",
+          "abbb"
+        ],
+        [
+          "aaaa",
+          "aaaa",
+          "aabb",
+          "aabb"
+        ],
+        [
+          "aaaa",
+          "aaaa",
+          "aaaa",
+          "aaaa"
+        ],
+        [
+          "baab",
+          "aaaa",
+          "aaaa",
+          "baab"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "b",
+          "a"
+        ]
+      ],
+      "expected": [
+        [
+          "b"
+        ],
+        [
+          "a"
+        ]
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Backtracking with a prefix dictionary",
+      "time": "O(n * 26^L) worst, small in practice",
+      "space": "O(n * L)",
+      "explanation": "Map every prefix to the words that have it. After placing k rows the next row must start with the k-th column prefix; try only those words.",
+      "code": "class Solution:\n    def wordSquares(self, words: List[str]) -> List[List[str]]:\n        L = len(words[0])\n        by_prefix = defaultdict(list)\n        for w in words:\n            for i in range(L + 1):\n                by_prefix[w[:i]].append(w)\n        res = []\n\n        def build(rows):\n            k = len(rows)\n            if k == L:\n                res.append(rows[:])\n                return\n            prefix = \"\".join(r[k] for r in rows)\n            for w in by_prefix[prefix]:\n                rows.append(w)\n                build(rows)\n                rows.pop()\n\n        for w in words:\n            build([w])\n        return res\n"
+    },
+    {
+      "name": "Backtracking with a linear scan",
+      "time": "O(n * L * n^(L-1)) worst",
+      "space": "O(L)",
+      "explanation": "Same backtracking, but find candidates for the next row by scanning every word with startswith. Simple but slower for large inputs.",
+      "code": "class Solution:\n    def wordSquares(self, words: List[str]) -> List[List[str]]:\n        L = len(words[0])\n        res = []\n\n        def build(rows):\n            k = len(rows)\n            if k == L:\n                res.append(rows[:])\n                return\n            prefix = \"\".join(r[k] for r in rows)\n            for w in words:\n                if w.startswith(prefix):\n                    rows.append(w)\n                    build(rows)\n                    rows.pop()\n\n        for w in words:\n            build([w])\n        return res\n"
+    }
+  ],
+  "lab": {
+    "week": 0,
+    "star": false
+  }
+}

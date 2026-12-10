@@ -1,0 +1,265 @@
+{
+  "platform": "LeetCode",
+  "number": 844,
+  "code": "844",
+  "title": "Backspace String Compare",
+  "difficulty": "Easy",
+  "tags": [
+    "two-pointers",
+    "string",
+    "stack",
+    "simulation"
+  ],
+  "url": "https://leetcode.com/problems/backspace-string-compare/",
+  "style": "solution",
+  "function": "backspaceCompare",
+  "statement": "<p>Both <code>s</code> and <code>t</code> describe what is typed into a text editor, where the character <code>#</code> means backspace (it deletes the previous character if there is one, and does nothing on empty text).</p>\n<p>Return <code>true</code> if the two typed texts end up equal.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"ab#c\", t = \"ad#c\"\nOutput: true\nExplanation: Both become \"ac\".</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"ab##\", t = \"c#d#\"\nOutput: true\nExplanation: Both become the empty string.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: s = \"a#c\", t = \"b\"\nOutput: false</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s.length, t.length &lt;= 200\ns and t contain lowercase letters and '#'\nFollow-up: can you use O(1) extra space?</pre>",
+  "hints": [
+    "Simulating the typing with a stack is straightforward: push letters, pop on '#'.",
+    "A backspace only affects characters before it, so scanning from the right lets you know how many characters to skip.",
+    "Use two pointers moving left. Each pointer skips letters while its backspace counter is positive, then compare the surviving letters."
+  ],
+  "starter": "class Solution:\n    def backspaceCompare(self, s: str, t: str) -> bool:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "ab#c",
+        "ad#c"
+      ],
+      "expected": true,
+      "example": true
+    },
+    {
+      "args": [
+        "ab##",
+        "c#d#"
+      ],
+      "expected": true,
+      "example": true
+    },
+    {
+      "args": [
+        "a#c",
+        "b"
+      ],
+      "expected": false,
+      "example": true
+    },
+    {
+      "args": [
+        "a",
+        "a"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "#",
+        "a#"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "####",
+        "#"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "a##c",
+        "#a#c"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "abc",
+        "abc#"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "bxj##tw",
+        "bxo#j##tw"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "####ac#cc",
+        "aca"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "#a",
+        "c##bba"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "c#aba",
+        "##bcb##"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "#c#bc",
+        "b##ca"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "a#ab#ca#a",
+        "a#ab#ca#a#a"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "cb",
+        "##bab#ba#"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "#a#b",
+        "##b###"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "b###cab#c",
+        "#a###ac#"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "#c#",
+        "c##c#"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "bb#ac",
+        "#bbaabac#"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "cc",
+        "a##a#ccb"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "#",
+        "#ba#c"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "#b#a##a",
+        "#a#b#a##a"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "aaa#",
+        "bc"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "cc",
+        "bbaa"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "b",
+        "bc#"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "cca",
+        "##ccc#"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "###",
+        "ccc#bbca#"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "b#b#bca#",
+        "#ccac#c#b"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "bccacb##",
+        "c#bccacb##"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "#caa#b##",
+        "ba"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "a###bc",
+        "ab####bc"
+      ],
+      "expected": true
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Stack simulation",
+      "time": "O(n + m)",
+      "space": "O(n + m)",
+      "explanation": "Build the final text of each string with a stack, then compare.",
+      "code": "class Solution:\n    def backspaceCompare(self, s: str, t: str) -> bool:\n        def build(x):\n            st = []\n            for ch in x:\n                if ch != '#':\n                    st.append(ch)\n                elif st:\n                    st.pop()\n            return st\n        return build(s) == build(t)\n"
+    },
+    {
+      "name": "Two pointers from the end",
+      "time": "O(n + m)",
+      "space": "O(1)",
+      "explanation": "Walk both strings from the right. A helper jumps to the next letter that survives the backspaces; then compare those letters.",
+      "code": "class Solution:\n    def backspaceCompare(self, s: str, t: str) -> bool:\n        def nxt(x, i):\n            skip = 0\n            while i >= 0:\n                if x[i] == '#':\n                    skip += 1\n                elif skip:\n                    skip -= 1\n                else:\n                    break\n                i -= 1\n            return i\n\n        i, j = len(s) - 1, len(t) - 1\n        while True:\n            i, j = nxt(s, i), nxt(t, j)\n            if i < 0 and j < 0:\n                return True\n            if i < 0 or j < 0 or s[i] != t[j]:\n                return False\n            i -= 1\n            j -= 1\n"
+    }
+  ],
+  "lab": {
+    "week": 2,
+    "star": false
+  }
+}

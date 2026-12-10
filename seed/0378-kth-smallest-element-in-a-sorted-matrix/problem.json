@@ -1,0 +1,719 @@
+{
+  "platform": "LeetCode",
+  "number": 378,
+  "code": "378",
+  "title": "Kth Smallest Element in a Sorted Matrix",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "binary-search",
+    "sorting",
+    "heap-priority-queue",
+    "matrix"
+  ],
+  "url": "https://leetcode.com/problems/kth-smallest-element-in-a-sorted-matrix/",
+  "style": "solution",
+  "function": "kthSmallest",
+  "statement": "<p>An <code>n x n</code> matrix has every row sorted ascending and every column sorted ascending. Return the <code>k</code>-th smallest value when all <code>n*n</code> values are put in sorted order (duplicates count separately).</p>\n<p>Try to use less than O(n^2) memory.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: matrix = [[1,5,9],[10,11,13],[12,13,15]], k = 8\nOutput: 13</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: matrix = [[-5]], k = 1\nOutput: -5</pre>\n<p><b>Constraints:</b></p>\n<pre>n == matrix.length == matrix[i].length\n1 &lt;= n &lt;= 300\n-10^9 &lt;= matrix[i][j] &lt;= 10^9\nRows and columns are sorted in non-decreasing order\n1 &lt;= k &lt;= n^2</pre>",
+  "hints": [
+    "Flattening and sorting works but ignores the sorted structure.",
+    "Merge-style idea: the smallest unseen value of each row sits at its front. A min-heap of those fronts yields values in order; pop k times.",
+    "Alternatively binary search on the VALUE: count how many entries are <= mid by walking the staircase from the bottom-left corner."
+  ],
+  "starter": "class Solution:\n    def kthSmallest(self, matrix: List[List[int]], k: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          [
+            1,
+            5,
+            9
+          ],
+          [
+            10,
+            11,
+            13
+          ],
+          [
+            12,
+            13,
+            15
+          ]
+        ],
+        8
+      ],
+      "expected": 13,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            -5
+          ]
+        ],
+        1
+      ],
+      "expected": -5,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            7
+          ]
+        ],
+        1
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        2
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        3
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        4
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            3,
+            5
+          ],
+          [
+            6,
+            7,
+            12
+          ],
+          [
+            11,
+            14,
+            14
+          ]
+        ],
+        6
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        [
+          [
+            -5,
+            -4
+          ],
+          [
+            -5,
+            -3
+          ]
+        ],
+        1
+      ],
+      "expected": -5
+    },
+    {
+      "args": [
+        [
+          [
+            9
+          ]
+        ],
+        1
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          [
+            -9
+          ]
+        ],
+        1
+      ],
+      "expected": -9
+    },
+    {
+      "args": [
+        [
+          [
+            -7,
+            -5,
+            3,
+            8
+          ],
+          [
+            -5,
+            1,
+            5,
+            11
+          ],
+          [
+            -2,
+            4,
+            7,
+            13
+          ],
+          [
+            3,
+            4,
+            11,
+            14
+          ]
+        ],
+        11
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          [
+            -7,
+            3
+          ],
+          [
+            -2,
+            15
+          ]
+        ],
+        3
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            -8,
+            -6,
+            -4,
+            -4,
+            11
+          ],
+          [
+            -6,
+            -4,
+            3,
+            9,
+            13
+          ],
+          [
+            -5,
+            1,
+            8,
+            10,
+            13
+          ],
+          [
+            -4,
+            2,
+            9,
+            10,
+            14
+          ],
+          [
+            -1,
+            9,
+            9,
+            13,
+            15
+          ]
+        ],
+        13
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          [
+            -8,
+            -5,
+            0,
+            1,
+            4
+          ],
+          [
+            -5,
+            -3,
+            5,
+            6,
+            8
+          ],
+          [
+            -5,
+            -2,
+            7,
+            12,
+            15
+          ],
+          [
+            -3,
+            1,
+            9,
+            12,
+            15
+          ],
+          [
+            -2,
+            9,
+            10,
+            14,
+            15
+          ]
+        ],
+        21
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          [
+            8
+          ]
+        ],
+        1
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          [
+            -8,
+            0,
+            2,
+            5
+          ],
+          [
+            -7,
+            2,
+            3,
+            6
+          ],
+          [
+            -1,
+            3,
+            5,
+            6
+          ],
+          [
+            -1,
+            10,
+            11,
+            15
+          ]
+        ],
+        8
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            -9,
+            -8,
+            -5,
+            6,
+            7
+          ],
+          [
+            -8,
+            -6,
+            4,
+            7,
+            10
+          ],
+          [
+            -5,
+            0,
+            6,
+            8,
+            11
+          ],
+          [
+            -5,
+            3,
+            7,
+            9,
+            14
+          ],
+          [
+            -4,
+            5,
+            13,
+            14,
+            15
+          ]
+        ],
+        20
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          [
+            14
+          ]
+        ],
+        1
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          [
+            -5,
+            -3,
+            1,
+            7
+          ],
+          [
+            -3,
+            0,
+            2,
+            14
+          ],
+          [
+            -3,
+            7,
+            9,
+            14
+          ],
+          [
+            -2,
+            8,
+            14,
+            15
+          ]
+        ],
+        5
+      ],
+      "expected": -2
+    },
+    {
+      "args": [
+        [
+          [
+            -9,
+            0,
+            1,
+            2
+          ],
+          [
+            -7,
+            5,
+            9,
+            10
+          ],
+          [
+            -2,
+            6,
+            13,
+            14
+          ],
+          [
+            10,
+            11,
+            14,
+            15
+          ]
+        ],
+        16
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          [
+            -8,
+            10
+          ],
+          [
+            11,
+            14
+          ]
+        ],
+        1
+      ],
+      "expected": -8
+    },
+    {
+      "args": [
+        [
+          [
+            -8,
+            2
+          ],
+          [
+            5,
+            5
+          ]
+        ],
+        2
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            -8,
+            -1,
+            0,
+            6
+          ],
+          [
+            -5,
+            0,
+            1,
+            9
+          ],
+          [
+            -1,
+            3,
+            4,
+            11
+          ],
+          [
+            0,
+            14,
+            14,
+            14
+          ]
+        ],
+        15
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          [
+            -9,
+            -7,
+            -5,
+            8
+          ],
+          [
+            -9,
+            -4,
+            -1,
+            9
+          ],
+          [
+            -8,
+            -3,
+            0,
+            14
+          ],
+          [
+            2,
+            4,
+            9,
+            15
+          ]
+        ],
+        15
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          [
+            -8,
+            -4,
+            -1
+          ],
+          [
+            -7,
+            -1,
+            0
+          ],
+          [
+            -6,
+            8,
+            12
+          ]
+        ],
+        6
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          [
+            -5,
+            -2,
+            2,
+            6
+          ],
+          [
+            -3,
+            0,
+            3,
+            13
+          ],
+          [
+            -2,
+            2,
+            5,
+            13
+          ],
+          [
+            1,
+            4,
+            8,
+            15
+          ]
+        ],
+        9
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            -9,
+            -4
+          ],
+          [
+            -8,
+            3
+          ]
+        ],
+        4
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            2,
+            5
+          ],
+          [
+            5,
+            10
+          ]
+        ],
+        3
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          [
+            -6,
+            13
+          ],
+          [
+            2,
+            15
+          ]
+        ],
+        3
+      ],
+      "expected": 13
+    },
+    {
+      "args": [
+        [
+          [
+            -6,
+            2,
+            12
+          ],
+          [
+            -5,
+            6,
+            13
+          ],
+          [
+            0,
+            9,
+            13
+          ]
+        ],
+        2
+      ],
+      "expected": -5
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Min-heap over row fronts",
+      "time": "O(k log n)",
+      "space": "O(n)",
+      "explanation": "Push the first element of each row. Pop the smallest k times, each time pushing the next element of the popped row.",
+      "code": "class Solution:\n    def kthSmallest(self, matrix: List[List[int]], k: int) -> int:\n        n = len(matrix)\n        heap = [(matrix[i][0], i, 0) for i in range(min(n, k))]\n        heapify(heap)\n        for _ in range(k):\n            val, i, j = heappop(heap)\n            if j + 1 < n:\n                heappush(heap, (matrix[i][j + 1], i, j + 1))\n        return val\n"
+    },
+    {
+      "name": "Binary search on the answer",
+      "time": "O(n log(max - min))",
+      "space": "O(1)",
+      "explanation": "For a guess mid, count entries <= mid in O(n) by walking from the bottom-left. If the count is at least k the answer is <= mid, otherwise it is larger.",
+      "code": "class Solution:\n    def kthSmallest(self, matrix: List[List[int]], k: int) -> int:\n        n = len(matrix)\n        lo, hi = matrix[0][0], matrix[-1][-1]\n        while lo < hi:\n            mid = (lo + hi) // 2\n            count, r, c = 0, n - 1, 0\n            while r >= 0 and c < n:\n                if matrix[r][c] <= mid:\n                    count += r + 1\n                    c += 1\n                else:\n                    r -= 1\n            if count >= k:\n                hi = mid\n            else:\n                lo = mid + 1\n        return lo\n"
+    }
+  ],
+  "lab": {
+    "week": 6,
+    "star": true
+  }
+}

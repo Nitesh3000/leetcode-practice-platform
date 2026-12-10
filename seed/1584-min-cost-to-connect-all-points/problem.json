@@ -1,0 +1,887 @@
+{
+  "platform": "LeetCode",
+  "number": 1584,
+  "code": "1584",
+  "title": "Min Cost to Connect All Points",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "union-find",
+    "graph",
+    "minimum-spanning-tree"
+  ],
+  "url": "https://leetcode.com/problems/min-cost-to-connect-all-points/",
+  "style": "solution",
+  "function": "minCostConnectPoints",
+  "statement": "<p><code>points[i] = [x, y]</code> are distinct points on a plane. Connecting two points costs the Manhattan distance between them, <code>|x1 - x2| + |y1 - y2|</code>.</p>\n<p>Return the smallest total cost of a set of connections that makes all points reachable from each other (exactly one simple path between any two points).</p>\n<p><b>Example 1:</b></p>\n<pre>Input: points = [[0,0],[0,3],[4,0]]\nOutput: 7\nExplanation: Connect (0,0)-(0,3) for 3 and (0,0)-(4,0) for 4.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: points = [[1,1]]\nOutput: 0</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: points = [[0,0],[1,1],[2,2],[3,3]]\nOutput: 6</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= points.length &lt;= 1000\n-10^6 &lt;= x, y &lt;= 10^6\nAll points are distinct.</pre>",
+  "hints": [
+    "Think of points as graph nodes and every pair as an edge weighted by its Manhattan distance: this asks for a minimum spanning tree.",
+    "Kruskal: sort all pairs by distance and add a pair if it joins two different components (union-find). Stop after n - 1 additions.",
+    "Prim also works, and with n up to 1000 an O(n^2) version that keeps a 'cheapest connection to the tree' array avoids building n^2 edges."
+  ],
+  "starter": "class Solution:\n    def minCostConnectPoints(self, points: List[List[int]]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            4,
+            0
+          ]
+        ]
+      ],
+      "expected": 7,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            1
+          ]
+        ]
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            3
+          ]
+        ]
+      ],
+      "expected": 6,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            5,
+            5
+          ]
+        ]
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          [
+            -3,
+            4
+          ],
+          [
+            4,
+            -3
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            10,
+            0
+          ],
+          [
+            20,
+            0
+          ],
+          [
+            30,
+            0
+          ]
+        ]
+      ],
+      "expected": 30
+    },
+    {
+      "args": [
+        [
+          [
+            2,
+            -9
+          ],
+          [
+            -5,
+            3
+          ],
+          [
+            -3,
+            3
+          ],
+          [
+            -4,
+            -10
+          ],
+          [
+            -12,
+            -4
+          ],
+          [
+            -2,
+            10
+          ],
+          [
+            -3,
+            6
+          ],
+          [
+            -8,
+            11
+          ],
+          [
+            -12,
+            6
+          ],
+          [
+            12,
+            -8
+          ],
+          [
+            3,
+            -11
+          ],
+          [
+            2,
+            10
+          ]
+        ]
+      ],
+      "expected": 75
+    },
+    {
+      "args": [
+        [
+          [
+            10,
+            -5
+          ],
+          [
+            5,
+            -2
+          ],
+          [
+            -8,
+            -7
+          ]
+        ]
+      ],
+      "expected": 26
+    },
+    {
+      "args": [
+        [
+          [
+            -3,
+            10
+          ],
+          [
+            -10,
+            8
+          ],
+          [
+            -4,
+            -10
+          ],
+          [
+            4,
+            -7
+          ],
+          [
+            -11,
+            1
+          ],
+          [
+            6,
+            -1
+          ],
+          [
+            -11,
+            12
+          ],
+          [
+            6,
+            11
+          ],
+          [
+            -8,
+            2
+          ]
+        ]
+      ],
+      "expected": 67
+    },
+    {
+      "args": [
+        [
+          [
+            -5,
+            3
+          ],
+          [
+            -12,
+            6
+          ],
+          [
+            -2,
+            8
+          ],
+          [
+            4,
+            0
+          ]
+        ]
+      ],
+      "expected": 30
+    },
+    {
+      "args": [
+        [
+          [
+            11,
+            2
+          ],
+          [
+            -10,
+            5
+          ],
+          [
+            12,
+            2
+          ],
+          [
+            4,
+            -1
+          ],
+          [
+            -11,
+            2
+          ],
+          [
+            11,
+            10
+          ],
+          [
+            3,
+            11
+          ],
+          [
+            -5,
+            1
+          ],
+          [
+            -7,
+            5
+          ]
+        ]
+      ],
+      "expected": 52
+    },
+    {
+      "args": [
+        [
+          [
+            -2,
+            5
+          ],
+          [
+            8,
+            1
+          ],
+          [
+            -11,
+            -3
+          ],
+          [
+            -12,
+            -5
+          ],
+          [
+            6,
+            10
+          ],
+          [
+            -7,
+            -6
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            -2,
+            8
+          ],
+          [
+            -9,
+            2
+          ]
+        ]
+      ],
+      "expected": 55
+    },
+    {
+      "args": [
+        [
+          [
+            -12,
+            5
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            11
+          ]
+        ]
+      ],
+      "expected": 26
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            -6
+          ],
+          [
+            -8,
+            8
+          ],
+          [
+            8,
+            -10
+          ],
+          [
+            11,
+            2
+          ],
+          [
+            -5,
+            -5
+          ]
+        ]
+      ],
+      "expected": 48
+    },
+    {
+      "args": [
+        [
+          [
+            -9,
+            2
+          ],
+          [
+            -7,
+            8
+          ],
+          [
+            12,
+            -8
+          ],
+          [
+            -4,
+            -9
+          ],
+          [
+            7,
+            -5
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            -1,
+            2
+          ]
+        ]
+      ],
+      "expected": 70
+    },
+    {
+      "args": [
+        [
+          [
+            -10,
+            -10
+          ],
+          [
+            3,
+            -3
+          ],
+          [
+            -8,
+            0
+          ],
+          [
+            -9,
+            9
+          ]
+        ]
+      ],
+      "expected": 36
+    },
+    {
+      "args": [
+        [
+          [
+            12,
+            -4
+          ],
+          [
+            11,
+            -3
+          ],
+          [
+            -9,
+            5
+          ],
+          [
+            -12,
+            2
+          ],
+          [
+            -12,
+            -12
+          ],
+          [
+            -11,
+            11
+          ],
+          [
+            12,
+            -1
+          ],
+          [
+            -10,
+            12
+          ],
+          [
+            11,
+            2
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            -8,
+            -6
+          ],
+          [
+            -9,
+            9
+          ]
+        ]
+      ],
+      "expected": 74
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            -12
+          ],
+          [
+            10,
+            -2
+          ],
+          [
+            10,
+            -12
+          ],
+          [
+            -11,
+            -10
+          ],
+          [
+            -7,
+            -1
+          ]
+        ]
+      ],
+      "expected": 46
+    },
+    {
+      "args": [
+        [
+          [
+            10,
+            0
+          ],
+          [
+            -10,
+            0
+          ],
+          [
+            2,
+            -5
+          ],
+          [
+            -7,
+            -10
+          ],
+          [
+            12,
+            -2
+          ],
+          [
+            5,
+            9
+          ]
+        ]
+      ],
+      "expected": 58
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            6
+          ],
+          [
+            -1,
+            1
+          ],
+          [
+            4,
+            -9
+          ],
+          [
+            -4,
+            -9
+          ],
+          [
+            -9,
+            5
+          ],
+          [
+            -6,
+            -7
+          ],
+          [
+            8,
+            -3
+          ]
+        ]
+      ],
+      "expected": 53
+    },
+    {
+      "args": [
+        [
+          [
+            4,
+            1
+          ],
+          [
+            -10,
+            -7
+          ],
+          [
+            0,
+            -5
+          ],
+          [
+            -1,
+            8
+          ],
+          [
+            -4,
+            -4
+          ],
+          [
+            -7,
+            7
+          ]
+        ]
+      ],
+      "expected": 43
+    },
+    {
+      "args": [
+        [
+          [
+            11,
+            -4
+          ],
+          [
+            -8,
+            12
+          ],
+          [
+            3,
+            -2
+          ],
+          [
+            9,
+            -4
+          ],
+          [
+            -12,
+            4
+          ],
+          [
+            6,
+            11
+          ],
+          [
+            12,
+            6
+          ]
+        ]
+      ],
+      "expected": 59
+    },
+    {
+      "args": [
+        [
+          [
+            -11,
+            -4
+          ],
+          [
+            -7,
+            9
+          ],
+          [
+            -3,
+            -10
+          ],
+          [
+            7,
+            9
+          ],
+          [
+            -12,
+            2
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            -5,
+            12
+          ]
+        ]
+      ],
+      "expected": 55
+    },
+    {
+      "args": [
+        [
+          [
+            10,
+            -7
+          ],
+          [
+            4,
+            -2
+          ],
+          [
+            -7,
+            -10
+          ]
+        ]
+      ],
+      "expected": 30
+    },
+    {
+      "args": [
+        [
+          [
+            -9,
+            -8
+          ],
+          [
+            -1,
+            -4
+          ],
+          [
+            -5,
+            12
+          ],
+          [
+            8,
+            4
+          ]
+        ]
+      ],
+      "expected": 49
+    },
+    {
+      "args": [
+        [
+          [
+            -10,
+            -5
+          ],
+          [
+            4,
+            7
+          ],
+          [
+            8,
+            -3
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            4,
+            -10
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            10,
+            4
+          ],
+          [
+            -1,
+            2
+          ],
+          [
+            -4,
+            4
+          ],
+          [
+            -2,
+            12
+          ],
+          [
+            6,
+            -3
+          ],
+          [
+            8,
+            -4
+          ]
+        ]
+      ],
+      "expected": 70
+    },
+    {
+      "args": [
+        [
+          [
+            -11,
+            8
+          ],
+          [
+            -5,
+            -12
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            -6,
+            4
+          ]
+        ]
+      ],
+      "expected": 33
+    },
+    {
+      "args": [
+        [
+          [
+            10,
+            8
+          ]
+        ]
+      ],
+      "expected": 0
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Kruskal with union-find",
+      "time": "O(n^2 log n)",
+      "space": "O(n^2)",
+      "explanation": "List every pair with its distance, sort by distance, and accept a pair when its endpoints are in different sets, merging them. After n - 1 accepted pairs the points are connected at minimum cost.",
+      "code": "class Solution:\n    def minCostConnectPoints(self, points: List[List[int]]) -> int:\n        n = len(points)\n        pairs = sorted((abs(points[i][0] - points[j][0]) + abs(points[i][1] - points[j][1]), i, j)\n                       for i in range(n) for j in range(i + 1, n))\n        parent = list(range(n))\n\n        def find(x):\n            while parent[x] != x:\n                parent[x] = parent[parent[x]]\n                x = parent[x]\n            return x\n\n        total = used = 0\n        for d, i, j in pairs:\n            a, b = find(i), find(j)\n            if a != b:\n                parent[a] = b\n                total += d\n                used += 1\n                if used == n - 1:\n                    break\n        return total\n"
+    },
+    {
+      "name": "Prim's algorithm, dense O(n^2)",
+      "time": "O(n^2)",
+      "space": "O(n)",
+      "explanation": "Grow one tree from point 0. cheapest[v] is the cost to attach v to the tree. Repeatedly add the unattached point with the smallest cheapest value, then update the others with their distance to the new point.",
+      "code": "class Solution:\n    def minCostConnectPoints(self, points: List[List[int]]) -> int:\n        n = len(points)\n        cheapest = [inf] * n\n        cheapest[0] = 0\n        in_tree = [False] * n\n        total = 0\n        for _ in range(n):\n            u = min((i for i in range(n) if not in_tree[i]), key=lambda i: cheapest[i])\n            in_tree[u] = True\n            total += cheapest[u]\n            for v in range(n):\n                if not in_tree[v]:\n                    d = abs(points[u][0] - points[v][0]) + abs(points[u][1] - points[v][1])\n                    if d < cheapest[v]:\n                        cheapest[v] = d\n        return total\n"
+    }
+  ]
+}

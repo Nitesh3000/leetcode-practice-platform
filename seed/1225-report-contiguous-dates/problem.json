@@ -1,0 +1,386 @@
+{
+  "platform": "LeetCode",
+  "number": 1225,
+  "code": "1225",
+  "title": "Report Contiguous Dates",
+  "difficulty": "Hard",
+  "tags": [
+    "sql",
+    "window",
+    "set-ops",
+    "date",
+    "cte"
+  ],
+  "url": "https://leetcode.com/problems/report-contiguous-dates/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>A system logs one outcome per day. <code>Failed</code> holds the dates on which it failed and <code>Succeeded</code> the dates on which it succeeded; a date never appears in both tables, and some dates are in neither.</p><p>Only look at dates from <code>2019-01-01</code> to <code>2019-12-31</code> inclusive. Merge the two tables and report each <b>period</b>: a maximal run of consecutive calendar days with the same outcome (a missing day or a different outcome ends the run). Return <code>period_state</code> (<code>'failed'</code> or <code>'succeeded'</code>), <code>start_date</code> and <code>end_date</code> of the run, ordered by <code>start_date</code>.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Failed</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>fail_date</code></td><td>text (primary key)</td></tr></tbody></table>\n<p><b>Table <code>Succeeded</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>success_date</code></td><td>text (primary key)</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows matters here.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Failed</code></p><table class=\"ex\"><thead><tr><th>fail_date</th></tr></thead><tbody><tr><td>2019-01-03</td></tr><tr><td>2019-01-04</td></tr><tr><td>2019-01-07</td></tr></tbody></table>\n<p>Input: <code>Succeeded</code></p><table class=\"ex\"><thead><tr><th>success_date</th></tr></thead><tbody><tr><td>2019-01-01</td></tr><tr><td>2019-01-02</td></tr><tr><td>2019-01-05</td></tr><tr><td>2019-01-06</td></tr><tr><td>2018-12-31</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>period_state</th><th>start_date</th><th>end_date</th></tr></thead><tbody><tr><td>succeeded</td><td>2019-01-01</td><td>2019-01-02</td></tr><tr><td>failed</td><td>2019-01-03</td><td>2019-01-04</td></tr><tr><td>succeeded</td><td>2019-01-05</td><td>2019-01-06</td></tr><tr><td>failed</td><td>2019-01-07</td><td>2019-01-07</td></tr></tbody></table>",
+  "hints": [
+    "Stack the two tables into one list of (state, date) rows, keeping only 2019 dates.",
+    "Within one state, date minus its row number is constant for consecutive days: julianday(d) - ROW_NUMBER() OVER (PARTITION BY state ORDER BY d).",
+    "Group by state and that constant, take MIN(d) and MAX(d), and ORDER BY start_date."
+  ],
+  "starter": "-- Return period_state, start_date, end_date for runs of consecutive same-state days in 2019\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Failed (fail_date TEXT PRIMARY KEY);\nCREATE TABLE Succeeded (success_date TEXT PRIMARY KEY);\nINSERT INTO Failed VALUES\n  ('2019-01-03'),\n  ('2019-01-04'),\n  ('2019-01-07');\nINSERT INTO Succeeded VALUES\n  ('2019-01-01'),\n  ('2019-01-02'),\n  ('2019-01-05'),\n  ('2019-01-06'),\n  ('2018-12-31');\n",
+      "expected": {
+        "columns": [
+          "period_state",
+          "start_date",
+          "end_date"
+        ],
+        "rows": [
+          [
+            "succeeded",
+            "2019-01-01",
+            "2019-01-02"
+          ],
+          [
+            "failed",
+            "2019-01-03",
+            "2019-01-04"
+          ],
+          [
+            "succeeded",
+            "2019-01-05",
+            "2019-01-06"
+          ],
+          [
+            "failed",
+            "2019-01-07",
+            "2019-01-07"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Failed (fail_date TEXT PRIMARY KEY);\nCREATE TABLE Succeeded (success_date TEXT PRIMARY KEY);\n",
+      "expected": {
+        "columns": [
+          "period_state",
+          "start_date",
+          "end_date"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Failed (fail_date TEXT PRIMARY KEY);\nCREATE TABLE Succeeded (success_date TEXT PRIMARY KEY);\nINSERT INTO Failed VALUES\n  ('2018-12-31'),\n  ('2020-01-01');\n",
+      "expected": {
+        "columns": [
+          "period_state",
+          "start_date",
+          "end_date"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Failed (fail_date TEXT PRIMARY KEY);\nCREATE TABLE Succeeded (success_date TEXT PRIMARY KEY);\nINSERT INTO Failed VALUES\n  ('2019-03-01');\n",
+      "expected": {
+        "columns": [
+          "period_state",
+          "start_date",
+          "end_date"
+        ],
+        "rows": [
+          [
+            "failed",
+            "2019-03-01",
+            "2019-03-01"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Failed (fail_date TEXT PRIMARY KEY);\nCREATE TABLE Succeeded (success_date TEXT PRIMARY KEY);\nINSERT INTO Failed VALUES\n  ('2019-05-01'),\n  ('2019-05-03');\nINSERT INTO Succeeded VALUES\n  ('2019-05-02');\n",
+      "expected": {
+        "columns": [
+          "period_state",
+          "start_date",
+          "end_date"
+        ],
+        "rows": [
+          [
+            "failed",
+            "2019-05-01",
+            "2019-05-01"
+          ],
+          [
+            "succeeded",
+            "2019-05-02",
+            "2019-05-02"
+          ],
+          [
+            "failed",
+            "2019-05-03",
+            "2019-05-03"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Failed (fail_date TEXT PRIMARY KEY);\nCREATE TABLE Succeeded (success_date TEXT PRIMARY KEY);\nINSERT INTO Failed VALUES\n  ('2019-12-30'),\n  ('2019-12-31'),\n  ('2020-01-01');\nINSERT INTO Succeeded VALUES\n  ('2019-12-29');\n",
+      "expected": {
+        "columns": [
+          "period_state",
+          "start_date",
+          "end_date"
+        ],
+        "rows": [
+          [
+            "succeeded",
+            "2019-12-29",
+            "2019-12-29"
+          ],
+          [
+            "failed",
+            "2019-12-30",
+            "2019-12-31"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Failed (fail_date TEXT PRIMARY KEY);\nCREATE TABLE Succeeded (success_date TEXT PRIMARY KEY);\nINSERT INTO Failed VALUES\n  ('2019-06-12'),\n  ('2019-06-13'),\n  ('2019-06-16'),\n  ('2019-06-17'),\n  ('2019-06-18'),\n  ('2019-06-19'),\n  ('2019-06-20');\nINSERT INTO Succeeded VALUES\n  ('2019-06-10'),\n  ('2019-06-11'),\n  ('2019-06-14'),\n  ('2019-06-15');\n",
+      "expected": {
+        "columns": [
+          "period_state",
+          "start_date",
+          "end_date"
+        ],
+        "rows": [
+          [
+            "succeeded",
+            "2019-06-10",
+            "2019-06-11"
+          ],
+          [
+            "failed",
+            "2019-06-12",
+            "2019-06-13"
+          ],
+          [
+            "succeeded",
+            "2019-06-14",
+            "2019-06-15"
+          ],
+          [
+            "failed",
+            "2019-06-16",
+            "2019-06-20"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Failed (fail_date TEXT PRIMARY KEY);\nCREATE TABLE Succeeded (success_date TEXT PRIMARY KEY);\nINSERT INTO Failed VALUES\n  ('2019-12-29');\nINSERT INTO Succeeded VALUES\n  ('2019-12-27');\n",
+      "expected": {
+        "columns": [
+          "period_state",
+          "start_date",
+          "end_date"
+        ],
+        "rows": [
+          [
+            "succeeded",
+            "2019-12-27",
+            "2019-12-27"
+          ],
+          [
+            "failed",
+            "2019-12-29",
+            "2019-12-29"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Failed (fail_date TEXT PRIMARY KEY);\nCREATE TABLE Succeeded (success_date TEXT PRIMARY KEY);\nINSERT INTO Failed VALUES\n  ('2020-01-01'),\n  ('2020-01-03'),\n  ('2020-01-04');\nINSERT INTO Succeeded VALUES\n  ('2019-12-27'),\n  ('2019-12-28'),\n  ('2019-12-29'),\n  ('2019-12-30'),\n  ('2019-12-31'),\n  ('2020-01-02'),\n  ('2020-01-05');\n",
+      "expected": {
+        "columns": [
+          "period_state",
+          "start_date",
+          "end_date"
+        ],
+        "rows": [
+          [
+            "succeeded",
+            "2019-12-27",
+            "2019-12-31"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Failed (fail_date TEXT PRIMARY KEY);\nCREATE TABLE Succeeded (success_date TEXT PRIMARY KEY);\nINSERT INTO Failed VALUES\n  ('2019-06-10'),\n  ('2019-06-11'),\n  ('2019-06-12');\nINSERT INTO Succeeded VALUES\n  ('2019-06-13');\n",
+      "expected": {
+        "columns": [
+          "period_state",
+          "start_date",
+          "end_date"
+        ],
+        "rows": [
+          [
+            "failed",
+            "2019-06-10",
+            "2019-06-12"
+          ],
+          [
+            "succeeded",
+            "2019-06-13",
+            "2019-06-13"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Failed (fail_date TEXT PRIMARY KEY);\nCREATE TABLE Succeeded (success_date TEXT PRIMARY KEY);\nINSERT INTO Failed VALUES\n  ('2018-12-29'),\n  ('2019-01-03');\nINSERT INTO Succeeded VALUES\n  ('2018-12-31');\n",
+      "expected": {
+        "columns": [
+          "period_state",
+          "start_date",
+          "end_date"
+        ],
+        "rows": [
+          [
+            "failed",
+            "2019-01-03",
+            "2019-01-03"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Failed (fail_date TEXT PRIMARY KEY);\nCREATE TABLE Succeeded (success_date TEXT PRIMARY KEY);\nINSERT INTO Failed VALUES\n  ('2019-06-11'),\n  ('2019-06-13'),\n  ('2019-06-14'),\n  ('2019-06-17');\nINSERT INTO Succeeded VALUES\n  ('2019-06-12'),\n  ('2019-06-15'),\n  ('2019-06-16'),\n  ('2019-06-18'),\n  ('2019-06-19');\n",
+      "expected": {
+        "columns": [
+          "period_state",
+          "start_date",
+          "end_date"
+        ],
+        "rows": [
+          [
+            "failed",
+            "2019-06-11",
+            "2019-06-11"
+          ],
+          [
+            "succeeded",
+            "2019-06-12",
+            "2019-06-12"
+          ],
+          [
+            "failed",
+            "2019-06-13",
+            "2019-06-14"
+          ],
+          [
+            "succeeded",
+            "2019-06-15",
+            "2019-06-16"
+          ],
+          [
+            "failed",
+            "2019-06-17",
+            "2019-06-17"
+          ],
+          [
+            "succeeded",
+            "2019-06-18",
+            "2019-06-19"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Failed (fail_date TEXT PRIMARY KEY);\nCREATE TABLE Succeeded (success_date TEXT PRIMARY KEY);\nINSERT INTO Failed VALUES\n  ('2018-12-29'),\n  ('2018-12-30'),\n  ('2019-01-02');\nINSERT INTO Succeeded VALUES\n  ('2018-12-28'),\n  ('2018-12-31'),\n  ('2019-01-01');\n",
+      "expected": {
+        "columns": [
+          "period_state",
+          "start_date",
+          "end_date"
+        ],
+        "rows": [
+          [
+            "succeeded",
+            "2019-01-01",
+            "2019-01-01"
+          ],
+          [
+            "failed",
+            "2019-01-02",
+            "2019-01-02"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Failed (fail_date TEXT PRIMARY KEY);\nCREATE TABLE Succeeded (success_date TEXT PRIMARY KEY);\nINSERT INTO Failed VALUES\n  ('2019-12-27'),\n  ('2019-12-28'),\n  ('2019-12-29'),\n  ('2020-01-03'),\n  ('2020-01-05');\nINSERT INTO Succeeded VALUES\n  ('2019-12-30'),\n  ('2020-01-01'),\n  ('2020-01-02'),\n  ('2020-01-04');\n",
+      "expected": {
+        "columns": [
+          "period_state",
+          "start_date",
+          "end_date"
+        ],
+        "rows": [
+          [
+            "failed",
+            "2019-12-27",
+            "2019-12-29"
+          ],
+          [
+            "succeeded",
+            "2019-12-30",
+            "2019-12-30"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Date minus row number",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "For consecutive days of one state, julianday minus the per-state row number stays constant; each constant is one island.",
+      "code": "WITH ev AS (\n  SELECT 'failed' AS state, fail_date AS d FROM Failed WHERE fail_date BETWEEN '2019-01-01' AND '2019-12-31'\n  UNION ALL\n  SELECT 'succeeded', success_date FROM Succeeded WHERE success_date BETWEEN '2019-01-01' AND '2019-12-31'\n),\ng AS (\n  SELECT state, d,\n         julianday(d) - ROW_NUMBER() OVER (PARTITION BY state ORDER BY d) AS grp\n  FROM ev\n)\nSELECT state AS period_state, MIN(d) AS start_date, MAX(d) AS end_date\nFROM g\nGROUP BY state, grp\nORDER BY start_date;\n"
+    },
+    {
+      "name": "LAG flags and running sum",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Mark a row as the start of a new run when the previous row has another state or is not the day before; a running sum of the flags labels runs.",
+      "code": "WITH ev AS (\n  SELECT 'failed' AS state, fail_date AS d FROM Failed WHERE fail_date BETWEEN '2019-01-01' AND '2019-12-31'\n  UNION ALL\n  SELECT 'succeeded', success_date FROM Succeeded WHERE success_date BETWEEN '2019-01-01' AND '2019-12-31'\n),\nf AS (\n  SELECT state, d,\n         CASE WHEN LAG(state) OVER (ORDER BY d) = state\n               AND julianday(d) - julianday(LAG(d) OVER (ORDER BY d)) = 1\n              THEN 0 ELSE 1 END AS is_start\n  FROM ev\n),\ng AS (\n  SELECT state, d, SUM(is_start) OVER (ORDER BY d) AS grp\n  FROM f\n)\nSELECT state AS period_state, MIN(d) AS start_date, MAX(d) AS end_date\nFROM g\nGROUP BY grp, state\nORDER BY start_date;\n"
+    }
+  ]
+}

@@ -1,0 +1,251 @@
+{
+  "platform": "LeetCode",
+  "number": 550,
+  "code": "550",
+  "title": "Game Play Analysis IV",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "join",
+    "cte",
+    "date"
+  ],
+  "url": "https://leetcode.com/problems/game-play-analysis-iv/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>A player is <b>retained</b> if they logged in again on the day right after their first login day. Compute the fraction of all players (counted once each) who are retained, rounded to <b>2 decimal places</b>.</p><p>Return a single row with one column named <code>fraction</code>. If the table is empty, return <code>0.0</code>.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Activity</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>player_id</code></td><td>integer (primary key)</td></tr><tr><td><code>device_id</code></td><td>integer</td></tr><tr><td><code>event_date</code></td><td>text (primary key)</td></tr><tr><td><code>games_played</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Activity</code></p><table class=\"ex\"><thead><tr><th>player_id</th><th>device_id</th><th>event_date</th><th>games_played</th></tr></thead><tbody><tr><td>1</td><td>2</td><td>2024-03-01</td><td>5</td></tr><tr><td>1</td><td>2</td><td>2024-03-02</td><td>6</td></tr><tr><td>2</td><td>3</td><td>2024-03-01</td><td>1</td></tr><tr><td>2</td><td>3</td><td>2024-03-03</td><td>4</td></tr><tr><td>3</td><td>1</td><td>2024-03-04</td><td>5</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>fraction</th></tr></thead><tbody><tr><td>0.33</td></tr></tbody></table>\n<p>Player 1 returned on day 2; players 2 and 3 did not (player 2 skipped a day). That is 1 of 3, so 0.33.</p>",
+  "hints": [
+    "Find each player's first login date first, then ask whether a row exists for that date plus one day.",
+    "In SQLite, date(first_login, '+1 day') gives the next calendar day as text.",
+    "LEFT JOIN the first-login table to Activity on that next day; the share of non-NULL matches among players is the answer. Wrap in ROUND(..., 2)."
+  ],
+  "starter": "-- fraction of players who came back the day after their first login\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (1, 2, '2024-03-01', 5),\n  (1, 2, '2024-03-02', 6),\n  (2, 3, '2024-03-01', 1),\n  (2, 3, '2024-03-03', 4),\n  (3, 1, '2024-03-04', 5);\n",
+      "expected": {
+        "columns": [
+          "fraction"
+        ],
+        "rows": [
+          [
+            0.33
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\n",
+      "expected": {
+        "columns": [
+          "fraction"
+        ],
+        "rows": [
+          [
+            0.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (1, 1, '2024-03-01', 1);\n",
+      "expected": {
+        "columns": [
+          "fraction"
+        ],
+        "rows": [
+          [
+            0.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (1, 1, '2024-03-01', 1),\n  (1, 1, '2024-03-02', 1),\n  (2, 1, '2024-03-05', 1),\n  (2, 1, '2024-03-06', 1);\n",
+      "expected": {
+        "columns": [
+          "fraction"
+        ],
+        "rows": [
+          [
+            1.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (1, 1, '2024-03-02', 1),\n  (1, 1, '2024-03-03', 1),\n  (1, 1, '2024-03-01', 1);\n",
+      "expected": {
+        "columns": [
+          "fraction"
+        ],
+        "rows": [
+          [
+            1.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (1, 1, '2024-03-01', 1),\n  (2, 1, '2024-03-01', 1),\n  (3, 1, '2024-03-01', 1),\n  (4, 1, '2024-03-01', 1),\n  (5, 1, '2024-03-01', 1),\n  (6, 1, '2024-03-01', 1),\n  (7, 1, '2024-03-01', 1),\n  (8, 1, '2024-03-01', 1),\n  (1, 1, '2024-03-02', 1);\n",
+      "expected": {
+        "columns": [
+          "fraction"
+        ],
+        "rows": [
+          [
+            0.13
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (1, 4, '2024-03-06', 0),\n  (1, 3, '2024-03-01', 1);\n",
+      "expected": {
+        "columns": [
+          "fraction"
+        ],
+        "rows": [
+          [
+            0.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (2, 1, '2024-03-01', 6),\n  (2, 2, '2024-03-02', 3),\n  (1, 3, '2024-03-06', 8),\n  (2, 3, '2024-03-04', 0);\n",
+      "expected": {
+        "columns": [
+          "fraction"
+        ],
+        "rows": [
+          [
+            0.5
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (2, 3, '2024-03-01', 8),\n  (1, 4, '2024-03-04', 9),\n  (1, 1, '2024-03-01', 7),\n  (2, 3, '2024-03-02', 1),\n  (1, 3, '2024-03-03', 8);\n",
+      "expected": {
+        "columns": [
+          "fraction"
+        ],
+        "rows": [
+          [
+            0.5
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (1, 4, '2024-03-06', 2),\n  (2, 1, '2024-03-05', 7);\n",
+      "expected": {
+        "columns": [
+          "fraction"
+        ],
+        "rows": [
+          [
+            0.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (2, 2, '2024-03-03', 3),\n  (2, 2, '2024-03-04', 6),\n  (1, 2, '2024-03-06', 2),\n  (3, 4, '2024-03-02', 4),\n  (2, 2, '2024-03-01', 2),\n  (1, 3, '2024-03-01', 1),\n  (1, 4, '2024-03-03', 7),\n  (3, 2, '2024-03-06', 9),\n  (1, 3, '2024-03-05', 2),\n  (3, 3, '2024-03-04', 1);\n",
+      "expected": {
+        "columns": [
+          "fraction"
+        ],
+        "rows": [
+          [
+            0.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (3, 3, '2024-03-06', 6),\n  (2, 1, '2024-03-01', 8),\n  (2, 1, '2024-03-02', 4),\n  (2, 3, '2024-03-05', 0),\n  (1, 3, '2024-03-05', 7),\n  (1, 2, '2024-03-02', 1),\n  (3, 3, '2024-03-05', 9),\n  (2, 3, '2024-03-03', 4),\n  (1, 2, '2024-03-04', 9),\n  (3, 2, '2024-03-01', 9);\n",
+      "expected": {
+        "columns": [
+          "fraction"
+        ],
+        "rows": [
+          [
+            0.33
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (3, 2, '2024-03-02', 4),\n  (2, 3, '2024-03-02', 8),\n  (1, 3, '2024-03-04', 8),\n  (1, 4, '2024-03-03', 4),\n  (1, 4, '2024-03-06', 6),\n  (3, 4, '2024-03-05', 8),\n  (1, 2, '2024-03-05', 9),\n  (2, 4, '2024-03-05', 2),\n  (2, 2, '2024-03-06', 1);\n",
+      "expected": {
+        "columns": [
+          "fraction"
+        ],
+        "rows": [
+          [
+            0.33
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Activity (player_id INTEGER, device_id INTEGER, event_date TEXT, games_played INTEGER, PRIMARY KEY (player_id, event_date));\nINSERT INTO Activity VALUES\n  (2, 1, '2024-03-04', 5),\n  (1, 3, '2024-03-01', 9),\n  (2, 1, '2024-03-02', 4),\n  (2, 1, '2024-03-06', 1),\n  (1, 4, '2024-03-02', 7),\n  (1, 4, '2024-03-06', 2);\n",
+      "expected": {
+        "columns": [
+          "fraction"
+        ],
+        "rows": [
+          [
+            0.5
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "First login + next-day join",
+      "time": "O(n)",
+      "space": "O(p)",
+      "explanation": "Build each player's first login, left join the row for the following day, and average a 1/0 flag over players.",
+      "code": "WITH first_login AS (\n  SELECT player_id, MIN(event_date) AS d\n  FROM Activity\n  GROUP BY player_id\n)\nSELECT ROUND(IFNULL(AVG(a.player_id IS NOT NULL), 0), 2) AS fraction\nFROM first_login f\nLEFT JOIN Activity a\n  ON a.player_id = f.player_id AND a.event_date = date(f.d, '+1 day');\n"
+    },
+    {
+      "name": "Count with EXISTS",
+      "time": "O(n)",
+      "space": "O(p)",
+      "explanation": "Count players whose first date has a next-day row, divide by the number of players.",
+      "code": "WITH first_login AS (\n  SELECT player_id, MIN(event_date) AS d\n  FROM Activity\n  GROUP BY player_id\n)\nSELECT ROUND(IFNULL(1.0 * SUM(EXISTS (\n  SELECT 1 FROM Activity a\n  WHERE a.player_id = f.player_id AND a.event_date = date(f.d, '+1 day')\n)) / COUNT(*), 0), 2) AS fraction\nFROM first_login f;\n"
+    }
+  ]
+}

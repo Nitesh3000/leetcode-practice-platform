@@ -1,0 +1,250 @@
+{
+  "platform": "LeetCode",
+  "number": 571,
+  "code": "571",
+  "title": "Find Median Given Frequency of Numbers",
+  "difficulty": "Hard",
+  "tags": [
+    "sql",
+    "window",
+    "aggregate"
+  ],
+  "url": "https://leetcode.com/problems/find-median-given-frequency-of-numbers/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>The <code>Numbers</code> table is a compressed list: each row says that value <code>num</code> occurs <code>frequency</code> times (frequency is at least 1, and every <code>num</code> is listed once). Imagine writing the numbers out in full and sorting them. Return the <b>median</b> of that expanded list, rounded to 1 decimal place.</p><p>The median of an even-sized list is the average of its two middle values. Return one row with one column <code>median</code>. You may assume the table is not empty.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Numbers</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>num</code></td><td>integer (primary key)</td></tr><tr><td><code>frequency</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Numbers</code></p><table class=\"ex\"><thead><tr><th>num</th><th>frequency</th></tr></thead><tbody><tr><td>0</td><td>7</td></tr><tr><td>1</td><td>1</td></tr><tr><td>2</td><td>3</td></tr><tr><td>3</td><td>1</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>median</th></tr></thead><tbody><tr><td>0.0</td></tr></tbody></table>\n<p><b>Example 2</b></p>\n<p>Input: <code>Numbers</code></p><table class=\"ex\"><thead><tr><th>num</th><th>frequency</th></tr></thead><tbody><tr><td>5</td><td>2</td></tr><tr><td>8</td><td>2</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>median</th></tr></thead><tbody><tr><td>6.5</td></tr></tbody></table>",
+  "hints": [
+    "You never need to expand the list. Work out the running total of frequencies in order of num.",
+    "With total T, the middle positions are (T+1)/2 and (T+2)/2 (integer division). A value covers positions (running - frequency, running].",
+    "Keep the values whose interval contains either middle position and take ROUND(AVG(num), 1)."
+  ],
+  "starter": "-- Return one row: the median (rounded to 1 decimal) of the expanded list\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Numbers (num INTEGER PRIMARY KEY, frequency INTEGER);\nINSERT INTO Numbers VALUES\n  (0, 7),\n  (1, 1),\n  (2, 3),\n  (3, 1);\n",
+      "expected": {
+        "columns": [
+          "median"
+        ],
+        "rows": [
+          [
+            0.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Numbers (num INTEGER PRIMARY KEY, frequency INTEGER);\nINSERT INTO Numbers VALUES\n  (5, 2),\n  (8, 2);\n",
+      "expected": {
+        "columns": [
+          "median"
+        ],
+        "rows": [
+          [
+            6.5
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Numbers (num INTEGER PRIMARY KEY, frequency INTEGER);\nINSERT INTO Numbers VALUES\n  (4, 1);\n",
+      "expected": {
+        "columns": [
+          "median"
+        ],
+        "rows": [
+          [
+            4.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Numbers (num INTEGER PRIMARY KEY, frequency INTEGER);\nINSERT INTO Numbers VALUES\n  (1, 1),\n  (2, 1);\n",
+      "expected": {
+        "columns": [
+          "median"
+        ],
+        "rows": [
+          [
+            1.5
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Numbers (num INTEGER PRIMARY KEY, frequency INTEGER);\nINSERT INTO Numbers VALUES\n  (3, 5),\n  (9, 1);\n",
+      "expected": {
+        "columns": [
+          "median"
+        ],
+        "rows": [
+          [
+            3.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Numbers (num INTEGER PRIMARY KEY, frequency INTEGER);\nINSERT INTO Numbers VALUES\n  (1, 2),\n  (2, 1),\n  (3, 2);\n",
+      "expected": {
+        "columns": [
+          "median"
+        ],
+        "rows": [
+          [
+            2.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Numbers (num INTEGER PRIMARY KEY, frequency INTEGER);\nINSERT INTO Numbers VALUES\n  (2, 2);\n",
+      "expected": {
+        "columns": [
+          "median"
+        ],
+        "rows": [
+          [
+            2.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Numbers (num INTEGER PRIMARY KEY, frequency INTEGER);\nINSERT INTO Numbers VALUES\n  (1, 2),\n  (3, 3),\n  (11, 4);\n",
+      "expected": {
+        "columns": [
+          "median"
+        ],
+        "rows": [
+          [
+            3.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Numbers (num INTEGER PRIMARY KEY, frequency INTEGER);\nINSERT INTO Numbers VALUES\n  (9, 4);\n",
+      "expected": {
+        "columns": [
+          "median"
+        ],
+        "rows": [
+          [
+            9.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Numbers (num INTEGER PRIMARY KEY, frequency INTEGER);\nINSERT INTO Numbers VALUES\n  (0, 2),\n  (3, 1),\n  (6, 1),\n  (8, 2),\n  (9, 1),\n  (11, 1);\n",
+      "expected": {
+        "columns": [
+          "median"
+        ],
+        "rows": [
+          [
+            7.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Numbers (num INTEGER PRIMARY KEY, frequency INTEGER);\nINSERT INTO Numbers VALUES\n  (3, 3),\n  (4, 1),\n  (6, 1),\n  (8, 2),\n  (9, 2),\n  (10, 2);\n",
+      "expected": {
+        "columns": [
+          "median"
+        ],
+        "rows": [
+          [
+            8.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Numbers (num INTEGER PRIMARY KEY, frequency INTEGER);\nINSERT INTO Numbers VALUES\n  (3, 4),\n  (6, 1),\n  (9, 2),\n  (10, 2);\n",
+      "expected": {
+        "columns": [
+          "median"
+        ],
+        "rows": [
+          [
+            6.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Numbers (num INTEGER PRIMARY KEY, frequency INTEGER);\nINSERT INTO Numbers VALUES\n  (0, 4),\n  (3, 2),\n  (6, 4),\n  (7, 4),\n  (9, 1),\n  (10, 3);\n",
+      "expected": {
+        "columns": [
+          "median"
+        ],
+        "rows": [
+          [
+            6.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Numbers (num INTEGER PRIMARY KEY, frequency INTEGER);\nINSERT INTO Numbers VALUES\n  (0, 2),\n  (2, 2),\n  (3, 2),\n  (6, 4),\n  (7, 1),\n  (10, 1);\n",
+      "expected": {
+        "columns": [
+          "median"
+        ],
+        "rows": [
+          [
+            4.5
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Running total window",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Give each value the interval of positions it occupies; the median is the average of values covering the two middle positions.",
+      "code": "WITH c AS (\n  SELECT num,\n         SUM(frequency) OVER (ORDER BY num) AS hi,\n         SUM(frequency) OVER (ORDER BY num) - frequency AS lo,\n         SUM(frequency) OVER () AS total\n  FROM Numbers\n)\nSELECT ROUND(AVG(num), 1) AS median\nFROM c\nWHERE lo < (total + 2) / 2\n  AND hi >= (total + 1) / 2;\n"
+    },
+    {
+      "name": "Correlated subqueries",
+      "time": "O(n^2)",
+      "space": "O(1)",
+      "explanation": "Compute the cumulative count below and up to each value with subqueries instead of a window.",
+      "code": "SELECT ROUND(AVG(n.num), 1) AS median\nFROM Numbers n\nWHERE IFNULL((SELECT SUM(frequency) FROM Numbers WHERE num < n.num), 0)\n        < ((SELECT SUM(frequency) FROM Numbers) + 2) / 2\n  AND (SELECT SUM(frequency) FROM Numbers WHERE num <= n.num)\n        >= ((SELECT SUM(frequency) FROM Numbers) + 1) / 2;\n"
+    }
+  ]
+}

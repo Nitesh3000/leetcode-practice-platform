@@ -1,0 +1,433 @@
+{
+  "platform": "LeetCode",
+  "number": 744,
+  "code": "744",
+  "title": "Find Smallest Letter Greater Than Target",
+  "difficulty": "Easy",
+  "tags": [
+    "array",
+    "binary-search"
+  ],
+  "url": "https://leetcode.com/problems/find-smallest-letter-greater-than-target/",
+  "style": "solution",
+  "function": "nextGreatestLetter",
+  "statement": "<p><code>letters</code> is a sorted list of lowercase letters (repeats allowed, at least two different letters). Return the smallest letter that is strictly greater than <code>target</code>.</p>\n<p>The alphabet wraps around: if no letter is greater, return the first letter of the list.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: letters = [\"c\",\"f\",\"j\"], target = \"a\"\nOutput: \"c\"</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: letters = [\"c\",\"f\",\"j\"], target = \"c\"\nOutput: \"f\"</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: letters = [\"x\",\"x\",\"y\",\"y\"], target = \"z\"\nOutput: \"x\"\nExplanation: Nothing is greater than z, so we wrap to the first letter.</pre>\n<p><b>Constraints:</b></p>\n<pre>2 &lt;= letters.length &lt;= 10^4\nletters[i] is a lowercase English letter\nletters is sorted in non-decreasing order and has at least two different letters\ntarget is a lowercase English letter</pre>",
+  "hints": [
+    "A plain scan from the left finds the first letter greater than target.",
+    "Because the list is sorted, 'first index with letters[i] > target' can be found with binary search.",
+    "If that index is past the end, wrap around to index 0 (a modulo does it)."
+  ],
+  "starter": "class Solution:\n    def nextGreatestLetter(self, letters: List[str], target: str) -> str:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          "c",
+          "f",
+          "j"
+        ],
+        "a"
+      ],
+      "expected": "c",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "c",
+          "f",
+          "j"
+        ],
+        "c"
+      ],
+      "expected": "f",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "x",
+          "x",
+          "y",
+          "y"
+        ],
+        "z"
+      ],
+      "expected": "x",
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "c",
+          "f",
+          "j"
+        ],
+        "z"
+      ],
+      "expected": "c"
+    },
+    {
+      "args": [
+        [
+          "a",
+          "b"
+        ],
+        "a"
+      ],
+      "expected": "b"
+    },
+    {
+      "args": [
+        [
+          "a",
+          "b"
+        ],
+        "b"
+      ],
+      "expected": "a"
+    },
+    {
+      "args": [
+        [
+          "a",
+          "a",
+          "b",
+          "b"
+        ],
+        "a"
+      ],
+      "expected": "b"
+    },
+    {
+      "args": [
+        [
+          "e",
+          "e",
+          "e",
+          "k",
+          "q",
+          "q"
+        ],
+        "e"
+      ],
+      "expected": "k"
+    },
+    {
+      "args": [
+        [
+          "d",
+          "d",
+          "e",
+          "e",
+          "f",
+          "h",
+          "h",
+          "l"
+        ],
+        "n"
+      ],
+      "expected": "d"
+    },
+    {
+      "args": [
+        [
+          "a",
+          "a",
+          "b",
+          "l"
+        ],
+        "e"
+      ],
+      "expected": "l"
+    },
+    {
+      "args": [
+        [
+          "e",
+          "f",
+          "f"
+        ],
+        "m"
+      ],
+      "expected": "e"
+    },
+    {
+      "args": [
+        [
+          "e",
+          "g",
+          "h",
+          "k",
+          "l"
+        ],
+        "h"
+      ],
+      "expected": "k"
+    },
+    {
+      "args": [
+        [
+          "b",
+          "c",
+          "g",
+          "g"
+        ],
+        "m"
+      ],
+      "expected": "b"
+    },
+    {
+      "args": [
+        [
+          "a",
+          "f",
+          "f",
+          "g",
+          "i",
+          "j",
+          "l",
+          "m"
+        ],
+        "j"
+      ],
+      "expected": "l"
+    },
+    {
+      "args": [
+        [
+          "b",
+          "d",
+          "e",
+          "g",
+          "i",
+          "i",
+          "j"
+        ],
+        "i"
+      ],
+      "expected": "j"
+    },
+    {
+      "args": [
+        [
+          "b",
+          "c",
+          "c",
+          "l"
+        ],
+        "d"
+      ],
+      "expected": "l"
+    },
+    {
+      "args": [
+        [
+          "d",
+          "e",
+          "e",
+          "f",
+          "g",
+          "i",
+          "i"
+        ],
+        "f"
+      ],
+      "expected": "g"
+    },
+    {
+      "args": [
+        [
+          "b",
+          "c",
+          "f",
+          "g"
+        ],
+        "m"
+      ],
+      "expected": "b"
+    },
+    {
+      "args": [
+        [
+          "e",
+          "j",
+          "k",
+          "l",
+          "l",
+          "m"
+        ],
+        "d"
+      ],
+      "expected": "e"
+    },
+    {
+      "args": [
+        [
+          "b",
+          "b",
+          "c",
+          "i",
+          "i",
+          "i",
+          "k"
+        ],
+        "m"
+      ],
+      "expected": "b"
+    },
+    {
+      "args": [
+        [
+          "a",
+          "f",
+          "h",
+          "k",
+          "m"
+        ],
+        "g"
+      ],
+      "expected": "h"
+    },
+    {
+      "args": [
+        [
+          "b",
+          "e",
+          "f",
+          "f",
+          "f",
+          "f",
+          "g",
+          "k"
+        ],
+        "i"
+      ],
+      "expected": "k"
+    },
+    {
+      "args": [
+        [
+          "d",
+          "h",
+          "h",
+          "h",
+          "j",
+          "k"
+        ],
+        "j"
+      ],
+      "expected": "k"
+    },
+    {
+      "args": [
+        [
+          "c",
+          "f",
+          "g",
+          "g",
+          "g",
+          "j"
+        ],
+        "l"
+      ],
+      "expected": "c"
+    },
+    {
+      "args": [
+        [
+          "b",
+          "d",
+          "j",
+          "k"
+        ],
+        "l"
+      ],
+      "expected": "b"
+    },
+    {
+      "args": [
+        [
+          "e",
+          "h",
+          "l"
+        ],
+        "a"
+      ],
+      "expected": "e"
+    },
+    {
+      "args": [
+        [
+          "c",
+          "d",
+          "g",
+          "k",
+          "k",
+          "l",
+          "m"
+        ],
+        "g"
+      ],
+      "expected": "k"
+    },
+    {
+      "args": [
+        [
+          "d",
+          "i",
+          "i",
+          "j",
+          "k"
+        ],
+        "n"
+      ],
+      "expected": "d"
+    },
+    {
+      "args": [
+        [
+          "b",
+          "d"
+        ],
+        "f"
+      ],
+      "expected": "b"
+    },
+    {
+      "args": [
+        [
+          "d",
+          "g",
+          "h",
+          "h",
+          "i",
+          "j",
+          "m"
+        ],
+        "o"
+      ],
+      "expected": "d"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Linear scan",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Return the first letter above the target; if none, return the first letter.",
+      "code": "class Solution:\n    def nextGreatestLetter(self, letters: List[str], target: str) -> str:\n        for c in letters:\n            if c > target:\n                return c\n        return letters[0]\n"
+    },
+    {
+      "name": "Binary search (upper bound)",
+      "time": "O(log n)",
+      "space": "O(1)",
+      "explanation": "bisect_right gives the first index whose letter is greater than target. Take it modulo the length to wrap.",
+      "code": "class Solution:\n    def nextGreatestLetter(self, letters: List[str], target: str) -> str:\n        lo, hi = 0, len(letters)\n        while lo < hi:\n            mid = (lo + hi) // 2\n            if letters[mid] <= target:\n                lo = mid + 1\n            else:\n                hi = mid\n        return letters[lo % len(letters)]\n"
+    }
+  ],
+  "lab": {
+    "week": 2,
+    "star": true
+  }
+}

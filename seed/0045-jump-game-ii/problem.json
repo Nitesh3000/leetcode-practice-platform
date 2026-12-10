@@ -1,0 +1,539 @@
+{
+  "platform": "LeetCode",
+  "number": 45,
+  "code": "45",
+  "title": "Jump Game II",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "greedy",
+    "dynamic-programming"
+  ],
+  "url": "https://leetcode.com/problems/jump-game-ii/",
+  "style": "solution",
+  "function": "jump",
+  "statement": "<p>The rules are the same as before: from index <code>i</code> you may jump forward by any distance between 0 and <code>nums[i]</code>, starting at index 0. Now the last index is guaranteed to be reachable.</p>\n<p>Return the smallest number of jumps needed to land on the last index.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [2,3,1,1,4]\nOutput: 2\nExplanation: 0 -&gt; 1 -&gt; 4.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [1,1,1]\nOutput: 2</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 10^4\n0 &lt;= nums[i] &lt;= 1000\nThe last index can always be reached.</pre>",
+  "hints": [
+    "Think of it as a shortest path where every index links to the next nums[i] indices. BFS gives the answer but can be simplified.",
+    "The indices reachable with k jumps always form a contiguous block; the next block ends at the farthest reach of the current block.",
+    "Scan once, keep the end of the current block and the farthest reach; when you pass the block end, count one more jump."
+  ],
+  "starter": "class Solution:\n    def jump(self, nums: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          2,
+          3,
+          1,
+          1,
+          4
+        ]
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          5
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          2,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          10,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          0,
+          1,
+          4
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 29
+    },
+    {
+      "args": [
+        [
+          3,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          2,
+          5,
+          1,
+          4,
+          6,
+          4,
+          3
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          1,
+          5,
+          3,
+          5,
+          6,
+          5,
+          1,
+          1,
+          1,
+          5,
+          4,
+          2,
+          2,
+          1
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          6,
+          1,
+          6,
+          4
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          4,
+          4,
+          4,
+          4,
+          0,
+          6,
+          4,
+          6,
+          3,
+          2,
+          3,
+          6,
+          2,
+          6,
+          5,
+          1,
+          0,
+          4,
+          3,
+          2,
+          5,
+          1,
+          5,
+          0,
+          4,
+          5,
+          2,
+          6,
+          4,
+          3,
+          3,
+          0,
+          4,
+          3,
+          6,
+          0,
+          6
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          3,
+          4,
+          5,
+          1,
+          4,
+          6,
+          0,
+          6,
+          0,
+          6,
+          6,
+          2,
+          1,
+          2,
+          4,
+          5,
+          6,
+          6,
+          5,
+          4,
+          5,
+          0,
+          1,
+          1,
+          0,
+          2,
+          2,
+          5,
+          3,
+          4,
+          3
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          2,
+          1,
+          2
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          6,
+          4,
+          3,
+          2,
+          1,
+          3,
+          3,
+          6,
+          6,
+          3,
+          1,
+          5,
+          3,
+          5,
+          6,
+          0,
+          1,
+          4,
+          1,
+          2
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          6,
+          0,
+          2,
+          2,
+          0,
+          2,
+          6,
+          4,
+          5,
+          2,
+          4,
+          4,
+          5,
+          6,
+          3
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          4,
+          2,
+          5,
+          5,
+          2,
+          5,
+          4,
+          5,
+          4,
+          5,
+          1,
+          2
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          5,
+          6,
+          6,
+          0,
+          5,
+          4,
+          6,
+          2,
+          1,
+          4,
+          4
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          4,
+          5
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          0,
+          1,
+          1,
+          0
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          1,
+          6,
+          4,
+          5,
+          6,
+          4,
+          1,
+          4,
+          5,
+          4,
+          0,
+          0,
+          3,
+          4,
+          1,
+          6,
+          3,
+          1,
+          3,
+          5,
+          3,
+          0,
+          2,
+          2
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          1,
+          5,
+          4,
+          6,
+          4,
+          3,
+          5,
+          1,
+          3,
+          3,
+          1,
+          3,
+          3,
+          0,
+          4,
+          3,
+          6,
+          4,
+          3,
+          0,
+          3,
+          3,
+          1
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          3
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          5,
+          3,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          1,
+          2,
+          1
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          3,
+          3
+        ]
+      ],
+      "expected": 4
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Greedy window (implicit BFS)",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Each jump extends a window of reachable indices. While scanning the current window, record the farthest reach; reaching the window end means taking one more jump and moving the end to that farthest point.",
+      "code": "class Solution:\n    def jump(self, nums: list[int]) -> int:\n        jumps = 0\n        window_end = 0\n        farthest = 0\n        for i in range(len(nums) - 1):\n            farthest = max(farthest, i + nums[i])\n            if i == window_end:\n                jumps += 1\n                window_end = farthest\n        return jumps\n"
+    },
+    {
+      "name": "DP from the end",
+      "time": "O(n^2)",
+      "space": "O(n)",
+      "explanation": "best[i] is the minimum jumps from i to the end. For each i going right to left, take 1 + the smallest best[j] among the indices it can jump to.",
+      "code": "class Solution:\n    def jump(self, nums: list[int]) -> int:\n        n = len(nums)\n        INF = float('inf')\n        best = [INF] * n\n        best[n - 1] = 0\n        for i in range(n - 2, -1, -1):\n            reach = min(n - 1, i + nums[i])\n            if reach > i:\n                best[i] = 1 + min(best[i + 1:reach + 1])\n        return best[0]\n"
+    }
+  ]
+}

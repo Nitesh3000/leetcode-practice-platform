@@ -1,0 +1,299 @@
+{
+  "platform": "LeetCode",
+  "number": 607,
+  "code": "607",
+  "title": "Sales Person",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "join",
+    "subquery"
+  ],
+  "url": "https://leetcode.com/problems/sales-person/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Find the <code>name</code> of every salesperson who has <b>never</b> made a sale to the company named <code>'RED'</code>. A salesperson with no orders at all qualifies. If no company is called RED, everybody qualifies.</p><p>Return one column, <code>name</code>. Any order.</p>\n<h4>Tables</h4>\n<p><b>Table <code>SalesPerson</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>sales_id</code></td><td>integer (primary key)</td></tr><tr><td><code>name</code></td><td>text</td></tr><tr><td><code>salary</code></td><td>integer</td></tr></tbody></table>\n<p><b>Table <code>Company</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>com_id</code></td><td>integer (primary key)</td></tr><tr><td><code>name</code></td><td>text</td></tr><tr><td><code>city</code></td><td>text</td></tr></tbody></table>\n<p><b>Table <code>Orders</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>order_id</code></td><td>integer (primary key)</td></tr><tr><td><code>order_date</code></td><td>text</td></tr><tr><td><code>com_id</code></td><td>integer</td></tr><tr><td><code>sales_id</code></td><td>integer</td></tr><tr><td><code>amount</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>SalesPerson</code></p><table class=\"ex\"><thead><tr><th>sales_id</th><th>name</th><th>salary</th></tr></thead><tbody><tr><td>1</td><td>Joy</td><td>90000</td></tr><tr><td>2</td><td>Kit</td><td>60000</td></tr><tr><td>3</td><td>Lou</td><td>70000</td></tr></tbody></table>\n<p>Input: <code>Company</code></p><table class=\"ex\"><thead><tr><th>com_id</th><th>name</th><th>city</th></tr></thead><tbody><tr><td>1</td><td>RED</td><td>Boston</td></tr><tr><td>2</td><td>ORANGE</td><td>NYC</td></tr></tbody></table>\n<p>Input: <code>Orders</code></p><table class=\"ex\"><thead><tr><th>order_id</th><th>order_date</th><th>com_id</th><th>sales_id</th><th>amount</th></tr></thead><tbody><tr><td>1</td><td>2024-01-01</td><td>2</td><td>1</td><td>100</td></tr><tr><td>2</td><td>2024-01-02</td><td>1</td><td>2</td><td>300</td></tr><tr><td>3</td><td>2024-01-03</td><td>2</td><td>3</td><td>50</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>name</th></tr></thead><tbody><tr><td>Joy</td></tr><tr><td>Lou</td></tr></tbody></table>",
+  "hints": [
+    "First find the salespeople who DID sell to RED.",
+    "Join Orders to Company and filter Company.name = 'RED' to get their sales_id values.",
+    "Select salespeople whose sales_id is NOT in that set (NOT IN or NOT EXISTS)."
+  ],
+  "starter": "-- salespeople with no order for company 'RED'\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE SalesPerson (sales_id INTEGER PRIMARY KEY, name TEXT, salary INTEGER);\nCREATE TABLE Company (com_id INTEGER PRIMARY KEY, name TEXT, city TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, com_id INTEGER, sales_id INTEGER, amount INTEGER);\nINSERT INTO SalesPerson VALUES\n  (1, 'Joy', 90000),\n  (2, 'Kit', 60000),\n  (3, 'Lou', 70000);\nINSERT INTO Company VALUES\n  (1, 'RED', 'Boston'),\n  (2, 'ORANGE', 'NYC');\nINSERT INTO Orders VALUES\n  (1, '2024-01-01', 2, 1, 100),\n  (2, '2024-01-02', 1, 2, 300),\n  (3, '2024-01-03', 2, 3, 50);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Joy"
+          ],
+          [
+            "Lou"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE SalesPerson (sales_id INTEGER PRIMARY KEY, name TEXT, salary INTEGER);\nCREATE TABLE Company (com_id INTEGER PRIMARY KEY, name TEXT, city TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, com_id INTEGER, sales_id INTEGER, amount INTEGER);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE SalesPerson (sales_id INTEGER PRIMARY KEY, name TEXT, salary INTEGER);\nCREATE TABLE Company (com_id INTEGER PRIMARY KEY, name TEXT, city TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, com_id INTEGER, sales_id INTEGER, amount INTEGER);\nINSERT INTO SalesPerson VALUES\n  (1, 'A', 1);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "A"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE SalesPerson (sales_id INTEGER PRIMARY KEY, name TEXT, salary INTEGER);\nCREATE TABLE Company (com_id INTEGER PRIMARY KEY, name TEXT, city TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, com_id INTEGER, sales_id INTEGER, amount INTEGER);\nINSERT INTO SalesPerson VALUES\n  (1, 'A', 1),\n  (2, 'B', 1);\nINSERT INTO Company VALUES\n  (1, 'RED', 'x');\nINSERT INTO Orders VALUES\n  (1, '2024-01-01', 1, 1, 5),\n  (2, '2024-01-02', 1, 2, 5);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE SalesPerson (sales_id INTEGER PRIMARY KEY, name TEXT, salary INTEGER);\nCREATE TABLE Company (com_id INTEGER PRIMARY KEY, name TEXT, city TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, com_id INTEGER, sales_id INTEGER, amount INTEGER);\nINSERT INTO SalesPerson VALUES\n  (1, 'A', 1),\n  (2, 'B', 1);\nINSERT INTO Company VALUES\n  (1, 'RED', 'x'),\n  (2, 'BLUE', 'y');\nINSERT INTO Orders VALUES\n  (1, '2024-01-01', 1, 1, 5),\n  (2, '2024-01-02', 2, 1, 5),\n  (3, '2024-01-03', 2, 2, 5);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "B"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE SalesPerson (sales_id INTEGER PRIMARY KEY, name TEXT, salary INTEGER);\nCREATE TABLE Company (com_id INTEGER PRIMARY KEY, name TEXT, city TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, com_id INTEGER, sales_id INTEGER, amount INTEGER);\nINSERT INTO SalesPerson VALUES\n  (1, 'Quin', 70000),\n  (2, 'Gus', 50000),\n  (3, 'Ana', 50000),\n  (4, 'Tom', 70000),\n  (5, 'Raj', 50000),\n  (6, 'Sia', 50000);\nINSERT INTO Company VALUES\n  (1, 'GREEN', 'Oslo'),\n  (2, 'RED', 'Oslo'),\n  (3, 'BLUE', 'Oslo');\nINSERT INTO Orders VALUES\n  (1, '2024-01-02', 1, 1, 700),\n  (2, '2024-01-03', 2, 5, 900),\n  (3, '2024-01-04', 3, 3, 700),\n  (4, '2024-01-05', 3, 2, 400),\n  (5, '2024-01-06', 2, 5, 200),\n  (6, '2024-01-07', 1, 4, 700);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Quin"
+          ],
+          [
+            "Gus"
+          ],
+          [
+            "Ana"
+          ],
+          [
+            "Tom"
+          ],
+          [
+            "Sia"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE SalesPerson (sales_id INTEGER PRIMARY KEY, name TEXT, salary INTEGER);\nCREATE TABLE Company (com_id INTEGER PRIMARY KEY, name TEXT, city TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, com_id INTEGER, sales_id INTEGER, amount INTEGER);\nINSERT INTO SalesPerson VALUES\n  (1, 'Pia', 50000),\n  (2, 'Sia', 70000),\n  (3, 'Fay', 70000),\n  (4, 'Jo', 50000),\n  (5, 'Eli', 50000);\nINSERT INTO Company VALUES\n  (1, 'BLUE', 'Oslo');\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Pia"
+          ],
+          [
+            "Sia"
+          ],
+          [
+            "Fay"
+          ],
+          [
+            "Jo"
+          ],
+          [
+            "Eli"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE SalesPerson (sales_id INTEGER PRIMARY KEY, name TEXT, salary INTEGER);\nCREATE TABLE Company (com_id INTEGER PRIMARY KEY, name TEXT, city TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, com_id INTEGER, sales_id INTEGER, amount INTEGER);\nINSERT INTO SalesPerson VALUES\n  (1, 'Fay', 70000),\n  (2, 'Eli', 50000),\n  (3, 'Mo', 70000),\n  (4, 'Pia', 70000),\n  (5, 'Lena', 70000);\nINSERT INTO Company VALUES\n  (1, 'GREEN', 'Oslo'),\n  (2, 'GREEN', 'Oslo'),\n  (3, 'RED', 'Pune');\nINSERT INTO Orders VALUES\n  (1, '2024-01-02', 1, 5, 900);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Fay"
+          ],
+          [
+            "Eli"
+          ],
+          [
+            "Mo"
+          ],
+          [
+            "Pia"
+          ],
+          [
+            "Lena"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE SalesPerson (sales_id INTEGER PRIMARY KEY, name TEXT, salary INTEGER);\nCREATE TABLE Company (com_id INTEGER PRIMARY KEY, name TEXT, city TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, com_id INTEGER, sales_id INTEGER, amount INTEGER);\nINSERT INTO SalesPerson VALUES\n  (1, 'Ana', 50000),\n  (2, 'Cara', 70000);\nINSERT INTO Company VALUES\n  (1, 'RED', 'Pune'),\n  (2, 'BLUE', 'Oslo');\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Ana"
+          ],
+          [
+            "Cara"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE SalesPerson (sales_id INTEGER PRIMARY KEY, name TEXT, salary INTEGER);\nCREATE TABLE Company (com_id INTEGER PRIMARY KEY, name TEXT, city TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, com_id INTEGER, sales_id INTEGER, amount INTEGER);\nINSERT INTO SalesPerson VALUES\n  (1, 'Cara', 70000),\n  (2, 'Omar', 50000),\n  (3, 'Kai', 50000);\nINSERT INTO Company VALUES\n  (1, 'BLUE', 'Oslo');\nINSERT INTO Orders VALUES\n  (1, '2024-01-02', 1, 2, 900),\n  (2, '2024-01-03', 1, 3, 100);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Cara"
+          ],
+          [
+            "Omar"
+          ],
+          [
+            "Kai"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE SalesPerson (sales_id INTEGER PRIMARY KEY, name TEXT, salary INTEGER);\nCREATE TABLE Company (com_id INTEGER PRIMARY KEY, name TEXT, city TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, com_id INTEGER, sales_id INTEGER, amount INTEGER);\nINSERT INTO SalesPerson VALUES\n  (1, 'Omar', 70000),\n  (2, 'Mo', 50000),\n  (3, 'Cara', 70000);\nINSERT INTO Company VALUES\n  (1, 'RED', 'Oslo'),\n  (2, 'BLUE', 'Oslo'),\n  (3, 'GREEN', 'Oslo');\nINSERT INTO Orders VALUES\n  (1, '2024-01-02', 2, 1, 500),\n  (2, '2024-01-03', 2, 2, 700),\n  (3, '2024-01-04', 2, 2, 400),\n  (4, '2024-01-05', 3, 2, 400),\n  (5, '2024-01-06', 3, 2, 500),\n  (6, '2024-01-07', 1, 3, 800),\n  (7, '2024-01-08', 2, 1, 700),\n  (8, '2024-01-09', 2, 1, 500);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Omar"
+          ],
+          [
+            "Mo"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE SalesPerson (sales_id INTEGER PRIMARY KEY, name TEXT, salary INTEGER);\nCREATE TABLE Company (com_id INTEGER PRIMARY KEY, name TEXT, city TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, com_id INTEGER, sales_id INTEGER, amount INTEGER);\nINSERT INTO SalesPerson VALUES\n  (1, 'Fay', 70000),\n  (2, 'Sia', 50000),\n  (3, 'Ivan', 50000),\n  (4, 'Lena', 50000),\n  (5, 'Quin', 50000),\n  (6, 'Ben', 50000);\nINSERT INTO Company VALUES\n  (1, 'GREEN', 'Oslo'),\n  (2, 'RED', 'Oslo');\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Fay"
+          ],
+          [
+            "Sia"
+          ],
+          [
+            "Ivan"
+          ],
+          [
+            "Lena"
+          ],
+          [
+            "Quin"
+          ],
+          [
+            "Ben"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE SalesPerson (sales_id INTEGER PRIMARY KEY, name TEXT, salary INTEGER);\nCREATE TABLE Company (com_id INTEGER PRIMARY KEY, name TEXT, city TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, com_id INTEGER, sales_id INTEGER, amount INTEGER);\nINSERT INTO SalesPerson VALUES\n  (1, 'Fay', 50000),\n  (2, 'Eli', 70000),\n  (3, 'Dev', 50000);\nINSERT INTO Company VALUES\n  (1, 'GREEN', 'Pune'),\n  (2, 'GREEN', 'Oslo'),\n  (3, 'GREEN', 'Pune');\nINSERT INTO Orders VALUES\n  (1, '2024-01-02', 3, 2, 200),\n  (2, '2024-01-03', 2, 3, 700),\n  (3, '2024-01-04', 1, 2, 500),\n  (4, '2024-01-05', 3, 1, 400),\n  (5, '2024-01-06', 1, 1, 400),\n  (6, '2024-01-07', 1, 2, 600),\n  (7, '2024-01-08', 3, 2, 400),\n  (8, '2024-01-09', 1, 1, 200);\n",
+      "expected": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Fay"
+          ],
+          [
+            "Eli"
+          ],
+          [
+            "Dev"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "NOT IN a RED-sellers CTE",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Collect the sales_id of everybody who sold to RED, then exclude them.",
+      "code": "WITH red_sellers AS (\n  SELECT o.sales_id\n  FROM Orders o\n  JOIN Company c ON c.com_id = o.com_id\n  WHERE c.name = 'RED'\n)\nSELECT name\nFROM SalesPerson\nWHERE sales_id NOT IN (SELECT sales_id FROM red_sellers);\n"
+    },
+    {
+      "name": "LEFT JOIN anti-join",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Left join each salesperson to their RED orders and keep those with no match.",
+      "code": "SELECT s.name\nFROM SalesPerson s\nLEFT JOIN (\n  SELECT o.sales_id\n  FROM Orders o JOIN Company c ON c.com_id = o.com_id\n  WHERE c.name = 'RED'\n) r ON r.sales_id = s.sales_id\nGROUP BY s.sales_id, s.name\nHAVING COUNT(r.sales_id) = 0;\n"
+    }
+  ]
+}

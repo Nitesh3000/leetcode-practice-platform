@@ -1,0 +1,514 @@
+{
+  "platform": "LeetCode",
+  "number": 169,
+  "code": "169",
+  "title": "Majority Element",
+  "difficulty": "Easy",
+  "tags": [
+    "array",
+    "hash-table",
+    "divide-and-conquer",
+    "sorting",
+    "counting"
+  ],
+  "url": "https://leetcode.com/problems/majority-element/",
+  "style": "solution",
+  "function": "majorityElement",
+  "statement": "<p>Return the <b>majority element</b> of <code>nums</code>: the value that appears more than <code>n / 2</code> times, where <code>n</code> is the list length. The input always has one.</p>\n<p>A solution in linear time and constant extra space exists.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [3,2,3]\nOutput: 3</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [2,2,1,1,1,2,2]\nOutput: 2</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: nums = [8]\nOutput: 8</pre>\n<p><b>Constraints:</b></p>\n<pre>n == nums.length\n1 &lt;= n &lt;= 5 * 10^4\n-10^9 &lt;= nums[i] &lt;= 10^9\nA majority element always exists.</pre>",
+  "hints": [
+    "A dictionary of counts finds it, using O(n) memory.",
+    "If a value occurs more than half the time, then after sorting it must sit at the middle index.",
+    "Boyer-Moore voting: keep a candidate and a counter; +1 for the same value, -1 for a different one, and replace the candidate when the counter hits 0."
+  ],
+  "starter": "class Solution:\n    def majorityElement(self, nums: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          3,
+          2,
+          3
+        ]
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          1,
+          1,
+          1,
+          2,
+          2
+        ]
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          8
+        ]
+      ],
+      "expected": 8,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          5,
+          5
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -1,
+          -1,
+          2,
+          2,
+          -1
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          1000000000,
+          -1000000000,
+          1000000000
+        ]
+      ],
+      "expected": 1000000000
+    },
+    {
+      "args": [
+        [
+          7,
+          7,
+          7,
+          7
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          3,
+          3
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          5,
+          3,
+          5,
+          5,
+          -1,
+          5,
+          5,
+          -5,
+          5,
+          -5,
+          5,
+          5,
+          0
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          4,
+          2,
+          2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          2,
+          2,
+          -2,
+          0,
+          2,
+          2,
+          2,
+          -4,
+          2,
+          0,
+          -1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          5,
+          5,
+          -1,
+          5,
+          5,
+          -4,
+          2,
+          5
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          4,
+          4,
+          4,
+          4,
+          4,
+          5,
+          1,
+          3,
+          4,
+          3
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          2,
+          2,
+          2,
+          2,
+          -5,
+          4,
+          -2,
+          0,
+          2,
+          2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          5,
+          1,
+          -3,
+          -3,
+          -3,
+          -3,
+          2,
+          -3,
+          -3,
+          -3,
+          1,
+          -3,
+          3
+        ]
+      ],
+      "expected": -3
+    },
+    {
+      "args": [
+        [
+          -3,
+          -3,
+          -1,
+          -3,
+          2,
+          -3
+        ]
+      ],
+      "expected": -3
+    },
+    {
+      "args": [
+        [
+          -1
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          -4,
+          -3,
+          2,
+          -3,
+          0,
+          -3,
+          -3,
+          -3,
+          2,
+          5,
+          -3
+        ]
+      ],
+      "expected": -3
+    },
+    {
+      "args": [
+        [
+          -2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          5,
+          0,
+          1,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -3,
+          3,
+          3,
+          -2,
+          -1,
+          3,
+          3
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          -5,
+          2,
+          4,
+          4,
+          4,
+          4
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          4,
+          -5,
+          -3,
+          4,
+          -2,
+          4,
+          1,
+          4,
+          4,
+          4
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          -1,
+          -3,
+          -1,
+          -3,
+          -3,
+          -5,
+          -3,
+          -3,
+          -3,
+          -1,
+          1,
+          -3,
+          -3,
+          -3
+        ]
+      ],
+      "expected": -3
+    },
+    {
+      "args": [
+        [
+          -5,
+          -4,
+          0,
+          -3,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          -3,
+          5
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          -5,
+          -5,
+          -1,
+          -4,
+          -5
+        ]
+      ],
+      "expected": -5
+    },
+    {
+      "args": [
+        [
+          -5,
+          -5,
+          -5,
+          1,
+          -5,
+          -5,
+          1,
+          -5,
+          -3,
+          -5,
+          0,
+          0
+        ]
+      ],
+      "expected": -5
+    },
+    {
+      "args": [
+        [
+          3,
+          2,
+          -2,
+          3,
+          3,
+          3,
+          5,
+          3,
+          3,
+          2,
+          3,
+          -5,
+          1,
+          3
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          -4,
+          -4,
+          -4,
+          -4,
+          -1,
+          2,
+          -5,
+          -4
+        ]
+      ],
+      "expected": -4
+    },
+    {
+      "args": [
+        [
+          -5,
+          -4,
+          -4,
+          0,
+          -4,
+          -4,
+          5,
+          1,
+          -4
+        ]
+      ],
+      "expected": -4
+    },
+    {
+      "args": [
+        [
+          -3,
+          -3,
+          -4,
+          -3,
+          -1
+        ]
+      ],
+      "expected": -3
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Sort and take the middle",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "A value occupying more than half the positions covers the middle index of the sorted list.",
+      "code": "class Solution:\n    def majorityElement(self, nums: list[int]) -> int:\n        return sorted(nums)[len(nums) // 2]\n"
+    },
+    {
+      "name": "Boyer-Moore voting",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Pair off different values: each non-majority value cancels one majority value. Because the majority is more than half, it survives. The counter tracks how many uncancelled copies of the candidate remain.",
+      "code": "class Solution:\n    def majorityElement(self, nums: list[int]) -> int:\n        candidate, count = None, 0\n        for x in nums:\n            if count == 0:\n                candidate = x\n            count += 1 if x == candidate else -1\n        return candidate\n"
+    }
+  ],
+  "lab": {
+    "week": 2,
+    "star": false
+  }
+}

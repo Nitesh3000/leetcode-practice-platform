@@ -1,0 +1,813 @@
+{
+  "platform": "LeetCode",
+  "number": 212,
+  "code": "212",
+  "title": "Word Search II",
+  "difficulty": "Hard",
+  "tags": [
+    "array",
+    "string",
+    "backtracking",
+    "trie",
+    "matrix"
+  ],
+  "url": "https://leetcode.com/problems/word-search-ii/",
+  "style": "solution",
+  "function": "findWords",
+  "statement": "<p>You get a grid of lowercase letters and a list of distinct words. A word can be traced in the grid by starting at any cell and repeatedly stepping to an orthogonally adjacent cell (up, down, left, right); no cell may be used twice within one word.</p>\n<p>Return all the words from the list that can be traced. Report each found word once; the order of the answer does not matter.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: board = [[\"o\",\"a\",\"a\",\"n\"],[\"e\",\"t\",\"a\",\"e\"],[\"i\",\"h\",\"k\",\"r\"],[\"i\",\"f\",\"l\",\"v\"]], words = [\"oath\",\"pea\",\"eat\",\"rain\"]\nOutput: [\"eat\",\"oath\"]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: board = [[\"a\",\"b\"],[\"c\",\"d\"]], words = [\"abcb\"]\nOutput: []\nExplanation: b would have to be used twice.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= m, n &lt;= 12\nboard[i][j] is a lowercase letter\n1 &lt;= words.length &lt;= 3 * 10^4\n1 &lt;= words[i].length &lt;= 10\nall words are distinct</pre>",
+  "hints": [
+    "Running a separate word search for each word is slow when there are many words that share prefixes.",
+    "Insert all words into a trie, then do one DFS from each cell, walking the trie and the grid together.",
+    "Stop a branch when the current letter has no trie child. When a node ends a word, record it and clear the marker so it is not reported twice; pruning emptied trie branches speeds things up."
+  ],
+  "starter": "class Solution:\n    def findWords(self, board: List[List[str]], words: List[str]) -> List[str]:\n        pass\n",
+  "compare": "unordered",
+  "tests": [
+    {
+      "args": [
+        [
+          [
+            "o",
+            "a",
+            "a",
+            "n"
+          ],
+          [
+            "e",
+            "t",
+            "a",
+            "e"
+          ],
+          [
+            "i",
+            "h",
+            "k",
+            "r"
+          ],
+          [
+            "i",
+            "f",
+            "l",
+            "v"
+          ]
+        ],
+        [
+          "oath",
+          "pea",
+          "eat",
+          "rain"
+        ]
+      ],
+      "expected": [
+        "eat",
+        "oath"
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "c",
+            "d"
+          ]
+        ],
+        [
+          "abcb"
+        ]
+      ],
+      "expected": [],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            "a"
+          ]
+        ],
+        [
+          "a"
+        ]
+      ],
+      "expected": [
+        "a"
+      ]
+    },
+    {
+      "args": [
+        [
+          [
+            "a"
+          ]
+        ],
+        [
+          "b"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          [
+            "a",
+            "a"
+          ]
+        ],
+        [
+          "aaa"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "c",
+            "d"
+          ]
+        ],
+        [
+          "ab",
+          "cb",
+          "abdc",
+          "acdb",
+          "abcd"
+        ]
+      ],
+      "expected": [
+        "ab",
+        "abdc",
+        "acdb"
+      ]
+    },
+    {
+      "args": [
+        [
+          [
+            "a",
+            "b",
+            "c"
+          ],
+          [
+            "a",
+            "e",
+            "d"
+          ],
+          [
+            "a",
+            "f",
+            "g"
+          ]
+        ],
+        [
+          "abcdefg",
+          "gfedcbaaa",
+          "eaabcdgfa",
+          "befa",
+          "dgc",
+          "ade"
+        ]
+      ],
+      "expected": [
+        "abcdefg",
+        "gfedcbaaa",
+        "eaabcdgfa",
+        "befa"
+      ]
+    },
+    {
+      "args": [
+        [
+          [
+            "b",
+            "b",
+            "a",
+            "b"
+          ],
+          [
+            "a",
+            "a",
+            "a",
+            "a"
+          ],
+          [
+            "a",
+            "b",
+            "a",
+            "b"
+          ]
+        ],
+        [
+          "a"
+        ]
+      ],
+      "expected": [
+        "a"
+      ]
+    },
+    {
+      "args": [
+        [
+          [
+            "c",
+            "b"
+          ]
+        ],
+        [
+          "abc",
+          "acccc",
+          "b",
+          "babab",
+          "bbc",
+          "cccbb"
+        ]
+      ],
+      "expected": [
+        "b"
+      ]
+    },
+    {
+      "args": [
+        [
+          [
+            "d"
+          ],
+          [
+            "a"
+          ],
+          [
+            "d"
+          ]
+        ],
+        [
+          "aaa",
+          "c",
+          "cb",
+          "cd",
+          "dabab",
+          "ddac"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          [
+            "a",
+            "c",
+            "b"
+          ],
+          [
+            "b",
+            "c",
+            "c"
+          ],
+          [
+            "a",
+            "a",
+            "c"
+          ]
+        ],
+        [
+          "c",
+          "cabba"
+        ]
+      ],
+      "expected": [
+        "c"
+      ]
+    },
+    {
+      "args": [
+        [
+          [
+            "a",
+            "a",
+            "a",
+            "a"
+          ],
+          [
+            "a",
+            "a",
+            "a",
+            "a"
+          ]
+        ],
+        [
+          "a",
+          "b",
+          "bba"
+        ]
+      ],
+      "expected": [
+        "a"
+      ]
+    },
+    {
+      "args": [
+        [
+          [
+            "a",
+            "b",
+            "b"
+          ],
+          [
+            "b",
+            "b",
+            "a"
+          ],
+          [
+            "a",
+            "a",
+            "b"
+          ]
+        ],
+        [
+          "aa",
+          "abb",
+          "ba",
+          "bab",
+          "bb",
+          "bbab"
+        ]
+      ],
+      "expected": [
+        "aa",
+        "abb",
+        "ba",
+        "bab",
+        "bb",
+        "bbab"
+      ]
+    },
+    {
+      "args": [
+        [
+          [
+            "c",
+            "b",
+            "c"
+          ],
+          [
+            "b",
+            "c",
+            "a"
+          ]
+        ],
+        [
+          "aabcb",
+          "b",
+          "bbcbb",
+          "c",
+          "cb",
+          "cbabb",
+          "cbbaa",
+          "cbc"
+        ]
+      ],
+      "expected": [
+        "b",
+        "c",
+        "cb",
+        "cbc"
+      ]
+    },
+    {
+      "args": [
+        [
+          [
+            "a",
+            "a"
+          ],
+          [
+            "b",
+            "b"
+          ]
+        ],
+        [
+          "b"
+        ]
+      ],
+      "expected": [
+        "b"
+      ]
+    },
+    {
+      "args": [
+        [
+          [
+            "b"
+          ],
+          [
+            "a"
+          ],
+          [
+            "a"
+          ]
+        ],
+        [
+          "a",
+          "b",
+          "baab",
+          "bba"
+        ]
+      ],
+      "expected": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "args": [
+        [
+          [
+            "c",
+            "b"
+          ]
+        ],
+        [
+          "aa",
+          "aab",
+          "abcc",
+          "ac",
+          "baa",
+          "baac",
+          "ccac"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          [
+            "b",
+            "b",
+            "c",
+            "d"
+          ]
+        ],
+        [
+          "abdcb",
+          "bbbda",
+          "bdd",
+          "cabca",
+          "cc",
+          "dbdcd",
+          "ddd"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          [
+            "b",
+            "c",
+            "c",
+            "b"
+          ],
+          [
+            "c",
+            "c",
+            "a",
+            "a"
+          ],
+          [
+            "b",
+            "a",
+            "c",
+            "a"
+          ]
+        ],
+        [
+          "a",
+          "aca"
+        ]
+      ],
+      "expected": [
+        "a",
+        "aca"
+      ]
+    },
+    {
+      "args": [
+        [
+          [
+            "b",
+            "b"
+          ],
+          [
+            "b",
+            "b"
+          ],
+          [
+            "b",
+            "a"
+          ]
+        ],
+        [
+          "aabb",
+          "ba"
+        ]
+      ],
+      "expected": [
+        "ba"
+      ]
+    },
+    {
+      "args": [
+        [
+          [
+            "c"
+          ],
+          [
+            "a"
+          ],
+          [
+            "b"
+          ]
+        ],
+        [
+          "abacb",
+          "cc"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          [
+            "b",
+            "a"
+          ],
+          [
+            "b",
+            "a"
+          ]
+        ],
+        [
+          "a",
+          "aaa",
+          "aba",
+          "abb",
+          "b",
+          "bba"
+        ]
+      ],
+      "expected": [
+        "a",
+        "abb",
+        "b",
+        "bba"
+      ]
+    },
+    {
+      "args": [
+        [
+          [
+            "a",
+            "a",
+            "a",
+            "a"
+          ],
+          [
+            "b",
+            "b",
+            "b",
+            "a"
+          ]
+        ],
+        [
+          "a",
+          "aa",
+          "aaaa",
+          "aabbb",
+          "b",
+          "babaa"
+        ]
+      ],
+      "expected": [
+        "a",
+        "aa",
+        "aaaa",
+        "aabbb",
+        "b"
+      ]
+    },
+    {
+      "args": [
+        [
+          [
+            "b"
+          ],
+          [
+            "a"
+          ]
+        ],
+        [
+          "aabb",
+          "abba",
+          "b",
+          "ba",
+          "baab",
+          "bbab"
+        ]
+      ],
+      "expected": [
+        "b",
+        "ba"
+      ]
+    },
+    {
+      "args": [
+        [
+          [
+            "a"
+          ]
+        ],
+        [
+          "a",
+          "aa",
+          "b",
+          "bab"
+        ]
+      ],
+      "expected": [
+        "a"
+      ]
+    },
+    {
+      "args": [
+        [
+          [
+            "d",
+            "c"
+          ],
+          [
+            "c",
+            "c"
+          ],
+          [
+            "a",
+            "d"
+          ]
+        ],
+        [
+          "aadcd",
+          "bdba"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          [
+            "b",
+            "b"
+          ],
+          [
+            "b",
+            "c"
+          ]
+        ],
+        [
+          "a",
+          "ab",
+          "ac",
+          "b",
+          "bacab",
+          "bbac",
+          "caa",
+          "cc"
+        ]
+      ],
+      "expected": [
+        "b"
+      ]
+    },
+    {
+      "args": [
+        [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "a",
+            "b"
+          ]
+        ],
+        [
+          "aa",
+          "abb"
+        ]
+      ],
+      "expected": [
+        "aa",
+        "abb"
+      ]
+    },
+    {
+      "args": [
+        [
+          [
+            "b"
+          ]
+        ],
+        [
+          "aaba",
+          "ab",
+          "abaa",
+          "baa",
+          "baba",
+          "bb"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          [
+            "d"
+          ],
+          [
+            "c"
+          ],
+          [
+            "c"
+          ]
+        ],
+        [
+          "aab",
+          "ad",
+          "b",
+          "bcab",
+          "bd",
+          "bdc",
+          "bdcd"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          [
+            "c",
+            "b"
+          ],
+          [
+            "a",
+            "a"
+          ]
+        ],
+        [
+          "aab",
+          "acda",
+          "ccdaa",
+          "dbdc"
+        ]
+      ],
+      "expected": [
+        "aab"
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Trie of all words + one DFS",
+      "time": "O(m * n * 4^L) worst, strongly pruned",
+      "space": "O(total word length)",
+      "explanation": "Walk the grid and the trie together. A found word is removed from the trie so it appears once, and leaf nodes are pruned away to stop useless exploration.",
+      "code": "class Solution:\n    def findWords(self, board: List[List[str]], words: List[str]) -> List[str]:\n        root = {}\n        for w in words:\n            node = root\n            for ch in w:\n                node = node.setdefault(ch, {})\n            node[\"$\"] = w\n        m, n = len(board), len(board[0])\n        res = []\n\n        def dfs(r, c, node):\n            ch = board[r][c]\n            nxt = node.get(ch)\n            if nxt is None:\n                return\n            if \"$\" in nxt:\n                res.append(nxt.pop(\"$\"))\n            board[r][c] = \"#\"\n            for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n                rr, cc = r + dr, c + dc\n                if 0 <= rr < m and 0 <= cc < n and board[rr][cc] != \"#\":\n                    dfs(rr, cc, nxt)\n            board[r][c] = ch\n            if not nxt:\n                del node[ch]\n\n        for r in range(m):\n            for c in range(n):\n                dfs(r, c, root)\n        return res\n"
+    },
+    {
+      "name": "Separate backtracking search per word",
+      "time": "O(W * m * n * 3^L)",
+      "space": "O(L)",
+      "explanation": "Run a standard word-search DFS for every word (with a visited set) and keep the words that succeed. Fine for few words, slow when there are many.",
+      "code": "class Solution:\n    def findWords(self, board: List[List[str]], words: List[str]) -> List[str]:\n        m, n = len(board), len(board[0])\n\n        def exists(word):\n            def dfs(r, c, k):\n                if board[r][c] != word[k]:\n                    return False\n                if k == len(word) - 1:\n                    return True\n                saved = board[r][c]\n                board[r][c] = \"#\"\n                for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n                    rr, cc = r + dr, c + dc\n                    if 0 <= rr < m and 0 <= cc < n and dfs(rr, cc, k + 1):\n                        board[r][c] = saved\n                        return True\n                board[r][c] = saved\n                return False\n\n            return any(dfs(r, c, 0) for r in range(m) for c in range(n))\n\n        return [w for w in words if exists(w)]\n"
+    }
+  ],
+  "lab": {
+    "week": 0,
+    "star": false
+  }
+}

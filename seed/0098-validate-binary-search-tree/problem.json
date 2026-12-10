@@ -1,0 +1,598 @@
+{
+  "platform": "LeetCode",
+  "number": 98,
+  "code": "98",
+  "title": "Validate Binary Search Tree",
+  "difficulty": "Medium",
+  "tags": [
+    "tree",
+    "depth-first-search",
+    "binary-search-tree",
+    "binary-tree"
+  ],
+  "url": "https://leetcode.com/problems/validate-binary-search-tree/",
+  "style": "solution",
+  "function": "isValidBST",
+  "statement": "<p>Decide whether a binary tree is a valid binary search tree: for every node, <b>all</b> values in its left subtree are strictly smaller than the node's value, and <b>all</b> values in its right subtree are strictly larger.</p>\n<p>Checking only the direct children is not sufficient. In the examples a tree is written in level order with <code>null</code> for a missing child; the judge builds real <code>TreeNode</code> objects for you.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: root = [2,1,3]\nOutput: true</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: root = [5,1,4,null,null,3,6]\nOutput: false\nExplanation: The right child 4 is smaller than the root 5.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: root = [5,4,6,null,null,3,7]\nOutput: false\nExplanation: 3 is under 6 on the right of 5, but 3 &lt; 5.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= number of nodes &lt;= 10^4\n-2^31 &lt;= Node.val &lt;= 2^31 - 1</pre>",
+  "hints": [
+    "Comparing a node with only its children misses violations that involve a grandparent or higher.",
+    "Each node must lie inside an open interval (low, high) inherited from its ancestors; the root's interval is unbounded.",
+    "Going left narrows the upper bound to the parent's value; going right raises the lower bound. Alternatively, check that an in-order walk is strictly increasing."
+  ],
+  "starter": "# Definition for a binary tree node (provided by the judge):\n# class TreeNode:\n#     def __init__(self, val=0, left=None, right=None):\n#         self.val = val\n#         self.left = left\n#         self.right = right\nclass Solution:\n    def isValidBST(self, root: Optional[TreeNode]) -> bool:\n        pass\n",
+  "arg_types": [
+    "tree_node"
+  ],
+  "tests": [
+    {
+      "args": [
+        [
+          2,
+          1,
+          3
+        ]
+      ],
+      "expected": true,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          5,
+          1,
+          4,
+          null,
+          null,
+          3,
+          6
+        ]
+      ],
+      "expected": false,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          6,
+          null,
+          null,
+          3,
+          7
+        ]
+      ],
+      "expected": false,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          1,
+          1
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          2
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          3,
+          1,
+          5,
+          null,
+          2,
+          4,
+          6
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          10,
+          5,
+          15,
+          null,
+          null,
+          6,
+          20
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          0,
+          -1
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          -2147483648
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          9,
+          2,
+          14,
+          -9,
+          3,
+          13,
+          null,
+          -15,
+          null,
+          null,
+          4
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          2,
+          null,
+          -4,
+          -2,
+          3
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          -3,
+          null,
+          -1,
+          -2,
+          4,
+          null,
+          null,
+          null,
+          3,
+          null,
+          4
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          -15
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          -2
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          2,
+          -8,
+          15,
+          -9,
+          -2,
+          4,
+          null,
+          null,
+          null,
+          -5,
+          1
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          2,
+          4,
+          -2,
+          null,
+          null,
+          null,
+          null,
+          4,
+          -2
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          -1,
+          -1,
+          -3,
+          null,
+          -1,
+          null,
+          null,
+          null,
+          -4
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          15,
+          -8,
+          null,
+          -10,
+          11,
+          null,
+          null,
+          -4,
+          null,
+          null,
+          10,
+          -2,
+          null,
+          null,
+          4,
+          1
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          -7,
+          -15,
+          11,
+          null,
+          null,
+          6,
+          null,
+          -3,
+          10,
+          null,
+          2,
+          15
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          9,
+          -7,
+          12,
+          -13,
+          1,
+          8,
+          13,
+          null,
+          -12,
+          -4,
+          null,
+          null,
+          null,
+          null,
+          15
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          2,
+          -4,
+          6,
+          -14,
+          0,
+          null,
+          10,
+          null,
+          -5,
+          null,
+          null,
+          7,
+          11,
+          null,
+          null,
+          null,
+          null,
+          null,
+          13
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          6,
+          -6
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          2,
+          -2,
+          -2
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          5,
+          3,
+          9,
+          -9,
+          null,
+          null,
+          null,
+          -15,
+          null,
+          null,
+          -13
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          -9,
+          -13,
+          -7,
+          null,
+          null,
+          null,
+          2,
+          1,
+          10,
+          null,
+          null,
+          7,
+          12,
+          6
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          4,
+          -12,
+          8,
+          -13,
+          -4,
+          null,
+          0,
+          null,
+          null,
+          -9,
+          0,
+          null,
+          10,
+          null,
+          -6
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          2,
+          -3,
+          -9,
+          -13,
+          -2,
+          null,
+          null,
+          null,
+          null,
+          null,
+          1
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          -1,
+          -1,
+          2,
+          null,
+          null,
+          null,
+          -4,
+          1,
+          -4,
+          0
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          -14,
+          null,
+          14
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          -2,
+          null,
+          -1,
+          null,
+          1,
+          -2
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          -8,
+          null,
+          15,
+          5
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          9
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          11
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          12,
+          4,
+          null,
+          -4,
+          9,
+          -7,
+          null,
+          11,
+          null,
+          null,
+          -5
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          3,
+          -1,
+          2,
+          null,
+          3,
+          4,
+          -4,
+          -2,
+          null,
+          null,
+          null,
+          0
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          -5,
+          -11,
+          6,
+          null,
+          -7,
+          1,
+          null,
+          -3
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          3,
+          null,
+          -2,
+          null,
+          3
+        ]
+      ],
+      "expected": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Recursion with bounds",
+      "time": "O(n)",
+      "space": "O(h)",
+      "explanation": "Pass the allowed open interval (low, high) down the tree. A node outside it is invalid; its left child gets high = node.val and its right child gets low = node.val.",
+      "code": "class Solution:\n    def isValidBST(self, root: Optional[TreeNode]) -> bool:\n        def check(node, low, high):\n            if node is None:\n                return True\n            if not (low < node.val < high):\n                return False\n            return check(node.left, low, node.val) and check(node.right, node.val, high)\n\n        return check(root, float(\"-inf\"), float(\"inf\"))\n"
+    },
+    {
+      "name": "Iterative in-order traversal",
+      "time": "O(n)",
+      "space": "O(h)",
+      "explanation": "A tree is a valid BST exactly when its in-order sequence is strictly increasing. Walk in order with an explicit stack and compare each value with the previous one.",
+      "code": "class Solution:\n    def isValidBST(self, root: Optional[TreeNode]) -> bool:\n        stack, node, prev = [], root, None\n        while stack or node:\n            while node:\n                stack.append(node)\n                node = node.left\n            node = stack.pop()\n            if prev is not None and node.val <= prev:\n                return False\n            prev = node.val\n            node = node.right\n        return True\n"
+    }
+  ],
+  "lab": {
+    "week": 9,
+    "star": false
+  }
+}

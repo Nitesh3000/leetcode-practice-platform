@@ -1,0 +1,761 @@
+{
+  "platform": "LeetCode",
+  "number": 49,
+  "code": "49",
+  "title": "Group Anagrams",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "hash-table",
+    "string",
+    "sorting"
+  ],
+  "url": "https://leetcode.com/problems/group-anagrams/",
+  "style": "solution",
+  "function": "groupAnagrams",
+  "statement": "<p>Group the strings in <code>strs</code> so that words which are anagrams of each other (same letters, any order) end up in the same group. Return the groups in any order.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: strs = [\"eat\",\"tea\",\"tan\",\"ate\",\"nat\",\"bat\"]\nOutput: [[\"bat\"],[\"nat\",\"tan\"],[\"ate\",\"eat\",\"tea\"]]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: strs = [\"\"]\nOutput: [[\"\"]]</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: strs = [\"a\"]\nOutput: [[\"a\"]]</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= strs.length &lt;= 10^4\n0 &lt;= strs[i].length &lt;= 100\nstrs[i] consists of lowercase English letters.</pre>",
+  "hints": [
+    "Two words are anagrams exactly when their letters match once sorted.",
+    "Use a dictionary whose key identifies the anagram family and whose value is the list of words in it.",
+    "Key by sorted(word) as a string, or by a 26-slot letter-count tuple to avoid sorting."
+  ],
+  "starter": "class Solution:\n    def groupAnagrams(self, strs: list[str]) -> list[list[str]]:\n        pass\n",
+  "compare": "unordered_nested",
+  "tests": [
+    {
+      "args": [
+        [
+          "eat",
+          "tea",
+          "tan",
+          "ate",
+          "nat",
+          "bat"
+        ]
+      ],
+      "expected": [
+        [
+          "bat"
+        ],
+        [
+          "nat",
+          "tan"
+        ],
+        [
+          "ate",
+          "eat",
+          "tea"
+        ]
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          ""
+        ]
+      ],
+      "expected": [
+        [
+          ""
+        ]
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "a"
+        ]
+      ],
+      "expected": [
+        [
+          "a"
+        ]
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "",
+          ""
+        ]
+      ],
+      "expected": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "ab",
+          "ba",
+          "ab"
+        ]
+      ],
+      "expected": [
+        [
+          "ab",
+          "ba",
+          "ab"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "abc",
+          "bca",
+          "cab",
+          "abd"
+        ]
+      ],
+      "expected": [
+        [
+          "abc",
+          "bca",
+          "cab"
+        ],
+        [
+          "abd"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "a",
+          "b",
+          "c"
+        ]
+      ],
+      "expected": [
+        [
+          "a"
+        ],
+        [
+          "b"
+        ],
+        [
+          "c"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "caa",
+          "b",
+          "bbc"
+        ]
+      ],
+      "expected": [
+        [
+          "caa"
+        ],
+        [
+          "b"
+        ],
+        [
+          "bbc"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "a",
+          "c",
+          "cb",
+          "cc"
+        ]
+      ],
+      "expected": [
+        [
+          "a"
+        ],
+        [
+          "c"
+        ],
+        [
+          "cb"
+        ],
+        [
+          "cc"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "b",
+          "c",
+          "aaaa",
+          "c"
+        ]
+      ],
+      "expected": [
+        [
+          "b"
+        ],
+        [
+          "c",
+          "c"
+        ],
+        [
+          "aaaa"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "cab",
+          "cac"
+        ]
+      ],
+      "expected": [
+        [
+          "cab"
+        ],
+        [
+          "cac"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "",
+          "b"
+        ]
+      ],
+      "expected": [
+        [
+          ""
+        ],
+        [
+          "b"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "c"
+        ]
+      ],
+      "expected": [
+        [
+          "c"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "acb",
+          "b",
+          "acac"
+        ]
+      ],
+      "expected": [
+        [
+          "acb"
+        ],
+        [
+          "b"
+        ],
+        [
+          "acac"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "aa",
+          "bcc",
+          "acba",
+          "",
+          "bb",
+          "caca",
+          "bbca",
+          "bccc"
+        ]
+      ],
+      "expected": [
+        [
+          "aa"
+        ],
+        [
+          "bcc"
+        ],
+        [
+          "acba"
+        ],
+        [
+          ""
+        ],
+        [
+          "bb"
+        ],
+        [
+          "caca"
+        ],
+        [
+          "bbca"
+        ],
+        [
+          "bccc"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "cc",
+          "aaba"
+        ]
+      ],
+      "expected": [
+        [
+          "cc"
+        ],
+        [
+          "aaba"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "a",
+          "c",
+          "aca",
+          "abb",
+          "a"
+        ]
+      ],
+      "expected": [
+        [
+          "a",
+          "a"
+        ],
+        [
+          "c"
+        ],
+        [
+          "aca"
+        ],
+        [
+          "abb"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "c",
+          "ab",
+          "a"
+        ]
+      ],
+      "expected": [
+        [
+          "c"
+        ],
+        [
+          "ab"
+        ],
+        [
+          "a"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "bb",
+          "ab",
+          "cc"
+        ]
+      ],
+      "expected": [
+        [
+          "bb"
+        ],
+        [
+          "ab"
+        ],
+        [
+          "cc"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "",
+          "",
+          "b",
+          "ab",
+          "ba"
+        ]
+      ],
+      "expected": [
+        [
+          "",
+          ""
+        ],
+        [
+          "b"
+        ],
+        [
+          "ab",
+          "ba"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "ccab",
+          "cbb",
+          "bc",
+          "cc",
+          "c"
+        ]
+      ],
+      "expected": [
+        [
+          "ccab"
+        ],
+        [
+          "cbb"
+        ],
+        [
+          "bc"
+        ],
+        [
+          "cc"
+        ],
+        [
+          "c"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "b",
+          "cbba",
+          "",
+          "abc"
+        ]
+      ],
+      "expected": [
+        [
+          "b"
+        ],
+        [
+          "cbba"
+        ],
+        [
+          ""
+        ],
+        [
+          "abc"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "ca",
+          "bc",
+          "",
+          "cbc",
+          "b",
+          "bac",
+          "ca"
+        ]
+      ],
+      "expected": [
+        [
+          "ca",
+          "ca"
+        ],
+        [
+          "bc"
+        ],
+        [
+          ""
+        ],
+        [
+          "cbc"
+        ],
+        [
+          "b"
+        ],
+        [
+          "bac"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "babb",
+          "aba",
+          "ba",
+          "bbba",
+          "",
+          "bbca",
+          "b"
+        ]
+      ],
+      "expected": [
+        [
+          "babb",
+          "bbba"
+        ],
+        [
+          "aba"
+        ],
+        [
+          "ba"
+        ],
+        [
+          ""
+        ],
+        [
+          "bbca"
+        ],
+        [
+          "b"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "ba"
+        ]
+      ],
+      "expected": [
+        [
+          "ba"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "ccc",
+          "b"
+        ]
+      ],
+      "expected": [
+        [
+          "ccc"
+        ],
+        [
+          "b"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "",
+          "",
+          "b"
+        ]
+      ],
+      "expected": [
+        [
+          "",
+          ""
+        ],
+        [
+          "b"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "a",
+          "ba",
+          "abb",
+          "acba"
+        ]
+      ],
+      "expected": [
+        [
+          "a"
+        ],
+        [
+          "ba"
+        ],
+        [
+          "abb"
+        ],
+        [
+          "acba"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "ba",
+          "cc",
+          "b",
+          "c",
+          "bacc",
+          "b",
+          "c",
+          "bbc"
+        ]
+      ],
+      "expected": [
+        [
+          "ba"
+        ],
+        [
+          "cc"
+        ],
+        [
+          "b",
+          "b"
+        ],
+        [
+          "c",
+          "c"
+        ],
+        [
+          "bacc"
+        ],
+        [
+          "bbc"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "cabb",
+          "",
+          "ca",
+          "aa",
+          "c",
+          "baba",
+          "cc",
+          "c"
+        ]
+      ],
+      "expected": [
+        [
+          "cabb"
+        ],
+        [
+          ""
+        ],
+        [
+          "ca"
+        ],
+        [
+          "aa"
+        ],
+        [
+          "c",
+          "c"
+        ],
+        [
+          "baba"
+        ],
+        [
+          "cc"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "ba",
+          "aa",
+          "b",
+          "bccb",
+          "c",
+          "cc",
+          "bcbb"
+        ]
+      ],
+      "expected": [
+        [
+          "ba"
+        ],
+        [
+          "aa"
+        ],
+        [
+          "b"
+        ],
+        [
+          "bccb"
+        ],
+        [
+          "c"
+        ],
+        [
+          "cc"
+        ],
+        [
+          "bcbb"
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          "aaa",
+          "",
+          "cac"
+        ]
+      ],
+      "expected": [
+        [
+          "aaa"
+        ],
+        [
+          ""
+        ],
+        [
+          "cac"
+        ]
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Sorted word as key",
+      "time": "O(n * k log k)",
+      "space": "O(n * k)",
+      "explanation": "Sort the letters of each word; all anagrams share the same sorted string, so use it as the dictionary key.",
+      "code": "class Solution:\n    def groupAnagrams(self, strs: list[str]) -> list[list[str]]:\n        groups = {}\n        for word in strs:\n            groups.setdefault(\"\".join(sorted(word)), []).append(word)\n        return list(groups.values())\n"
+    },
+    {
+      "name": "Letter counts as key",
+      "time": "O(n * k)",
+      "space": "O(n * k)",
+      "explanation": "Count how many times each of the 26 letters occurs and use that tuple of counts as the key. Avoids the sort, so each word costs O(k).",
+      "code": "class Solution:\n    def groupAnagrams(self, strs: list[str]) -> list[list[str]]:\n        groups = {}\n        for word in strs:\n            count = [0] * 26\n            for ch in word:\n                count[ord(ch) - ord(\"a\")] += 1\n            groups.setdefault(tuple(count), []).append(word)\n        return list(groups.values())\n"
+    }
+  ]
+}

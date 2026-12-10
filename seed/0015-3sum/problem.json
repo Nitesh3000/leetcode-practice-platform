@@ -1,0 +1,720 @@
+{
+  "platform": "LeetCode",
+  "number": 15,
+  "code": "15",
+  "title": "3Sum",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "two-pointers",
+    "sorting"
+  ],
+  "url": "https://leetcode.com/problems/3sum/",
+  "style": "solution",
+  "function": "threeSum",
+  "statement": "<p>Return every <b>unique</b> triplet <code>[a, b, c]</code> taken from three different positions of <code>nums</code> such that <code>a + b + c = 0</code>.</p>\n<p>The answer must not contain duplicate triplets. Order of the triplets, and of numbers inside a triplet, does not matter.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [-1,0,1,2,-1,-4]\nOutput: [[-1,-1,2],[-1,0,1]]\nExplanation: Both triplets sum to 0, and each distinct combination is reported once.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [0,1,1]\nOutput: []\nExplanation: The only triple sums to 2.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: nums = [0,0,0]\nOutput: [[0,0,0]]</pre>\n<p><b>Constraints:</b></p>\n<pre>3 &lt;= nums.length &lt;= 3000\n-10^5 &lt;= nums[i] &lt;= 10^5</pre>",
+  "hints": [
+    "Three nested loops are O(n^3) and produce duplicates. Sorting the array makes duplicates easy to spot.",
+    "Sort, then fix the first number nums[i] and look for two numbers to its right that sum to -nums[i], using two pointers.",
+    "Skip repeated values for i, and after finding a triplet skip repeated values for both pointers."
+  ],
+  "starter": "class Solution:\n    def threeSum(self, nums: list[int]) -> list[list[int]]:\n        pass\n",
+  "compare": "unordered_nested",
+  "tests": [
+    {
+      "args": [
+        [
+          -1,
+          0,
+          1,
+          2,
+          -1,
+          -4
+        ]
+      ],
+      "expected": [
+        [
+          -1,
+          -1,
+          2
+        ],
+        [
+          -1,
+          0,
+          1
+        ]
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          1
+        ]
+      ],
+      "expected": [],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": [
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": [
+        [
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          -2,
+          -1
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          -2,
+          0,
+          1,
+          1,
+          2
+        ]
+      ],
+      "expected": [
+        [
+          -2,
+          0,
+          2
+        ],
+        [
+          -2,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          -1,
+          -1,
+          -1,
+          2,
+          2
+        ]
+      ],
+      "expected": [
+        [
+          -1,
+          -1,
+          2
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          -2,
+          -3,
+          -4,
+          -3,
+          -4,
+          4,
+          1,
+          -2
+        ]
+      ],
+      "expected": [
+        [
+          -4,
+          1,
+          3
+        ],
+        [
+          -2,
+          -2,
+          4
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          -2,
+          3,
+          -1,
+          -1,
+          -3,
+          2,
+          0,
+          3
+        ]
+      ],
+      "expected": [
+        [
+          -3,
+          0,
+          3
+        ],
+        [
+          -2,
+          -1,
+          3
+        ],
+        [
+          -2,
+          0,
+          2
+        ],
+        [
+          -1,
+          -1,
+          2
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          -1,
+          1,
+          2,
+          0
+        ]
+      ],
+      "expected": [
+        [
+          -1,
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          4,
+          -1
+        ]
+      ],
+      "expected": [
+        [
+          -1,
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          -4,
+          -4,
+          4,
+          2,
+          3
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          -2,
+          4,
+          0,
+          3
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          0,
+          2,
+          4,
+          -4,
+          4
+        ]
+      ],
+      "expected": [
+        [
+          -4,
+          0,
+          4
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          0,
+          -3,
+          1,
+          2,
+          -4,
+          -4,
+          4,
+          1,
+          4
+        ]
+      ],
+      "expected": [
+        [
+          -4,
+          0,
+          4
+        ],
+        [
+          -4,
+          1,
+          3
+        ],
+        [
+          -3,
+          0,
+          3
+        ],
+        [
+          -3,
+          1,
+          2
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          0,
+          -4,
+          -2,
+          1,
+          2,
+          -2,
+          0,
+          -1
+        ]
+      ],
+      "expected": [
+        [
+          -2,
+          0,
+          2
+        ],
+        [
+          -1,
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          -2,
+          2,
+          2,
+          -3,
+          -2,
+          -4,
+          2,
+          4
+        ]
+      ],
+      "expected": [
+        [
+          -4,
+          2,
+          2
+        ],
+        [
+          -2,
+          -2,
+          4
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          -3,
+          4,
+          0,
+          -1,
+          4,
+          -2,
+          4
+        ]
+      ],
+      "expected": [
+        [
+          -3,
+          -1,
+          4
+        ],
+        [
+          -3,
+          0,
+          3
+        ],
+        [
+          -2,
+          -1,
+          3
+        ],
+        [
+          -1,
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          -1,
+          -2,
+          2,
+          1,
+          -4,
+          0,
+          0,
+          -2,
+          1
+        ]
+      ],
+      "expected": [
+        [
+          -2,
+          0,
+          2
+        ],
+        [
+          -2,
+          1,
+          1
+        ],
+        [
+          -1,
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          -3,
+          -3,
+          3,
+          -3,
+          4,
+          4
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          -3,
+          3,
+          -2,
+          3,
+          -3,
+          -2,
+          4
+        ]
+      ],
+      "expected": [
+        [
+          -2,
+          -2,
+          4
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          4,
+          4,
+          -4,
+          -4,
+          -4,
+          -4,
+          -4,
+          -2
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          2,
+          -2,
+          0,
+          1,
+          -1,
+          2,
+          -2,
+          -3,
+          -3
+        ]
+      ],
+      "expected": [
+        [
+          -3,
+          1,
+          2
+        ],
+        [
+          -2,
+          0,
+          2
+        ],
+        [
+          -1,
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          -2,
+          2,
+          2,
+          -3,
+          -2,
+          -3,
+          -4
+        ]
+      ],
+      "expected": [
+        [
+          -4,
+          2,
+          2
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          -1,
+          1,
+          2
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          -3,
+          -1,
+          0,
+          4
+        ]
+      ],
+      "expected": [
+        [
+          -3,
+          -1,
+          4
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          -3,
+          2,
+          1,
+          -4,
+          -4,
+          0,
+          4
+        ]
+      ],
+      "expected": [
+        [
+          -4,
+          0,
+          4
+        ],
+        [
+          -4,
+          2,
+          2
+        ],
+        [
+          -3,
+          1,
+          2
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          4,
+          -3,
+          1,
+          -2,
+          -4
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          -4,
+          2,
+          3,
+          3,
+          3,
+          3,
+          -3,
+          -1
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          3,
+          -1,
+          0,
+          1
+        ]
+      ],
+      "expected": [
+        [
+          -1,
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          -1,
+          -3,
+          4,
+          -4,
+          0,
+          3
+        ]
+      ],
+      "expected": [
+        [
+          -4,
+          0,
+          4
+        ],
+        [
+          -3,
+          -1,
+          4
+        ],
+        [
+          -3,
+          0,
+          3
+        ]
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          -2,
+          -1,
+          -4
+        ]
+      ],
+      "expected": [
+        [
+          -4,
+          1,
+          3
+        ],
+        [
+          -2,
+          -1,
+          3
+        ]
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Brute force with a set",
+      "time": "O(n^3)",
+      "space": "O(k)",
+      "explanation": "Try all index triples, keep those summing to zero, and use a set of sorted tuples so duplicates collapse.",
+      "code": "class Solution:\n    def threeSum(self, nums: list[int]) -> list[list[int]]:\n        found = set()\n        n = len(nums)\n        for i in range(n):\n            for j in range(i + 1, n):\n                for k in range(j + 1, n):\n                    if nums[i] + nums[j] + nums[k] == 0:\n                        found.add(tuple(sorted((nums[i], nums[j], nums[k]))))\n        return [list(t) for t in found]\n"
+    },
+    {
+      "name": "Sort + two pointers",
+      "time": "O(n^2)",
+      "space": "O(1) extra",
+      "explanation": "After sorting, fix nums[i] and sweep two pointers (lo, hi) over the rest. If the sum is too small move lo up, too big move hi down. Skip equal neighbours so each triplet appears once.",
+      "code": "class Solution:\n    def threeSum(self, nums: list[int]) -> list[list[int]]:\n        nums = sorted(nums)\n        result = []\n        for i in range(len(nums) - 2):\n            if i > 0 and nums[i] == nums[i - 1]:\n                continue\n            lo, hi = i + 1, len(nums) - 1\n            while lo < hi:\n                total = nums[i] + nums[lo] + nums[hi]\n                if total < 0:\n                    lo += 1\n                elif total > 0:\n                    hi -= 1\n                else:\n                    result.append([nums[i], nums[lo], nums[hi]])\n                    lo += 1\n                    hi -= 1\n                    while lo < hi and nums[lo] == nums[lo - 1]:\n                        lo += 1\n                    while lo < hi and nums[hi] == nums[hi + 1]:\n                        hi -= 1\n        return result\n"
+    }
+  ],
+  "lab": {
+    "week": 9,
+    "star": true
+  }
+}

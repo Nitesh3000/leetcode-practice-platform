@@ -1,0 +1,677 @@
+{
+  "platform": "LeetCode",
+  "number": 148,
+  "code": "148",
+  "title": "Sort List",
+  "difficulty": "Medium",
+  "tags": [
+    "linked-list",
+    "two-pointers",
+    "divide-and-conquer",
+    "sorting",
+    "merge-sort"
+  ],
+  "url": "https://leetcode.com/problems/sort-list/",
+  "style": "solution",
+  "function": "sortList",
+  "statement": "<p>Sort a singly linked list in ascending order and return the head of the sorted list. A solution running in O(n log n) time is expected.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: head = [4,2,1,3]\nOutput: [1,2,3,4]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: head = [-1,5,3,4,0]\nOutput: [-1,0,3,4,5]</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: head = []\nOutput: []</pre>\n<p><b>Constraints:</b></p>\n<pre>0 &lt;= number of nodes &lt;= 5 * 10^4\n-10^5 &lt;= Node.val &lt;= 10^5</pre>",
+  "hints": [
+    "Arrays are sorted by index tricks; a linked list has no random access, but merging two sorted lists is easy.",
+    "Merge sort fits: find the middle with slow/fast pointers, cut the list there, sort both halves, merge them.",
+    "The base case is a list with zero or one node."
+  ],
+  "starter": "# Definition for singly-linked list (provided by the judge):\n# class ListNode:\n#     def __init__(self, val=0, next=None):\n#         self.val = val\n#         self.next = next\nclass Solution:\n    def sortList(self, head: Optional[ListNode]) -> Optional[ListNode]:\n        pass\n",
+  "arg_types": [
+    "list_node"
+  ],
+  "return_type": "list_node",
+  "tests": [
+    {
+      "args": [
+        [
+          4,
+          2,
+          1,
+          3
+        ]
+      ],
+      "expected": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          -1,
+          5,
+          3,
+          4,
+          0
+        ]
+      ],
+      "expected": [
+        -1,
+        0,
+        3,
+        4,
+        5
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        []
+      ],
+      "expected": [],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": [
+        1
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          1
+        ]
+      ],
+      "expected": [
+        1,
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          5,
+          5
+        ]
+      ],
+      "expected": [
+        5,
+        5,
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          1,
+          2,
+          3,
+          1,
+          2
+        ]
+      ],
+      "expected": [
+        1,
+        1,
+        2,
+        2,
+        3,
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          -1
+        ]
+      ],
+      "expected": [
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          -5,
+          3,
+          -6
+        ]
+      ],
+      "expected": [
+        -6,
+        -5,
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          -9,
+          -9,
+          6,
+          5,
+          2,
+          5,
+          4,
+          3
+        ]
+      ],
+      "expected": [
+        -9,
+        -9,
+        2,
+        3,
+        4,
+        5,
+        5,
+        6
+      ]
+    },
+    {
+      "args": [
+        [
+          -4,
+          3,
+          4,
+          7,
+          9,
+          3,
+          -7,
+          0,
+          -4,
+          2,
+          -4
+        ]
+      ],
+      "expected": [
+        -7,
+        -4,
+        -4,
+        -4,
+        0,
+        2,
+        3,
+        3,
+        4,
+        7,
+        9
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          -7,
+          -6,
+          1,
+          -4,
+          -7,
+          4,
+          3,
+          -7,
+          8
+        ]
+      ],
+      "expected": [
+        -7,
+        -7,
+        -7,
+        -6,
+        -4,
+        1,
+        3,
+        3,
+        4,
+        8
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          0,
+          -1,
+          -6
+        ]
+      ],
+      "expected": [
+        -6,
+        -1,
+        0,
+        3
+      ]
+    },
+    {
+      "args": [
+        [
+          4,
+          8,
+          2,
+          7,
+          2,
+          -8,
+          8,
+          1
+        ]
+      ],
+      "expected": [
+        -8,
+        1,
+        2,
+        2,
+        4,
+        7,
+        8,
+        8
+      ]
+    },
+    {
+      "args": [
+        [
+          -5,
+          2,
+          3,
+          6,
+          8,
+          9,
+          3,
+          8,
+          5,
+          -3,
+          -6
+        ]
+      ],
+      "expected": [
+        -6,
+        -5,
+        -3,
+        2,
+        3,
+        3,
+        5,
+        6,
+        8,
+        8,
+        9
+      ]
+    },
+    {
+      "args": [
+        [
+          -5,
+          7
+        ]
+      ],
+      "expected": [
+        -5,
+        7
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          -6,
+          -8,
+          0,
+          1,
+          6,
+          -4
+        ]
+      ],
+      "expected": [
+        -8,
+        -6,
+        -4,
+        0,
+        1,
+        5,
+        6
+      ]
+    },
+    {
+      "args": [
+        [
+          0,
+          -5,
+          4,
+          9,
+          -6,
+          4,
+          -4,
+          6,
+          6,
+          -6,
+          6,
+          3
+        ]
+      ],
+      "expected": [
+        -6,
+        -6,
+        -5,
+        -4,
+        0,
+        3,
+        4,
+        4,
+        6,
+        6,
+        6,
+        9
+      ]
+    },
+    {
+      "args": [
+        [
+          6,
+          8
+        ]
+      ],
+      "expected": [
+        6,
+        8
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          2,
+          4
+        ]
+      ],
+      "expected": [
+        2,
+        4,
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          7,
+          -4,
+          -1,
+          -9,
+          7,
+          6,
+          9,
+          1,
+          -2,
+          8,
+          -1
+        ]
+      ],
+      "expected": [
+        -9,
+        -4,
+        -3,
+        -2,
+        -1,
+        -1,
+        1,
+        6,
+        7,
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "args": [
+        [
+          -5,
+          -4,
+          5,
+          -6
+        ]
+      ],
+      "expected": [
+        -6,
+        -5,
+        -4,
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          4,
+          2,
+          8,
+          9,
+          0,
+          4,
+          -2,
+          1,
+          5
+        ]
+      ],
+      "expected": [
+        -2,
+        0,
+        1,
+        2,
+        4,
+        4,
+        5,
+        8,
+        9
+      ]
+    },
+    {
+      "args": [
+        [
+          -8,
+          6,
+          -9,
+          -1,
+          3,
+          1,
+          -3,
+          8,
+          1,
+          -2,
+          3,
+          4
+        ]
+      ],
+      "expected": [
+        -9,
+        -8,
+        -3,
+        -2,
+        -1,
+        1,
+        1,
+        3,
+        3,
+        4,
+        6,
+        8
+      ]
+    },
+    {
+      "args": [
+        [
+          -2,
+          0,
+          -5,
+          -2,
+          7,
+          -9,
+          2,
+          0,
+          5,
+          -6,
+          3,
+          -3
+        ]
+      ],
+      "expected": [
+        -9,
+        -6,
+        -5,
+        -3,
+        -2,
+        -2,
+        0,
+        0,
+        2,
+        3,
+        5,
+        7
+      ]
+    },
+    {
+      "args": [
+        [
+          4,
+          9
+        ]
+      ],
+      "expected": [
+        4,
+        9
+      ]
+    },
+    {
+      "args": [
+        [
+          -5,
+          -5,
+          5,
+          0,
+          7,
+          -1,
+          7,
+          2
+        ]
+      ],
+      "expected": [
+        -5,
+        -5,
+        -1,
+        0,
+        2,
+        5,
+        7,
+        7
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          -9,
+          7,
+          -7,
+          -1,
+          4,
+          7,
+          -4,
+          -4
+        ]
+      ],
+      "expected": [
+        -9,
+        -7,
+        -4,
+        -4,
+        -1,
+        3,
+        4,
+        7,
+        7
+      ]
+    },
+    {
+      "args": [
+        [
+          -9,
+          3,
+          -4,
+          3,
+          -1,
+          1,
+          -4,
+          2,
+          9,
+          4,
+          7,
+          -8
+        ]
+      ],
+      "expected": [
+        -9,
+        -8,
+        -4,
+        -4,
+        -1,
+        1,
+        2,
+        3,
+        3,
+        4,
+        7,
+        9
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Top-down merge sort",
+      "time": "O(n log n)",
+      "space": "O(log n)",
+      "explanation": "Split at the middle, sort each half recursively and merge the two sorted lists with a dummy head.",
+      "code": "class Solution:\n    def sortList(self, head: Optional[ListNode]) -> Optional[ListNode]:\n        if not head or not head.next:\n            return head\n        slow, fast = head, head.next\n        while fast and fast.next:\n            slow = slow.next\n            fast = fast.next.next\n        mid, slow.next = slow.next, None\n        a, b = self.sortList(head), self.sortList(mid)\n        dummy = tail = ListNode()\n        while a and b:\n            if a.val <= b.val:\n                tail.next, a = a, a.next\n            else:\n                tail.next, b = b, b.next\n            tail = tail.next\n        tail.next = a or b\n        return dummy.next\n"
+    },
+    {
+      "name": "Copy values, sort, write back",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Read all values into a list, sort the list, then overwrite the node values in order. Simple, but uses linear extra space.",
+      "code": "class Solution:\n    def sortList(self, head: Optional[ListNode]) -> Optional[ListNode]:\n        vals = []\n        node = head\n        while node:\n            vals.append(node.val)\n            node = node.next\n        vals.sort()\n        node = head\n        for v in vals:\n            node.val = v\n            node = node.next\n        return head\n"
+    }
+  ],
+  "lab": {
+    "week": 5,
+    "star": false
+  }
+}

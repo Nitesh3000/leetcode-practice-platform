@@ -1,0 +1,630 @@
+{
+  "platform": "LeetCode",
+  "number": 79,
+  "code": "79",
+  "title": "Word Search",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "string",
+    "backtracking",
+    "matrix"
+  ],
+  "url": "https://leetcode.com/problems/word-search/",
+  "style": "solution",
+  "function": "exist",
+  "statement": "<p><code>board</code> is a grid of single characters. Decide whether <code>word</code> can be spelled by walking through the grid: start at any cell, then repeatedly step to a cell directly above, below, left or right of the current one.</p>\n<p>A cell may appear at most once in a single spelling. Return <code>true</code> if some walk spells the word, otherwise <code>false</code>.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: board = [[\"A\",\"B\",\"C\",\"E\"],[\"S\",\"F\",\"C\",\"S\"],[\"A\",\"D\",\"E\",\"E\"]], word = \"ABCCED\"\nOutput: true</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: board = [[\"A\",\"B\",\"C\",\"E\"],[\"S\",\"F\",\"C\",\"S\"],[\"A\",\"D\",\"E\",\"E\"]], word = \"SEE\"\nOutput: true</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: board = [[\"A\",\"B\",\"C\",\"E\"],[\"S\",\"F\",\"C\",\"S\"],[\"A\",\"D\",\"E\",\"E\"]], word = \"ABCB\"\nOutput: false\nExplanation: The only B would have to be used twice.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= rows, cols &lt;= 6\n1 &lt;= word.length &lt;= 15\nboard and word contain only uppercase English letters.</pre>",
+  "hints": [
+    "Try every cell as the starting point; the question is whether a path of matching letters exists from there.",
+    "From (r, c) matching word[k], recurse into the four neighbours looking for word[k + 1]. You need a way to avoid reusing the cell you are standing on.",
+    "Mark the cell (for example overwrite it with '#') before recursing and restore it afterwards. Return False immediately if the letter does not match."
+  ],
+  "starter": "class Solution:\n    def exist(self, board: List[List[str]], word: str) -> bool:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          [
+            "A",
+            "B",
+            "C",
+            "E"
+          ],
+          [
+            "S",
+            "F",
+            "C",
+            "S"
+          ],
+          [
+            "A",
+            "D",
+            "E",
+            "E"
+          ]
+        ],
+        "ABCCED"
+      ],
+      "expected": true,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            "A",
+            "B",
+            "C",
+            "E"
+          ],
+          [
+            "S",
+            "F",
+            "C",
+            "S"
+          ],
+          [
+            "A",
+            "D",
+            "E",
+            "E"
+          ]
+        ],
+        "SEE"
+      ],
+      "expected": true,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            "A",
+            "B",
+            "C",
+            "E"
+          ],
+          [
+            "S",
+            "F",
+            "C",
+            "S"
+          ],
+          [
+            "A",
+            "D",
+            "E",
+            "E"
+          ]
+        ],
+        "ABCB"
+      ],
+      "expected": false,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            "A"
+          ]
+        ],
+        "A"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            "A"
+          ]
+        ],
+        "B"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            "A"
+          ]
+        ],
+        "AA"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            "A",
+            "A"
+          ]
+        ],
+        "AAA"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            "A",
+            "B"
+          ],
+          [
+            "C",
+            "D"
+          ]
+        ],
+        "ACDB"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            "A",
+            "B"
+          ],
+          [
+            "C",
+            "D"
+          ]
+        ],
+        "ADCB"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            "A",
+            "B"
+          ],
+          [
+            "B",
+            "A"
+          ]
+        ],
+        "ABBA"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            "B",
+            "B",
+            "A",
+            "C"
+          ],
+          [
+            "B",
+            "B",
+            "B",
+            "B"
+          ],
+          [
+            "B",
+            "C",
+            "B",
+            "B"
+          ],
+          [
+            "C",
+            "C",
+            "C",
+            "B"
+          ]
+        ],
+        "BB"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            "C",
+            "A",
+            "A",
+            "A"
+          ]
+        ],
+        "CC"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            "C",
+            "B",
+            "A",
+            "C"
+          ]
+        ],
+        "ADBACBAD"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            "C"
+          ],
+          [
+            "B"
+          ],
+          [
+            "C"
+          ],
+          [
+            "C"
+          ]
+        ],
+        "CCB"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            "C",
+            "B",
+            "A",
+            "C"
+          ],
+          [
+            "C",
+            "A",
+            "C",
+            "A"
+          ],
+          [
+            "A",
+            "C",
+            "C",
+            "A"
+          ]
+        ],
+        "A"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            "B",
+            "C",
+            "C",
+            "B"
+          ]
+        ],
+        "BCCB"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            "C",
+            "C",
+            "A"
+          ],
+          [
+            "C",
+            "C",
+            "C"
+          ]
+        ],
+        "DCDBDB"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            "A",
+            "A"
+          ],
+          [
+            "A",
+            "A"
+          ],
+          [
+            "C",
+            "B"
+          ]
+        ],
+        "AAAABC"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            "C",
+            "B",
+            "A"
+          ]
+        ],
+        "ACD"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            "A"
+          ],
+          [
+            "B"
+          ],
+          [
+            "A"
+          ]
+        ],
+        "BA"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            "A",
+            "C",
+            "A",
+            "B"
+          ],
+          [
+            "A",
+            "B",
+            "A",
+            "C"
+          ],
+          [
+            "A",
+            "B",
+            "A",
+            "A"
+          ],
+          [
+            "B",
+            "A",
+            "B",
+            "B"
+          ]
+        ],
+        "CCBDCD"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            "A",
+            "B"
+          ],
+          [
+            "B",
+            "A"
+          ]
+        ],
+        "B"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            "A",
+            "B",
+            "B"
+          ]
+        ],
+        "BC"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            "C",
+            "B"
+          ],
+          [
+            "C",
+            "B"
+          ]
+        ],
+        "CBBC"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            "B"
+          ],
+          [
+            "A"
+          ]
+        ],
+        "CACABDCB"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            "A",
+            "A",
+            "C"
+          ],
+          [
+            "B",
+            "B",
+            "C"
+          ],
+          [
+            "A",
+            "A",
+            "C"
+          ]
+        ],
+        "CBBD"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            "A"
+          ],
+          [
+            "B"
+          ],
+          [
+            "C"
+          ]
+        ],
+        "D"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            "A",
+            "B"
+          ]
+        ],
+        "AA"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            "A",
+            "C",
+            "A"
+          ],
+          [
+            "C",
+            "B",
+            "B"
+          ]
+        ],
+        "BDABCA"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          [
+            "C",
+            "A"
+          ],
+          [
+            "B",
+            "C"
+          ]
+        ],
+        "CACB"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            "A"
+          ],
+          [
+            "C"
+          ]
+        ],
+        "C"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          [
+            "B",
+            "B",
+            "B",
+            "C"
+          ],
+          [
+            "A",
+            "A",
+            "B",
+            "B"
+          ],
+          [
+            "B",
+            "A",
+            "A",
+            "B"
+          ],
+          [
+            "C",
+            "A",
+            "A",
+            "C"
+          ]
+        ],
+        "ABBBCA"
+      ],
+      "expected": true
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Backtracking with in-place marking",
+      "time": "O(R*C*3^L)",
+      "space": "O(L)",
+      "explanation": "From each cell run a DFS that matches one letter per call. The cell being used is overwritten with '#' so it cannot be revisited, and restored on the way back.",
+      "code": "class Solution:\n    def exist(self, board: List[List[str]], word: str) -> bool:\n        rows, cols = len(board), len(board[0])\n\n        def dfs(r, c, k):\n            if k == len(word):\n                return True\n            if not (0 <= r < rows and 0 <= c < cols) or board[r][c] != word[k]:\n                return False\n            saved = board[r][c]\n            board[r][c] = '#'\n            found = (dfs(r + 1, c, k + 1) or dfs(r - 1, c, k + 1) or\n                     dfs(r, c + 1, k + 1) or dfs(r, c - 1, k + 1))\n            board[r][c] = saved\n            return found\n\n        return any(dfs(r, c, 0) for r in range(rows) for c in range(cols))\n"
+    },
+    {
+      "name": "Backtracking with pruning (letter counts, rarer end first)",
+      "time": "O(R*C*3^L) worst case, much faster in practice",
+      "space": "O(L + R*C)",
+      "explanation": "Reject immediately if the board lacks enough of some letter. If the last letter of the word is rarer than the first, search for the reversed word instead, which shrinks the number of starting cells. Then run the same marked DFS using a visited set.",
+      "code": "class Solution:\n    def exist(self, board: List[List[str]], word: str) -> bool:\n        rows, cols = len(board), len(board[0])\n        have = Counter(ch for row in board for ch in row)\n        need = Counter(word)\n        if any(have[ch] < k for ch, k in need.items()):\n            return False\n        if have[word[0]] > have[word[-1]]:\n            word = word[::-1]\n        seen = set()\n\n        def dfs(r, c, k):\n            if board[r][c] != word[k]:\n                return False\n            if k == len(word) - 1:\n                return True\n            seen.add((r, c))\n            for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n                nr, nc = r + dr, c + dc\n                if 0 <= nr < rows and 0 <= nc < cols and (nr, nc) not in seen and dfs(nr, nc, k + 1):\n                    seen.discard((r, c))\n                    return True\n            seen.discard((r, c))\n            return False\n\n        return any(dfs(r, c, 0) for r in range(rows) for c in range(cols))\n"
+    }
+  ],
+  "lab": {
+    "week": 3,
+    "star": false
+  }
+}

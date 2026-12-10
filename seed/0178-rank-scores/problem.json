@@ -1,0 +1,504 @@
+{
+  "platform": "LeetCode",
+  "number": 178,
+  "code": "178",
+  "title": "Rank Scores",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "window"
+  ],
+  "url": "https://leetcode.com/problems/rank-scores/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>A quiz table stores one score per attempt. Rank the scores from highest to lowest using <b>dense ranking</b>: the best score gets rank 1, equal scores share a rank, and the next lower score gets the next integer with no gaps (so after two attempts tied at rank 1 comes rank 2, not 3).</p><p>Return two columns, <code>score</code> and <code>ranking</code>, one row per attempt, sorted by score from highest to lowest. Tied attempts produce identical rows, so the order is fully determined.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Scores</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>score</code></td><td>real</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows matters here.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Scores</code></p><table class=\"ex\"><thead><tr><th>id</th><th>score</th></tr></thead><tbody><tr><td>1</td><td>3.5</td></tr><tr><td>2</td><td>3.65</td></tr><tr><td>3</td><td>4.0</td></tr><tr><td>4</td><td>3.85</td></tr><tr><td>5</td><td>4.0</td></tr><tr><td>6</td><td>3.65</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>score</th><th>ranking</th></tr></thead><tbody><tr><td>4.0</td><td>1</td></tr><tr><td>4.0</td><td>1</td></tr><tr><td>3.85</td><td>2</td></tr><tr><td>3.65</td><td>3</td></tr><tr><td>3.65</td><td>3</td></tr><tr><td>3.5</td><td>4</td></tr></tbody></table>\n<p><b>Example 2</b></p>\n<p>Input: <code>Scores</code></p><table class=\"ex\"><thead><tr><th>id</th><th>score</th></tr></thead><tbody><tr><td>1</td><td>90.0</td></tr><tr><td>2</td><td>90.0</td></tr><tr><td>3</td><td>75.5</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>score</th><th>ranking</th></tr></thead><tbody><tr><td>90.0</td><td>1</td></tr><tr><td>90.0</td><td>1</td></tr><tr><td>75.5</td><td>2</td></tr></tbody></table>",
+  "hints": [
+    "Equal scores must get the same rank, and ranks must not skip numbers. Which window function behaves like that?",
+    "DENSE_RANK() OVER (ORDER BY score DESC) does the ranking for you.",
+    "Select score, DENSE_RANK() OVER (ORDER BY score DESC) AS ranking FROM Scores, then ORDER BY score DESC."
+  ],
+  "starter": "-- Return score and its dense rank (ranking), highest score first\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Scores (id INTEGER PRIMARY KEY, score REAL);\nINSERT INTO Scores VALUES\n  (1, 3.5),\n  (2, 3.65),\n  (3, 4.0),\n  (4, 3.85),\n  (5, 4.0),\n  (6, 3.65);\n",
+      "expected": {
+        "columns": [
+          "score",
+          "ranking"
+        ],
+        "rows": [
+          [
+            4.0,
+            1
+          ],
+          [
+            4.0,
+            1
+          ],
+          [
+            3.85,
+            2
+          ],
+          [
+            3.65,
+            3
+          ],
+          [
+            3.65,
+            3
+          ],
+          [
+            3.5,
+            4
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Scores (id INTEGER PRIMARY KEY, score REAL);\nINSERT INTO Scores VALUES\n  (1, 90.0),\n  (2, 90.0),\n  (3, 75.5);\n",
+      "expected": {
+        "columns": [
+          "score",
+          "ranking"
+        ],
+        "rows": [
+          [
+            90.0,
+            1
+          ],
+          [
+            90.0,
+            1
+          ],
+          [
+            75.5,
+            2
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Scores (id INTEGER PRIMARY KEY, score REAL);\n",
+      "expected": {
+        "columns": [
+          "score",
+          "ranking"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Scores (id INTEGER PRIMARY KEY, score REAL);\nINSERT INTO Scores VALUES\n  (1, 5.0);\n",
+      "expected": {
+        "columns": [
+          "score",
+          "ranking"
+        ],
+        "rows": [
+          [
+            5.0,
+            1
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Scores (id INTEGER PRIMARY KEY, score REAL);\nINSERT INTO Scores VALUES\n  (1, 2.0),\n  (2, 2.0),\n  (3, 2.0);\n",
+      "expected": {
+        "columns": [
+          "score",
+          "ranking"
+        ],
+        "rows": [
+          [
+            2.0,
+            1
+          ],
+          [
+            2.0,
+            1
+          ],
+          [
+            2.0,
+            1
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Scores (id INTEGER PRIMARY KEY, score REAL);\nINSERT INTO Scores VALUES\n  (1, 1.0),\n  (2, 2.0),\n  (3, 3.0),\n  (4, 4.0);\n",
+      "expected": {
+        "columns": [
+          "score",
+          "ranking"
+        ],
+        "rows": [
+          [
+            4.0,
+            1
+          ],
+          [
+            3.0,
+            2
+          ],
+          [
+            2.0,
+            3
+          ],
+          [
+            1.0,
+            4
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Scores (id INTEGER PRIMARY KEY, score REAL);\nINSERT INTO Scores VALUES\n  (1, 4.5);\n",
+      "expected": {
+        "columns": [
+          "score",
+          "ranking"
+        ],
+        "rows": [
+          [
+            4.5,
+            1
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Scores (id INTEGER PRIMARY KEY, score REAL);\nINSERT INTO Scores VALUES\n  (1, 3.5),\n  (2, 3.0),\n  (3, 4.5),\n  (4, 4.5),\n  (5, 3.5);\n",
+      "expected": {
+        "columns": [
+          "score",
+          "ranking"
+        ],
+        "rows": [
+          [
+            4.5,
+            1
+          ],
+          [
+            4.5,
+            1
+          ],
+          [
+            3.5,
+            2
+          ],
+          [
+            3.5,
+            2
+          ],
+          [
+            3.0,
+            3
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Scores (id INTEGER PRIMARY KEY, score REAL);\nINSERT INTO Scores VALUES\n  (1, 3.5),\n  (2, 4.0),\n  (3, 3.0),\n  (4, 3.0),\n  (5, 4.5);\n",
+      "expected": {
+        "columns": [
+          "score",
+          "ranking"
+        ],
+        "rows": [
+          [
+            4.5,
+            1
+          ],
+          [
+            4.0,
+            2
+          ],
+          [
+            3.5,
+            3
+          ],
+          [
+            3.0,
+            4
+          ],
+          [
+            3.0,
+            4
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Scores (id INTEGER PRIMARY KEY, score REAL);\nINSERT INTO Scores VALUES\n  (1, 4.5),\n  (2, 4.5),\n  (3, 3.0),\n  (4, 4.5),\n  (5, 3.0),\n  (6, 4.0),\n  (7, 4.0),\n  (8, 3.5),\n  (9, 3.0),\n  (10, 2.5);\n",
+      "expected": {
+        "columns": [
+          "score",
+          "ranking"
+        ],
+        "rows": [
+          [
+            4.5,
+            1
+          ],
+          [
+            4.5,
+            1
+          ],
+          [
+            4.5,
+            1
+          ],
+          [
+            4.0,
+            2
+          ],
+          [
+            4.0,
+            2
+          ],
+          [
+            3.5,
+            3
+          ],
+          [
+            3.0,
+            4
+          ],
+          [
+            3.0,
+            4
+          ],
+          [
+            3.0,
+            4
+          ],
+          [
+            2.5,
+            5
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Scores (id INTEGER PRIMARY KEY, score REAL);\nINSERT INTO Scores VALUES\n  (1, 3.0),\n  (2, 3.5),\n  (3, 3.5),\n  (4, 2.5);\n",
+      "expected": {
+        "columns": [
+          "score",
+          "ranking"
+        ],
+        "rows": [
+          [
+            3.5,
+            1
+          ],
+          [
+            3.5,
+            1
+          ],
+          [
+            3.0,
+            2
+          ],
+          [
+            2.5,
+            3
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Scores (id INTEGER PRIMARY KEY, score REAL);\nINSERT INTO Scores VALUES\n  (1, 3.0),\n  (2, 3.5),\n  (3, 3.5),\n  (4, 3.5),\n  (5, 3.5),\n  (6, 4.0),\n  (7, 3.5),\n  (8, 4.0),\n  (9, 4.0);\n",
+      "expected": {
+        "columns": [
+          "score",
+          "ranking"
+        ],
+        "rows": [
+          [
+            4.0,
+            1
+          ],
+          [
+            4.0,
+            1
+          ],
+          [
+            4.0,
+            1
+          ],
+          [
+            3.5,
+            2
+          ],
+          [
+            3.5,
+            2
+          ],
+          [
+            3.5,
+            2
+          ],
+          [
+            3.5,
+            2
+          ],
+          [
+            3.5,
+            2
+          ],
+          [
+            3.0,
+            3
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Scores (id INTEGER PRIMARY KEY, score REAL);\nINSERT INTO Scores VALUES\n  (1, 3.5),\n  (2, 3.5),\n  (3, 3.0),\n  (4, 3.5),\n  (5, 4.5),\n  (6, 4.0),\n  (7, 4.0),\n  (8, 4.5),\n  (9, 2.5),\n  (10, 4.0);\n",
+      "expected": {
+        "columns": [
+          "score",
+          "ranking"
+        ],
+        "rows": [
+          [
+            4.5,
+            1
+          ],
+          [
+            4.5,
+            1
+          ],
+          [
+            4.0,
+            2
+          ],
+          [
+            4.0,
+            2
+          ],
+          [
+            4.0,
+            2
+          ],
+          [
+            3.5,
+            3
+          ],
+          [
+            3.5,
+            3
+          ],
+          [
+            3.5,
+            3
+          ],
+          [
+            3.0,
+            4
+          ],
+          [
+            2.5,
+            5
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Scores (id INTEGER PRIMARY KEY, score REAL);\nINSERT INTO Scores VALUES\n  (1, 2.5),\n  (2, 3.0),\n  (3, 4.0),\n  (4, 4.0),\n  (5, 4.5),\n  (6, 2.5),\n  (7, 4.0),\n  (8, 4.5),\n  (9, 4.0),\n  (10, 2.5);\n",
+      "expected": {
+        "columns": [
+          "score",
+          "ranking"
+        ],
+        "rows": [
+          [
+            4.5,
+            1
+          ],
+          [
+            4.5,
+            1
+          ],
+          [
+            4.0,
+            2
+          ],
+          [
+            4.0,
+            2
+          ],
+          [
+            4.0,
+            2
+          ],
+          [
+            4.0,
+            2
+          ],
+          [
+            3.0,
+            3
+          ],
+          [
+            2.5,
+            4
+          ],
+          [
+            2.5,
+            4
+          ],
+          [
+            2.5,
+            4
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "DENSE_RANK window",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "DENSE_RANK numbers the distinct score levels from the top without gaps; equal scores share a level.",
+      "code": "SELECT score,\n       DENSE_RANK() OVER (ORDER BY score DESC) AS ranking\nFROM Scores\nORDER BY score DESC;\n"
+    },
+    {
+      "name": "Count distinct higher scores",
+      "time": "O(n^2)",
+      "space": "O(1)",
+      "explanation": "The rank of a score is 1 plus the number of distinct scores strictly above it.",
+      "code": "SELECT s.score,\n       (SELECT COUNT(DISTINCT t.score) FROM Scores t WHERE t.score > s.score) + 1 AS ranking\nFROM Scores s\nORDER BY s.score DESC;\n"
+    }
+  ]
+}

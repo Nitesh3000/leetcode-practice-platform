@@ -1,0 +1,485 @@
+{
+  "platform": "LeetCode",
+  "number": 30,
+  "code": "30",
+  "title": "Substring with Concatenation of All Words",
+  "difficulty": "Hard",
+  "tags": [
+    "hash-table",
+    "string",
+    "sliding-window"
+  ],
+  "url": "https://leetcode.com/problems/substring-with-concatenation-of-all-words/",
+  "style": "solution",
+  "function": "findSubstring",
+  "statement": "<p>All strings in <code>words</code> have the same length (repeats are allowed). A <i>concatenation</i> is what you get by writing all of them next to each other in some order, using every word exactly once.</p>\n<p>Return every starting index in <code>s</code> where a substring equal to one such concatenation begins. The indices may be returned in any order.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"barfoothefoobarman\", words = [\"foo\",\"bar\"]\nOutput: [0,9]\nExplanation: At 0 we read \"barfoo\" and at 9 \"foobar\".</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"wordgoodgoodgoodbestword\", words = [\"word\",\"good\",\"best\",\"word\"]\nOutput: []</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: s = \"barfoofoobarthefoobarman\", words = [\"bar\",\"foo\",\"the\"]\nOutput: [6,9,12]</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s.length &lt;= 10^4\n1 &lt;= words.length &lt;= 5000\n1 &lt;= words[i].length &lt;= 30\nall words have the same length\ns and words[i] are lowercase English letters</pre>",
+  "hints": [
+    "The concatenation has a known length: len(words) * len(word). For a start index, cut that stretch into word-sized chunks.",
+    "Compare the multiset (Counter) of chunks with the multiset of words. That is the brute force: O(n * total length).",
+    "Faster: run a sliding window over chunk boundaries separately for each of the wl possible offsets, adding and removing one word at a time while keeping counts."
+  ],
+  "starter": "class Solution:\n    def findSubstring(self, s: str, words: List[str]) -> List[int]:\n        pass\n",
+  "compare": "unordered",
+  "tests": [
+    {
+      "args": [
+        "barfoothefoobarman",
+        [
+          "foo",
+          "bar"
+        ]
+      ],
+      "expected": [
+        0,
+        9
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        "wordgoodgoodgoodbestword",
+        [
+          "word",
+          "good",
+          "best",
+          "word"
+        ]
+      ],
+      "expected": [],
+      "example": true
+    },
+    {
+      "args": [
+        "barfoofoobarthefoobarman",
+        [
+          "bar",
+          "foo",
+          "the"
+        ]
+      ],
+      "expected": [
+        6,
+        9,
+        12
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        "a",
+        [
+          "a"
+        ]
+      ],
+      "expected": [
+        0
+      ]
+    },
+    {
+      "args": [
+        "aaaaaa",
+        [
+          "a",
+          "a"
+        ]
+      ],
+      "expected": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "args": [
+        "ab",
+        [
+          "ab"
+        ]
+      ],
+      "expected": [
+        0
+      ]
+    },
+    {
+      "args": [
+        "ab",
+        [
+          "ba"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        "abababab",
+        [
+          "ab",
+          "ba"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        "aaaaaaaa",
+        [
+          "aa",
+          "aa",
+          "aa"
+        ]
+      ],
+      "expected": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "args": [
+        "lingmindraboofooowingdingbarrwingmonkeypoundcake",
+        [
+          "fooo",
+          "barr",
+          "wing",
+          "ding",
+          "wing"
+        ]
+      ],
+      "expected": [
+        13
+      ]
+    },
+    {
+      "args": [
+        "bbba",
+        [
+          "b"
+        ]
+      ],
+      "expected": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "args": [
+        "cbbc",
+        [
+          "bcb",
+          "cac"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        "bcbbabbccbbabbca",
+        [
+          "abb",
+          "cbb"
+        ]
+      ],
+      "expected": [
+        1,
+        8
+      ]
+    },
+    {
+      "args": [
+        "accb",
+        [
+          "b"
+        ]
+      ],
+      "expected": [
+        3
+      ]
+    },
+    {
+      "args": [
+        "ccaabaacbacacc",
+        [
+          "aac",
+          "aab",
+          "bac"
+        ]
+      ],
+      "expected": [
+        2
+      ]
+    },
+    {
+      "args": [
+        "bbabbbaaabbabb",
+        [
+          "b",
+          "b",
+          "a"
+        ]
+      ],
+      "expected": [
+        0,
+        1,
+        2,
+        4,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "args": [
+        "aabab",
+        [
+          "a"
+        ]
+      ],
+      "expected": [
+        0,
+        1,
+        3
+      ]
+    },
+    {
+      "args": [
+        "aababbababaa",
+        [
+          "abb",
+          "aba"
+        ]
+      ],
+      "expected": [
+        3
+      ]
+    },
+    {
+      "args": [
+        "aaaacbbbaacbbaa",
+        [
+          "aa",
+          "cb"
+        ]
+      ],
+      "expected": [
+        2,
+        8
+      ]
+    },
+    {
+      "args": [
+        "cbaa",
+        [
+          "c"
+        ]
+      ],
+      "expected": [
+        0
+      ]
+    },
+    {
+      "args": [
+        "bbaaac",
+        [
+          "a"
+        ]
+      ],
+      "expected": [
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "args": [
+        "baca",
+        [
+          "aca"
+        ]
+      ],
+      "expected": [
+        1
+      ]
+    },
+    {
+      "args": [
+        "bababaabbbabbaaababbbbba",
+        [
+          "bbb",
+          "baa",
+          "aba"
+        ]
+      ],
+      "expected": [
+        1,
+        12
+      ]
+    },
+    {
+      "args": [
+        "bbaabcaccbab",
+        [
+          "abc",
+          "acc",
+          "bab"
+        ]
+      ],
+      "expected": [
+        3
+      ]
+    },
+    {
+      "args": [
+        "accaccccab",
+        [
+          "c",
+          "a",
+          "c"
+        ]
+      ],
+      "expected": [
+        0,
+        1,
+        2,
+        3,
+        6
+      ]
+    },
+    {
+      "args": [
+        "bbcbccabcc",
+        [
+          "c",
+          "b",
+          "c"
+        ]
+      ],
+      "expected": [
+        2,
+        3,
+        7
+      ]
+    },
+    {
+      "args": [
+        "ababbaba",
+        [
+          "ba"
+        ]
+      ],
+      "expected": [
+        1,
+        4,
+        6
+      ]
+    },
+    {
+      "args": [
+        "bbbacbb",
+        [
+          "c",
+          "a",
+          "b"
+        ]
+      ],
+      "expected": [
+        2,
+        3
+      ]
+    },
+    {
+      "args": [
+        "aaa",
+        [
+          "aa"
+        ]
+      ],
+      "expected": [
+        0,
+        1
+      ]
+    },
+    {
+      "args": [
+        "abbaababbbabbbabbbabaababb",
+        [
+          "abb",
+          "aab",
+          "bab"
+        ]
+      ],
+      "expected": [
+        3,
+        14,
+        17
+      ]
+    },
+    {
+      "args": [
+        "babababab",
+        [
+          "bab"
+        ]
+      ],
+      "expected": [
+        0,
+        2,
+        4,
+        6
+      ]
+    },
+    {
+      "args": [
+        "aabb",
+        [
+          "bbc"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        "aaabb",
+        [
+          "ba",
+          "aa"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        "bcabbbab",
+        [
+          "abb"
+        ]
+      ],
+      "expected": [
+        2
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Check every start with a Counter",
+      "time": "O(n * m * w)",
+      "space": "O(m * w)",
+      "explanation": "At each start index split the next m*w characters into words and compare their Counter with the Counter of words.",
+      "code": "class Solution:\n    def findSubstring(self, s: str, words: List[str]) -> List[int]:\n        wl, m = len(words[0]), len(words)\n        need = Counter(words)\n        res = []\n        for i in range(len(s) - wl * m + 1):\n            seen = Counter(s[i + t * wl:i + (t + 1) * wl] for t in range(m))\n            if seen == need:\n                res.append(i)\n        return res\n"
+    },
+    {
+      "name": "Sliding window per offset",
+      "time": "O(n * w)",
+      "space": "O(m * w)",
+      "explanation": "For each of the wl alignments move a window in steps of one word. Keep a count of window words; shrink from the left when a word is over-used, record a hit when the window holds exactly m words, reset on a non-word.",
+      "code": "class Solution:\n    def findSubstring(self, s: str, words: List[str]) -> List[int]:\n        wl, m = len(words[0]), len(words)\n        need = Counter(words)\n        res = []\n        for off in range(wl):\n            left = off\n            cnt = Counter()\n            got = 0\n            for right in range(off, len(s) - wl + 1, wl):\n                w = s[right:right + wl]\n                if w in need:\n                    cnt[w] += 1\n                    got += 1\n                    while cnt[w] > need[w]:\n                        cnt[s[left:left + wl]] -= 1\n                        left += wl\n                        got -= 1\n                    if got == m:\n                        res.append(left)\n                        cnt[s[left:left + wl]] -= 1\n                        left += wl\n                        got -= 1\n                else:\n                    cnt.clear()\n                    got = 0\n                    left = right + wl\n        return res\n"
+    }
+  ],
+  "lab": {
+    "week": 0,
+    "star": false
+  }
+}

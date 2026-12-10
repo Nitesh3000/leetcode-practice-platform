@@ -1,0 +1,306 @@
+{
+  "platform": "LeetCode",
+  "number": 1709,
+  "code": "1709",
+  "title": "Biggest Window Between Visits",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "window",
+    "date",
+    "group-by"
+  ],
+  "url": "https://leetcode.com/problems/biggest-window-between-visits/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p><code>UserVisits</code> records the days on which each user visited a site (no visit is later than <code>2021-01-01</code>; the same day can be recorded twice). Treat <code>2021-01-01</code> as one more visit by every user, so the final wait from their last real visit is also a window.</p><p>For each user find the <b>largest number of days</b> between two consecutive visits (visits sorted by date, with that extra <code>2021-01-01</code> at the end). Return <code>user_id</code> and <code>biggest_window</code> (an integer), ordered by <code>user_id</code>.</p>\n<h4>Tables</h4>\n<p><b>Table <code>UserVisits</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>user_id</code></td><td>integer</td></tr><tr><td><code>visit_date</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows matters here.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>UserVisits</code></p><table class=\"ex\"><thead><tr><th>user_id</th><th>visit_date</th></tr></thead><tbody><tr><td>1</td><td>2020-11-28</td></tr><tr><td>1</td><td>2020-10-20</td></tr><tr><td>1</td><td>2020-12-03</td></tr><tr><td>2</td><td>2020-10-05</td></tr><tr><td>2</td><td>2020-12-09</td></tr><tr><td>3</td><td>2020-11-11</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>user_id</th><th>biggest_window</th></tr></thead><tbody><tr><td>1</td><td>39</td></tr><tr><td>2</td><td>65</td></tr><tr><td>3</td><td>51</td></tr></tbody></table>",
+  "hints": [
+    "For each visit you want the date of the next visit of the same user; the last visit should look ahead to 2021-01-01.",
+    "LEAD(visit_date, 1, '2021-01-01') OVER (PARTITION BY user_id ORDER BY visit_date) supplies a default for the last row.",
+    "Day difference: CAST(julianday(next_date) - julianday(visit_date) AS INTEGER); then MAX per user_id."
+  ],
+  "starter": "-- Return user_id and biggest_window (days) between consecutive visits, counting 2021-01-01 as a final visit\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE UserVisits (user_id INTEGER, visit_date TEXT);\nINSERT INTO UserVisits VALUES\n  (1, '2020-11-28'),\n  (1, '2020-10-20'),\n  (1, '2020-12-03'),\n  (2, '2020-10-05'),\n  (2, '2020-12-09'),\n  (3, '2020-11-11');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "biggest_window"
+        ],
+        "rows": [
+          [
+            1,
+            39
+          ],
+          [
+            2,
+            65
+          ],
+          [
+            3,
+            51
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE UserVisits (user_id INTEGER, visit_date TEXT);\nINSERT INTO UserVisits VALUES\n  (1, '2021-01-01');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "biggest_window"
+        ],
+        "rows": [
+          [
+            1,
+            0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE UserVisits (user_id INTEGER, visit_date TEXT);\nINSERT INTO UserVisits VALUES\n  (1, '2020-12-31');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "biggest_window"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE UserVisits (user_id INTEGER, visit_date TEXT);\nINSERT INTO UserVisits VALUES\n  (1, '2020-06-01'),\n  (1, '2020-06-01'),\n  (2, '2020-01-01'),\n  (2, '2020-12-31');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "biggest_window"
+        ],
+        "rows": [
+          [
+            1,
+            214
+          ],
+          [
+            2,
+            365
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE UserVisits (user_id INTEGER, visit_date TEXT);\nINSERT INTO UserVisits VALUES\n  (5, '2020-10-01'),\n  (5, '2020-10-02'),\n  (5, '2020-10-03'),\n  (6, '2020-05-05');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "biggest_window"
+        ],
+        "rows": [
+          [
+            5,
+            90
+          ],
+          [
+            6,
+            241
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE UserVisits (user_id INTEGER, visit_date TEXT);\nINSERT INTO UserVisits VALUES\n  (1, '2020-11-02'),\n  (1, '2020-12-05');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "biggest_window"
+        ],
+        "rows": [
+          [
+            1,
+            33
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE UserVisits (user_id INTEGER, visit_date TEXT);\nINSERT INTO UserVisits VALUES\n  (1, '2021-01-01'),\n  (1, '2020-10-01'),\n  (1, '2020-11-02'),\n  (1, '2020-11-20');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "biggest_window"
+        ],
+        "rows": [
+          [
+            1,
+            42
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE UserVisits (user_id INTEGER, visit_date TEXT);\nINSERT INTO UserVisits VALUES\n  (1, '2020-10-01'),\n  (1, '2020-11-20'),\n  (1, '2020-10-15'),\n  (1, '2021-01-01'),\n  (2, '2021-01-01'),\n  (3, '2020-12-25'),\n  (3, '2020-10-15'),\n  (3, '2020-11-02'),\n  (3, '2020-10-01');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "biggest_window"
+        ],
+        "rows": [
+          [
+            1,
+            42
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            3,
+            53
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE UserVisits (user_id INTEGER, visit_date TEXT);\nINSERT INTO UserVisits VALUES\n  (1, '2020-12-25'),\n  (1, '2020-11-02');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "biggest_window"
+        ],
+        "rows": [
+          [
+            1,
+            53
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE UserVisits (user_id INTEGER, visit_date TEXT);\nINSERT INTO UserVisits VALUES\n  (1, '2020-11-20'),\n  (1, '2020-11-02'),\n  (1, '2020-10-01');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "biggest_window"
+        ],
+        "rows": [
+          [
+            1,
+            42
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE UserVisits (user_id INTEGER, visit_date TEXT);\nINSERT INTO UserVisits VALUES\n  (1, '2020-11-20'),\n  (1, '2020-10-01');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "biggest_window"
+        ],
+        "rows": [
+          [
+            1,
+            50
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE UserVisits (user_id INTEGER, visit_date TEXT);\nINSERT INTO UserVisits VALUES\n  (1, '2020-10-15'),\n  (1, '2020-11-02'),\n  (2, '2020-12-05'),\n  (2, '2020-11-20'),\n  (2, '2020-10-01'),\n  (3, '2020-10-01'),\n  (4, '2021-01-01');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "biggest_window"
+        ],
+        "rows": [
+          [
+            1,
+            60
+          ],
+          [
+            2,
+            50
+          ],
+          [
+            3,
+            92
+          ],
+          [
+            4,
+            0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE UserVisits (user_id INTEGER, visit_date TEXT);\nINSERT INTO UserVisits VALUES\n  (1, '2020-10-01'),\n  (1, '2021-01-01'),\n  (1, '2020-10-15'),\n  (2, '2021-01-01'),\n  (2, '2020-11-20'),\n  (2, '2020-10-01'),\n  (2, '2020-12-25'),\n  (3, '2020-12-25'),\n  (3, '2020-12-05'),\n  (3, '2020-11-02');\n",
+      "expected": {
+        "columns": [
+          "user_id",
+          "biggest_window"
+        ],
+        "rows": [
+          [
+            1,
+            78
+          ],
+          [
+            2,
+            50
+          ],
+          [
+            3,
+            33
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "LEAD with default",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Look ahead to the next visit, defaulting to the fixed end date, and keep the largest difference.",
+      "code": "WITH v AS (\n  SELECT user_id, visit_date,\n         LEAD(visit_date, 1, '2021-01-01') OVER (PARTITION BY user_id ORDER BY visit_date) AS next_date\n  FROM UserVisits\n)\nSELECT user_id,\n       MAX(CAST(julianday(next_date) - julianday(visit_date) AS INTEGER)) AS biggest_window\nFROM v\nGROUP BY user_id\nORDER BY user_id;\n"
+    },
+    {
+      "name": "Append the end date, then LAG",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Add a fake visit on 2021-01-01 for each user, then subtract the previous visit.",
+      "code": "WITH allv AS (\n  SELECT user_id, visit_date FROM UserVisits\n  UNION ALL\n  SELECT DISTINCT user_id, '2021-01-01' FROM UserVisits\n),\nw AS (\n  SELECT user_id, visit_date,\n         LAG(visit_date) OVER (PARTITION BY user_id ORDER BY visit_date) AS prev_date\n  FROM allv\n)\nSELECT user_id,\n       MAX(CAST(julianday(visit_date) - julianday(prev_date) AS INTEGER)) AS biggest_window\nFROM w\nWHERE prev_date IS NOT NULL\nGROUP BY user_id\nORDER BY user_id;\n"
+    }
+  ]
+}

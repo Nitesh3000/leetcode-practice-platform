@@ -1,0 +1,239 @@
+{
+  "platform": "LeetCode",
+  "number": 828,
+  "code": "828",
+  "title": "Count Unique Characters of All Substrings of a Given String",
+  "difficulty": "Hard",
+  "tags": [
+    "hash-table",
+    "string",
+    "dynamic-programming"
+  ],
+  "url": "https://leetcode.com/problems/count-unique-characters-of-all-substrings-of-a-given-string/",
+  "style": "solution",
+  "function": "uniqueLetterString",
+  "statement": "<p>The <i>unique score</i> of a string is the number of distinct characters that occur in it exactly once. For example, \"LEETCODE\" scores 5 (L, T, C, O, D).</p>\n<p>Return the sum of the unique scores of <b>all substrings</b> of <code>s</code>. Substrings are counted by position, so equal substrings found at different places each count. The result fits in a 32-bit integer.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"ABC\"\nOutput: 10\nExplanation: Substrings A, B, C, AB, BC and ABC score 1, 1, 1, 2, 2 and 3.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"ABA\"\nOutput: 8\nExplanation: ABA scores 1 (only B is unique); the others are A=1, B=1, A=1, AB=2, BA=2.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: s = \"LEETCODE\"\nOutput: 92</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s.length &lt;= 10^5\ns consists of uppercase English letters</pre>",
+  "hints": [
+    "Checking every substring is O(n^2) or worse. Flip the question: for each character occurrence, in how many substrings is it the only copy of that letter?",
+    "If the same letter occurs at previous position p and next position q (or -1 and n when missing), the occurrence at i is unique in exactly (i - p) * (q - i) substrings.",
+    "Keep the positions of each letter in a list, or the last two occurrences while scanning, and add up (i - p) * (q - i)."
+  ],
+  "starter": "class Solution:\n    def uniqueLetterString(self, s: str) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "ABC"
+      ],
+      "expected": 10,
+      "example": true
+    },
+    {
+      "args": [
+        "ABA"
+      ],
+      "expected": 8,
+      "example": true
+    },
+    {
+      "args": [
+        "LEETCODE"
+      ],
+      "expected": 92,
+      "example": true
+    },
+    {
+      "args": [
+        "A"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "AA"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "AB"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "AAA"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "ABAB"
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        "ABCDEFG"
+      ],
+      "expected": 84
+    },
+    {
+      "args": [
+        "ZZZZYYYX"
+      ],
+      "expected": 24
+    },
+    {
+      "args": [
+        "AACBDCA"
+      ],
+      "expected": 57
+    },
+    {
+      "args": [
+        "ABBAACACAA"
+      ],
+      "expected": 43
+    },
+    {
+      "args": [
+        "EEBADAECAA"
+      ],
+      "expected": 122
+    },
+    {
+      "args": [
+        "CABAABBA"
+      ],
+      "expected": 34
+    },
+    {
+      "args": [
+        "AAADAAABDD"
+      ],
+      "expected": 61
+    },
+    {
+      "args": [
+        "CADABC"
+      ],
+      "expected": 42
+    },
+    {
+      "args": [
+        "AABBABABDB"
+      ],
+      "expected": 51
+    },
+    {
+      "args": [
+        "DBAACBABA"
+      ],
+      "expected": 68
+    },
+    {
+      "args": [
+        "ACBA"
+      ],
+      "expected": 18
+    },
+    {
+      "args": [
+        "AABBACCCC"
+      ],
+      "expected": 37
+    },
+    {
+      "args": [
+        "B"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "BEBCACBCD"
+      ],
+      "expected": 88
+    },
+    {
+      "args": [
+        "ABCACEABE"
+      ],
+      "expected": 82
+    },
+    {
+      "args": [
+        "BDA"
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        "ACBBAB"
+      ],
+      "expected": 29
+    },
+    {
+      "args": [
+        "ABAAABBB"
+      ],
+      "expected": 23
+    },
+    {
+      "args": [
+        "BBB"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "ECAAABADCB"
+      ],
+      "expected": 104
+    },
+    {
+      "args": [
+        "CCCBD"
+      ],
+      "expected": 18
+    },
+    {
+      "args": [
+        "BADABCDA"
+      ],
+      "expected": 74
+    },
+    {
+      "args": [
+        "CBDBABA"
+      ],
+      "expected": 46
+    },
+    {
+      "args": [
+        "ADBCDBCD"
+      ],
+      "expected": 62
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Contribution of every occurrence",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "For an occurrence at index i with previous equal letter at p and next at q, exactly (i - p) * (q - i) substrings contain it as their only copy. Sum over all indices.",
+      "code": "class Solution:\n    def uniqueLetterString(self, s: str) -> int:\n        n = len(s)\n        pos = defaultdict(lambda: [-1])\n        for i, ch in enumerate(s):\n            pos[ch].append(i)\n        total = 0\n        for lst in pos.values():\n            lst.append(n)\n            for t in range(1, len(lst) - 1):\n                total += (lst[t] - lst[t - 1]) * (lst[t + 1] - lst[t])\n        return total\n"
+    },
+    {
+      "name": "Quadratic scan with running unique count",
+      "time": "O(n^2)",
+      "space": "O(1)",
+      "explanation": "For every start index extend the end one character at a time, tracking how many letters currently occur once, and add that to the total.",
+      "code": "class Solution:\n    def uniqueLetterString(self, s: str) -> int:\n        total = 0\n        for i in range(len(s)):\n            count = {}\n            unique = 0\n            for j in range(i, len(s)):\n                c = count.get(s[j], 0) + 1\n                count[s[j]] = c\n                if c == 1:\n                    unique += 1\n                elif c == 2:\n                    unique -= 1\n                total += unique\n        return total\n"
+    }
+  ],
+  "lab": {
+    "week": 0,
+    "star": false
+  }
+}

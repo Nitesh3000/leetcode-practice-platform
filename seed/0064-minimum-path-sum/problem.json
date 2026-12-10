@@ -1,0 +1,740 @@
+{
+  "platform": "LeetCode",
+  "number": 64,
+  "code": "64",
+  "title": "Minimum Path Sum",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "dynamic-programming",
+    "matrix"
+  ],
+  "url": "https://leetcode.com/problems/minimum-path-sum/",
+  "style": "solution",
+  "function": "minPathSum",
+  "statement": "<p><code>grid</code> is an <code>m x n</code> board of non-negative numbers. Walk from the top-left cell to the bottom-right cell, moving only right or down, adding up the number in every cell you step on (including both ends).</p>\n<p>Return the smallest possible total.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: grid = [[1,3,1],[1,5,1],[4,2,1]]\nOutput: 7\nExplanation: Path 1 -&gt; 3 -&gt; 1 -&gt; 1 -&gt; 1.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: grid = [[2,1],[1,4]]\nOutput: 7\nExplanation: Either route costs 2 + 1 + 4 = 7.</pre>\n<p><b>Constraints:</b></p>\n<pre>m == grid.length\nn == grid[i].length\n1 &lt;= m, n &lt;= 200\n0 &lt;= grid[i][j] &lt;= 200</pre>",
+  "hints": [
+    "Each cell can only be entered from above or from the left.",
+    "cost[r][c] = grid[r][c] + min(cost[r-1][c], cost[r][c-1]). The first row and column have only one possible predecessor.",
+    "Update the grid in place, or keep a single row, to save memory."
+  ],
+  "starter": "class Solution:\n    def minPathSum(self, grid: list[list[int]]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          [
+            1,
+            3,
+            1
+          ],
+          [
+            1,
+            5,
+            1
+          ],
+          [
+            4,
+            2,
+            1
+          ]
+        ]
+      ],
+      "expected": 7,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            2,
+            1
+          ],
+          [
+            1,
+            4
+          ]
+        ]
+      ],
+      "expected": 7,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            0
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          [
+            7
+          ]
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            2,
+            3
+          ]
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            1
+          ],
+          [
+            1,
+            5
+          ]
+        ]
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            2,
+            5
+          ],
+          [
+            3,
+            2,
+            1
+          ]
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          [
+            9,
+            1,
+            4,
+            8
+          ]
+        ]
+      ],
+      "expected": 22
+    },
+    {
+      "args": [
+        [
+          [
+            200,
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          [
+            200,
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          [
+            200,
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          [
+            200,
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          [
+            200,
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          [
+            200,
+            200,
+            200,
+            200,
+            200,
+            200
+          ]
+        ]
+      ],
+      "expected": 2200
+    },
+    {
+      "args": [
+        [
+          [
+            94,
+            20,
+            22,
+            65
+          ],
+          [
+            83,
+            69,
+            31,
+            80
+          ],
+          [
+            69,
+            71,
+            22,
+            28
+          ],
+          [
+            6,
+            3,
+            9,
+            54
+          ],
+          [
+            62,
+            98,
+            0,
+            64
+          ],
+          [
+            67,
+            100,
+            96,
+            43
+          ],
+          [
+            92,
+            18,
+            92,
+            81
+          ]
+        ]
+      ],
+      "expected": 386
+    },
+    {
+      "args": [
+        [
+          [
+            6,
+            8
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            1,
+            9
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            4
+          ]
+        ]
+      ],
+      "expected": 25
+    },
+    {
+      "args": [
+        [
+          [
+            91
+          ],
+          [
+            98
+          ],
+          [
+            29
+          ]
+        ]
+      ],
+      "expected": 218
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            2,
+            3,
+            2,
+            3,
+            2,
+            3
+          ],
+          [
+            3,
+            3,
+            1,
+            0,
+            1,
+            1,
+            0
+          ],
+          [
+            3,
+            3,
+            0,
+            3,
+            2,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            2,
+            1,
+            2,
+            2,
+            1
+          ],
+          [
+            3,
+            3,
+            2,
+            3,
+            0,
+            3,
+            2
+          ],
+          [
+            3,
+            1,
+            3,
+            3,
+            2,
+            0,
+            1
+          ]
+        ]
+      ],
+      "expected": 13
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            2,
+            0,
+            1
+          ],
+          [
+            3,
+            2,
+            3,
+            2
+          ]
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            3,
+            8,
+            7,
+            5,
+            2,
+            8
+          ]
+        ]
+      ],
+      "expected": 33
+    },
+    {
+      "args": [
+        [
+          [
+            61,
+            96
+          ],
+          [
+            2,
+            76
+          ],
+          [
+            52,
+            33
+          ],
+          [
+            27,
+            51
+          ],
+          [
+            12,
+            74
+          ]
+        ]
+      ],
+      "expected": 228
+    },
+    {
+      "args": [
+        [
+          [
+            54,
+            30
+          ],
+          [
+            7,
+            29
+          ]
+        ]
+      ],
+      "expected": 90
+    },
+    {
+      "args": [
+        [
+          [
+            3,
+            0,
+            3,
+            0,
+            2,
+            0,
+            3
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            2,
+            2,
+            3
+          ],
+          [
+            3,
+            3,
+            0,
+            2,
+            1,
+            1,
+            3
+          ]
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            2
+          ]
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          [
+            2,
+            4,
+            7,
+            7,
+            5
+          ],
+          [
+            9,
+            9,
+            2,
+            3,
+            3
+          ]
+        ]
+      ],
+      "expected": 21
+    },
+    {
+      "args": [
+        [
+          [
+            6,
+            7,
+            9
+          ]
+        ]
+      ],
+      "expected": 22
+    },
+    {
+      "args": [
+        [
+          [
+            71,
+            61,
+            95
+          ]
+        ]
+      ],
+      "expected": 227
+    },
+    {
+      "args": [
+        [
+          [
+            58,
+            29,
+            100,
+            74
+          ],
+          [
+            33,
+            19,
+            10,
+            39
+          ],
+          [
+            70,
+            87,
+            33,
+            48
+          ],
+          [
+            83,
+            62,
+            87,
+            61
+          ],
+          [
+            1,
+            52,
+            2,
+            95
+          ]
+        ]
+      ],
+      "expected": 333
+    },
+    {
+      "args": [
+        [
+          [
+            4,
+            9
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            1,
+            7
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            3,
+            3
+          ]
+        ]
+      ],
+      "expected": 25
+    },
+    {
+      "args": [
+        [
+          [
+            36,
+            92,
+            100,
+            0,
+            85,
+            83,
+            23
+          ],
+          [
+            73,
+            92,
+            43,
+            95,
+            48,
+            62,
+            21
+          ]
+        ]
+      ],
+      "expected": 440
+    },
+    {
+      "args": [
+        [
+          [
+            71,
+            86,
+            1,
+            99,
+            71
+          ],
+          [
+            47,
+            53,
+            76,
+            70,
+            10
+          ],
+          [
+            86,
+            29,
+            58,
+            76,
+            96
+          ],
+          [
+            96,
+            99,
+            41,
+            28,
+            9
+          ],
+          [
+            34,
+            71,
+            26,
+            52,
+            83
+          ],
+          [
+            15,
+            91,
+            29,
+            29,
+            68
+          ]
+        ]
+      ],
+      "expected": 451
+    },
+    {
+      "args": [
+        [
+          [
+            2,
+            6
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            0,
+            8
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      ],
+      "expected": 15
+    }
+  ],
+  "solutions": [
+    {
+      "name": "DP table in place",
+      "time": "O(m * n)",
+      "space": "O(1)",
+      "explanation": "Overwrite each cell with the cheapest cost to reach it: its own value plus the smaller of the cell above and the cell to the left.",
+      "code": "class Solution:\n    def minPathSum(self, grid: list[list[int]]) -> int:\n        m, n = len(grid), len(grid[0])\n        g = [row[:] for row in grid]\n        for r in range(m):\n            for c in range(n):\n                if r == 0 and c == 0:\n                    continue\n                up = g[r - 1][c] if r else float('inf')\n                left = g[r][c - 1] if c else float('inf')\n                g[r][c] += min(up, left)\n        return g[m - 1][n - 1]\n"
+    },
+    {
+      "name": "Single rolling row",
+      "time": "O(m * n)",
+      "space": "O(n)",
+      "explanation": "Keep one array with the best costs for the current row. Entry c becomes grid value plus the smaller of itself (from above) and the entry to its left.",
+      "code": "class Solution:\n    def minPathSum(self, grid: list[list[int]]) -> int:\n        n = len(grid[0])\n        row = [float('inf')] * n\n        row[0] = 0\n        for r in range(len(grid)):\n            row[0] += grid[r][0]\n            for c in range(1, n):\n                row[c] = grid[r][c] + min(row[c], row[c - 1])\n        return row[-1]\n"
+    }
+  ]
+}

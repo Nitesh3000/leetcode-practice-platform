@@ -1,0 +1,317 @@
+{
+  "platform": "LeetCode",
+  "number": 763,
+  "code": "763",
+  "title": "Partition Labels",
+  "difficulty": "Medium",
+  "tags": [
+    "string",
+    "greedy",
+    "two-pointers"
+  ],
+  "url": "https://leetcode.com/problems/partition-labels/",
+  "style": "solution",
+  "function": "partitionLabels",
+  "statement": "<p>Cut the string <code>s</code> into as many contiguous pieces as possible so that every letter shows up in at most one piece. Pasting the pieces back in order must give <code>s</code> again.</p>\n<p>Return the lengths of the pieces, from left to right.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"abcabdeffe\"\nOutput: [5,1,4]\nExplanation: \"abcab\", then \"d\", then \"effe\": no letter is shared between pieces.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"xyz\"\nOutput: [1,1,1]</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s.length &lt;= 500\ns consists of lowercase English letters.</pre>",
+  "hints": [
+    "If a piece contains the letter 'a', it must contain every 'a' in the string, up to the last one.",
+    "Record the last index of each letter. While scanning, extend the current piece's end to the farthest last-index seen.",
+    "When the scan index reaches the piece's end, close the piece and start a new one."
+  ],
+  "starter": "class Solution:\n    def partitionLabels(self, s: str) -> list[int]:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "abcabdeffe"
+      ],
+      "expected": [
+        5,
+        1,
+        4
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        "xyz"
+      ],
+      "expected": [
+        1,
+        1,
+        1
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        "a"
+      ],
+      "expected": [
+        1
+      ]
+    },
+    {
+      "args": [
+        "aa"
+      ],
+      "expected": [
+        2
+      ]
+    },
+    {
+      "args": [
+        "ab"
+      ],
+      "expected": [
+        1,
+        1
+      ]
+    },
+    {
+      "args": [
+        "aba"
+      ],
+      "expected": [
+        3
+      ]
+    },
+    {
+      "args": [
+        "abab"
+      ],
+      "expected": [
+        4
+      ]
+    },
+    {
+      "args": [
+        "abcabc"
+      ],
+      "expected": [
+        6
+      ]
+    },
+    {
+      "args": [
+        "eccbbbbdec"
+      ],
+      "expected": [
+        10
+      ]
+    },
+    {
+      "args": [
+        "caedbdedda"
+      ],
+      "expected": [
+        1,
+        9
+      ]
+    },
+    {
+      "args": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "expected": [
+        30
+      ]
+    },
+    {
+      "args": [
+        "abcdefghijklmnopqrstuvwxyz"
+      ],
+      "expected": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "args": [
+        "aaaaaaaaaa"
+      ],
+      "expected": [
+        10
+      ]
+    },
+    {
+      "args": [
+        "dacbaccb"
+      ],
+      "expected": [
+        1,
+        7
+      ]
+    },
+    {
+      "args": [
+        "abbdcabd"
+      ],
+      "expected": [
+        8
+      ]
+    },
+    {
+      "args": [
+        "gfaacdfdbafga"
+      ],
+      "expected": [
+        13
+      ]
+    },
+    {
+      "args": [
+        "ecdceebcbeeeaaddbeebaaa"
+      ],
+      "expected": [
+        23
+      ]
+    },
+    {
+      "args": [
+        "dfcbefbaeffcaf"
+      ],
+      "expected": [
+        1,
+        13
+      ]
+    },
+    {
+      "args": [
+        "aaaaa"
+      ],
+      "expected": [
+        5
+      ]
+    },
+    {
+      "args": [
+        "abcacbabbcabbbaabbbbba"
+      ],
+      "expected": [
+        22
+      ]
+    },
+    {
+      "args": [
+        "beaaeaecbddcbaeabeacacd"
+      ],
+      "expected": [
+        23
+      ]
+    },
+    {
+      "args": [
+        "aaaceabfedefe"
+      ],
+      "expected": [
+        13
+      ]
+    },
+    {
+      "args": [
+        "defdaeefcddcbedeccdad"
+      ],
+      "expected": [
+        21
+      ]
+    },
+    {
+      "args": [
+        "cbabaacc"
+      ],
+      "expected": [
+        8
+      ]
+    },
+    {
+      "args": [
+        "beedeadebacfdd"
+      ],
+      "expected": [
+        14
+      ]
+    },
+    {
+      "args": [
+        "edaed"
+      ],
+      "expected": [
+        5
+      ]
+    },
+    {
+      "args": [
+        "ecffceeffcdabffagceceddd"
+      ],
+      "expected": [
+        24
+      ]
+    },
+    {
+      "args": [
+        "ebdcbabdb"
+      ],
+      "expected": [
+        1,
+        8
+      ]
+    },
+    {
+      "args": [
+        "bcffcacabafd"
+      ],
+      "expected": [
+        11,
+        1
+      ]
+    },
+    {
+      "args": [
+        "bdbacd"
+      ],
+      "expected": [
+        6
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Last-occurrence greedy",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Precompute the last position of each letter. Scan, pushing the piece boundary out to the last occurrence of every letter met. When the index equals the boundary, the piece is closed.",
+      "code": "class Solution:\n    def partitionLabels(self, s: str) -> list[int]:\n        last = {c: i for i, c in enumerate(s)}\n        sizes = []\n        start = end = 0\n        for i, c in enumerate(s):\n            end = max(end, last[c])\n            if i == end:\n                sizes.append(end - start + 1)\n                start = i + 1\n        return sizes\n"
+    },
+    {
+      "name": "Merge letter intervals",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Each letter spans from its first to its last index. Sort those spans and merge overlapping ones; each merged span is a piece.",
+      "code": "class Solution:\n    def partitionLabels(self, s: str) -> list[int]:\n        spans = {}\n        for i, c in enumerate(s):\n            if c in spans:\n                spans[c][1] = i\n            else:\n                spans[c] = [i, i]\n        sizes = []\n        cur_lo, cur_hi = None, None\n        for lo, hi in sorted(spans.values()):\n            if cur_hi is None or lo > cur_hi:\n                if cur_hi is not None:\n                    sizes.append(cur_hi - cur_lo + 1)\n                cur_lo, cur_hi = lo, hi\n            else:\n                cur_hi = max(cur_hi, hi)\n        sizes.append(cur_hi - cur_lo + 1)\n        return sizes\n"
+    }
+  ]
+}
