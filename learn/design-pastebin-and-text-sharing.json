@@ -1,0 +1,69 @@
+{
+  "title": "Design a pastebin",
+  "track": "System design",
+  "kind": "design",
+  "level": "Starter",
+  "position": 611,
+  "summary": "Store a block of text and hand back a short link that anyone can open. Close cousin of the URL shortener, with larger values, expiry and abuse concerns.",
+  "blocks": [
+    {"type": "text", "heading": "Requirements to confirm", "body": "Ask: maximum paste size, do pastes expire, are they public or unlisted, can users edit or delete, do we need accounts, do we need syntax highlighting or view counts?\n\nAssumptions: **5 million new pastes per day**, average **10 KB**, up to 10 MB, reads about 5 times writes, default expiry of 1 year, no edits. The link is the only secret for an unlisted paste."},
+    {"type": "calc", "heading": "Back-of-envelope numbers", "inputs": [
+      {"id": "perday", "label": "New pastes per day", "value": 5000000},
+      {"id": "kb", "label": "Average bytes per paste", "value": 10000},
+      {"id": "ratio", "label": "Reads per write", "value": 5},
+      {"id": "days", "label": "Retention in days", "value": 365}
+    ], "outputs": [
+      {"id": "wps", "label": "Writes per second", "formula": "perday / 86400", "fmt": "num"},
+      {"label": "Reads per second", "formula": "wps * ratio", "fmt": "num"},
+      {"id": "daily", "label": "New data per day", "formula": "perday * kb", "fmt": "bytes"},
+      {"label": "Data kept in total", "formula": "daily * days", "fmt": "bytes", "note": "Tens of terabytes. Needs an object store, not one database disk."}
+    ]},
+    {"type": "diagram", "heading": "Create and read a paste", "caption": "Small metadata goes to a database, the text body goes to an object store.", "alt": "Pastebin architecture", "nodes": [
+      {"id": "c", "kind": "client", "label": "Browser", "x": 70, "y": 160},
+      {"id": "api", "kind": "service", "label": "Paste API", "sub": "stateless", "x": 250, "y": 160},
+      {"id": "kg", "kind": "service", "label": "Key service", "sub": "unused keys", "x": 430, "y": 60},
+      {"id": "db", "kind": "db", "label": "Metadata DB", "sub": "key, expiry", "x": 430, "y": 160},
+      {"id": "cache", "kind": "cache", "label": "Cache", "sub": "hot pastes", "x": 430, "y": 260},
+      {"id": "blob", "kind": "blob", "label": "Content store", "sub": "paste text", "x": 610, "y": 160},
+      {"id": "ex", "kind": "worker", "label": "Expiry job", "sub": "slow sweep", "x": 610, "y": 60}
+    ], "edges": [
+      {"id": "e1", "from": "c", "to": "api", "label": "post text"},
+      {"id": "e2", "from": "api", "to": "kg", "label": "get key"},
+      {"id": "e3", "from": "api", "to": "db", "label": "metadata"},
+      {"id": "e4", "from": "db", "to": "blob", "label": "body"},
+      {"id": "e5", "from": "api", "to": "cache", "label": "read"},
+      {"id": "e6", "from": "ex", "to": "db", "label": "delete old"}
+    ], "steps": [
+      {"title": "The client sends the text", "text": "A POST carries the text and options such as the expiry. The API validates the size and rejects anything over the limit.", "nodes": ["c", "api"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Take a ready-made key", "text": "A key service keeps a pool of unused 8 character keys. Taking one is a single pop, with no collision check on the request path.", "nodes": ["kg"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Store metadata and body separately", "text": "The database row holds the key, owner, size and expiry. The text itself goes to the object store under the same key.", "nodes": ["db", "blob"], "edges": ["e3", "e4"], "flow": ["e3", "e4"]},
+      {"title": "Reads check the cache first", "text": "Most reads hit a small set of recent or popular pastes. The cache answers those, and a miss reads the row and the body.", "nodes": ["cache"], "edges": ["e5"], "flow": ["e5"]},
+      {"title": "Expiry runs in the background", "text": "A job scans for rows past their expiry and deletes row and body. Reads also check the expiry, so an expired paste is never shown even before cleanup.", "nodes": ["ex"], "edges": ["e6"], "flow": ["e6"]}
+    ]},
+    {"type": "tradeoff", "heading": "Producing the key", "decision": "Eight base62 characters give 62^8, about 218 trillion keys, far more than needed. How to produce one safely?", "pick": "Pre-generated key pool", "options": [
+      {"name": "Random then check", "pros": "Simple and unguessable.", "cons": "A uniqueness read and a retry on collision for each write."},
+      {"name": "Pre-generated key pool", "pros": "Keys are made offline and are already unique. A write only claims one. Unguessable if generated randomly.", "cons": "A small service to run. A claimed key that is never used is lost, which does not matter given the space."},
+      {"name": "Counter then base62", "pros": "No collisions.", "cons": "Keys are guessable, which matters for unlisted pastes."}
+    ], "why": "Unlisted pastes are protected only by the key, so unguessable keys matter more here than in a link shortener. Claim keys in batches so two servers never get the same one."},
+    {"type": "tradeoff", "heading": "Where the text lives", "decision": "Keep the paste body in the database row or in object storage?", "pick": "Object store, with small bodies optionally inline", "options": [
+      {"name": "In the database row", "pros": "One read and one transaction. Good for small text.", "cons": "Large bodies bloat the table and the buffer pool, and slow backups."},
+      {"name": "Object store", "pros": "Cheap, durable and scales to petabytes. Pairs well with a CDN or cache.", "cons": "A second read on cache miss, and two writes to keep consistent."}
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Abuse is part of the design", "body": "Pastebins are used to share spam, malware and leaked secrets. Rate limit creation per account and per IP, cap size, scan content asynchronously, let users report a paste, and make deletion remove it from the cache as well as the store."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "How do you serve very popular pastes?", "a": "A cache in front of the store, plus a CDN with a short cache time for public pastes. Pastes are immutable, so caching is safe."},
+      {"q": "How would you add editing?", "a": "Store versions: each edit writes a new body object and bumps a version number in the row. The link reads the latest, and old versions can be shown or purged."},
+      {"q": "How do you support private pastes?", "a": "Add an owner and a visibility field, check them on read and never cache private content in a shared layer. For link-only pastes the long random key is the secret."},
+      {"q": "How do you count views without slowing reads?", "a": "Send a view event to a queue and aggregate in batches. Never write to the database on the read path."},
+      {"q": "How do you delete expired pastes without a big scan?", "a": "Index the expiry column or keep a time-bucketed list of keys, and delete in small batches during quiet hours."},
+      {"q": "How do you shard the metadata?", "a": "Shard by key, because every read is by key. A hash of the key spreads load evenly, and no query needs more than one shard."},
+      {"q": "What if the key pool runs low?", "a": "Refill it in the background when it drops below a threshold, and keep a buffer of several hours. Alert if refilling lags."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Why keep metadata and body apart?", "back": "Rows stay small and fast, while large text goes to cheap, scalable object storage."},
+      {"front": "How many keys do 8 base62 characters give?", "back": "62^8, about 218 trillion."},
+      {"front": "Why must pastes be unguessable for unlisted links?", "back": "The key is the only secret protecting the content."},
+      {"front": "Why check expiry on read as well as in the sweep?", "back": "The sweep is slow, so reads must never return an expired paste."}
+    ]}
+  ]
+}

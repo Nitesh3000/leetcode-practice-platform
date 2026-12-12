@@ -1,0 +1,418 @@
+{
+  "title": "Time series basics",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 40,
+  "summary": "Data ordered in time breaks the usual assumptions. Learn trend, seasonality and stationarity, simple smoothing and ARIMA, honest validation by walking forward in time, and when machine learning with lag features beats classical models.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "What makes time series different",
+      "body": "Observations close in time are **correlated**, so rows are not independent, and the order is part of the data. Two consequences drive every interview answer: you may not shuffle the data when splitting, and you may not use any information from the future when predicting the past.\n\nA series is usually seen as a sum (or product) of parts:\n\n- **Trend:** slow long-term rise or fall.\n- **Seasonality:** fixed-period repeating pattern (daily, weekly, yearly).\n- **Cycles:** longer ups and downs with no fixed period, such as business cycles.\n- **Noise (residual):** what is left."
+    },
+    {
+      "type": "diagram",
+      "heading": "A forecasting workflow",
+      "caption": "Each stage answers a question you should be able to defend in an interview.",
+      "alt": "Time series forecasting pipeline",
+      "nodes": [
+        {
+          "id": "raw",
+          "kind": "db",
+          "label": "Raw series",
+          "sub": "timestamps, values",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "id": "dec",
+          "kind": "service",
+          "label": "Decompose",
+          "sub": "trend, season",
+          "x": 310,
+          "y": 90
+        },
+        {
+          "id": "st",
+          "kind": "service",
+          "label": "Make stationary",
+          "sub": "difference, log",
+          "x": 530,
+          "y": 90
+        },
+        {
+          "id": "md",
+          "kind": "ml",
+          "label": "Fit a model",
+          "sub": "ARIMA, ETS, GBM",
+          "x": 530,
+          "y": 270
+        },
+        {
+          "id": "bt",
+          "kind": "service",
+          "label": "Walk-forward",
+          "sub": "backtest",
+          "x": 310,
+          "y": 270
+        },
+        {
+          "id": "fc",
+          "kind": "client",
+          "label": "Forecast",
+          "sub": "with intervals",
+          "x": 90,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "raw",
+          "to": "dec"
+        },
+        {
+          "id": "e2",
+          "from": "dec",
+          "to": "st"
+        },
+        {
+          "id": "e3",
+          "from": "st",
+          "to": "md"
+        },
+        {
+          "id": "e4",
+          "from": "md",
+          "to": "bt"
+        },
+        {
+          "id": "e5",
+          "from": "bt",
+          "to": "fc"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Plot and look first",
+          "text": "Check gaps, outliers, level shifts, holidays and the sampling interval. Many failures are data problems, not model problems.",
+          "nodes": [
+            "raw"
+          ],
+          "edges": [],
+          "flow": []
+        },
+        {
+          "title": "Split into trend, seasonality and noise",
+          "text": "Decomposition shows what repeats and what drifts. It also gives you the seasonal period (7 for daily data with a weekly cycle).",
+          "nodes": [
+            "dec"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Remove what makes the series non-stationary",
+          "text": "Differencing removes trend, seasonal differencing removes seasonality, and a log turns growing swings into constant ones. Classical models need this step.",
+          "nodes": [
+            "st"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Fit a model",
+          "text": "Start with simple baselines, then exponential smoothing or ARIMA, or a gradient-boosted model on lag features if there are many related series or outside variables.",
+          "nodes": [
+            "md"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Validate by walking forward",
+          "text": "Train on the past, predict the next window, then slide the window and repeat. Never shuffle or let the future into the training set.",
+          "nodes": [
+            "bt"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Deliver a forecast with uncertainty",
+          "text": "A single number is rarely enough. Give a prediction interval, because planners need the range, which also widens further into the future.",
+          "nodes": [
+            "fc"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Stationarity",
+      "body": "A series is (weakly) **stationary** when its mean and variance are constant and the relationship between two points depends only on the gap between them, not on where in time they sit. Most classical models assume it, because then patterns learned from the past still hold in the future.\n\nTools: a line plot, the **augmented Dickey-Fuller test** (null hypothesis: the series has a unit root, i.e. is non-stationary), and the autocorrelation plot. Fixes: **differencing** (replace each value by its change), taking logs, or removing the seasonal component."
+    },
+    {
+      "type": "table",
+      "heading": "Differencing a trending series",
+      "columns": [
+        "Step",
+        "Values",
+        "What happened"
+      ],
+      "rows": [
+        [
+          "Original",
+          "100, 104, 109, 115",
+          "Rising, mean is not constant"
+        ],
+        [
+          "First difference",
+          "4, 5, 6",
+          "Slope removed but the changes themselves still grow"
+        ],
+        [
+          "Second difference",
+          "1, 1",
+          "Now constant: a quadratic trend is gone"
+        ]
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "Simple exponential smoothing",
+      "inputs": [
+        {
+          "id": "alpha",
+          "label": "Smoothing factor alpha",
+          "value": 0.3
+        },
+        {
+          "id": "prev",
+          "label": "Previous smoothed level",
+          "value": 10
+        },
+        {
+          "id": "obs",
+          "label": "New observation",
+          "value": 14
+        }
+      ],
+      "outputs": [
+        {
+          "label": "New level = alpha x obs + (1 - alpha) x previous",
+          "formula": "alpha * obs + (1 - alpha) * prev",
+          "fmt": "num",
+          "note": "The forecast for every future step is this level. A high alpha reacts fast and is noisy, a low alpha is smooth and slow. Weights on older points shrink geometrically, hence the name."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "The model menu",
+      "columns": [
+        "Model",
+        "Idea",
+        "Use when"
+      ],
+      "rows": [
+        [
+          "Naive and seasonal naive",
+          "Tomorrow equals today, or equals the same day last week",
+          "Always. It is the baseline you must beat."
+        ],
+        [
+          "Moving average",
+          "Mean of the last k values",
+          "Quick smoothing"
+        ],
+        [
+          "Exponential smoothing (ETS, Holt-Winters)",
+          "Weighted level, plus optional trend and seasonal terms",
+          "Short-term business forecasts with clear trend and seasonality"
+        ],
+        [
+          "ARIMA(p, d, q)",
+          "AR: regress on p past values. I: difference d times. MA: regress on q past forecast errors",
+          "A single series, mostly linear structure. SARIMA adds a seasonal part."
+        ],
+        [
+          "Prophet-style additive models",
+          "Trend plus seasonality plus holiday effects",
+          "Business series with holidays and missing days"
+        ],
+        [
+          "GBM with lag features",
+          "Tabular model on lags, rolling means, calendar features, outside variables",
+          "Many series, extra predictors. A frequent winner in practice."
+        ],
+        [
+          "Deep models (LSTM, transformers)",
+          "Learn patterns across many series",
+          "Very large datasets. Often not better than tuned GBMs."
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Additive or multiplicative, and a worked MASE",
+      "body": "If the weekend bump is a flat 50 extra units whatever the level, the series is **additive**. If the bump is 10 percent of the level, so it is 50 when sales are 500 and 500 when sales are 5,000, it is **multiplicative**. A growing seasonal swing is the sign. Taking logs turns a multiplicative series into an additive one.\n\nMASE example: your forecast has a mean absolute error of 8 units on the test window, and the seasonal naive forecast has 10. MASE is `8 / 10 = 0.8`, so you improved on the baseline by 20 percent. A value above 1 means a trivial rule was better and the model is not earning its keep."
+    },
+    {
+      "type": "tradeoff",
+      "decision": "How should you validate a forecasting model?",
+      "pick": "Rolling-origin (walk-forward) evaluation",
+      "options": [
+        {
+          "name": "Random k-fold",
+          "pros": "Standard, uses all data well.",
+          "cons": "Trains on the future to predict the past, and neighbouring points leak. Scores look far too good."
+        },
+        {
+          "name": "Single time split",
+          "pros": "Simple and honest.",
+          "cons": "One test window is a noisy estimate, and can fall in an unusual period."
+        },
+        {
+          "name": "Rolling-origin",
+          "pros": "Many windows, always train before test, shows how error behaves over time and horizon.",
+          "cons": "Costs several model fits. Pick expanding or sliding training windows on purpose."
+        }
+      ],
+      "why": "Add a gap between train and test when features use long rolling windows or when predictions are made some days in advance."
+    },
+    {
+      "type": "table",
+      "heading": "Error metrics",
+      "columns": [
+        "Metric",
+        "Formula in words",
+        "Watch out"
+      ],
+      "rows": [
+        [
+          "MAE",
+          "Mean absolute error",
+          "In the units of the data, easy to explain"
+        ],
+        [
+          "RMSE",
+          "Root of mean squared error",
+          "Punishes big misses harder, sensitive to outliers"
+        ],
+        [
+          "MAPE",
+          "Mean absolute percentage error",
+          "Explodes or undefined when actuals are near zero. Biased towards under-forecasting."
+        ],
+        [
+          "sMAPE",
+          "Percentage error divided by the average of actual and forecast",
+          "Still odd near zero, and not symmetric in practice"
+        ],
+        [
+          "MASE",
+          "Error divided by the error of the naive forecast",
+          "Scale-free, below 1 means you beat the naive baseline"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "Leaking the future through features (a centred rolling mean, a scaler fitted on all data, a lag built from the target without shifting). Judging a model without a naive baseline. Forecasting far ahead with a model fitted to one regime, such as before a pandemic or a price change, and expecting it to hold."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Why can you not shuffle a time series for cross-validation?",
+          "a": "Points near each other in time are correlated, so shuffling puts near-copies of test rows into training and uses future data to predict the past. The score is inflated and the model fails in production."
+        },
+        {
+          "q": "Explain ACF and PACF.",
+          "a": "The autocorrelation function is the correlation of the series with itself at each lag. The partial version removes the effect of the shorter lags in between. A sharp cut-off in the PACF suggests the order of an AR term, a cut-off in the ACF suggests an MA term."
+        },
+        {
+          "q": "What does the d in ARIMA(p, d, q) do?",
+          "a": "It is the number of times the series is differenced to reach stationarity. Then an AR(p) part models the dependence on the last p values and an MA(q) part the dependence on the last q forecast errors."
+        },
+        {
+          "q": "How do you build features for a gradient-boosted forecaster?",
+          "a": "Lagged values (yesterday, same day last week), rolling means and standard deviations of past windows (shifted so they exclude today), calendar features (day of week, month, holiday), and known future inputs such as planned promotions."
+        },
+        {
+          "q": "How do you forecast many steps ahead?",
+          "a": "Either recursive: predict one step, feed it back, repeat (errors accumulate). Or direct: train a separate model per horizon (no accumulation, more models). Or a model with multiple outputs."
+        },
+        {
+          "q": "How do you detect and handle concept drift?",
+          "a": "Track forecast error over time against a baseline, retrain on a schedule or on triggers, weight recent data more, and keep the validation window recent."
+        },
+        {
+          "q": "What is seasonality versus a cycle?",
+          "a": "Seasonality has a fixed, known period such as 7 days or 12 months. A cycle rises and falls with no fixed length, like economic booms and busts."
+        },
+        {
+          "q": "Why might a model with a worse RMSE be preferred?",
+          "a": "If the business cares about a different cost, for example under-stocking costing more than over-stocking, you want a quantile or asymmetric loss. Also if intervals are better calibrated or it is far cheaper to run."
+        },
+        {
+          "q": "How do you give prediction intervals, not just a point forecast?",
+          "a": "Classical models derive them from the error variance and a distribution assumption. For machine-learning models, train quantile models (for example the 10th and 90th percentile with pinball loss), or use conformal prediction on rolling-origin residuals. Then check coverage: a nominal 80 percent interval should contain about 80 percent of actuals, and if it contains 60 the intervals are too narrow."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What is a stationary series?",
+          "back": "Constant mean and variance, and dependence that depends only on the time gap."
+        },
+        {
+          "front": "How do you remove a linear trend?",
+          "back": "Take the first difference."
+        },
+        {
+          "front": "What does MASE compare against?",
+          "back": "The error of the naive forecast."
+        },
+        {
+          "front": "Right way to validate a forecaster?",
+          "back": "Walk-forward: always train on the past and test on the later window."
+        },
+        {
+          "front": "Effect of high alpha in exponential smoothing?",
+          "back": "Reacts quickly to new data but follows noise more."
+        }
+      ]
+    }
+  ]
+}

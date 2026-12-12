@@ -1,0 +1,308 @@
+{
+  "title": "Tokenization and byte-pair encoding",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 12,
+  "summary": "How text becomes the integers a language model reads. Why subword tokens beat words and characters, how BPE learns its merges, and the quirks this causes.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why not just words, or just characters?",
+      "body": "A model needs a fixed vocabulary of ids. Whole words give short sequences but a huge vocabulary and a hard failure on any unseen word (the out-of-vocabulary problem: names, typos, new slang). Single characters never fail, but sequences get very long, so attention costs more and the model must learn spelling-level patterns just to read a word.\n\n**Subword tokenization** sits in between. Common words are one token, rare words split into pieces, and in the worst case into single bytes. No input is ever unknown, and a typical English token averages about 4 characters, or roughly three quarters of a word."
+    },
+    {
+      "type": "widget",
+      "name": "bpe-merge",
+      "heading": "Try it: watch the merges happen",
+      "caption": "Each click merges the most frequent adjacent pair into a new symbol. Notice how frequent endings become single tokens."
+    },
+    {
+      "type": "text",
+      "heading": "The BPE algorithm, step by step",
+      "body": "1. Split every word of the training corpus into characters (or bytes) and record how often each word occurs.\n2. Count every adjacent pair of symbols, weighted by word frequency.\n3. Merge the most frequent pair into one new symbol and add it to the vocabulary. Record the merge.\n4. Repeat until the vocabulary reaches the target size, for example 32,000 or 100,000.\n\nAt encode time, apply the recorded merges in the order learned. The merge list is the tokenizer."
+    },
+    {
+      "type": "text",
+      "heading": "A worked round",
+      "body": "Corpus counts: `low` 5, `lower` 2, `newest` 6, `widest` 3. Count pairs. `e s` appears 6 times in newest and 3 in widest: **9**. `s t` is also **9**. `w e` is 6 plus 2: 8. `l o` and `o w` are 7 each.\n\nThe top is a tie at 9, so merge `e s` into `es`. Now the pair `es t` has count 9, which is the new maximum, so the next merge produces `est`. After two rounds the ending `est`, shared by newest and widest, is a single token. That is how BPE discovers suffixes without any linguistics."
+    },
+    {
+      "type": "diagram",
+      "heading": "From text to model input",
+      "alt": "Tokenizer pipeline",
+      "caption": "Tokenizer training happens once, long before the model is trained.",
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "blob",
+          "label": "Training text",
+          "sub": "large sample",
+          "x": 70,
+          "y": 110
+        },
+        {
+          "id": "tr",
+          "kind": "worker",
+          "label": "BPE training",
+          "sub": "learn merges",
+          "x": 270,
+          "y": 110
+        },
+        {
+          "id": "v",
+          "kind": "db",
+          "label": "Vocab + merges",
+          "sub": "the tokenizer",
+          "x": 470,
+          "y": 110
+        },
+        {
+          "id": "i",
+          "kind": "client",
+          "label": "User text",
+          "sub": "Hello world",
+          "x": 70,
+          "y": 250
+        },
+        {
+          "id": "en",
+          "kind": "service",
+          "label": "Encoder",
+          "sub": "apply merges",
+          "x": 270,
+          "y": 250
+        },
+        {
+          "id": "ml",
+          "kind": "ml",
+          "label": "Model",
+          "sub": "reads ids",
+          "x": 470,
+          "y": 250
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "c",
+          "to": "tr"
+        },
+        {
+          "id": "e2",
+          "from": "tr",
+          "to": "v"
+        },
+        {
+          "id": "e3",
+          "from": "i",
+          "to": "en"
+        },
+        {
+          "id": "e4",
+          "from": "v",
+          "to": "en",
+          "label": "merge rules"
+        },
+        {
+          "id": "e5",
+          "from": "en",
+          "to": "ml",
+          "label": "token ids"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Learn from a text sample",
+          "text": "BPE training counts pairs across a big corpus and picks merges greedily by frequency.",
+          "nodes": [
+            "c",
+            "tr"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Freeze the result",
+          "text": "The output is a vocabulary of tokens plus an ordered list of merges. It is fixed from now on.",
+          "nodes": [
+            "v"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Encode new text",
+          "text": "User text is split into bytes or characters, then the merges are replayed in order.",
+          "nodes": [
+            "i",
+            "en"
+          ],
+          "edges": [
+            "e3",
+            "e4"
+          ],
+          "flow": [
+            "e3",
+            "e4"
+          ]
+        },
+        {
+          "title": "Feed ids to the model",
+          "text": "The model sees only integer ids. Each id selects a row of the embedding table. It never sees letters.",
+          "nodes": [
+            "ml"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Related tokenizers",
+      "columns": [
+        "Method",
+        "How it chooses pieces",
+        "Seen in"
+      ],
+      "rows": [
+        [
+          "**BPE**",
+          "Merge the most frequent adjacent pair, repeat",
+          "GPT-style models, many open models"
+        ],
+        [
+          "**Byte-level BPE**",
+          "BPE where the base alphabet is the 256 bytes, so any text is representable",
+          "GPT-2 onward and most modern LLMs"
+        ],
+        [
+          "**WordPiece**",
+          "Merge the pair that most improves a likelihood score, not raw count",
+          "BERT"
+        ],
+        [
+          "**Unigram**",
+          "Start with a big vocabulary and prune pieces that hurt likelihood least; can sample several segmentations",
+          "SentencePiece models"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Encoding with the learned merges, and pre-tokenisation",
+      "body": "Using the merges from the round above, in order (`e s`, `es t`, then `l o`, `lo w`), encode the unseen word `lowest`. Start from characters `l o w e s t`. Merge 1 gives `l o w es t`, merge 2 gives `l o w est`, merge 3 gives `lo w est`, merge 4 gives `low est`. Two tokens, built from pieces seen in other words.\n\nReal tokenizers first run a **pre-tokenisation** step that splits text on spaces, punctuation and digit boundaries with a pattern, so merges never cross a word edge. **SentencePiece** skips that and treats the raw text as a stream where the space is itself a symbol (shown as a lower block character), which makes it language-neutral for scripts that do not use spaces. It can train either BPE or Unigram models."
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Choosing the vocabulary size",
+      "decision": "Larger vocabularies make shorter sequences. Smaller ones make rarer, better trained tokens.",
+      "pick": "Tens of thousands",
+      "options": [
+        {
+          "name": "Small (a few thousand)",
+          "pros": "Small embedding table. Every token is seen often, so well trained.",
+          "cons": "Long sequences: slower, more attention cost, less text fits in the context window."
+        },
+        {
+          "name": "Medium (30k to 100k)",
+          "pros": "Good compression for the main languages, manageable embedding and output layers.",
+          "cons": "Rare tokens get little training signal. Weak coverage for languages that were thin in the tokenizer data."
+        },
+        {
+          "name": "Very large (250k and up)",
+          "pros": "Better compression across many languages.",
+          "cons": "The output softmax and embedding matrix grow, and many tokens are barely trained."
+        }
+      ],
+      "why": "Most general models land at 32k to 128k and add byte fallback so nothing is ever unknown."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Quirks that trace back to tokenization",
+      "body": "Models struggle to count letters in a word because they see tokens, not letters. Arithmetic suffers when numbers split into odd chunks. Text in under-represented languages needs several times more tokens, so it costs more and fits less in the context window. A leading space is usually part of the token (` hello` and `hello` are different ids). Tokens that appear in the tokenizer data but almost never in model training can behave erratically (sometimes called glitch tokens)."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How does the tokenizer handle a word it has never seen?",
+          "a": "It splits the word into the longest known pieces, down to single characters or bytes in the worst case. Byte-level BPE can encode any string, so there is no unknown token."
+        },
+        {
+          "q": "Why does byte-level BPE start from 256 bytes rather than Unicode characters?",
+          "a": "The Unicode character set is enormous and open ended. Bytes give a tiny fixed alphabet that covers every language and emoji, and merges then rebuild common characters and words."
+        },
+        {
+          "q": "BPE or WordPiece, what differs?",
+          "a": "Both build a vocabulary by merging. BPE picks the most frequent pair. WordPiece picks the pair that raises training data likelihood the most, roughly normalising pair frequency by the frequencies of its parts. WordPiece also marks word-internal pieces, for instance with a ## prefix."
+        },
+        {
+          "q": "Can you change the tokenizer after pre-training?",
+          "a": "Not without trouble. The embedding table and output layer are tied to token ids, so a change means retraining or careful surgery. Adding a few new special tokens and training their embeddings is the common safe case."
+        },
+        {
+          "q": "How does tokenization affect cost and context length?",
+          "a": "APIs bill and limit by tokens, not characters. The same text can be 30 percent or several times more tokens depending on language and content (code, numbers, rare scripts), so measure with the actual tokenizer."
+        },
+        {
+          "q": "Why do models fail at reversing a string or counting letters?",
+          "a": "The word is already chopped into multi-character tokens. The model has to recall the spelling of each token from training rather than see the letters. Spelling out the word with separators often helps."
+        },
+        {
+          "q": "What are special tokens?",
+          "a": "Reserved ids with meaning for the system rather than the text: start and end of sequence, padding, role markers in chat formats. They are never produced by merging, and user text should be prevented from injecting them."
+        },
+        {
+          "q": "How would you estimate the token count of a corpus, and why does it matter?",
+          "a": "Run the real tokenizer on a sample and extrapolate, or use about 0.75 words per token for English prose as a rough start. It drives cost, context fit and training budget. Code, numbers and non-Latin scripts differ widely, so a flat estimate is unsafe."
+        },
+        {
+          "q": "Why do some tokenizers split numbers digit by digit?",
+          "a": "Merging frequent number strings yields arbitrary chunks (`1234` might be one token, `1235` two), which makes arithmetic hard to learn. Splitting into single digits, or fixed groups of digits, gives the model a consistent structure to learn place value from, at the price of longer sequences."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What does one BPE training step do?",
+          "back": "Finds the most frequent adjacent symbol pair and merges it into a new vocabulary entry."
+        },
+        {
+          "front": "Why subwords rather than words?",
+          "back": "Fixed vocabulary, no out-of-vocabulary failures, and rare words are composed from known pieces."
+        },
+        {
+          "front": "What makes byte-level BPE never fail?",
+          "back": "Its base alphabet is all 256 byte values, so any string can be encoded."
+        },
+        {
+          "front": "Rule of thumb for English?",
+          "back": "About 4 characters, or roughly 0.75 of a word, per token."
+        },
+        {
+          "front": "Which tokenizer does BERT use?",
+          "back": "WordPiece."
+        }
+      ]
+    }
+  ]
+}

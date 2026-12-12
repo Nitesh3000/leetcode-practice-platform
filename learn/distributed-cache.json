@@ -1,0 +1,374 @@
+{
+  "title": "Design a distributed cache",
+  "track": "System design",
+  "kind": "design",
+  "level": "Medium",
+  "position": 21,
+  "summary": "Spread a fast in-memory cache over many machines so it holds more than one box can and survives node loss. Covers partitioning, replication, eviction and the stampede problems.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Scope the question",
+      "body": "Ask what is being cached (database rows, rendered pages, sessions), the read to write ratio, how stale an answer may be, the total data size, and whether the cache may lose data. A cache is allowed to lose data, because the source of truth is elsewhere. That single fact shapes most choices below.\n\nAssumptions: 2 TB of hot data, 1 million reads per second at peak, values around 1 KB, a hit rate target of 95 percent or better, and the database can safely take only a small fraction of the read load."
+    },
+    {
+      "type": "calc",
+      "heading": "Sizing the fleet",
+      "inputs": [
+        {
+          "id": "reads",
+          "label": "Reads per second at peak",
+          "value": 1000000
+        },
+        {
+          "id": "hit",
+          "label": "Hit rate (0 to 1)",
+          "value": 0.95
+        },
+        {
+          "id": "data",
+          "label": "Hot data in bytes",
+          "value": 2000000000000
+        },
+        {
+          "id": "node",
+          "label": "Usable memory per node in bytes",
+          "value": 50000000000
+        },
+        {
+          "id": "nodeops",
+          "label": "Reads one node can serve per second",
+          "value": 100000
+        }
+      ],
+      "outputs": [
+        {
+          "id": "missps",
+          "label": "Misses that reach the database per second",
+          "formula": "reads * (1 - hit)",
+          "fmt": "num",
+          "note": "A 5 percent miss rate is still 50,000 database reads a second. Hit rate matters more than it looks."
+        },
+        {
+          "label": "Nodes needed for memory",
+          "formula": "data / node",
+          "fmt": "num"
+        },
+        {
+          "label": "Nodes needed for throughput",
+          "formula": "reads / nodeops",
+          "fmt": "num",
+          "note": "Take the larger of the two, then add headroom and replicas."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "One lookup through the cache tier",
+      "caption": "Press Play, or click the numbered dots to jump around.",
+      "alt": "Distributed cache architecture",
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "service",
+          "label": "App server",
+          "sub": "cache client",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "rt",
+          "kind": "lb",
+          "label": "Router",
+          "sub": "key to node",
+          "x": 280,
+          "y": 150
+        },
+        {
+          "id": "n1",
+          "kind": "cache",
+          "label": "Cache node 1",
+          "x": 500,
+          "y": 60
+        },
+        {
+          "id": "n2",
+          "kind": "cache",
+          "label": "Cache node 2",
+          "x": 500,
+          "y": 150
+        },
+        {
+          "id": "n3",
+          "kind": "cache",
+          "label": "Cache node 3",
+          "sub": "replica of 2",
+          "x": 500,
+          "y": 260
+        },
+        {
+          "id": "db",
+          "kind": "db",
+          "label": "Database",
+          "sub": "source of truth",
+          "x": 70,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "app",
+          "to": "rt",
+          "label": "get(key)"
+        },
+        {
+          "id": "e2",
+          "from": "rt",
+          "to": "n1"
+        },
+        {
+          "id": "e3",
+          "from": "rt",
+          "to": "n2",
+          "label": "owner"
+        },
+        {
+          "id": "e4",
+          "from": "rt",
+          "to": "n3"
+        },
+        {
+          "id": "e5",
+          "from": "n2",
+          "to": "n3",
+          "label": "replicate"
+        },
+        {
+          "id": "e6",
+          "from": "app",
+          "to": "db",
+          "label": "on miss"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The client asks for a key",
+          "text": "The application asks for a key. It does not know which machine holds it, so it goes through a router, or a client library that does the same job from a table it keeps.",
+          "nodes": [
+            "app",
+            "rt"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Consistent hashing picks the owner",
+          "text": "The key is hashed onto a ring and the next node clockwise owns it. Adding or removing a node moves only a small slice of keys, not nearly all of them as plain modulo hashing would.",
+          "nodes": [
+            "n1",
+            "n2",
+            "n3"
+          ],
+          "edges": [
+            "e2",
+            "e3",
+            "e4"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "A replica covers node loss",
+          "text": "The owner copies writes to a replica on another machine. If the owner dies, the replica takes over and the database is not flooded with misses.",
+          "nodes": [],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        },
+        {
+          "title": "On a miss, read the source and fill",
+          "text": "If no node has the key, the application reads the database and writes the value back with an expiry. This pattern is called cache aside, and it is the common default.",
+          "nodes": [
+            "db"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "widget",
+      "heading": "Try consistent hashing",
+      "name": "consistent-hash",
+      "caption": "Add and remove servers and watch how few keys move."
+    },
+    {
+      "type": "tradeoff",
+      "heading": "How writes reach the cache",
+      "decision": "When data changes, what should happen to the cached copy?",
+      "pick": "Cache aside with delete on write",
+      "options": [
+        {
+          "name": "Cache aside",
+          "pros": "Application is in control. Only data that is read gets cached. The cache can go down and the system still works.",
+          "cons": "A race can leave stale data: a reader fetches the old row, a writer updates and deletes the key, then the reader stores the old value. A short expiry limits the damage."
+        },
+        {
+          "name": "Write through",
+          "pros": "Cache and store updated together, so reads after writes are fresh.",
+          "cons": "Every write pays for both. Data that is never read still fills the cache."
+        },
+        {
+          "name": "Write back",
+          "pros": "Fastest writes, since the store is updated later in batches.",
+          "cons": "If a node dies before flushing, acknowledged writes are lost. Only suitable when that loss is acceptable."
+        }
+      ],
+      "why": "On a write, update the database and then delete the cache key (do not rewrite it). The next read refills it. Deleting is safer than setting because two concurrent writers cannot leave an older value behind."
+    },
+    {
+      "type": "table",
+      "heading": "Eviction and expiry",
+      "columns": [
+        "Policy",
+        "Idea",
+        "Watch out for"
+      ],
+      "rows": [
+        [
+          "**LRU**",
+          "Drop the key not used for the longest time",
+          "A one time big scan can push out everything useful"
+        ],
+        [
+          "**LFU**",
+          "Drop the key used least often",
+          "Old popular keys linger unless counts decay"
+        ],
+        [
+          "**TTL**",
+          "Every key expires after a set time",
+          "Many keys with the same TTL expire together, so add random jitter"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Three failure modes with different fixes",
+      "body": "A **stampede** is many requests missing one hot key at once: let one caller refill while others wait, or serve slightly stale data. **Penetration** is requests for keys that do not exist: cache the empty answer briefly or put a Bloom filter in front. An **avalanche** is many keys expiring together or a node dying: add jitter to expiry and keep replicas."
+    },
+    {
+      "type": "text",
+      "heading": "Worked numbers: why hit rate dominates",
+      "body": "At 1,000,000 reads per second, a 95 percent hit rate sends 50,000 reads per second to the database. Raising the hit rate to 99 percent sends 10,000, a fivefold drop in database load for a one point gain in hit rate. Conversely a fall from 95 to 90 percent doubles database load to 100,000 reads per second, which is how a cache tier that loses a few nodes can take down a database that looked comfortably sized.\n\nA stampede example: a key read 20,000 times per second expires. In the 50 ms it takes to refill from the database, about 1,000 requests miss and all query the database for the same row. With a per-key lock or a request coalescing step, exactly one query is sent and the other 999 wait for its result or receive the stale value."
+    },
+    {
+      "type": "table",
+      "heading": "Where routing lives",
+      "columns": [
+        "Option",
+        "How it works",
+        "Good",
+        "Bad"
+      ],
+      "rows": [
+        [
+          "Client library",
+          "The client holds the ring and talks to the owning node directly",
+          "One network hop, no proxy to run",
+          "Every client language needs the logic, and ring changes must reach all clients"
+        ],
+        [
+          "Proxy tier",
+          "Clients call a proxy that hashes and forwards",
+          "Thin clients, central place for pooling and metrics",
+          "Extra hop of about 0.2 to 1 ms and another tier to scale"
+        ],
+        [
+          "Server redirect",
+          "Any node answers or replies with the owner's address (as in Redis Cluster slots)",
+          "No separate routing tier",
+          "Clients must follow redirects and cache the slot map"
+        ]
+      ]
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Why consistent hashing and not hash modulo N?",
+          "a": "With modulo, changing N remaps almost every key, so the cache goes cold and the database takes the full load. On a ring only the keys next to the changed node move, roughly one over N of them. Virtual nodes spread each machine over many ring points so load stays even."
+        },
+        {
+          "q": "One key is extremely hot. What do you do?",
+          "a": "A single owner node can saturate. Keep a small local cache inside each app server for the hottest keys, or copy the key under several names and read a random one. Replicas can also serve reads for it."
+        },
+        {
+          "q": "How do you keep the cache consistent with the database?",
+          "a": "You mostly cannot make it perfect, you bound it: delete on write, short TTLs, and for critical data read from the database. For stronger needs, stream database change events and invalidate from them."
+        },
+        {
+          "q": "What happens when a node dies?",
+          "a": "Clients mark it down after failed health checks, the ring gives its keys to the next node (or a replica takes over), and those keys refill from the database. Throttle refills so recovery does not become a stampede."
+        },
+        {
+          "q": "Should the cache be strongly consistent between replicas?",
+          "a": "Usually no. Asynchronous replication is fine for a cache, because the worst case is a miss or a slightly stale value. Choose speed and availability."
+        },
+        {
+          "q": "How do you size memory per key?",
+          "a": "Add overhead to the value: the key, pointers, expiry and allocator waste can double the footprint of small values. Measure with real data rather than trusting the raw value size."
+        },
+        {
+          "q": "A node restarts empty. What happens to the database?",
+          "a": "Its share of keys all miss at once. Warm it gradually by letting real traffic refill it, or preload the hottest keys from a snapshot, and cap the refill rate toward the database. If it rejoins the ring all at once, the database sees the full miss load for that slice."
+        },
+        {
+          "q": "How do you cache large values or a key that is read much more than written, such as a 5 MB object?",
+          "a": "Large values hog network and memory and block other requests on the same node. Store them in blob storage with a CDN, and cache only a pointer or metadata. If they must be cached, compress them and cap the value size so one key cannot evict thousands of small ones."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Why delete the key on write rather than set it?",
+          "back": "Two concurrent writers cannot leave an older value in the cache, the next read refills from the database."
+        },
+        {
+          "front": "What is a cache stampede?",
+          "back": "Many requests miss the same hot key together and all hit the database. Let one refill, serve stale meanwhile."
+        },
+        {
+          "front": "What does consistent hashing buy you?",
+          "back": "Adding or removing a node moves only about 1/N of the keys."
+        },
+        {
+          "front": "Why add jitter to TTLs?",
+          "back": "So keys cached at the same moment do not all expire at the same moment."
+        },
+        {
+          "front": "Cache penetration fix?",
+          "back": "Cache negative results for a short time, or use a Bloom filter to reject keys that cannot exist."
+        }
+      ]
+    }
+  ]
+}

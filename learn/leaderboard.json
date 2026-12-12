@@ -1,0 +1,323 @@
+{
+  "title": "Design a real-time leaderboard",
+  "track": "System design",
+  "kind": "design",
+  "level": "Medium",
+  "position": 27,
+  "summary": "Show the top players and tell any player their exact rank, with scores changing constantly. A sorted set does it on one machine, and the follow-ups are about outgrowing one machine.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Clarify the requirements",
+      "body": "Ask: how many players, how often do scores change, is it all time, daily or weekly, do we need the top 100 only or the exact rank for every player, and how fresh must it be (seconds or minutes)? Ties need a rule too, for example earlier score wins.\n\nTwo read shapes matter: **top K** (a small, hot page everyone loads) and **my rank** (a point lookup for one player). Writes are score updates, usually far more frequent than anyone looks at the board."
+    },
+    {
+      "type": "calc",
+      "heading": "Does it fit in one machine",
+      "inputs": [
+        {
+          "id": "players",
+          "label": "Players",
+          "value": 50000000
+        },
+        {
+          "id": "bytes",
+          "label": "Bytes per entry in memory (id, score, overhead)",
+          "value": 100
+        },
+        {
+          "id": "updates",
+          "label": "Score updates per second at peak",
+          "value": 20000
+        },
+        {
+          "id": "boards",
+          "label": "Boards kept (daily, weekly, all time)",
+          "value": 3
+        }
+      ],
+      "outputs": [
+        {
+          "id": "mem",
+          "label": "Memory for one board",
+          "formula": "players * bytes",
+          "fmt": "bytes",
+          "note": "Around 5 GB. One large in-memory store can hold it."
+        },
+        {
+          "label": "Memory for all boards",
+          "formula": "players * bytes * boards",
+          "fmt": "bytes"
+        },
+        {
+          "label": "Writes per second across boards",
+          "formula": "updates * boards",
+          "fmt": "num",
+          "note": "Each operation is logarithmic in the board size, so this is comfortable for one primary."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Update path and read path",
+      "caption": "Press Play, or click the numbered dots to jump around.",
+      "alt": "Leaderboard architecture",
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "client",
+          "label": "Game client",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "api",
+          "kind": "service",
+          "label": "Score service",
+          "x": 270,
+          "y": 150
+        },
+        {
+          "id": "rd",
+          "kind": "cache",
+          "label": "Sorted set",
+          "sub": "score to player",
+          "x": 270,
+          "y": 50
+        },
+        {
+          "id": "db",
+          "kind": "db",
+          "label": "Score history",
+          "sub": "durable",
+          "x": 700,
+          "y": 150
+        },
+        {
+          "id": "q",
+          "kind": "queue",
+          "label": "Score events",
+          "x": 490,
+          "y": 250
+        },
+        {
+          "id": "w",
+          "kind": "worker",
+          "label": "Persister",
+          "x": 700,
+          "y": 250
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "c",
+          "to": "api",
+          "label": "score +50"
+        },
+        {
+          "id": "e2",
+          "from": "api",
+          "to": "rd",
+          "label": "update"
+        },
+        {
+          "id": "e3",
+          "from": "api",
+          "to": "q",
+          "label": "event"
+        },
+        {
+          "id": "e4",
+          "from": "q",
+          "to": "w"
+        },
+        {
+          "id": "e5",
+          "from": "w",
+          "to": "db",
+          "label": "write"
+        },
+        {
+          "id": "e6",
+          "from": "c",
+          "to": "rd",
+          "label": "top 10, my rank"
+        }
+      ],
+      "steps": [
+        {
+          "title": "A score changes",
+          "text": "A game server tells the score service that a player earned points. The service validates it (the client is never trusted to report its own score) and updates the board.",
+          "nodes": [
+            "c",
+            "api"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "One structure answers both questions",
+          "text": "A sorted set keeps players ordered by score. Adding or changing a score, finding a player's rank and reading the top K are all logarithmic. In Redis these are `ZADD`, `ZREVRANK` and `ZREVRANGE`.",
+          "nodes": [
+            "rd"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Record the event durably",
+          "text": "The in-memory board is fast, but memory can be lost. Each score event also goes to a queue so nothing depends on the board alone.",
+          "nodes": [
+            "q"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Persist in the background",
+          "text": "A worker drains the queue into a database that keeps the history. If the board is lost, it is rebuilt from this store, so the board is a fast view, not the only copy.",
+          "nodes": [
+            "w",
+            "db"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "title": "Reads go straight to the board",
+          "text": "Showing the top 10 or a player's rank reads the sorted set directly. The top page is identical for everyone, so cache it for a second or two and absorb a flood of reads.",
+          "nodes": [],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "How to rank when one machine is not enough",
+      "decision": "Suppose the board outgrows a single node, or write volume does. How do you split it?",
+      "pick": "Shard by score range for ranking, by player id only if ranks can be approximate",
+      "options": [
+        {
+          "name": "Shard by player id",
+          "pros": "Even load, simple routing of updates.",
+          "cons": "Top K needs a merge of the top K of every shard. Exact rank for one player needs the count of higher scores on all shards."
+        },
+        {
+          "name": "Shard by score range",
+          "pros": "Top K comes from the highest range only. A rank is the count in higher ranges plus the position inside one shard.",
+          "cons": "Uneven load as scores bunch up, and a player moving between ranges changes shard."
+        },
+        {
+          "name": "Approximate rank for most players",
+          "pros": "Exact only for the top, for everyone else show a percentile or a rank within a bucket. Very cheap.",
+          "cons": "Not exact, which is fine for many games but not for prize ranking."
+        }
+      ],
+      "why": "Most boards never need sharding at 50 million players. If asked, shard by score range and keep a small table of per range counts, so a player's rank is the sum of higher range counts plus the position inside their own shard."
+    },
+    {
+      "type": "callout",
+      "tone": "tip",
+      "title": "Time windows",
+      "body": "For daily and weekly boards, use a separate sorted set per window, named by the window (for example the date), and set an expiry on old ones. Resetting is then free, with no mass delete. Update all current windows on each score event."
+    },
+    {
+      "type": "text",
+      "heading": "Worked example: ties and rank",
+      "body": "A sorted set stores each player with a numeric score and returns rank by position. Redis-style sorted sets store the score as a double, which holds integers exactly up to 2^53. To make earlier achievers win ties, pack the key as `score * 2^20 + (2^20 - 1 - seconds_since_season_start)` for a season of under 12 days, or use fewer score bits and more time bits; check that the packed number stays under 2^53. With 50 million players and a score of 1,200, a player's rank is a skip list descent of about log2(50 million), roughly 26 comparisons, so a rank lookup takes microseconds."
+    },
+    {
+      "type": "text",
+      "heading": "Friends and regional boards",
+      "body": "A board of only your friends is a different shape: you cannot keep one sorted set per user for a million users cheaply. Fetch the scores of the user's friends, perhaps a few hundred, with one multi-get and sort them in the application. For regions or guilds keep one sorted set per group, which is natural because each is small. A global top 100 can be assembled from per-region tops by merging the top 100 of each."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How do you handle ties?",
+          "a": "Define a rule and encode it in the sort key, for example earlier achievement wins by combining the score with an inverted timestamp in the low bits of the key. Without it, order between equal scores is arbitrary."
+        },
+        {
+          "q": "What if the Redis node dies?",
+          "a": "Use a replica with failover, and the persistence the store offers. For the worst case rebuild the board by replaying scores from the database or the event log, which is why every change is also written durably."
+        },
+        {
+          "q": "How would you show a player's nearby ranks, for example 5 above and 5 below?",
+          "a": "Get the player's rank, then read a range by rank from rank minus 5 to rank plus 5. Both are logarithmic operations on a sorted set."
+        },
+        {
+          "q": "How do you stop cheating?",
+          "a": "Compute scores on the game server, not the client. Validate rates and plausibility, sign requests, and allow removing a player from the board retroactively."
+        },
+        {
+          "q": "Why not a database query with ORDER BY?",
+          "a": "Sorting millions of rows per request is far too slow, and an index on score still makes rank lookups a counting query. A sorted set keeps order incrementally."
+        },
+        {
+          "q": "Updates are hot for a few viral players. Problem?",
+          "a": "Updating one entry in a sorted set is cheap and atomic, so a hot member is fine. A hot cache key for the top page is the bigger concern, so serve it from a short lived copy."
+        },
+        {
+          "q": "How fresh must the top page be, and how do you serve it to millions of readers?",
+          "a": "Cache the top 100 for 1 to 5 seconds in the app tier or a CDN. A million readers then cost one sorted-set read per refresh interval. A player's own rank can be read live because it is one cheap call."
+        },
+        {
+          "q": "What if the game awards a prize at the end of the day? Exact rank now matters.",
+          "a": "Freeze the board at the cutoff: copy the final top N to durable storage, or compute from the event log in a batch job. Process late events by an agreed rule, so the winners list is reproducible and can be audited."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Which structure fits a leaderboard?",
+          "back": "A sorted set (skip list plus hash map), with logarithmic updates and rank lookups."
+        },
+        {
+          "front": "Complexity of finding a player's rank in a sorted set?",
+          "back": "O(log n)."
+        },
+        {
+          "front": "How do you reset a daily board cheaply?",
+          "back": "Use a new sorted set per day and expire the old one."
+        },
+        {
+          "front": "Why also persist scores in a database?",
+          "back": "The in-memory board can be lost, so it must be rebuildable."
+        },
+        {
+          "front": "How do you break ties?",
+          "back": "Put a rule in the sort key, such as an inverted timestamp so the earlier score ranks higher."
+        }
+      ]
+    }
+  ]
+}

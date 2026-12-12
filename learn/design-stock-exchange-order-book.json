@@ -1,0 +1,76 @@
+{
+  "title": "Design a stock exchange order book",
+  "track": "System design",
+  "kind": "design",
+  "level": "Hard",
+  "position": 617,
+  "summary": "Match buy and sell orders fairly and in microseconds. The interesting part is that the best design is a single-threaded matching engine fed by an ordered log, not a sharded fleet.",
+  "blocks": [
+    {"type": "text", "heading": "What the interviewer wants to hear first", "body": "Clarify scope: one asset class (equities), limit and market orders, cancel and amend, and a public market data feed. Ask about latency and fairness. The two requirements that shape everything are **deterministic ordering** (two people who send orders at nearly the same time must get a consistent, auditable outcome) and **low, predictable latency** (tens of microseconds inside the engine, not a good average with a bad tail).\n\nState the rule of the book early: orders match by **price-time priority**. The best price wins, and at the same price the order that arrived first wins. Everything else follows from keeping that rule exact."},
+    {"type": "calc", "heading": "Back-of-envelope numbers", "inputs": [
+      {"id": "orders", "label": "Peak orders per second (all symbols)", "value": 500000},
+      {"id": "events", "label": "Events per order (new, ack, fills, cancel)", "value": 3},
+      {"id": "bytes", "label": "Bytes per event in the log", "value": 100},
+      {"id": "hours", "label": "Trading hours per day", "value": 7}
+    ], "outputs": [
+      {"id": "eps", "label": "Events per second", "formula": "orders * events", "fmt": "num"},
+      {"label": "Log write rate", "formula": "eps * bytes", "fmt": "bytes", "unit": "per second", "note": "A few tens of megabytes a second is trivial for sequential disk writes, so throughput is not the hard part."},
+      {"label": "Log size per trading day", "formula": "eps * bytes * hours * 3600", "fmt": "bytes", "note": "Peak rate overstates the day, but it bounds it. Archive each day's log and keep it for audit."}
+    ]},
+    {"type": "diagram", "heading": "The order path", "caption": "Press Play, or click the numbered dots to jump around.", "alt": "Stock exchange order flow", "nodes": [
+      {"id": "c", "kind": "client", "label": "Trader", "sub": "broker or firm", "x": 90, "y": 170},
+      {"id": "gw", "kind": "service", "label": "Gateway", "sub": "auth, validate", "x": 290, "y": 170},
+      {"id": "risk", "kind": "service", "label": "Risk checks", "sub": "limits, balance", "x": 290, "y": 70},
+      {"id": "seq", "kind": "service", "label": "Sequencer", "sub": "assigns order no.", "x": 490, "y": 170},
+      {"id": "me", "kind": "service", "label": "Matching engine", "sub": "one thread", "x": 690, "y": 170},
+      {"id": "log", "kind": "queue", "label": "Event log", "sub": "replicated", "x": 490, "y": 270},
+      {"id": "md", "kind": "service", "label": "Market data", "sub": "book updates", "x": 690, "y": 70},
+      {"id": "sub", "kind": "client", "label": "Subscribers", "sub": "feeds, screens", "x": 490, "y": 70}
+    ], "edges": [
+      {"id": "e1", "from": "c", "to": "gw", "label": "order"},
+      {"id": "e2", "from": "gw", "to": "risk", "label": "pre-trade"},
+      {"id": "e3", "from": "risk", "to": "seq", "label": "accepted"},
+      {"id": "e4", "from": "seq", "to": "log", "label": "append"},
+      {"id": "e5", "from": "seq", "to": "me", "label": "in order"},
+      {"id": "e6", "from": "me", "to": "md", "label": "fills, depth"},
+      {"id": "e7", "from": "md", "to": "sub", "label": "multicast"}
+    ], "steps": [
+      {"title": "An order arrives", "text": "A broker sends a limit order, for example buy 100 shares at 50.10. The gateway authenticates the session, checks the message format and rejects anything malformed before it can touch the book.", "nodes": ["c", "gw"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Pre-trade risk checks", "text": "Cheap checks run before matching: does the firm have buying power, is the size within its limit, is the price within a sane band of the last trade. Rejecting here keeps bad orders out of the engine.", "nodes": ["risk"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "One sequencer fixes the order", "text": "Accepted orders go to a single sequencer, which stamps each with the next sequence number and appends it to a durable, replicated log. This number, not the wall clock, decides who was first.", "nodes": ["seq", "log"], "edges": ["e3", "e4"], "flow": ["e3", "e4"]},
+      {"title": "The engine matches on one thread", "text": "The matching engine reads the stream in sequence order and applies it to in-memory books. One thread per symbol group means no locks and no race on who gets the fill.", "nodes": ["me"], "edges": ["e5"], "flow": ["e5"]},
+      {"title": "Publish what changed", "text": "Fills and book changes are sent to a market data publisher. Subscribers receive the same stream through multicast so slow consumers cannot slow the engine down.", "nodes": ["md", "sub"], "edges": ["e6", "e7"], "flow": ["e6", "e7"]}
+    ]},
+    {"type": "text", "heading": "The order book itself", "body": "For each symbol keep two sides. **Bids** are buy orders sorted by price high to low, **asks** are sell orders sorted by price low to high. Each price level holds a FIFO queue of orders, so time priority is just queue order.\n\nA new buy order matches against the lowest asks while the ask price is at or below its limit. Whatever is left rests in the book at its own price. A market order is the same loop with no price limit. Cancel is the operation that needs care: keep a hash map from order id to its node in the level queue so cancel is O(1), not a scan."},
+    {"type": "code", "heading": "Core of the matching loop", "caption": "Sketch in Python. Real engines use pre-allocated arrays and integer prices in ticks, not floats.", "code": "class Book:\n    def __init__(self):\n        self.bids = SortedDict()   # price -> deque of orders, best = highest\n        self.asks = SortedDict()   # price -> deque of orders, best = lowest\n        self.by_id = {}            # order id -> (side, price, order) for O(1) cancel\n\n    def add(self, o):\n        side, opp = (self.bids, self.asks) if o.is_buy else (self.asks, self.bids)\n        while o.qty > 0 and opp:\n            price = opp.peekitem(0 if o.is_buy else -1)[0]\n            if not o.crosses(price):\n                break\n            level = opp[price]\n            while o.qty > 0 and level:\n                maker = level[0]\n                fill = min(o.qty, maker.qty)\n                emit_trade(maker, o, price, fill)   # trade price = resting order's price\n                o.qty -= fill; maker.qty -= fill\n                if maker.qty == 0:\n                    level.popleft(); self.by_id.pop(maker.id)\n            if not level:\n                del opp[price]\n        if o.qty > 0 and o.is_limit:\n            side.setdefault(o.price, deque()).append(o)\n            self.by_id[o.id] = o"},
+    {"type": "tradeoff", "heading": "Scaling the engine", "decision": "How do you handle more symbols and more orders than one core can match?", "pick": "Shard by symbol, one thread each", "options": [
+      {"name": "One global engine", "pros": "Simplest. One sequence for everything, easy audit.", "cons": "One core is the ceiling for all symbols together."},
+      {"name": "Shard by symbol, one thread each", "pros": "Symbols are independent, so there is no cross-shard locking. Each shard keeps a total order.", "cons": "Hot symbols still limit one shard. Orders that touch several symbols (spreads) need special handling."},
+      {"name": "Multi-threaded engine with locks", "pros": "Seems to use all cores on one book.", "cons": "Lock contention and cache misses cost more than the work saved. Latency becomes unpredictable and ordering harder to prove."}
+    ], "why": "Matching is tiny work per order, so the cost is memory access and coordination. A single writer that owns its data in cache beats parallel threads sharing it. Scale out by symbol, not inside a symbol."},
+    {"type": "table", "heading": "Failure and recovery", "columns": ["Concern", "Approach"], "rows": [
+      ["Engine crash", "State is a pure function of the sequenced log. Restart from the last snapshot and replay events after it."],
+      ["Hot standby", "A second engine consumes the same log and keeps an identical book. Failover is switching the active role, with a fencing token so only one engine publishes."],
+      ["Duplicate order on retry", "Clients send a unique client order id. The gateway drops repeats of an id it has already sequenced."],
+      ["Slow market data consumer", "Publish to everyone through multicast with sequence numbers. A client that falls behind requests a snapshot, it never back-pressures the engine."],
+      ["Audit and disputes", "The immutable log is the record. Every fill can be reproduced by replaying it."]
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Common trap", "body": "Do not shard one symbol's book across machines or put a database in the match path. A network hop per order adds hundreds of microseconds and breaks the single total order that makes the outcome defensible. Persist asynchronously from the log, never before matching."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Why a single thread? Is that not a waste of cores?", "a": "The work per order is small, a few hundred nanoseconds of in-memory operations. A single writer needs no locks, keeps its data in the CPU cache and gives a deterministic order. Cores are used by running many symbol shards, plus separate threads for the gateway, risk and publishing."},
+      {"q": "How do you guarantee fairness between two orders sent at the same instant?", "a": "Arrival at the sequencer decides, and that is recorded as a sequence number. Network paths can be made equal in length for colocated clients. The key point is that the rule is deterministic and logged, so any dispute is settled by reading the log."},
+      {"q": "What do you do with price-time priority when an order is amended?", "a": "Changing price or increasing size loses time priority and is treated as cancel plus new. Reducing size keeps priority. State that rule explicitly, because exchanges differ."},
+      {"q": "How is the log made durable without slowing matching?", "a": "Replicate each event to a quorum or a hot standby over a fast network and acknowledge when the replica has it. Matching proceeds in memory in parallel with that write, and acknowledgements to clients wait for it. Disk and database writes happen asynchronously from the log."},
+      {"q": "How does market data scale to many subscribers?", "a": "A separate publisher sends incremental updates through multicast with a sequence number per message, plus periodic snapshots. Subscribers detect gaps and recover from a snapshot service. Tiers such as top of book versus full depth let you control bandwidth."},
+      {"q": "How do you handle a market order when the book is empty or thin?", "a": "Match what is available and cancel the remainder, or reject, depending on the market rule. Many venues add price collars so a market order cannot trade far from the last price."},
+      {"q": "What changes for a crypto exchange?", "a": "The same engine design applies. The differences are 24 hour trading with no daily reset, fractional quantities stored as integers, and settlement being on-chain or internal ledger moves, which makes the balance and risk service the harder part."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "What is price-time priority?", "back": "Best price first, and among equal prices the earliest order first."},
+      {"front": "Why is the matching engine single-threaded?", "back": "No locks, cache-friendly, deterministic order. Scale out by sharding symbols."},
+      {"front": "What defines the order of events?", "back": "The sequence number from one sequencer, recorded in a replicated log."},
+      {"front": "How is cancel made O(1)?", "back": "A map from order id to its position in the price level queue."},
+      {"front": "How does the engine recover after a crash?", "back": "Load a snapshot and replay the log after it."}
+    ]}
+  ]
+}

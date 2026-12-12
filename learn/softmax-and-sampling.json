@@ -1,0 +1,310 @@
+{
+  "title": "Softmax, temperature and sampling",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 11,
+  "summary": "How a model's raw scores become probabilities, and how temperature, top-k and top-p decide which token a language model actually picks.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "From scores to probabilities",
+      "body": "A classifier or language model ends in a vector of raw scores called **logits**, one per class or token. Logits can be any real number, so they are not probabilities. **Softmax** fixes that: exponentiate each logit, then divide by the sum of all of them.\n\n`p_i = exp(z_i) / sum_j exp(z_j)`\n\nThe results are positive and add to 1. Exponentiating also exaggerates gaps: a logit 1 higher means a probability about 2.7 times bigger, whatever the other values are."
+    },
+    {
+      "type": "text",
+      "heading": "Worked numbers",
+      "body": "Logits `[2, 1, 0]`. Exponentials: 7.39, 2.72, 1.00. Their sum is 11.11. Probabilities: **0.665, 0.245, 0.090**.\n\nDivide the logits by a temperature `T` first. With `T = 0.5` the logits become `[4, 2, 0]`, exponentials 54.6, 7.39, 1.0, sum 63.0, so probabilities **0.867, 0.117, 0.016**: sharper. With `T = 2` the logits become `[1, 0.5, 0]`, exponentials 2.72, 1.65, 1.0, sum 5.37, so probabilities **0.506, 0.307, 0.186**: flatter.\n\nSo low temperature concentrates probability on the top choice, and high temperature spreads it out. As `T` goes to 0 you get greedy argmax, and as `T` goes to infinity you get a uniform choice."
+    },
+    {
+      "type": "widget",
+      "name": "softmax-temp",
+      "heading": "Try it: temperature, top-k and top-p",
+      "caption": "Drag temperature and watch the bars. Then switch on top-k or top-p and see which tokens get cut before sampling."
+    },
+    {
+      "type": "diagram",
+      "heading": "How a token is chosen",
+      "alt": "Decoding pipeline from logits to a sampled token",
+      "caption": "Each stage is a separate knob. Order matters: temperature first, then truncation.",
+      "nodes": [
+        {
+          "id": "m",
+          "kind": "ml",
+          "label": "Language model",
+          "sub": "next token",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "z",
+          "kind": "db",
+          "label": "Logits",
+          "sub": "one per token",
+          "x": 250,
+          "y": 150
+        },
+        {
+          "id": "t",
+          "kind": "service",
+          "label": "Temperature",
+          "sub": "divide by T",
+          "x": 430,
+          "y": 150
+        },
+        {
+          "id": "s",
+          "kind": "service",
+          "label": "Softmax",
+          "sub": "to probabilities",
+          "x": 610,
+          "y": 150
+        },
+        {
+          "id": "f",
+          "kind": "worker",
+          "label": "Top-k, top-p",
+          "sub": "cut the tail",
+          "x": 610,
+          "y": 270
+        },
+        {
+          "id": "p",
+          "kind": "external",
+          "label": "Sample token",
+          "sub": "append, repeat",
+          "x": 430,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "m",
+          "to": "z"
+        },
+        {
+          "id": "e2",
+          "from": "z",
+          "to": "t"
+        },
+        {
+          "id": "e3",
+          "from": "t",
+          "to": "s"
+        },
+        {
+          "id": "e4",
+          "from": "s",
+          "to": "f"
+        },
+        {
+          "id": "e5",
+          "from": "f",
+          "to": "p",
+          "label": "renormalise"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The model scores every token",
+          "text": "For a vocabulary of 50,000 to 200,000 tokens, the final layer outputs one logit per token for the next position.",
+          "nodes": [
+            "m",
+            "z"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Temperature rescales the gaps",
+          "text": "Dividing logits by T below 1 widens the gaps and makes the model confident. T above 1 shrinks them and makes it adventurous.",
+          "nodes": [
+            "t"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Softmax makes a distribution",
+          "text": "Now the scores are probabilities that add to 1.",
+          "nodes": [
+            "s"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Cut the unlikely tail",
+          "text": "Top-k keeps the k most likely tokens. Top-p (nucleus) keeps the smallest set whose probabilities add up to p. Everything else is set to zero and the rest is renormalised.",
+          "nodes": [
+            "f"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Draw one token",
+          "text": "A random draw from the trimmed distribution gives the next token. It is appended to the input and the loop runs again.",
+          "nodes": [
+            "p"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Decoding strategies compared",
+      "columns": [
+        "Strategy",
+        "How it picks",
+        "Good for",
+        "Weakness"
+      ],
+      "rows": [
+        [
+          "**Greedy**",
+          "Always the highest probability token",
+          "Short factual answers, classification labels",
+          "Repetitive loops, misses better full sequences"
+        ],
+        [
+          "**Beam search**",
+          "Keeps the best b partial sequences by total log probability",
+          "Translation, summarisation with a clear target",
+          "Bland, repetitive output for open-ended text"
+        ],
+        [
+          "**Temperature sampling**",
+          "Sample after rescaling",
+          "Creative writing",
+          "A long tail of weird tokens at high T"
+        ],
+        [
+          "**Top-k**",
+          "Sample from the k most likely",
+          "Simple tail control",
+          "Fixed k is too many when the model is sure and too few when it is unsure"
+        ],
+        [
+          "**Top-p (nucleus)**",
+          "Sample from the smallest set covering mass p",
+          "General chat, since the cutoff adapts to confidence",
+          "Another knob to tune with temperature"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Top-p by hand",
+      "body": "Probabilities after softmax, sorted: 0.50, 0.30, 0.10, 0.05, 0.05. With top-p 0.9, add tokens from the top until the running total reaches 0.9: 0.50, then 0.80, then 0.90. Keep the first three and drop the last two. Renormalise the survivors by dividing by 0.90, which gives 0.556, 0.333 and 0.111, and sample from those. Top-k 2 on the same list would keep only 0.50 and 0.30, renormalised to 0.625 and 0.375. **Min-p** is a newer variant: keep tokens whose probability is at least a fraction (say 0.1) of the top token's, so the cutoff also follows the model's confidence."
+    },
+    {
+      "type": "callout",
+      "tone": "idea",
+      "title": "Why top-p adapts and top-k does not",
+      "body": "If the model is nearly certain (one token has 0.97), top-p 0.9 keeps just that token. If it is unsure (many tokens near 0.05), top-p 0.9 keeps dozens. Top-k 40 keeps 40 tokens in both cases."
+    },
+    {
+      "type": "text",
+      "heading": "Softmax in training: cross-entropy",
+      "body": "With softmax followed by cross-entropy loss, the gradient with respect to each logit is simply `p_i - y_i`: the predicted probability minus 1 for the true class, minus 0 for the others. If the model gives the right class 0.9, the push is small (0.1). If it gives 0.01, the push is large (0.99). This clean form is the reason the two are always used together, and why frameworks fuse them into one numerically safe operation."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Numerical stability",
+      "body": "exp(1000) overflows. Softmax does not change if you subtract the same number from every logit, so implementations subtract the maximum logit first. Then the largest exponent is exp(0) = 1 and nothing overflows. Likewise for loss, use log-softmax (the log-sum-exp trick) rather than taking a log of a softmax that may have underflowed to 0."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Why exponentiate rather than just normalise the scores?",
+          "a": "Logits can be negative, and plain division would give nonsense. The exponential makes everything positive, is smooth and differentiable, and corresponds to treating logits as log-odds. It also gives the clean p minus y gradient with cross-entropy."
+        },
+        {
+          "q": "Softmax versus sigmoid?",
+          "a": "Sigmoid squashes one logit to a probability and suits binary or independent multi-label outputs. Softmax makes the classes compete and sum to 1, so it suits exactly-one-of-many. Softmax over two classes reduces to a sigmoid of the logit difference."
+        },
+        {
+          "q": "What does temperature 0 mean in practice?",
+          "a": "Dividing by 0 is undefined, so APIs treat it as greedy argmax. The output is then deterministic apart from tie-breaking and floating point differences on hardware."
+        },
+        {
+          "q": "Are softmax probabilities calibrated?",
+          "a": "Not necessarily. Modern deep networks are often overconfident. Temperature scaling on a validation set (fit one T to minimise log loss) is a cheap post-hoc fix that does not change the predicted class."
+        },
+        {
+          "q": "Why can a high temperature produce nonsense?",
+          "a": "It lifts thousands of low probability tokens. Even if each is tiny, together they carry a lot of mass, so a draw often lands in the tail. Top-p or top-k together with temperature prevents this."
+        },
+        {
+          "q": "Beam search versus sampling for chat models?",
+          "a": "Beam search maximises sequence likelihood, which tends to give generic, repetitive text because high probability is not the same as high quality. Sampling with top-p gives more varied, human-like output. Beam search stays useful where there is one right answer, such as translation."
+        },
+        {
+          "q": "Is top-p applied before or after temperature?",
+          "a": "Usually temperature first, then softmax, then top-k and top-p on the resulting probabilities. Order matters because temperature changes which tokens fit inside the cumulative mass."
+        },
+        {
+          "q": "Why does beam search compare sequences by summed log probabilities, and what is length normalisation?",
+          "a": "A sequence probability is the product of its token probabilities, so we add logs to avoid underflow. Every extra token adds a negative number, so short sequences win unfairly. Dividing the score by length (or length raised to a power) removes that bias."
+        },
+        {
+          "q": "What do repetition, frequency and presence penalties do?",
+          "a": "They subtract from the logits of tokens that already appeared, either by a flat amount if seen at all (presence) or in proportion to the count (frequency). They reduce loops at the cost of sometimes blocking words that should repeat, such as names or code identifiers."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Softmax formula?",
+          "back": "p_i = exp(z_i) / sum of exp(z_j). Outputs are positive and sum to 1."
+        },
+        {
+          "front": "Effect of low and high temperature?",
+          "back": "Low sharpens toward greedy. High flattens toward uniform."
+        },
+        {
+          "front": "Gradient of cross-entropy through softmax?",
+          "back": "Predicted probability minus the one-hot label, for each logit."
+        },
+        {
+          "front": "How is softmax kept from overflowing?",
+          "back": "Subtract the maximum logit from all logits first. The result is unchanged."
+        },
+        {
+          "front": "What is top-p 0.9?",
+          "back": "Sample only from the smallest set of top tokens whose probabilities add up to at least 0.9."
+        }
+      ]
+    }
+  ]
+}

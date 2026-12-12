@@ -1,0 +1,359 @@
+{
+  "title": "Clustering and k-means",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Starter",
+  "position": 31,
+  "summary": "Group unlabelled points by similarity. K-means is the standard answer, and the interview is mostly about where it breaks: the choice of k, bad starts, odd shapes, scale and outliers.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "The idea",
+      "body": "Clustering is **unsupervised**: there are no labels, only points, and you want groups where members resemble each other more than they resemble outsiders. Typical uses are customer segments, grouping documents, compressing colours in an image, and creating a feature (the cluster id) for another model.\n\nK-means picks `k` centres and says each point belongs to its nearest centre. It minimises the **within-cluster sum of squares**: the total of squared distances from each point to its own centre. Finding the global minimum is NP-hard, so the algorithm finds a good local one."
+    },
+    {
+      "type": "diagram",
+      "heading": "Lloyd's algorithm: assign, then move",
+      "caption": "The loop between Assign and Move is the whole algorithm. Each pass can only lower or keep the objective, so it must stop.",
+      "alt": "K-means loop",
+      "nodes": [
+        {
+          "id": "p",
+          "kind": "db",
+          "label": "Points",
+          "sub": "n rows, d features",
+          "x": 90,
+          "y": 170
+        },
+        {
+          "id": "c",
+          "kind": "ml",
+          "label": "Centroids",
+          "sub": "k of them",
+          "x": 300,
+          "y": 170
+        },
+        {
+          "id": "a",
+          "kind": "service",
+          "label": "Assign",
+          "sub": "nearest centre",
+          "x": 510,
+          "y": 70
+        },
+        {
+          "id": "u",
+          "kind": "service",
+          "label": "Move",
+          "sub": "centre = mean",
+          "x": 510,
+          "y": 270
+        },
+        {
+          "id": "o",
+          "kind": "db",
+          "label": "Clusters",
+          "sub": "final labels",
+          "x": 720,
+          "y": 170
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "p",
+          "to": "c",
+          "label": "pick k starts"
+        },
+        {
+          "id": "e2",
+          "from": "c",
+          "to": "a",
+          "label": "distances"
+        },
+        {
+          "id": "e3",
+          "from": "a",
+          "to": "u",
+          "label": "groups"
+        },
+        {
+          "id": "e4",
+          "from": "u",
+          "to": "c",
+          "label": "new centres"
+        },
+        {
+          "id": "e5",
+          "from": "u",
+          "to": "o",
+          "label": "no change"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Choose k and the starting centres",
+          "text": "You decide k. Starting centres are k data points. Good starts matter, so use k-means++ (below) rather than purely random picks.",
+          "nodes": [
+            "p",
+            "c"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Assign every point to its nearest centre",
+          "text": "Compute the distance from each point to each centre and take the smallest. That costs n times k times d operations per pass.",
+          "nodes": [
+            "a"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Move each centre to the mean of its group",
+          "text": "The mean is exactly the point that minimises squared distance to the group, which is why the update lowers the objective.",
+          "nodes": [
+            "u"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Repeat with the new centres",
+          "text": "Points near a boundary may switch groups, which moves the centres again. Usually it settles within tens of passes.",
+          "nodes": [],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Stop when nothing changes",
+          "text": "When no point switches cluster (or the objective improves by less than a tolerance), you are at a local minimum. Run several times with different starts and keep the lowest objective.",
+          "nodes": [
+            "o"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "widget",
+      "name": "kmeans",
+      "heading": "Try it: watch the rounds",
+      "caption": "Step through assign and move rounds, then restart from a different seed and see whether the groups change."
+    },
+    {
+      "type": "table",
+      "heading": "One-dimensional run by hand",
+      "columns": [
+        "Pass",
+        "Centres at start",
+        "Assignment of points 1, 2, 3, 10, 11",
+        "New centres"
+      ],
+      "rows": [
+        [
+          "1",
+          "1 and 2",
+          "1 goes to A. 2, 3, 10, 11 go to B",
+          "A = 1, B = (2+3+10+11)/4 = 6.5"
+        ],
+        [
+          "2",
+          "1 and 6.5",
+          "1, 2, 3 go to A. 10, 11 go to B",
+          "A = 2, B = 10.5"
+        ],
+        [
+          "3",
+          "2 and 10.5",
+          "Same as pass 2, nothing moves",
+          "Done. Objective = 2 + 0.5 = 2.5"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Choosing k",
+      "body": "There is no single right answer, which is itself a good thing to say.\n\n- **Elbow method:** plot the objective against k. It always falls as k grows, so look for the bend where gains become small. The bend is often unclear.\n- **Silhouette score:** for each point, a is its mean distance to its own cluster and b is its mean distance to the nearest other cluster. The score is (b minus a) divided by the larger of the two, between -1 and 1. Pick the k with the best average.\n- **Gap statistic:** compare the objective with that of random data.\n- **Use the purpose:** if the marketing team can run four campaigns, k is about four.\n\nAn illustration of the elbow: suppose the objective is 1000 at k = 1, 400 at k = 2, 200 at k = 3, 170 at k = 4 and 155 at k = 5. The first two additions remove 600 and 200, then the gains collapse to 30 and 15, so k = 3 is the bend. On real data the curve is often smoother, so confirm with silhouette or stability under resampling."
+    },
+    {
+      "type": "calc",
+      "heading": "Silhouette for one point",
+      "inputs": [
+        {
+          "id": "a",
+          "label": "Mean distance to own cluster (a)",
+          "value": 1.2
+        },
+        {
+          "id": "b",
+          "label": "Mean distance to nearest other cluster (b)",
+          "value": 3.0
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Silhouette (b - a) / b",
+          "formula": "(b - a) / b",
+          "fmt": "num",
+          "note": "This form holds when b is larger than a, the healthy case. Close to 1 means well placed, near 0 means on a boundary, negative means probably in the wrong cluster."
+        }
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "decision": "How should the starting centres be picked?",
+      "pick": "k-means++",
+      "options": [
+        {
+          "name": "Random points",
+          "pros": "Trivial, no extra pass.",
+          "cons": "Two centres can land in one natural cluster, leaving another with none. Results vary a lot."
+        },
+        {
+          "name": "k-means++",
+          "pros": "First centre is random, each next one is chosen with probability proportional to its squared distance from the nearest chosen centre. Spreads starts out and has a proven expected approximation bound.",
+          "cons": "k sequential passes over the data to seed."
+        },
+        {
+          "name": "Many random restarts",
+          "pros": "Simple, parallel, guards against bad luck.",
+          "cons": "Multiplies the cost, and still no guarantee."
+        }
+      ],
+      "why": "Libraries default to k-means++ plus several restarts. Mention both."
+    },
+    {
+      "type": "table",
+      "heading": "Alternatives and when to reach for them",
+      "columns": [
+        "Method",
+        "Strength",
+        "Weakness"
+      ],
+      "rows": [
+        [
+          "K-means",
+          "Fast, scales to millions of rows, simple to explain",
+          "Needs k, assumes round clusters of similar size, sensitive to outliers and scale"
+        ],
+        [
+          "K-medoids",
+          "Centres are real points, robust to outliers",
+          "Slower, needs pairwise distances"
+        ],
+        [
+          "Gaussian mixture (EM)",
+          "Soft assignments, elliptical clusters of different sizes",
+          "Needs k, can get stuck in local optima, more parameters"
+        ],
+        [
+          "Hierarchical",
+          "No k up front, dendrogram shows structure",
+          "Quadratic memory and time, cannot undo a merge"
+        ],
+        [
+          "DBSCAN",
+          "Finds arbitrary shapes, labels noise, no k",
+          "Struggles with clusters of different density, two parameters to tune"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "Forgetting to scale features: a column in dollars drowns out a column in years, because distance is dominated by large ranges. Using k-means on categorical data (means of categories are meaningless: use k-modes or Gower distance). Trusting clusters because the algorithm returned them: k-means will happily split uniform noise into k groups."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Does k-means always converge? To the best answer?",
+          "a": "It always converges, because each step lowers or keeps the objective and there are finitely many assignments. But only to a local minimum that depends on the start, so run several starts."
+        },
+        {
+          "q": "What is the time complexity?",
+          "a": "About O(n k d) per pass, times the number of passes. For huge data, use mini-batch k-means, which updates centres from small random batches."
+        },
+        {
+          "q": "What shapes does k-means fail on?",
+          "a": "Two concentric rings, crescents, and long thin clusters, because it carves space into convex regions around centres. Elongated clusters of very different sizes also get cut badly. DBSCAN or spectral clustering handles the odd shapes."
+        },
+        {
+          "q": "How do outliers affect it?",
+          "a": "A far-away point drags its centre towards it, because the mean is not robust. Remove outliers first, or use k-medoids, or give outliers their own treatment."
+        },
+        {
+          "q": "How do you check that the clusters are any good with no labels?",
+          "a": "Silhouette or other internal scores, stability when you resample the data, and whether the groups differ in ways that matter on columns you did not cluster on. Ultimately, whether the business action based on them works."
+        },
+        {
+          "q": "How does a Gaussian mixture relate to k-means?",
+          "a": "K-means is the limit of a mixture of spherical Gaussians with equal variance, when assignments become hard. EM for the mixture gives probabilities of membership instead."
+        },
+        {
+          "q": "What happens in high dimensions?",
+          "a": "Distances between points become nearly equal, so nearest and farthest look alike. Reduce dimensions first (PCA), or use a better embedding of the data, before clustering."
+        },
+        {
+          "q": "What if a cluster ends up empty?",
+          "a": "It happens when a centre has no nearest points, usually after a poor start. Libraries re-seed that centre, often at the point farthest from its centre, and then continue. Seeding with k-means++ and running several restarts makes it rare."
+        },
+        {
+          "q": "Can you use k-means on text embeddings, where cosine is the natural measure?",
+          "a": "Normalise each vector to length 1 first. Then squared Euclidean distance equals 2 minus 2 times cosine, so ordinary k-means groups by direction. This is often called spherical k-means. Renormalise the centres after each update if you want them on the sphere too."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What does k-means minimise?",
+          "back": "The sum of squared distances from points to their assigned centre."
+        },
+        {
+          "front": "Why does the centre update use the mean?",
+          "back": "The mean is the point with the smallest total squared distance to the group."
+        },
+        {
+          "front": "What is k-means++?",
+          "back": "A seeding rule: each new centre is picked with probability proportional to its squared distance from the existing centres."
+        },
+        {
+          "front": "Silhouette near zero means what?",
+          "back": "The point sits on the border between two clusters."
+        },
+        {
+          "front": "Which method labels noise points and needs no k?",
+          "back": "DBSCAN."
+        }
+      ]
+    }
+  ]
+}

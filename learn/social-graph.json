@@ -1,0 +1,327 @@
+{
+ "title": "Design a social graph (followers and friend suggestions)",
+ "track": "System design",
+ "kind": "design",
+ "level": "Hard",
+ "position": 29,
+ "summary": "Store who follows whom, answer follower and mutual friend questions fast, and suggest people you may know. The celebrity account and the two hop query are the hard parts.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "Scope it",
+   "body": "First decide the edge type. **Follow** is directed (I follow you, you need not follow me), **friendship** is mutual and usually stored as two directed edges. Then list the queries: am I following X, list a user's followers (paged), list who a user follows, counts, mutual connections, and suggestions.\n\nAssumptions: 500 million users, 200 follows per user on average, so about 100 billion edges, with a few accounts holding more than 100 million followers. Reads dominate writes, but a follow must show up quickly for its author."
+  },
+  {
+   "type": "calc",
+   "heading": "How big is the edge set",
+   "inputs": [
+    {
+     "id": "users",
+     "label": "Users",
+     "value": 500000000
+    },
+    {
+     "id": "avg",
+     "label": "Average follows per user",
+     "value": 200
+    },
+    {
+     "id": "bytes",
+     "label": "Bytes per edge (both ids, time, indexes)",
+     "value": 40
+    },
+    {
+     "id": "dir",
+     "label": "Copies (by follower and by followee)",
+     "value": 2
+    }
+   ],
+   "outputs": [
+    {
+     "id": "edges",
+     "label": "Edges in total",
+     "formula": "users * avg",
+     "fmt": "num"
+    },
+    {
+     "label": "Storage for all edges",
+     "formula": "edges * bytes * dir",
+     "fmt": "bytes",
+     "note": "Several terabytes: too big for one machine, small enough for a modest sharded cluster."
+    }
+   ]
+  },
+  {
+   "type": "diagram",
+   "heading": "Writes, reads and suggestions",
+   "caption": "Press Play, or click the numbered dots to jump around.",
+   "alt": "Social graph architecture",
+   "nodes": [
+    {
+     "id": "c",
+     "kind": "client",
+     "label": "App",
+     "x": 70,
+     "y": 150
+    },
+    {
+     "id": "api",
+     "kind": "service",
+     "label": "Graph service",
+     "x": 270,
+     "y": 150
+    },
+    {
+     "id": "g",
+     "kind": "db",
+     "label": "Edge store",
+     "sub": "sharded by user",
+     "x": 490,
+     "y": 60
+    },
+    {
+     "id": "cc",
+     "kind": "cache",
+     "label": "Counts, lists",
+     "sub": "hot users",
+     "x": 490,
+     "y": 150
+    },
+    {
+     "id": "q",
+     "kind": "queue",
+     "label": "Follow events",
+     "x": 490,
+     "y": 260
+    },
+    {
+     "id": "job",
+     "kind": "worker",
+     "label": "Suggestion job",
+     "sub": "offline",
+     "x": 700,
+     "y": 260
+    },
+    {
+     "id": "rk",
+     "kind": "ml",
+     "label": "Ranker",
+     "sub": "scores candidates",
+     "x": 700,
+     "y": 150
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "c",
+     "to": "api",
+     "label": "follow(B)"
+    },
+    {
+     "id": "e2",
+     "from": "api",
+     "to": "g",
+     "label": "write 2 edges"
+    },
+    {
+     "id": "e3",
+     "from": "api",
+     "to": "cc",
+     "label": "read first"
+    },
+    {
+     "id": "e4",
+     "from": "api",
+     "to": "q",
+     "label": "event"
+    },
+    {
+     "id": "e5",
+     "from": "q",
+     "to": "job"
+    },
+    {
+     "id": "e6",
+     "from": "job",
+     "to": "rk",
+     "label": "candidates"
+    }
+   ],
+   "steps": [
+    {
+     "title": "A follow is two writes",
+     "text": "When A follows B, the service writes the edge A to B in two forms: one keyed by A (who A follows) and one keyed by B (B's followers). Each answers one query with a single shard lookup, at the price of storing everything twice.",
+     "nodes": [
+      "c",
+      "api",
+      "g"
+     ],
+     "edges": [
+      "e1",
+      "e2"
+     ],
+     "flow": [
+      "e1",
+      "e2"
+     ]
+    },
+    {
+     "title": "Reads hit a cache first",
+     "text": "Follower counts and the first page of a popular user's follower list change slowly relative to how often they are read, so they are cached. Counts are kept in their own counters, not recomputed by counting edges.",
+     "nodes": [
+      "cc"
+     ],
+     "edges": [
+      "e3"
+     ],
+     "flow": [
+      "e3"
+     ]
+    },
+    {
+     "title": "Emit an event for everything else",
+     "text": "The follow also becomes an event. Feeds, notifications and the suggestion system learn about it from the stream instead of the graph service calling each of them.",
+     "nodes": [
+      "q"
+     ],
+     "edges": [
+      "e4"
+     ],
+     "flow": [
+      "e4"
+     ]
+    },
+    {
+     "title": "Suggestions are computed offline",
+     "text": "A batch or streaming job finds people two hops away: followed by people you follow, with many shared connections. Doing this per request would fan out across shards, so results are precomputed.",
+     "nodes": [
+      "job"
+     ],
+     "edges": [
+      "e5"
+     ],
+     "flow": [
+      "e5"
+     ]
+    },
+    {
+     "title": "Rank the candidates",
+     "text": "A model scores each candidate with features such as mutual connections, shared groups or contacts, and recent interactions, and removes people already followed or blocked. The top few are stored for the user to read quickly.",
+     "nodes": [
+      "rk"
+     ],
+     "edges": [
+      "e6"
+     ],
+     "flow": [
+      "e6"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "tradeoff",
+   "heading": "Where to store the graph",
+   "decision": "The data is edges. Which store fits?",
+   "pick": "Sharded key value or relational edge table",
+   "options": [
+    {
+     "name": "Relational edge table",
+     "pros": "Familiar, indexes on both columns, transactions for follow plus counter.",
+     "cons": "Needs sharding by user id at this scale. Multi hop queries across shards are expensive."
+    },
+    {
+     "name": "Wide column or key value store",
+     "pros": "Scales out easily. A user's adjacency list is one partition, paged by key.",
+     "cons": "No joins, so any two hop logic lives in your own code or batch jobs."
+    },
+    {
+     "name": "Native graph database",
+     "pros": "Natural multi hop queries such as friends of friends.",
+     "cons": "Harder to scale horizontally at billions of edges, so use it for a bounded, analytic subset."
+    }
+   ],
+   "why": "For this workload, sharded edge storage handles the online queries (one hop, by user). Multi hop work such as suggestions runs offline over a copy of the data, where joins and graph processing are acceptable."
+  },
+  {
+   "type": "text",
+   "heading": "Worked example: why suggestions are offline",
+   "body": "A user follows 200 accounts and each of those follows 200 more. Expanding two hops touches **200 x 200 = 40,000** candidate entries for one user, spread across up to 200 shards. Doing that per page view for hundreds of millions of users is not possible, but a nightly job can do it with joins over a copy of the edges.\n\nThe job counts how often each candidate appears. A person reached through 12 different followees is a much stronger suggestion than one reached through 1. Capping the expansion at, say, the 50 closest followees per user bounds the work, and skipping intermediates with millions of followers removes noise."
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "The celebrity problem",
+   "body": "A user with 100 million followers breaks the average case: listing, counting and any fan out work for that one user is huge, and one partition becomes a hot spot. Page followers with a cursor (never an offset), keep their counter separate and cached, split their adjacency list across several partitions, and treat them differently in suggestions and feeds."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-up questions you should expect",
+   "items": [
+    {
+     "q": "How do you compute mutual friends of A and B?",
+     "a": "Fetch both adjacency lists and intersect them. For two ordinary users this is cheap. Sort the lists by id and merge, or use a hash set for the smaller list. For a celebrity, intersect with the smaller list only, checking each id against the big one."
+    },
+    {
+     "q": "How do you give 'friends of friends' suggestions at scale?",
+     "a": "Offline: for each user, take their followees, take those people's followees, count how often each candidate appears, drop people already followed, rank. Cap the number of friends expanded per user, as very popular intermediate nodes add noise and cost."
+    },
+    {
+     "q": "How do you keep follower counts correct?",
+     "a": "Update a counter on follow and unfollow, as an event processed at least once with an idempotent update, and recompute periodically from the edges to heal drift. Exact real time counts are rarely required, display a rounded number for large values."
+    },
+    {
+     "q": "How do you page a huge follower list?",
+     "a": "Cursor paging on the primary key order (such as time of follow plus id), not offset paging, which gets slower as the offset grows and misses items when the list changes."
+    },
+    {
+     "q": "How do you shard, and what breaks?",
+     "a": "Shard by user id so a user's list is on one shard. Hot users still cause hot shards, and queries that join two users cross shards. Accept two lookups instead of a join."
+    },
+    {
+     "q": "How do blocks and privacy fit in?",
+     "a": "A block is another edge type that is checked on reads and removes follow edges both ways. Private accounts need an approval state on the follow edge: requested, accepted, and reads filter on accepted."
+    },
+    {
+     "q": "Should follow be strongly consistent?",
+     "a": "The author should see their own follow immediately (read your writes), others can see it a moment later. Updating both directed edges in one transaction is hard across shards, so write both and repair with a retry job if one fails."
+    },
+    {
+     "q": "How do you answer 'does A follow B' quickly?",
+     "a": "It is a point read on the key (A, B), or in the adjacency partition of A. No scan is needed. For a very hot check, such as showing a follow button on every row of a list, batch the ids into one multi-get and cache the results briefly."
+    },
+    {
+     "q": "A follow and an unfollow arrive out of order through the queue. What happens?",
+     "a": "Counters and derived lists can end up wrong. Stamp each change with a per-edge version or timestamp, apply only if newer than what is stored, and treat the edge table as the source of truth that periodic repair jobs compare counters against."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "Why store each follow edge twice?",
+     "back": "Once by follower and once by followee, so both 'who do I follow' and 'who follows me' are single shard lookups."
+    },
+    {
+     "front": "Why cursor and not offset paging for followers?",
+     "back": "Offsets get slower with depth and skip or repeat items when the list changes."
+    },
+    {
+     "front": "How are people you may know found?",
+     "back": "Count candidates reached in two hops, remove existing connections, then rank by features."
+    },
+    {
+     "front": "What is special about a celebrity account?",
+     "back": "Its huge list and counter make hot spots, so they need cached counters and split partitions."
+    },
+    {
+     "front": "Why precompute suggestions offline?",
+     "back": "Two hop queries fan out across shards and are too slow per request."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,397 @@
+{
+ "title": "Design a rate limiter",
+ "track": "System design",
+ "kind": "design",
+ "level": "Medium",
+ "position": 10,
+ "summary": "Cap how many requests a caller can make in a time window, across many servers, without slowing every request down. The interview is about choosing an algorithm and keeping counters correct under concurrency.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "Clarify before you design",
+   "body": "Ask what is being limited (user, API key, IP, endpoint), where the limiter lives (client, API gateway, inside each service), and what happens to rejected calls (drop with HTTP 429, queue, or degrade). Ask whether the limit must be exact or whether being off by a few percent is fine.\n\nGood working assumptions: a **gateway-level limiter** for a public API, limits per API key such as **100 requests per minute**, tens of thousands of requests per second overall, and the limiter must add **only a millisecond or two** to each call. If the limiter itself is down, the API should keep serving (fail open) unless the limit protects something fragile."
+  },
+  {
+   "type": "widget",
+   "heading": "Feel the token bucket",
+   "name": "token-bucket",
+   "caption": "Send bursts and watch the bucket drain, then refill at a steady rate. Capacity decides how big a burst is allowed; refill rate decides the long-run average."
+  },
+  {
+   "type": "diagram",
+   "heading": "Where the limiter sits",
+   "caption": "Press Play, or click the numbered dots to jump around.",
+   "alt": "Distributed rate limiter architecture",
+   "nodes": [
+    {
+     "id": "c",
+     "kind": "client",
+     "label": "Client",
+     "x": 70,
+     "y": 150
+    },
+    {
+     "id": "gw",
+     "kind": "lb",
+     "label": "API gateway",
+     "sub": "limiter check",
+     "x": 250,
+     "y": 150
+    },
+    {
+     "id": "rl",
+     "kind": "service",
+     "label": "Limiter logic",
+     "sub": "stateless",
+     "x": 430,
+     "y": 150
+    },
+    {
+     "id": "rs",
+     "kind": "cache",
+     "label": "Redis",
+     "sub": "counters",
+     "x": 640,
+     "y": 150
+    },
+    {
+     "id": "rules",
+     "kind": "db",
+     "label": "Rules store",
+     "sub": "limits per key",
+     "x": 430,
+     "y": 270
+    },
+    {
+     "id": "api",
+     "kind": "service",
+     "label": "Backend API",
+     "x": 250,
+     "y": 270
+    },
+    {
+     "id": "mon",
+     "kind": "queue",
+     "label": "Metrics",
+     "sub": "rejects, usage",
+     "x": 640,
+     "y": 270
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "c",
+     "to": "gw"
+    },
+    {
+     "id": "e2",
+     "from": "gw",
+     "to": "rl",
+     "label": "check"
+    },
+    {
+     "id": "e3",
+     "from": "rl",
+     "to": "rs",
+     "label": "atomic update"
+    },
+    {
+     "id": "e4",
+     "from": "rl",
+     "to": "rules",
+     "label": "load limits"
+    },
+    {
+     "id": "e5",
+     "from": "gw",
+     "to": "api",
+     "label": "allowed"
+    },
+    {
+     "id": "e6",
+     "from": "rl",
+     "to": "mon",
+     "label": "async"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Check before doing any work",
+     "text": "Every request passes the gateway first. Rejecting here is cheap: a blocked call never reaches the backend, which is the whole point.",
+     "nodes": [
+      "c",
+      "gw",
+      "rl"
+     ],
+     "edges": [
+      "e1",
+      "e2"
+     ],
+     "flow": [
+      "e1",
+      "e2"
+     ]
+    },
+    {
+     "title": "Counters live in shared memory",
+     "text": "Gateway instances are stateless, so the counter must be shared or each instance would allow its own full quota. Redis keeps one counter per key and answers in well under a millisecond.",
+     "nodes": [
+      "rs"
+     ],
+     "edges": [
+      "e3"
+     ],
+     "flow": [
+      "e3"
+     ]
+    },
+    {
+     "title": "Make the update atomic",
+     "text": "Read, decide and write must be one step. A Lua script or a single INCR in Redis does this. Two separate commands let concurrent requests both read the same count and both pass.",
+     "nodes": [],
+     "edges": [],
+     "focus": [
+      "rs"
+     ]
+    },
+    {
+     "title": "Limits come from a rules store",
+     "text": "Different plans and endpoints have different limits. The limiter loads rules from a store and caches them locally, so changing a limit needs no deploy.",
+     "nodes": [
+      "rules"
+     ],
+     "edges": [
+      "e4"
+     ],
+     "flow": [
+      "e4"
+     ]
+    },
+    {
+     "title": "Allowed requests go through",
+     "text": "If the counter says yes, the gateway forwards the call. If not it answers 429 with a Retry-After header so well-behaved clients know when to come back.",
+     "nodes": [
+      "api"
+     ],
+     "edges": [
+      "e5"
+     ],
+     "flow": [
+      "e5"
+     ]
+    },
+    {
+     "title": "Observe without blocking",
+     "text": "Rejections and usage are sent to a metrics pipeline asynchronously. You need them to tune limits and spot abusers, but never to wait for them.",
+     "nodes": [
+      "mon"
+     ],
+     "edges": [
+      "e6"
+     ],
+     "flow": [
+      "e6"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "heading": "The five algorithms",
+   "columns": [
+    "Algorithm",
+    "How it works",
+    "Memory per key",
+    "Weakness"
+   ],
+   "rows": [
+    [
+     "**Fixed window counter**",
+     "Count requests in each clock minute, reset at the boundary",
+     "One counter",
+     "A burst of 2x the limit can pass across a window edge"
+    ],
+    [
+     "**Sliding window log**",
+     "Store a timestamp per request, drop the old ones",
+     "One entry per request",
+     "Exact, but memory grows with the limit"
+    ],
+    [
+     "**Sliding window counter**",
+     "Weight the previous window's count by how much of it still overlaps",
+     "Two counters",
+     "An approximation, but usually within a few percent"
+    ],
+    [
+     "**Token bucket**",
+     "Bucket refills at a steady rate, each request takes a token",
+     "Token count and last refill time",
+     "Allows bursts up to capacity, by design"
+    ],
+    [
+     "**Leaky bucket**",
+     "Requests join a queue drained at a fixed rate",
+     "Queue",
+     "Smooths output but adds delay, and old requests can starve new ones"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "heading": "Worked example: sliding window counter",
+   "body": "Limit: 100 requests per minute. The previous minute had **84** requests, and we are **25 percent** of the way into the current minute, which has **36** so far. The estimate is `36 + 84 * (1 - 0.25) = 99`. The next request makes it 100, which is still allowed; the one after that is rejected.\n\nThe estimate assumes the 84 earlier requests were spread evenly across the previous minute. If they all arrived in its last second, the real count is higher than 99, which is the approximation error you accept in exchange for two counters per key."
+  },
+  {
+   "type": "tradeoff",
+   "heading": "Choosing the algorithm",
+   "decision": "Public APIs usually want to tolerate short bursts but cap the average rate.",
+   "pick": "Token bucket",
+   "options": [
+    {
+     "name": "Fixed window",
+     "pros": "Trivial to build, one INCR with an expiry.",
+     "cons": "Boundary bursts: 100 calls at 12:00:59 and 100 more at 12:01:00."
+    },
+    {
+     "name": "Sliding window counter",
+     "pros": "Smooth limit with two counters, cheap and close to exact.",
+     "cons": "Approximate, assumes requests were evenly spread in the previous window."
+    },
+    {
+     "name": "Token bucket",
+     "pros": "Two numbers per key, supports bursts, used by large API providers.",
+     "cons": "Two parameters to explain and tune. Does not give a hard cap per fixed minute."
+    }
+   ],
+   "why": "Token bucket matches how real clients behave (idle, then a burst) and costs two fields per key. Use a sliding window counter when the product promise is a strict count per minute."
+  },
+  {
+   "type": "calc",
+   "heading": "Sizing the counter store",
+   "inputs": [
+    {
+     "id": "users",
+     "label": "Active keys",
+     "value": 10000000
+    },
+    {
+     "id": "rules",
+     "label": "Limit rules per key (endpoint tiers)",
+     "value": 3
+    },
+    {
+     "id": "bytes",
+     "label": "Bytes per counter incl. key overhead",
+     "value": 100
+    },
+    {
+     "id": "rps",
+     "label": "Peak checks per second",
+     "value": 100000
+    }
+   ],
+   "outputs": [
+    {
+     "id": "n",
+     "label": "Counters in memory",
+     "formula": "users * rules",
+     "fmt": "num"
+    },
+    {
+     "label": "Memory needed",
+     "formula": "n * bytes",
+     "fmt": "bytes",
+     "note": "A few GB fits on one Redis node, so the real limit is throughput, not memory."
+    },
+    {
+     "label": "Checks per second per node if split over 4 shards",
+     "formula": "rps / 4",
+     "fmt": "num",
+     "note": "One Redis node handles on the order of 100,000 simple commands per second, and a Lua script costs more than a plain INCR, so shard by key to leave headroom."
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "heading": "Atomic token bucket in Redis (sketch)",
+   "caption": "One Lua script runs as a single atomic step. Here the caller passes the time in; that trusts every gateway clock. To avoid skew, read time inside the script with the Redis TIME command instead.",
+   "code": "-- KEYS[1] = bucket key; ARGV = capacity, refill_per_sec, now_ms, cost\nlocal b = redis.call('HMGET', KEYS[1], 'tokens', 'ts')\nlocal tokens = tonumber(b[1]) or tonumber(ARGV[1])\nlocal ts = tonumber(b[2]) or tonumber(ARGV[3])\ntokens = math.min(tonumber(ARGV[1]), tokens + (ARGV[3] - ts) / 1000 * ARGV[2])\nlocal ok = tokens >= tonumber(ARGV[4])\nif ok then tokens = tokens - ARGV[4] end\nredis.call('HSET', KEYS[1], 'tokens', tokens, 'ts', ARGV[3])\nredis.call('PEXPIRE', KEYS[1], 60000)\nreturn ok and 1 or 0"
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Common mistake",
+   "body": "Doing GET, compare, then SET from the application. Under concurrency two requests read the same value and both succeed, so the limit leaks exactly when traffic is highest. Use an atomic operation or a script."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-up questions you should expect",
+   "items": [
+    {
+     "q": "How do you rate limit across many gateway servers?",
+     "a": "Keep counters in a shared store such as Redis, keyed by user and rule, and update them atomically. Sticky routing is not enough because a client can be spread across gateways by retries and failover."
+    },
+    {
+     "q": "What if Redis is down or slow?",
+     "a": "Decide per use case. For a public API usually fail open with a short timeout and a local fallback limit, so an outage does not take the whole product down. For protecting an expensive or fragile resource, fail closed."
+    },
+    {
+     "q": "What does the client see when limited?",
+     "a": "HTTP 429 Too Many Requests with a Retry-After header, and ideally headers such as the limit, remaining quota and reset time so clients can back off instead of hammering."
+    },
+    {
+     "q": "How do you avoid adding latency to every call?",
+     "a": "One network round trip to a nearby Redis, a single atomic command, a pooled connection, and a local cache for rules. If even that is too much, let each gateway take a batch of tokens from the shared counter and spend them locally."
+    },
+    {
+     "q": "How do you handle clock differences between servers?",
+     "a": "Use the Redis server's time or a single time source inside the script, not each gateway's clock. Token bucket only needs elapsed time, so small skew has little effect."
+    },
+    {
+     "q": "How do you rate limit by IP when many users share one IP?",
+     "a": "IP limits are a coarse first layer set generously, because NAT and offices put thousands of people behind one address. Apply the tighter limit per authenticated user or API key, and combine signals for anonymous traffic."
+    },
+    {
+     "q": "How do you deal with a hot key, such as one huge customer?",
+     "a": "Shard counters by key, give large customers their own limits and capacity, and use local token batching so that one key does not turn into millions of Redis calls per second."
+    },
+    {
+     "q": "Should limiting be a library or a separate service?",
+     "a": "A separate service or gateway plugin gives one consistent policy and one place to change it. A library avoids a network hop but needs every language and team to adopt and upgrade it."
+    },
+    {
+     "q": "How do you rate limit across several regions?",
+     "a": "A single global counter adds a cross-region round trip to every call. Usual options are a limiter per region with the quota split between regions (simple, slightly under-uses the quota), or regional counters synchronised in the background, accepting that a user can briefly exceed the limit. Choose by how strict the promise is."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "Why can a fixed window let through twice the limit?",
+     "back": "A burst at the end of one window and the start of the next both count against fresh counters."
+    },
+    {
+     "front": "What two values does a token bucket store per key?",
+     "back": "The current token count and the timestamp of the last refill."
+    },
+    {
+     "front": "Which status code and header signal a rate limit?",
+     "back": "HTTP 429, with Retry-After telling the client when to retry."
+    },
+    {
+     "front": "Why must the counter update be atomic?",
+     "back": "Otherwise concurrent requests read the same count and all pass, so the limit leaks under load."
+    },
+    {
+     "front": "Fail open or fail closed when the limiter store is down?",
+     "back": "Usually open for public APIs so an outage is not amplified, closed only when protecting something fragile."
+    }
+   ]
+  }
+ ]
+}

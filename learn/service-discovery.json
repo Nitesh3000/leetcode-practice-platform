@@ -1,0 +1,63 @@
+{
+  "title": "Service discovery",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 211,
+  "summary": "How services find each other when instances come and go every few minutes. Registries, heartbeats, client-side versus server-side lookup, DNS and Kubernetes.",
+  "blocks": [
+    {"type": "text", "heading": "Why hard-coded addresses stop working", "body": "In a cloud or container setup, instances are created and destroyed constantly by autoscaling, deploys and failures, and each new one gets a new IP address. A service that needs to call `payments` cannot keep a fixed list of addresses. It needs a way to ask **where are the healthy instances of payments right now?**\n\nService discovery is that answer: a registry of live instances, kept fresh automatically, plus a way for callers to use it."},
+    {"type": "diagram", "heading": "Register, heartbeat, look up, call", "caption": "Press Play, or click the numbered dots.", "alt": "Instances register with a registry and a client looks them up", "nodes": [
+      {"id": "cl", "kind": "service", "label": "Order service", "sub": "the caller", "x": 70, "y": 270},
+      {"id": "reg", "kind": "db", "label": "Registry", "sub": "etcd, Consul", "x": 320, "y": 150},
+      {"id": "i1", "kind": "service", "label": "Payments 1", "x": 570, "y": 50},
+      {"id": "i2", "kind": "service", "label": "Payments 2", "x": 570, "y": 150},
+      {"id": "i3", "kind": "service", "label": "Payments 3", "x": 570, "y": 250}
+    ], "edges": [
+      {"id": "e1", "from": "i1", "to": "reg", "label": "register"},
+      {"id": "e2", "from": "i2", "to": "reg", "label": "heartbeat"},
+      {"id": "e3", "from": "i3", "to": "reg"},
+      {"id": "e4", "from": "cl", "to": "reg", "label": "lookup"},
+      {"id": "e5", "from": "cl", "to": "i2", "label": "call"}
+    ], "steps": [
+      {"title": "Instances register themselves", "text": "On startup each instance tells the registry its name, address and port (or the platform registers it for them). The entry carries a lease or TTL.", "nodes": ["reg", "i1", "i2"], "edges": ["e1", "e2"], "flow": ["e1", "e2"]},
+      {"title": "Heartbeats keep entries alive", "text": "Instances renew their lease every few seconds. A third instance joins and appears in the list without anyone editing a config file.", "nodes": ["i3"], "edges": ["e3"], "flow": ["e2", "e3"]},
+      {"title": "The caller looks up healthy instances", "text": "The order service asks the registry for payments and gets the current list. Good clients cache it for a short time and watch for changes.", "nodes": ["cl"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Call one directly", "text": "The caller picks an instance with its own load balancing rule (round robin, least loaded, same zone first) and calls it. This is client-side discovery.", "nodes": [], "edges": ["e5"], "flow": ["e5"]},
+      {"title": "A dead instance disappears", "text": "If payments 3 crashes, its heartbeats stop. After the TTL (say 15 seconds) the registry removes it, and callers stop receiving it. Health checks can remove it sooner.", "nodes": [], "edges": [], "flow": ["e3"], "focus": ["i3"]}
+    ]},
+    {"type": "tradeoff", "heading": "Who does the lookup", "decision": "Where does the caller get an instance from?", "pick": "Server-side via a load balancer or mesh", "options": [
+      {"name": "Client-side discovery", "pros": "No extra hop, the client can apply smart balancing, simple infrastructure.", "cons": "Every client language needs discovery and balancing logic, and the client must handle a stale list."},
+      {"name": "Server-side (LB or router)", "pros": "Clients stay simple and just call one stable name. One place to apply health, retries and routing rules.", "cons": "An extra network hop, and the router itself must be highly available."},
+      {"name": "Service mesh sidecar", "pros": "Discovery, retries, mTLS and metrics handled by a proxy next to each service, for any language.", "cons": "Operational complexity and resource cost for the proxies and control plane."}
+    ], "why": "Most teams get server-side discovery for free from their platform (Kubernetes Services, cloud load balancers). Client-side suits latency sensitive or very large systems that already have shared client libraries."},
+    {"type": "table", "heading": "Common implementations", "columns": ["Option", "How it works", "Note"], "rows": [
+      ["DNS", "A name returns the addresses of the instances", "Simple and universal. Clients and resolvers cache by TTL, so changes propagate slowly and failures linger"],
+      ["Kubernetes Service", "A stable virtual IP and DNS name backed by the pods that pass readiness checks", "The default in Kubernetes. kube-proxy or the mesh spreads traffic"],
+      ["Consul, etcd, ZooKeeper, Eureka", "A registry with health checks, watches and leases, built on consensus or gossip", "Strong or eventual consistency, depending on the product. The registry must itself be highly available"],
+      ["Cloud load balancer target groups", "Instances join and leave a pool, the LB health checks them", "Common for services behind a managed LB"]
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Stale and split registries", "body": "Discovery data is a cache of reality. During a registry outage or network partition, callers should keep using their last known list rather than fail, and prefer availability over perfect freshness. Ejecting every instance because the health check endpoint is slow is the opposite trap: set a minimum healthy percentage below which the registry stops removing instances."},
+    {"type": "text", "heading": "How long does a dead instance keep receiving traffic", "body": "Add up the layers. Instances renew every 5 seconds and the registry TTL is 15 seconds, so the entry can be present for up to 15 seconds after a crash. If clients cache the lookup for 30 seconds, some callers keep using the dead address for up to 45 seconds. A DNS-based setup adds resolver and application caches on top. This is why callers also need **timeouts and retries to a different instance**, and why passive ejection (drop an instance after a few consecutive errors) is worth having beside the registry's own checks."},
+    {"type": "text", "heading": "Kubernetes in practice", "body": "A **Service** gets a stable virtual IP and a DNS name such as `payments.shop.svc.cluster.local`. Behind it, the control plane keeps a list of pod addresses (EndpointSlices) that currently pass their **readiness probe**, and the node-level proxy spreads connections across them. A **headless** Service (no virtual IP) returns the pod addresses directly in DNS, which suits clients that do their own balancing or need to reach each pod, as with a database cluster. Because the proxy balances per connection, long-lived gRPC connections need an L7 proxy or client-side balancing to spread evenly."},
+    {"type": "callout", "tone": "tip", "title": "Shut down in the right order", "body": "On a deploy, stop receiving traffic **before** you stop serving it. Mark the instance not ready or deregister it, wait a few seconds for the change to propagate to callers, finish in-flight requests, and only then exit. Skipping the wait is a classic cause of connection errors during rolling updates."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "What if the registry goes down?", "a": "Run it as a replicated cluster (usually with consensus). Clients cache the last known instances so calls continue, and the registry being unavailable only blocks new registrations and fresh lookups."},
+      {"q": "Liveness versus readiness?", "a": "Liveness asks if the process is alive and should be restarted if not. Readiness asks if it can serve traffic right now, such as after warm-up or while a dependency is down. Only ready instances belong in the registry."},
+      {"q": "How fast is a failure noticed?", "a": "At most the heartbeat TTL or health check interval times the failure threshold, for example 5 seconds times 3 checks. Passive detection by the caller (errors or timeouts) can react sooner. Combine with retries to a different instance."},
+      {"q": "Why not rely on DNS alone?", "a": "TTL caching in resolvers, JVMs and OS layers makes removing a dead host slow and uneven, and DNS carries no health data by itself. It works well in front of a load balancer whose addresses rarely change."},
+      {"q": "How do you roll out a new version gradually?", "a": "Register the new instances with a version label and let the router send a small weighted share of traffic to them (canary), widening as metrics stay healthy."},
+      {"q": "How does a mesh do discovery?", "a": "A control plane watches the platform's registry and pushes the endpoint lists to the sidecar proxies, which route requests and apply retries and timeouts."},
+      {"q": "Should the registry favour consistency or availability?", "a": "Availability, for lookups. A slightly stale list is better than none, since callers retry and eject bad instances. ZooKeeper and etcd are consistent and can refuse requests without a quorum, while Eureka favours availability and keeps serving stale data. Pick by how bad a stale answer is."},
+      {"q": "What is a headless Service in Kubernetes?", "a": "A Service with no cluster IP. DNS returns the individual pod addresses, so clients see every pod. Used for stateful sets and client-side balancing."},
+      {"q": "How do you avoid errors during a rolling deploy?", "a": "Fail readiness first so the instance is removed from rotation, wait for propagation, drain in-flight requests, then exit. Also give new instances a readiness probe so they get traffic only after warm-up."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Three steps of discovery?", "back": "Register (with a lease), keep alive with heartbeats, look up healthy instances."},
+      {"front": "Client-side versus server-side discovery?", "back": "Client-side: the caller asks the registry and picks an instance. Server-side: a router or LB picks one for it."},
+      {"front": "Why can DNS be a poor registry?", "back": "Caching by TTL delays updates and DNS has no built-in health awareness."},
+      {"front": "Readiness check purpose?", "back": "Keep an instance out of rotation until it can actually serve requests."},
+      {"front": "Order of a graceful shutdown?", "back": "Deregister or fail readiness, wait for propagation, finish in-flight requests, then exit."}
+    ]}
+  ]
+}

@@ -1,0 +1,517 @@
+{
+  "title": "RNNs, LSTMs and GRUs",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 36,
+  "summary": "Recurrent networks read a sequence one step at a time and carry a memory forward. They are the historical answer to sequences, and the way their gradients vanish explains LSTMs, attention and finally transformers.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "The problem they solve",
+      "body": "Text, audio and sensor streams have **variable length** and **order matters**. A dense network needs fixed-size input, and a bag of words loses order. A recurrent network applies the same small network at every step and passes a **hidden state** from one step to the next, so what it reads later can depend on what it read earlier.\n\nThe update is `h_t = tanh(W_x x_t + W_h h_(t-1) + b)`. The same weights are reused at each step, so the parameter count does not depend on the sequence length."
+    },
+    {
+      "type": "diagram",
+      "heading": "A recurrent network unrolled in time",
+      "caption": "Unrolling shows the same cell copied at each step. Gradients must travel back along the horizontal arrows.",
+      "alt": "Unrolled RNN",
+      "nodes": [
+        {
+          "id": "x1",
+          "kind": "db",
+          "label": "Word 1",
+          "x": 130,
+          "y": 280
+        },
+        {
+          "id": "x2",
+          "kind": "db",
+          "label": "Word 2",
+          "x": 330,
+          "y": 280
+        },
+        {
+          "id": "x3",
+          "kind": "db",
+          "label": "Word 3",
+          "x": 530,
+          "y": 280
+        },
+        {
+          "id": "h1",
+          "kind": "ml",
+          "label": "Cell, step 1",
+          "sub": "h1",
+          "x": 130,
+          "y": 150
+        },
+        {
+          "id": "h2",
+          "kind": "ml",
+          "label": "Cell, step 2",
+          "sub": "h2",
+          "x": 330,
+          "y": 150
+        },
+        {
+          "id": "h3",
+          "kind": "ml",
+          "label": "Cell, step 3",
+          "sub": "h3",
+          "x": 530,
+          "y": 150
+        },
+        {
+          "id": "y",
+          "kind": "service",
+          "label": "Prediction",
+          "sub": "from last state",
+          "x": 730,
+          "y": 150
+        }
+      ],
+      "edges": [
+        {
+          "id": "a1",
+          "from": "x1",
+          "to": "h1"
+        },
+        {
+          "id": "a2",
+          "from": "x2",
+          "to": "h2"
+        },
+        {
+          "id": "a3",
+          "from": "x3",
+          "to": "h3"
+        },
+        {
+          "id": "r1",
+          "from": "h1",
+          "to": "h2",
+          "label": "memory"
+        },
+        {
+          "id": "r2",
+          "from": "h2",
+          "to": "h3",
+          "label": "memory"
+        },
+        {
+          "id": "o",
+          "from": "h3",
+          "to": "y"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Read the first word",
+          "text": "The cell combines the word vector with an all-zero starting state and produces h1.",
+          "nodes": [
+            "x1",
+            "h1"
+          ],
+          "edges": [
+            "a1"
+          ],
+          "flow": [
+            "a1"
+          ]
+        },
+        {
+          "title": "Hand the memory forward",
+          "text": "h1 is fed in with the second word. The state is a fixed-size summary of everything seen so far, so it must compress.",
+          "nodes": [
+            "x2",
+            "h2"
+          ],
+          "edges": [
+            "a2",
+            "r1"
+          ],
+          "flow": [
+            "a2",
+            "r1"
+          ]
+        },
+        {
+          "title": "Keep going to the end",
+          "text": "The same weights run again at step 3. Steps cannot run in parallel, because each needs the previous one.",
+          "nodes": [
+            "x3",
+            "h3"
+          ],
+          "edges": [
+            "a3",
+            "r2"
+          ],
+          "flow": [
+            "a3",
+            "r2"
+          ]
+        },
+        {
+          "title": "Predict from the final state",
+          "text": "For classification, use the last state. For tagging, predict at every step. For generation, feed each output back in as the next input.",
+          "nodes": [
+            "y"
+          ],
+          "edges": [
+            "o"
+          ],
+          "flow": [
+            "o"
+          ]
+        },
+        {
+          "title": "Learning: backpropagation through time",
+          "text": "To train, unroll, run backprop on the unrolled graph, and sum the gradients for the shared weights. The gradient to an early step is multiplied by the recurrent weights once per step it travels, which is where trouble starts.",
+          "nodes": [],
+          "edges": [],
+          "flow": [
+            "r2",
+            "r1"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Why plain RNNs forget",
+      "body": "To learn that a word 50 steps ago matters, the gradient must pass through 50 copies of `W_h` and 50 tanh derivatives. If the typical factor is below 1 the product **vanishes**: far-away steps get no learning signal. If above 1 it **explodes**. Clipping the gradient norm handles explosions, but nothing cheap fixes vanishing, so plain RNNs in practice remember only about 10 to 20 steps.\n\nThe LSTM fix is to add a second path, the **cell state**, that changes by addition rather than repeated multiplication. Gates, which are sigmoid outputs between 0 and 1, decide how much to erase, how much to write and how much to reveal."
+    },
+    {
+      "type": "diagram",
+      "heading": "Inside one LSTM cell",
+      "caption": "The cell state c is a conveyor belt: the forget gate scales it, the input gate adds new content, and the output gate chooses what to show as h.",
+      "alt": "LSTM cell",
+      "nodes": [
+        {
+          "id": "xh",
+          "kind": "db",
+          "label": "x_t and h_t-1",
+          "sub": "new in, old out",
+          "x": 70,
+          "y": 175
+        },
+        {
+          "id": "f",
+          "kind": "service",
+          "label": "Forget gate",
+          "sub": "what to erase",
+          "x": 340,
+          "y": 50
+        },
+        {
+          "id": "i",
+          "kind": "service",
+          "label": "Input gate",
+          "sub": "how much to add",
+          "x": 340,
+          "y": 130
+        },
+        {
+          "id": "g",
+          "kind": "ml",
+          "label": "Candidate",
+          "sub": "tanh new content",
+          "x": 340,
+          "y": 210
+        },
+        {
+          "id": "o",
+          "kind": "service",
+          "label": "Output gate",
+          "sub": "what to reveal",
+          "x": 340,
+          "y": 300
+        },
+        {
+          "id": "c",
+          "kind": "db",
+          "label": "Cell state c_t",
+          "sub": "long-term memory",
+          "x": 520,
+          "y": 105
+        },
+        {
+          "id": "h",
+          "kind": "ml",
+          "label": "Hidden h_t",
+          "sub": "short-term output",
+          "x": 730,
+          "y": 220
+        }
+      ],
+      "edges": [
+        {
+          "id": "k1",
+          "from": "xh",
+          "to": "f"
+        },
+        {
+          "id": "k2",
+          "from": "xh",
+          "to": "i"
+        },
+        {
+          "id": "k3",
+          "from": "xh",
+          "to": "g"
+        },
+        {
+          "id": "k4",
+          "from": "xh",
+          "to": "o"
+        },
+        {
+          "id": "k5",
+          "from": "f",
+          "to": "c",
+          "label": "c x f"
+        },
+        {
+          "id": "k6",
+          "from": "i",
+          "to": "c",
+          "label": "+ i x g"
+        },
+        {
+          "id": "k7",
+          "from": "g",
+          "to": "c"
+        },
+        {
+          "id": "k8",
+          "from": "c",
+          "to": "h",
+          "label": "tanh"
+        },
+        {
+          "id": "k9",
+          "from": "o",
+          "to": "h",
+          "label": "x o"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Look at the new input and the old output",
+          "text": "Four small layers all read the same concatenation of the current input and previous hidden state.",
+          "nodes": [
+            "xh",
+            "f",
+            "i",
+            "g",
+            "o"
+          ],
+          "edges": [
+            "k1",
+            "k2",
+            "k3",
+            "k4"
+          ],
+          "flow": [
+            "k1",
+            "k2",
+            "k3",
+            "k4"
+          ]
+        },
+        {
+          "title": "Forget: scale the old memory",
+          "text": "The forget gate outputs numbers between 0 and 1 for every memory slot and multiplies the old cell state by them. A value near 1 means keep.",
+          "nodes": [
+            "c"
+          ],
+          "edges": [
+            "k5"
+          ],
+          "flow": [
+            "k5"
+          ]
+        },
+        {
+          "title": "Write: add new content",
+          "text": "The candidate proposes new values, the input gate says how much of each to accept, and the product is added to the cell state.",
+          "nodes": [],
+          "edges": [
+            "k6",
+            "k7"
+          ],
+          "flow": [
+            "k6",
+            "k7"
+          ]
+        },
+        {
+          "title": "Reveal: produce the hidden state",
+          "text": "The cell state passes through tanh and is scaled by the output gate to give h_t, which goes to the next layer and the next step.",
+          "nodes": [
+            "h"
+          ],
+          "edges": [
+            "k8",
+            "k9"
+          ],
+          "flow": [
+            "k8",
+            "k9"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Vanilla RNN, LSTM and GRU",
+      "columns": [
+        "Model",
+        "State",
+        "Gates",
+        "Notes"
+      ],
+      "rows": [
+        [
+          "Vanilla RNN",
+          "h",
+          "None",
+          "Simple, cheap, forgets quickly"
+        ],
+        [
+          "LSTM",
+          "h and cell state c",
+          "Forget, input, output",
+          "Additive memory path keeps gradients alive. Initialising the forget bias to 1 helps it remember at the start."
+        ],
+        [
+          "GRU",
+          "h only",
+          "Update and reset",
+          "Fewer parameters, trains faster, often matches LSTM"
+        ]
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "Parameter count of one LSTM layer",
+      "inputs": [
+        {
+          "id": "d",
+          "label": "Input size",
+          "value": 128
+        },
+        {
+          "id": "h",
+          "label": "Hidden size",
+          "value": 256
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Parameters",
+          "formula": "4 * (h * (h + d) + h)",
+          "fmt": "num",
+          "note": "Four blocks (three gates plus the candidate), each with a weight matrix over the input and hidden state and a bias. A GRU has three blocks, so about three quarters of this."
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Vanishing and exploding in numbers",
+      "body": "Suppose the typical per-step gradient factor is 0.9. After 50 steps it is `0.9^50`, about 0.005, so a word 50 steps back contributes under one percent of the signal of the last word. If the factor is 1.1, then `1.1^50` is about 117, and a single bad batch can throw the weights far away. The window between the two is narrow, which is why initialisation (an orthogonal `W_h` keeps the factor near 1) and clipping matter. An LSTM does not remove the multiplication, it replaces the repeated matrix with a gate that can sit near 1 for as long as the task needs."
+    },
+    {
+      "type": "tradeoff",
+      "decision": "Which sequence model would you choose today?",
+      "pick": "Transformer, except on small or streaming problems",
+      "options": [
+        {
+          "name": "LSTM or GRU",
+          "pros": "Constant memory per step, natural for streaming, good on small data and small devices.",
+          "cons": "Sequential, so slow to train on long data. Squeezes history into one fixed-size state. Still struggles beyond a few hundred steps."
+        },
+        {
+          "name": "Transformer",
+          "pros": "Trains in parallel, any position can look at any other directly, scales with data and compute.",
+          "cons": "Cost grows with the square of sequence length. Needs more data and compute."
+        },
+        {
+          "name": "1D convolution",
+          "pros": "Parallel, fast, stable gradients, good local-pattern detector.",
+          "cons": "Receptive field grows slowly without dilation or depth."
+        }
+      ],
+      "why": "Mention that RNNs are not obsolete for streaming and edge use, and that modern state-space models revisit recurrence for long sequences."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Explain the vanishing gradient problem in RNNs.",
+          "a": "Gradients to early steps are a product of many Jacobians, one per step. When their size is below 1 it shrinks exponentially with distance, so learning signals from far back vanish and the model cannot link distant cause and effect."
+        },
+        {
+          "q": "How does an LSTM help?",
+          "a": "The cell state is updated additively, c_t = f times c_(t-1) plus i times g. When the forget gate is near 1, the gradient flows along it nearly unchanged, so signals survive many more steps."
+        },
+        {
+          "q": "LSTM versus GRU?",
+          "a": "A GRU merges the cell and hidden states and uses two gates, so it has fewer parameters and trains faster. Accuracy is usually similar. Pick by experiment."
+        },
+        {
+          "q": "What is truncated backprop through time?",
+          "a": "Run the sequence in chunks of, say, 100 steps, carry the hidden state across chunks but cut the gradient at the chunk boundary. It limits memory and time at the cost of not learning dependencies longer than the chunk."
+        },
+        {
+          "q": "What is a bidirectional RNN?",
+          "a": "Two RNNs, one reading forwards and one backwards, with their states combined at each step. Good for tagging when the whole sentence is known, unusable for live generation."
+        },
+        {
+          "q": "Why did seq2seq with RNNs have a bottleneck?",
+          "a": "The encoder squeezed the whole input into one fixed vector for the decoder, which hurt long sentences. Attention let the decoder look back at all encoder states, and then transformers dropped the recurrence."
+        },
+        {
+          "q": "How do you handle variable-length batches?",
+          "a": "Pad to the longest sequence in the batch, pass a mask or lengths so padded steps do not affect state or loss, and sort or bucket by length to save compute."
+        },
+        {
+          "q": "What is teacher forcing?",
+          "a": "During training the decoder is fed the true previous token rather than its own prediction, which speeds learning. At test time it uses its own output, and that mismatch is called exposure bias."
+        },
+        {
+          "q": "Why do recurrent networks use layer norm rather than batch norm?",
+          "a": "Batch statistics differ at every time step and for sequences of different lengths, and they cannot be computed on a single sequence at inference. Layer norm normalises across the features of one example at one step, so it does not depend on the batch or the position, and it is the normalisation used in transformers too."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "RNN hidden state update?",
+          "back": "h_t = tanh(W_x x_t + W_h h_(t-1) + b), with the same weights at every step."
+        },
+        {
+          "front": "How does the LSTM cell state differ from the hidden state?",
+          "back": "The cell state is the additive long-term memory, and the hidden state is the gated, tanh-squashed output for this step."
+        },
+        {
+          "front": "Cure for exploding gradients?",
+          "back": "Clip the gradient norm."
+        },
+        {
+          "front": "Why can an RNN not be trained in parallel over time?",
+          "back": "Each step needs the previous step's hidden state."
+        },
+        {
+          "front": "Number of gates in a GRU?",
+          "back": "Two: update and reset."
+        }
+      ]
+    }
+  ]
+}

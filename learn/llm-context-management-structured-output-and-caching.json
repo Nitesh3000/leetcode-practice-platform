@@ -1,0 +1,67 @@
+{
+  "title": "LLM context management, structured output and caching",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 659,
+  "summary": "The production concerns of an LLM feature: fitting the right information in a finite context, getting output a program can parse, and cutting cost and latency with prompt and semantic caches.",
+  "blocks": [
+    {"type": "text", "heading": "Why these three go together", "body": "A model call is stateless, billed per token and slow compared with a database query. Everything you want the model to know must be placed in the prompt, the answer must be something your code can use, and repeated work should not be paid for twice.\n\nThat gives three engineering questions. What goes into the context window and what is left out? How do you make the output reliably machine readable? What can you cache, and at which layer?"},
+    {"type": "diagram", "heading": "A request through a production LLM service", "caption": "Each stage either saves tokens, saves a call, or protects the caller from a bad answer.", "alt": "LLM request pipeline", "nodes": [
+      {"id": "app", "kind": "client", "label": "Application", "x": 90, "y": 70},
+      {"id": "sc", "kind": "cache", "label": "Semantic cache", "sub": "similar question", "x": 280, "y": 70},
+      {"id": "cb", "kind": "service", "label": "Context builder", "sub": "trim, retrieve", "x": 470, "y": 70},
+      {"id": "llm", "kind": "ml", "label": "LLM", "sub": "prefix cached", "x": 660, "y": 70},
+      {"id": "mem", "kind": "db", "label": "Memory store", "sub": "summaries, answers", "x": 470, "y": 180},
+      {"id": "val", "kind": "service", "label": "Schema check", "sub": "parse and retry", "x": 660, "y": 180}
+    ], "edges": [
+      {"id": "e1", "from": "app", "to": "sc", "label": "lookup"},
+      {"id": "e2", "from": "sc", "to": "cb", "label": "miss"},
+      {"id": "e3", "from": "mem", "to": "cb", "label": "history"},
+      {"id": "e4", "from": "cb", "to": "llm", "label": "prompt"},
+      {"id": "e5", "from": "llm", "to": "val", "label": "JSON"},
+      {"id": "e6", "from": "val", "to": "mem", "label": "save"}
+    ], "steps": [
+      {"title": "Check the semantic cache first", "text": "Embed the question and look for a near duplicate that was answered before. A hit returns immediately with no model call.", "nodes": ["app", "sc"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Build the context on a miss", "text": "The builder assembles a prompt from fixed instructions, retrieved documents, and the conversation so far, within a token budget.", "nodes": ["cb"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Pull compact memory", "text": "Long conversations are not replayed in full. A memory store provides a rolling summary and a few durable facts instead.", "nodes": ["mem"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Call the model with a stable prefix", "text": "Fixed instructions and examples come first, so the provider can reuse its computed attention state for that prefix across calls.", "nodes": ["llm"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Validate the structured output", "text": "Parse the answer against a schema. If it fails, retry with the error message, then fall back or return an error. Never pass unvalidated text on.", "nodes": ["val"], "edges": ["e5"], "flow": ["e5"]},
+      {"title": "Write good answers back to the cache", "text": "Store validated results so the next similar question is free. Skip caching answers that depend on the user or on fast changing data.", "nodes": [], "edges": ["e6"], "flow": ["e6"]}
+    ]},
+    {"type": "calc", "heading": "Context budget for one call", "inputs": [
+      {"id": "win", "label": "Context window (tokens)", "value": 128000},
+      {"id": "out", "label": "Reserved for the answer", "value": 4000},
+      {"id": "sys", "label": "System prompt and examples", "value": 3000},
+      {"id": "hist", "label": "Conversation summary", "value": 2000},
+      {"id": "chunk", "label": "Tokens per retrieved chunk", "value": 800}
+    ], "outputs": [
+      {"id": "free", "label": "Tokens left for retrieved evidence", "formula": "win - out - sys - hist", "fmt": "num"},
+      {"label": "Chunks that fit", "formula": "free / chunk", "fmt": "num", "note": "The limit is rarely the real constraint. Cost, latency and distraction from irrelevant text make you use far fewer."}
+    ]},
+    {"type": "text", "heading": "Managing the context window", "body": "A larger window does not remove the problem. Cost and latency grow with prompt length, and models use information in the middle of a very long prompt less reliably than information at the start or end. More text also means more chances for conflicting or irrelevant passages.\n\nTechniques in order of preference:\n\n- **Retrieve, do not paste.** Fetch only the passages relevant to this question (see the RAG lessons) and put the strongest near the end, close to the question.\n- **Chunk with overlap** so a fact is not cut in half, at sizes of a few hundred tokens, and keep titles or headings with each chunk.\n- **Summarise old turns.** Keep the last few messages verbatim, replace earlier ones by a rolling summary, and keep a short list of extracted facts such as the user's goal and constraints.\n- **Trim tool output.** Return only the fields the model needs from an API response.\n- **Budget explicitly.** Reserve tokens for the answer, fill in priority order, and drop the lowest priority first."},
+    {"type": "text", "heading": "Getting structured output", "body": "There are four levels of reliability.\n\n1. **Ask in the prompt** for JSON with an example. Cheap, and fails occasionally with extra prose or a missing field.\n2. **JSON mode** guarantees syntactically valid JSON, but not your fields.\n3. **Schema constrained output or tool calling** guarantees conformance with a JSON Schema. The decoder masks tokens that would break the grammar, so invalid output cannot be produced.\n4. **Validate and retry** in your own code regardless of the level above, using a typed model such as Pydantic. A valid shape does not mean a correct value, so check ranges, enums and cross-field rules too.\n\nKeep schemas small and flat, give fields clear names and descriptions, use enums for closed sets, allow an explicit null or an `unknown` value so the model is not forced to invent, and put reasoning fields before the answer field if you want the model to think first."},
+    {"type": "table", "heading": "Caching at three layers", "columns": ["Layer", "What is reused", "Hit condition", "Saves", "Risk"], "rows": [
+      ["**Provider prompt cache**", "The computed state of a long shared prefix", "Identical leading tokens, often a minimum length and a short lifetime", "Input cost and latency on the cached part", "Any change near the start, such as a timestamp, defeats it"],
+      ["**Exact response cache**", "The full answer", "Identical normalised prompt and parameters", "The whole call", "Needs temperature 0 or acceptance of one fixed answer"],
+      ["**Semantic cache**", "The full answer to a similar question", "Embedding similarity above a threshold", "The whole call", "Wrong answers to questions that are close but different, and leaking one user's data to another"]
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Semantic cache pitfalls", "body": "Two questions can be near neighbours in embedding space and still need different answers: a negation, a different product or a different date. Set the threshold high, scope the cache by tenant and permission, never cache answers built from private data under a shared key, and set a time to live for facts that change."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Why not just use the largest context window and paste everything?", "a": "Cost and latency scale with tokens, accuracy often drops for facts buried in the middle, and irrelevant passages can mislead the model. Retrieval that selects less, better text usually beats stuffing."},
+      {"q": "How do you design a prompt to benefit from prefix caching?", "a": "Put static content first, in a fixed order: system instructions, tool definitions, examples, shared documents. Put the variable parts, such as the user message and timestamps, last. Avoid anything that changes the early tokens."},
+      {"q": "JSON mode versus schema constrained decoding?", "a": "JSON mode ensures the text parses. Constrained decoding ensures it matches your schema by restricting which tokens can be sampled. Both can still return wrong values, so validate semantics as well."},
+      {"q": "What do you do when the model returns invalid structured output?", "a": "Retry once or twice with the validation error appended, at lower temperature, then fall back to a simpler schema, a different model, or a clear error. Log failures, since a rising failure rate shows prompt or model drift."},
+      {"q": "How do you keep a long chat coherent?", "a": "Keep recent turns verbatim, summarise older ones, and store stable facts separately and re-inject them. Summaries must be regenerated carefully, as errors in a summary persist."},
+      {"q": "How would you choose the similarity threshold for a semantic cache?", "a": "Collect labelled pairs of questions that do and do not share an answer, plot precision against threshold, and pick a point where wrong hits are very rare. Start strict. A missed hit only costs a call, while a wrong hit costs trust."},
+      {"q": "How do you reduce cost further?", "a": "Route easy requests to a smaller model, limit output length, compress or drop low value context, batch offline work, and cap tool loops. Track cost per request next to quality."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Where do you put static content for prefix caching?", "back": "At the start of the prompt, with variable content last."},
+      {"front": "What does schema constrained decoding guarantee?", "back": "That the output matches the schema, by masking tokens that would break it. Values can still be wrong."},
+      {"front": "Main risk of a semantic cache", "back": "Returning the answer to a similar but different question, or leaking data across users."},
+      {"front": "Strategy for long conversations", "back": "Recent turns verbatim, a rolling summary of older ones, and a store of durable facts."},
+      {"front": "Which part of a long prompt is used least reliably?", "back": "The middle."}
+    ]}
+  ]
+}

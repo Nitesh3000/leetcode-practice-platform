@@ -1,0 +1,368 @@
+{
+  "title": "Linear and logistic regression",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Starter",
+  "position": 21,
+  "summary": "The two workhorse models. How a line is fitted, what its coefficients mean, how logistic regression turns a score into a probability, and the assumptions and failure modes you must know.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Linear regression in one line",
+      "body": "Predict a number as a weighted sum of the features plus an intercept: `y_hat = b + w1 * x1 + w2 * x2 + ...`. Training picks the weights that minimise the **sum of squared errors** between prediction and truth. Each weight reads naturally: holding the other features fixed, one more unit of `x1` changes the prediction by `w1`.\n\nIt is a strong baseline, fast, cannot overfit much with few features, and can be explained to anyone. Interviewers like it because the maths is exact and every assumption has a consequence."
+    },
+    {
+      "type": "text",
+      "heading": "A fit you can do by hand",
+      "body": "Points `(1, 2)`, `(2, 3)`, `(3, 5)`. Mean of x is 2, mean of y is 3.33. Slope = sum of (x - 2)(y - 3.33) divided by sum of (x - 2) squared. Numerator: (-1)(-1.33) + 0 + (1)(1.67) = 3. Denominator: 1 + 0 + 1 = 2. So slope **1.5**, and intercept = 3.33 - 1.5 * 2 = **0.33**.\n\nFor many features the same answer comes from the **normal equation** `w = (X^T X)^-1 X^T y`. It is exact but needs a matrix inverse, which costs roughly cubic time in the number of features and fails when features are perfectly correlated. For big problems, gradient descent is used instead, and since the loss is convex it still finds the global optimum."
+    },
+    {
+      "type": "diagram",
+      "heading": "From features to a probability",
+      "alt": "Logistic regression pipeline",
+      "caption": "Logistic regression is linear regression followed by a squashing function. Everything before the sigmoid is the same linear model.",
+      "nodes": [
+        {
+          "id": "x",
+          "kind": "db",
+          "label": "Features",
+          "sub": "x1, x2, x3",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "z",
+          "kind": "ml",
+          "label": "Weighted sum",
+          "sub": "z = b + w.x",
+          "x": 270,
+          "y": 150
+        },
+        {
+          "id": "s",
+          "kind": "service",
+          "label": "Sigmoid",
+          "sub": "1 over 1 + e^-z",
+          "x": 470,
+          "y": 150
+        },
+        {
+          "id": "p",
+          "kind": "service",
+          "label": "Probability",
+          "sub": "0 to 1",
+          "x": 670,
+          "y": 150
+        },
+        {
+          "id": "t",
+          "kind": "external",
+          "label": "Threshold",
+          "sub": "yes or no",
+          "x": 670,
+          "y": 270
+        },
+        {
+          "id": "l",
+          "kind": "worker",
+          "label": "Log loss",
+          "sub": "trains w and b",
+          "x": 470,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "x",
+          "to": "z"
+        },
+        {
+          "id": "e2",
+          "from": "z",
+          "to": "s"
+        },
+        {
+          "id": "e3",
+          "from": "s",
+          "to": "p"
+        },
+        {
+          "id": "e4",
+          "from": "p",
+          "to": "t"
+        },
+        {
+          "id": "e5",
+          "from": "p",
+          "to": "l"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Start with a linear score",
+          "text": "Multiply each feature by its weight and add the intercept. The score z can be any real number.",
+          "nodes": [
+            "x",
+            "z"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Squash it with the sigmoid",
+          "text": "The sigmoid maps any z to the interval 0 to 1. z = 0 gives 0.5, z = 2 gives 0.88, z = -2 gives 0.12.",
+          "nodes": [
+            "s"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Read it as a probability",
+          "text": "The output is the model's estimate of P(class 1 given the features).",
+          "nodes": [
+            "p"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Apply a threshold for a decision",
+          "text": "Predict class 1 when p is above the threshold. At 0.5 that is the same as z above 0, so the boundary is a straight line (a plane) in feature space.",
+          "nodes": [
+            "t"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Train with log loss",
+          "text": "The weights are found by minimising cross-entropy, which is maximum likelihood for this model. No closed form exists, so gradient-based solvers are used.",
+          "nodes": [
+            "l"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "Reading a logistic model",
+      "inputs": [
+        {
+          "id": "b",
+          "label": "Intercept",
+          "value": -2
+        },
+        {
+          "id": "w",
+          "label": "Weight on x1",
+          "value": 0.5
+        },
+        {
+          "id": "x1",
+          "label": "Value of x1",
+          "value": 8
+        }
+      ],
+      "outputs": [
+        {
+          "id": "z",
+          "label": "Score z",
+          "formula": "b + w * x1",
+          "fmt": "num",
+          "note": "Log-odds of the positive class. Here 2, which is a probability of about 0.88."
+        },
+        {
+          "label": "Odds multiplier per +1 unit of x1 is e to the weight",
+          "formula": "1 + w + w * w / 2 + w * w * w / 6",
+          "fmt": "num",
+          "note": "A series estimate of e^0.5, about 1.65. Each extra unit multiplies the odds by roughly 1.65."
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "How to interpret logistic coefficients",
+      "body": "The weight is a change in **log-odds**, where odds = p / (1 - p). With weight 0.5, each extra unit of `x1` multiplies the odds by `e^0.5`, about 1.65. At p = 0.5 (odds 1) one unit takes the odds to 1.65, so p moves to 0.62. At p = 0.9 (odds 9) one unit takes odds to 14.8, so p only moves to 0.94. The effect on probability depends on where you start, while the effect on odds is constant. That is the standard point candidates miss."
+    },
+    {
+      "type": "table",
+      "heading": "Linear versus logistic regression",
+      "columns": [
+        "Aspect",
+        "Linear regression",
+        "Logistic regression"
+      ],
+      "rows": [
+        [
+          "**Predicts**",
+          "A real number",
+          "A probability of class 1"
+        ],
+        [
+          "**Loss**",
+          "Squared error",
+          "Cross-entropy (log loss)"
+        ],
+        [
+          "**Solution**",
+          "Closed form or gradient descent",
+          "No closed form. Iterative solvers: Newton-type (IRLS), L-BFGS or gradient descent. The loss is convex, so they reach the global optimum"
+        ],
+        [
+          "**Output link**",
+          "Identity",
+          "Sigmoid; its inverse, the logit, is linear in x"
+        ],
+        [
+          "**Weight means**",
+          "Change in y per unit of x",
+          "Change in log-odds per unit of x"
+        ],
+        [
+          "**Multi-class**",
+          "Not applicable",
+          "Softmax regression, one weight vector per class"
+        ]
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Regularising either model",
+      "columns": [
+        "Penalty",
+        "Adds to the loss",
+        "Effect on weights",
+        "Use when"
+      ],
+      "rows": [
+        [
+          "**L2 (ridge)**",
+          "Sum of squared weights times lambda",
+          "Shrinks all weights smoothly, rarely to exactly zero",
+          "Many correlated features, you want stability"
+        ],
+        [
+          "**L1 (lasso)**",
+          "Sum of absolute weights times lambda",
+          "Drives some weights to exactly zero, so it selects features",
+          "You expect few features to matter, or want a sparse model"
+        ],
+        [
+          "**Elastic net**",
+          "Both penalties",
+          "Sparse like L1 but keeps groups of correlated features together",
+          "Correlated features and you still want sparsity"
+        ]
+      ]
+    },
+    {
+      "type": "list",
+      "heading": "Assumptions of linear regression and what breaks them",
+      "items": [
+        "**Linearity** of the relation. Curved data gives biased fits: add transforms or interaction terms.",
+        "**Independent errors**. Time series and clustered data violate this, so standard errors look too small.",
+        "**Constant error variance** (homoscedasticity). Fan-shaped residuals make some confidence intervals wrong. Try a log target or weighted fit.",
+        "**No severe multicollinearity.** Near duplicate features make the weights unstable and uninterpretable (even flipping sign) though predictions stay fine. Fix by dropping or combining features, or ridge regularisation.",
+        "**Normal errors** matter only for small-sample confidence intervals. The line itself does not need them."
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Failure modes",
+      "body": "Outliers pull a squared-error line hard: inspect residuals, or use a robust loss. Linear regression extrapolates without limit, and can predict a negative price. Logistic regression on perfectly separable data has no finite best solution: the weights grow without bound unless you add regularisation, which is why libraries default to L2. Unscaled features slow solvers and make penalties unfair. Calling a coefficient causal because it is large."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Why not use linear regression for a 0 or 1 target?",
+          "a": "Predictions fall outside 0 to 1, so they are not probabilities. Squared error also treats a confident mistake mildly, and errors are not constant-variance or normal for binary labels. Logistic regression fixes all three."
+        },
+        {
+          "q": "What is the decision boundary of logistic regression?",
+          "a": "The set of points where the score z equals the log-odds of your threshold: a straight line or hyperplane. To get curved boundaries, add polynomial or interaction features or use a non-linear model."
+        },
+        {
+          "q": "Why does logistic regression use log loss rather than squared error?",
+          "a": "Log loss is the negative log likelihood of a Bernoulli model, it is convex in the weights, and its gradient is the simple (p minus y) times x. Squared error on a sigmoid output is non-convex and learns slowly when confidently wrong."
+        },
+        {
+          "q": "How does ridge regression help linear regression?",
+          "a": "It adds a penalty on squared weights, which makes the matrix to invert well-conditioned even with correlated features, shrinks weights, and cuts variance at a small cost in bias. Lasso adds sparsity."
+        },
+        {
+          "q": "How do you handle class imbalance in logistic regression?",
+          "a": "Set class weights so rare positives count more, or resample, and choose the threshold on validation data by cost. Evaluate with PR-AUC or recall at a precision floor, not accuracy. If you reweight, probabilities are shifted and may need recalibration."
+        },
+        {
+          "q": "What does R squared mean and what are its limits?",
+          "a": "The share of the target variance explained by the model, compared with always predicting the mean. It never decreases when you add features, so use adjusted R squared or validation error. A high value does not mean the model is correct or causal."
+        },
+        {
+          "q": "When prefer these over a deep model or boosted trees?",
+          "a": "When you need interpretability, have little data, must serve with tiny latency, or need a strong, stable baseline. They are also very hard to beat on high dimensional sparse data such as bag-of-words text."
+        },
+        {
+          "q": "How do you extend logistic regression to many classes?",
+          "a": "Softmax regression learns one weight vector per class and normalises the scores with softmax. The alternative, one-versus-rest, trains one binary model per class."
+        },
+        {
+          "q": "Why least squares, and not absolute error?",
+          "a": "If the noise is Gaussian, minimising squared error is exactly maximum likelihood, and it gives a smooth, convex loss with a closed-form answer. The price is sensitivity to outliers, since a point twice as far counts four times as much. Absolute error or Huber loss is more robust, but has no simple closed form."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Normal equation?",
+          "back": "w = (X transpose X) inverse times X transpose y. Fails if features are perfectly collinear."
+        },
+        {
+          "front": "Sigmoid of 0, 2 and -2?",
+          "back": "0.5, about 0.88 and about 0.12."
+        },
+        {
+          "front": "What does a logistic weight mean?",
+          "back": "The change in log-odds per unit of the feature; the odds multiply by e to the weight."
+        },
+        {
+          "front": "Which loss does logistic regression minimise?",
+          "back": "Cross-entropy (log loss), equal to the negative log likelihood."
+        },
+        {
+          "front": "What happens with multicollinearity?",
+          "back": "Predictions are fine, but individual weights become unstable and hard to interpret."
+        }
+      ]
+    }
+  ]
+}

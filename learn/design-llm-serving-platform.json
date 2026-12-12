@@ -1,0 +1,571 @@
+{
+  "title": "Design an LLM serving platform",
+  "track": "System design",
+  "kind": "design",
+  "level": "Hard",
+  "position": 11,
+  "summary": "An internal platform that lets many product teams call language models reliably and cheaply: gateway, routing, quotas, caching, streaming, observability and failover. Design level, not hardware tuning.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Clarify the scope",
+      "body": "Ask: who are the users (internal teams, external customers)? Which models (hosted providers, self-hosted, both)? Interactive chat or batch jobs? What are the latency targets, the availability target, the data sensitivity rules, and who pays?\n\nAssumptions: **40 internal teams**, a mix of **hosted provider models and a few self-hosted ones**, peak **300 requests per second**, interactive requests must show the first token in under 1.5 seconds, **99.9 percent availability**, some data may not leave the company, and each team needs a budget and usage reports."
+    },
+    {
+      "type": "calc",
+      "heading": "Sizing the platform",
+      "inputs": [
+        {
+          "id": "rps",
+          "label": "Peak requests per second",
+          "value": 300
+        },
+        {
+          "id": "intok",
+          "label": "Input tokens per request",
+          "value": 2000
+        },
+        {
+          "id": "outtok",
+          "label": "Output tokens per request",
+          "value": 300
+        },
+        {
+          "id": "tpot",
+          "label": "Seconds per output token",
+          "value": 0.03
+        },
+        {
+          "id": "ttft",
+          "label": "Seconds to first token",
+          "value": 0.7
+        },
+        {
+          "id": "hit",
+          "label": "Cache hit share",
+          "value": 15,
+          "unit": "%"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "dur",
+          "label": "Seconds a request stays open",
+          "formula": "ttft + outtok * tpot",
+          "fmt": "num",
+          "unit": "s",
+          "note": "Streaming connections are long: nearly 10 seconds each."
+        },
+        {
+          "id": "conc",
+          "label": "Concurrent streams at peak",
+          "formula": "rps * dur",
+          "fmt": "num",
+          "note": "Little's law: arrival rate times time in system. The gateway must hold thousands of open connections, so use async I/O."
+        },
+        {
+          "label": "Output tokens per second at peak",
+          "formula": "rps * outtok",
+          "fmt": "num",
+          "note": "This is the generation load the model fleet must sustain."
+        },
+        {
+          "label": "Input tokens per second after cache hits",
+          "formula": "rps * intok * (100 - hit) / 100",
+          "fmt": "num"
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "The request path",
+      "caption": "A thin, fast gateway in front of interchangeable model backends.",
+      "alt": "LLM gateway architecture",
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "client",
+          "label": "Product teams",
+          "sub": "sdk or http",
+          "x": 90,
+          "y": 165
+        },
+        {
+          "id": "gw",
+          "kind": "lb",
+          "label": "API gateway",
+          "sub": "auth, quotas",
+          "x": 280,
+          "y": 165
+        },
+        {
+          "id": "ca",
+          "kind": "cache",
+          "label": "Cache",
+          "sub": "exact, prefix",
+          "x": 280,
+          "y": 50
+        },
+        {
+          "id": "rt",
+          "kind": "service",
+          "label": "Router",
+          "sub": "model, region",
+          "x": 470,
+          "y": 165
+        },
+        {
+          "id": "host",
+          "kind": "external",
+          "label": "Hosted models",
+          "sub": "provider apis",
+          "x": 680,
+          "y": 60
+        },
+        {
+          "id": "own",
+          "kind": "ml",
+          "label": "Self-hosted",
+          "sub": "replica pool",
+          "x": 680,
+          "y": 165
+        },
+        {
+          "id": "obs",
+          "kind": "queue",
+          "label": "Usage events",
+          "sub": "tokens, cost",
+          "x": 470,
+          "y": 290
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "app",
+          "to": "gw"
+        },
+        {
+          "id": "e2",
+          "from": "gw",
+          "to": "ca",
+          "label": "lookup"
+        },
+        {
+          "id": "e3",
+          "from": "gw",
+          "to": "rt",
+          "label": "miss"
+        },
+        {
+          "id": "e4",
+          "from": "rt",
+          "to": "host"
+        },
+        {
+          "id": "e5",
+          "from": "rt",
+          "to": "own"
+        },
+        {
+          "id": "e6",
+          "from": "rt",
+          "to": "obs",
+          "label": "async"
+        }
+      ],
+      "steps": [
+        {
+          "title": "One front door",
+          "text": "Teams call a single API with their key. The gateway authenticates, checks the team's rate limit and token budget, and rejects early with a clear error.",
+          "nodes": [
+            "app",
+            "gw"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Look in the cache",
+          "text": "Exact-match caching for identical requests, plus provider prefix caching by keeping fixed instructions first. Cache keys include the team and model, and never cross data boundaries.",
+          "nodes": [
+            "ca"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "The router chooses a backend",
+          "text": "It picks by the requested model alias, data sensitivity, region, current health and cost. Teams ask for 'fast-chat', not a vendor model name, so you can change what sits behind it.",
+          "nodes": [
+            "rt"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Two kinds of backend",
+          "text": "Hosted models via provider APIs give the strongest models and no operations. Self-hosted replicas serve sensitive data or high-volume small models.",
+          "nodes": [
+            "host",
+            "own"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Record usage off the hot path",
+          "text": "Token counts, latency, cost and the team id go to a queue for billing, dashboards and alerts. Prompts and outputs are logged only where policy allows, with redaction.",
+          "nodes": [
+            "obs"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Failure handling: a provider degrades",
+      "caption": "Failover must be automatic and bounded, or retries make an outage worse.",
+      "alt": "Failover sequence",
+      "nodes": [
+        {
+          "id": "gw",
+          "kind": "lb",
+          "label": "API gateway",
+          "x": 90,
+          "y": 165
+        },
+        {
+          "id": "rt",
+          "kind": "service",
+          "label": "Router",
+          "sub": "health aware",
+          "x": 290,
+          "y": 165
+        },
+        {
+          "id": "pa",
+          "kind": "external",
+          "label": "Provider A",
+          "sub": "errors rising",
+          "x": 500,
+          "y": 60
+        },
+        {
+          "id": "pb",
+          "kind": "external",
+          "label": "Provider B",
+          "sub": "fallback",
+          "x": 500,
+          "y": 270
+        },
+        {
+          "id": "hc",
+          "kind": "service",
+          "label": "Circuit breaker",
+          "sub": "opens at 20% errs",
+          "x": 500,
+          "y": 165
+        },
+        {
+          "id": "sm",
+          "kind": "ml",
+          "label": "Small model",
+          "sub": "degraded mode",
+          "x": 700,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "id": "g1",
+          "from": "gw",
+          "to": "rt"
+        },
+        {
+          "id": "g2",
+          "from": "rt",
+          "to": "pa",
+          "label": "primary"
+        },
+        {
+          "id": "g3",
+          "from": "pa",
+          "to": "hc",
+          "label": "failures"
+        },
+        {
+          "id": "g4",
+          "from": "rt",
+          "to": "pb",
+          "label": "failover"
+        },
+        {
+          "id": "g5",
+          "from": "pb",
+          "to": "sm",
+          "label": "if also down"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Normal: primary provider",
+          "text": "The router sends traffic to provider A, tracking error rate and latency per backend.",
+          "nodes": [
+            "gw",
+            "rt",
+            "pa"
+          ],
+          "edges": [
+            "g1",
+            "g2"
+          ],
+          "flow": [
+            "g1",
+            "g2"
+          ]
+        },
+        {
+          "title": "Errors rise",
+          "text": "Timeouts and 5xx responses feed a circuit breaker. Retries use backoff with jitter and a retry budget, for example no more than 10 percent extra load, so a struggling backend is not hammered.",
+          "nodes": [
+            "hc"
+          ],
+          "edges": [
+            "g3"
+          ],
+          "flow": [
+            "g3"
+          ]
+        },
+        {
+          "title": "Open the circuit, fail over",
+          "text": "Traffic shifts to provider B, with prompts already tested to work on it. Requests already streaming may fail mid-answer, so the client must handle a partial response.",
+          "nodes": [
+            "pb"
+          ],
+          "edges": [
+            "g4"
+          ],
+          "flow": [
+            "g4"
+          ]
+        },
+        {
+          "title": "Last resort: degrade gracefully",
+          "text": "If everything is down, serve a smaller self-hosted model or a canned message, and tell users that quality is reduced. Probe the primary with a trickle of traffic and close the circuit when it recovers.",
+          "nodes": [
+            "sm"
+          ],
+          "edges": [
+            "g5"
+          ],
+          "flow": [
+            "g5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "decision": "Hosted provider APIs versus self-hosting models.",
+      "pick": "Hosted by default, self-host selectively",
+      "options": [
+        {
+          "name": "Hosted provider APIs",
+          "pros": "Best model quality, no serving operations, pay per use, quick to adopt new models.",
+          "cons": "Data leaves your boundary, rate limits and outages are out of your hands, per-token price at high volume."
+        },
+        {
+          "name": "Self-hosted open models",
+          "pros": "Data stays inside, predictable cost at high steady volume, full control and tuning.",
+          "cons": "You run capacity, scaling, upgrades and on-call. Quality may trail the best hosted models."
+        },
+        {
+          "name": "Both behind one gateway",
+          "pros": "Pick per workload, can fail over, avoids lock-in.",
+          "cons": "More integration work, and prompts need testing on each model."
+        }
+      ],
+      "why": "A gateway with stable model aliases makes the choice reversible, which is the main design goal."
+    },
+    {
+      "type": "table",
+      "heading": "Platform features and why each exists",
+      "columns": [
+        "Feature",
+        "Purpose",
+        "Design note"
+      ],
+      "rows": [
+        [
+          "**Quotas and budgets**",
+          "Stop one team exhausting capacity or money",
+          "Limit tokens per minute and spend per day, not just requests. Count output tokens, which are unknown until generation ends, with a reserve then correct."
+        ],
+        [
+          "**Priority classes**",
+          "Interactive users beat batch jobs",
+          "Separate queues, weighted fair scheduling, batch uses spare capacity or the discounted batch API"
+        ],
+        [
+          "**Model aliases and versioning**",
+          "Swap models without client changes",
+          "Pin dated versions, move aliases after eval and canary"
+        ],
+        [
+          "**Streaming**",
+          "Fast first token",
+          "Server-sent events, handle client disconnect by cancelling generation to stop paying for it"
+        ],
+        [
+          "**Content policy hooks**",
+          "Redact personal data, block unsafe use",
+          "Pluggable input and output filters per team"
+        ],
+        [
+          "**Observability**",
+          "Debug and attribute cost",
+          "Trace id per request, tokens, TTFT, p95, error classes, cost per team"
+        ],
+        [
+          "**Evaluation hooks**",
+          "Safe model upgrades",
+          "Replay sampled traffic against a candidate model in shadow before moving an alias"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "Rate limiting only by request count when one request can carry 100 times more tokens than another, caching across tenants, retrying on every error including client errors, forgetting to cancel generation when the client disconnects, and logging full prompts that contain personal data."
+    },
+    {
+      "type": "text",
+      "heading": "A worked token budget",
+      "body": "Team A has a limit of 200,000 tokens per minute. A request arrives with 2,000 input tokens and a max output of 1,000. The gateway reserves 3,000 tokens before the call. The model returns 280 output tokens, so real use is 2,280 and 720 tokens are released back. Without the reserve, ten parallel long requests could overshoot the limit by a wide margin before any of them finish. Without the release, the team would be charged for output it never received and would be throttled well below its real quota."
+    },
+    {
+      "type": "table",
+      "heading": "What can be cached",
+      "columns": [
+        "Kind",
+        "Key",
+        "Hit chance",
+        "Risk"
+      ],
+      "rows": [
+        [
+          "Exact response cache",
+          "Hash of model, parameters and full prompt, per tenant",
+          "Low for chat, high for repeated batch prompts and tests",
+          "Only safe when temperature is 0 or stale variety is acceptable"
+        ],
+        [
+          "Provider prompt prefix cache",
+          "Shared leading part of the prompt, such as a long system prompt",
+          "High when many calls share instructions",
+          "Order the prompt so the stable part comes first, or the prefix never matches"
+        ],
+        [
+          "Semantic cache",
+          "Embedding similarity of the question",
+          "Medium",
+          "A near miss returns a wrong answer for a similar-looking question, so use a high threshold and never share across tenants"
+        ]
+      ]
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How do you enforce a token budget when output length is unknown in advance?",
+          "a": "Reserve an estimate (the requested max tokens) against the team's allowance before the call, then release the unused part when the real usage is known. Set a max output length on every request."
+        },
+        {
+          "q": "How do you keep one noisy team from hurting others?",
+          "a": "Per-team limits on tokens per minute and concurrent streams, weighted fair queueing, isolated capacity for critical teams, and load shedding with clear 429 responses and a retry-after hint."
+        },
+        {
+          "q": "How do you roll out a new model version safely?",
+          "a": "Shadow sampled traffic to the new version, compare outputs and cost against evals, canary a small share of one team, watch quality and error metrics, then move the alias. Keep the old version available for instant rollback."
+        },
+        {
+          "q": "How do you scale self-hosted replicas?",
+          "a": "Scale on queue depth and time to first token, not CPU. Model loading takes minutes, so keep warm spare capacity and scale up early. Use a request router that balances on load, and drain connections before removal."
+        },
+        {
+          "q": "What do you do about streaming responses that fail midway?",
+          "a": "Send an explicit error event, let the client retry the request, and where safe resume by passing the partial text as a prefix. Never silently stitch outputs from two models without telling the caller."
+        },
+        {
+          "q": "How do you handle sensitive data?",
+          "a": "Tag requests with a data class, route confidential classes only to self-hosted or contractually approved backends, redact identifiers before logging, set retention limits, and audit who accessed what."
+        },
+        {
+          "q": "How would you attribute cost?",
+          "a": "Every request carries a team and project id from its key. Usage events record input, output and cached tokens with the price at that time, aggregated into daily reports and alerts at budget thresholds."
+        },
+        {
+          "q": "Why not let each team call the provider directly?",
+          "a": "You lose central budgets, failover, caching, security controls, a single audit trail and the ability to change vendor. Direct calls also scatter provider keys across codebases."
+        },
+        {
+          "q": "What would you do differently for batch jobs such as classifying 10 million documents?",
+          "a": "Send them through a separate queue with a low priority, use the provider's discounted batch interface or idle self-hosted capacity, checkpoint progress so a failure does not restart everything, and cap their share so they never starve interactive traffic. Their deadline is hours, so latency is not the target, cost is."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Why use model aliases?",
+          "back": "So you can change the model behind a name without changing clients."
+        },
+        {
+          "front": "How to find concurrent streams?",
+          "back": "Request rate times average request duration (Little's law)."
+        },
+        {
+          "front": "What is a retry budget?",
+          "back": "A cap on extra load from retries, so failures are not amplified."
+        },
+        {
+          "front": "Why cancel generation on client disconnect?",
+          "back": "To stop spending tokens and capacity on an answer nobody will read."
+        },
+        {
+          "front": "Rate limit by what unit?",
+          "back": "Tokens per minute, as well as requests, because request sizes vary widely."
+        }
+      ]
+    }
+  ]
+}

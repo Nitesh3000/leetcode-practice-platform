@@ -1,0 +1,68 @@
+{
+  "title": "Microservices versus a monolith",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 210,
+  "summary": "When to split a system into services and when not to. The honest answer is mostly about teams and independent change, and the costs are in the network, data and operations.",
+  "blocks": [
+    {"type": "text", "heading": "What the two shapes are", "body": "A **monolith** is one deployable unit: one codebase, one build, usually one database. Calls between modules are function calls, and a change touching three areas is one commit and one deploy.\n\n**Microservices** split the system into small services that each own a business capability and its data, deploy independently and talk over the network. The point is not small code. The point is that **teams can change and release their part without coordinating with everyone else**.\n\nA strong interview answer rejects the slogan 'microservices are modern' and starts from the problem: team size, rate of change, scaling shape and failure isolation."},
+    {"type": "diagram", "heading": "A split by business capability", "caption": "Press Play, or click the numbered dots.", "alt": "Gateway to orders, inventory and payment services with an event bus", "nodes": [
+      {"id": "c", "kind": "client", "label": "Client", "x": 70, "y": 150},
+      {"id": "gw", "kind": "lb", "label": "API gateway", "x": 270, "y": 150},
+      {"id": "o", "kind": "service", "label": "Orders", "sub": "own database", "x": 480, "y": 55},
+      {"id": "i", "kind": "service", "label": "Inventory", "sub": "own database", "x": 480, "y": 150},
+      {"id": "p", "kind": "service", "label": "Payments", "sub": "own database", "x": 480, "y": 245},
+      {"id": "bus", "kind": "queue", "label": "Event bus", "x": 700, "y": 150}
+    ], "edges": [
+      {"id": "e1", "from": "c", "to": "gw"},
+      {"id": "e2", "from": "gw", "to": "o"},
+      {"id": "e3", "from": "gw", "to": "i"},
+      {"id": "e4", "from": "gw", "to": "p"},
+      {"id": "e5", "from": "o", "to": "bus", "label": "OrderPlaced"},
+      {"id": "e6", "from": "bus", "to": "i", "label": "reserve"},
+      {"id": "e7", "from": "bus", "to": "p", "label": "charge"}
+    ], "steps": [
+      {"title": "One front door", "text": "Clients talk to a gateway that authenticates and routes. They do not need to know how the backend is divided.", "nodes": ["c", "gw"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Services own their data", "text": "Each service owns its own database and exposes it only through its API. No other service reads its tables. This is what allows independent change, and what makes joins and transactions across services hard.", "nodes": ["o", "i", "p"], "edges": ["e2", "e3", "e4"], "flow": ["e2", "e3", "e4"]},
+      {"title": "Coordinate with events", "text": "Orders publishes `OrderPlaced`. Inventory and Payments react on their own schedule. The caller does not wait for every step.", "nodes": ["bus"], "edges": ["e5", "e6", "e7"], "flow": ["e5", "e6", "e7"]},
+      {"title": "Failures need a plan", "text": "There is no cross-service transaction. If payment fails after stock was reserved, a compensating action releases the stock. This is the saga pattern, and it must be designed, not assumed.", "nodes": [], "edges": [], "flow": ["e7", "e6"], "focus": ["p"]}
+    ]},
+    {"type": "columns", "heading": "What changes when you split", "columns": [
+      {"title": "You gain", "items": ["Independent deploys and release cadence per team", "Scale only the hot service", "Failure and security isolation between parts", "Freedom to pick a technology per service", "Clear ownership boundaries"]},
+      {"title": "You pay", "items": ["Network latency and partial failure on every call", "No ACID transaction across services, so sagas and eventual consistency", "Distributed debugging: tracing, correlation ids, centralised logs", "Versioning of every API and event", "Operational overhead: CI, deploys, monitoring, on-call per service"]}
+    ]},
+    {"type": "calc", "heading": "Availability of a call chain", "inputs": [
+      {"id": "a", "label": "Availability of each service (0 to 1)", "value": 0.999}
+    ], "outputs": [
+      {"id": "chain", "label": "Availability of a chain of 5 services", "formula": "a * a * a * a * a", "fmt": "num", "note": "Five services at 99.9 percent each give about 99.5 percent together, roughly 3.6 hours of downtime a month instead of 43 minutes. Availabilities multiply along a synchronous chain."},
+      {"label": "Failure budget used compared with one service", "formula": "(1 - chain) / (1 - a)", "fmt": "num", "note": "Long synchronous chains multiply risk. Prefer async events and fallbacks."}
+    ]},
+    {"type": "tradeoff", "heading": "Where should a new product start?", "decision": "A team of 8 is building a product whose boundaries are still unclear.", "pick": "Modular monolith", "options": [
+      {"name": "Plain monolith", "pros": "Fastest to build and run, simple transactions and debugging.", "cons": "Without discipline, modules entangle and it becomes a big ball of mud."},
+      {"name": "Modular monolith", "pros": "One deployable unit with strict module boundaries and separate data per module. Fast to build, cheap to run, and easy to split later along the same lines.", "cons": "Needs enforced boundaries (code structure, lint rules). Cannot scale or release modules independently."},
+      {"name": "Microservices from day one", "pros": "Independent teams and scaling from the start.", "cons": "You must guess boundaries before you know them, and wrong cuts are costly to fix. The platform overhead arrives immediately."}
+    ], "why": "Start modular, split out a piece when a clear pressure appears: a team that is blocked by shared releases, a component with very different scaling needs, or a different reliability requirement."},
+    {"type": "callout", "tone": "warn", "title": "The distributed monolith", "body": "Services that must be deployed together, share a database, or call each other in long synchronous chains have all the costs of microservices and none of the benefits. Signs: one change needs edits in five repos, and an outage in one service breaks all of them."},
+    {"type": "text", "heading": "Tail latency across many calls", "body": "A monolith does a lookup in nanoseconds. A service call costs roughly 0.5 to 2 ms inside one data centre even when healthy, and has its own slow tail. Suppose a checkout page calls 6 services in parallel and each has a 1 percent chance of a slow response (its p99). The page is slow whenever **any** of them is: `1 - 0.99^6` is about 5.9 percent, so the page's slow rate is six times worse than any single service. Fan-out multiplies tail risk, which is why you set timeouts, hedge or cache, and return partial pages when a non-critical call fails."},
+    {"type": "text", "heading": "Orchestration, choreography and the outbox", "body": "In **choreography** services react to each other's events and no one has the whole picture, which is flexible but hard to follow. In **orchestration** one coordinator tells each service what to do and tracks the saga state, which is easier to reason about but concentrates logic in one place.\n\nEither way a service must update its database **and** publish an event, and doing both separately can lose one of them if it crashes between the two. The **transactional outbox** fixes this: write the event to an outbox table in the same local transaction as the business change, and a relay publishes it afterwards. Delivery is at least once, so consumers must be idempotent."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "How do you decide service boundaries?", "a": "Follow business capabilities and data ownership (domain-driven bounded contexts), aiming for high cohesion and few cross-service calls. If two pieces always change together or need the same transaction, they belong together."},
+      {"q": "How do you handle a transaction across services?", "a": "Use a saga: a sequence of local transactions, each with a compensating action, coordinated by choreography (events) or an orchestrator. Make every step idempotent and accept eventual consistency."},
+      {"q": "How do you share data you do not own?", "a": "Call its API, or subscribe to its events and keep your own read-only copy of what you need. Never reach into another service's database."},
+      {"q": "How do you migrate from a monolith?", "a": "Strangler fig: put a routing layer in front, move one capability at a time behind it, and retire the old code path when traffic has moved. Start with a part that has clear boundaries."},
+      {"q": "How do you debug a request across services?", "a": "Pass a trace id through every call and message, use distributed tracing (OpenTelemetry), structured logs with the id, and metrics per service for latency and errors."},
+      {"q": "What is Conway's law and why mention it?", "a": "Systems mirror the communication structure of the organisation that builds them. Design services to match team ownership, and shape teams to the architecture you want."},
+      {"q": "What is the dual write problem and how do you solve it?", "a": "Updating the database and publishing an event are two separate operations, so a crash between them leaves them inconsistent. Use the transactional outbox (event written in the same transaction, then relayed) or change data capture on the database log. Consumers handle duplicates."},
+      {"q": "When should one service call another synchronously and when asynchronously?", "a": "Synchronously when the caller needs the answer to respond, such as reading a price. Asynchronously when the work can finish later and the caller only needs to know it was accepted, such as sending a receipt. Chains of synchronous calls multiply latency and failure risk."},
+      {"q": "How do you test services that depend on each other?", "a": "Many fast unit tests per service, plus consumer-driven contract tests so each provider knows which fields consumers rely on, plus a small number of end-to-end tests of critical flows. Full-system tests of every combination do not scale."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "The real reason to adopt microservices?", "back": "Independent change and release by separate teams, not smaller code."},
+      {"front": "What replaces a cross-service ACID transaction?", "back": "A saga with compensating actions and eventual consistency."},
+      {"front": "What is a distributed monolith?", "back": "Services coupled so tightly they must change and deploy together."},
+      {"front": "A safe default for a new product?", "back": "A modular monolith, split later when a concrete pressure appears."},
+      {"front": "Transactional outbox in one line?", "back": "Write the event to a table in the same transaction as the data change, then publish it from there, so neither is lost."}
+    ]}
+  ]
+}

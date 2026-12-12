@@ -1,0 +1,361 @@
+{
+ "title": "Design a ticket booking system",
+ "track": "System design",
+ "kind": "design",
+ "level": "Hard",
+ "position": 20,
+ "summary": "Sell a fixed set of seats to far more buyers than seats, without ever selling one seat twice. The interesting part is seat inventory, short holds and a flash-sale crowd.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "Clarify before you draw",
+   "body": "The shape of this problem is **scarce inventory plus a stampede**. Ask: is it numbered seats or general admission, how large is the biggest venue, how long may a buyer hold seats while paying, is there a flash-sale moment when a popular show goes on sale, and do we need refunds and resale?\n\nAssumptions for this lesson: a 50,000 seat venue, 500,000 people arrive in the first minute, a hold lasts 10 minutes, payment goes through an external provider. The hard requirement is a single sentence: **one seat is never confirmed for two buyers**. Everything else (speed, fairness, nice seat maps) is secondary to that."
+  },
+  {
+   "type": "calc",
+   "heading": "How hard is the stampede",
+   "inputs": [
+    {
+     "id": "users",
+     "label": "People arriving in the first minute",
+     "value": 500000
+    },
+    {
+     "id": "seats",
+     "label": "Seats for sale",
+     "value": 50000
+    },
+    {
+     "id": "admit",
+     "label": "Buyers admitted per second",
+     "value": 500
+    },
+    {
+     "id": "perbuyer",
+     "label": "Seats a buyer tries to hold",
+     "value": 4
+    }
+   ],
+   "outputs": [
+    {
+     "id": "ratio",
+     "label": "People per seat",
+     "formula": "users / seats",
+     "fmt": "num",
+     "note": "Most people will lose. Design for a calm failure, not for everyone succeeding."
+    },
+    {
+     "id": "drain",
+     "label": "Seconds to admit everyone",
+     "formula": "users / admit",
+     "fmt": "num",
+     "note": "About 17 minutes, which is why a waiting room is part of the design and not a nicety."
+    },
+    {
+     "label": "Seat hold writes per second",
+     "formula": "admit * perbuyer",
+     "fmt": "num",
+     "note": "Easy for one well indexed store, as long as the writes are spread over many different rows and not hammering one."
+    }
+   ]
+  },
+  {
+   "type": "diagram",
+   "heading": "From the waiting room to a confirmed seat",
+   "caption": "Press Play, or click the numbered dots to jump around.",
+   "alt": "Ticket booking architecture",
+   "nodes": [
+    {
+     "id": "c",
+     "kind": "client",
+     "label": "Buyer",
+     "x": 70,
+     "y": 150
+    },
+    {
+     "id": "wr",
+     "kind": "queue",
+     "label": "Waiting room",
+     "sub": "admits slowly",
+     "x": 260,
+     "y": 150
+    },
+    {
+     "id": "api",
+     "kind": "service",
+     "label": "Booking service",
+     "x": 450,
+     "y": 150
+    },
+    {
+     "id": "holds",
+     "kind": "cache",
+     "label": "Seat holds",
+     "sub": "TTL 10 min",
+     "x": 660,
+     "y": 60
+    },
+    {
+     "id": "db",
+     "kind": "db",
+     "label": "Seat inventory",
+     "sub": "source of truth",
+     "x": 660,
+     "y": 150
+    },
+    {
+     "id": "pay",
+     "kind": "external",
+     "label": "Card provider",
+     "x": 450,
+     "y": 260
+    },
+    {
+     "id": "exp",
+     "kind": "worker",
+     "label": "Hold sweeper",
+     "x": 660,
+     "y": 260
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "c",
+     "to": "wr",
+     "label": "join"
+    },
+    {
+     "id": "e2",
+     "from": "wr",
+     "to": "api",
+     "label": "admit"
+    },
+    {
+     "id": "e3",
+     "from": "api",
+     "to": "holds",
+     "label": "1. hold seats"
+    },
+    {
+     "id": "e4",
+     "from": "api",
+     "to": "pay",
+     "label": "2. charge"
+    },
+    {
+     "id": "e5",
+     "from": "api",
+     "to": "db",
+     "label": "3. confirm"
+    },
+    {
+     "id": "e6",
+     "from": "exp",
+     "to": "db",
+     "label": "release"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Everyone first meets a waiting room",
+     "text": "When a hot show opens, buyers join a virtual queue and get a position. The queue lets only as many people through as the booking path can handle, which protects every system behind it.",
+     "nodes": [
+      "c",
+      "wr",
+      "api"
+     ],
+     "edges": [
+      "e1",
+      "e2"
+     ],
+     "flow": [
+      "e1",
+      "e2"
+     ]
+    },
+    {
+     "title": "Hold the seats, do not sell them yet",
+     "text": "An admitted buyer picks seats. The service takes a short hold on each one with a time to live, so nobody else can pick it while this buyer types card details.",
+     "nodes": [
+      "holds"
+     ],
+     "edges": [
+      "e3"
+     ],
+     "flow": [
+      "e3"
+     ]
+    },
+    {
+     "title": "Charge with an idempotency key",
+     "text": "The payment call carries a key derived from the hold. If the network drops and the call is retried, the provider recognises it and the card is charged only once.",
+     "nodes": [
+      "pay"
+     ],
+     "edges": [
+      "e4"
+     ],
+     "flow": [
+      "e4"
+     ]
+    },
+    {
+     "title": "Confirm in the source of truth",
+     "text": "After payment succeeds the service marks the seats sold with a conditional write: change the row only if it is still held by this buyer. The database, not the cache, has the final say.",
+     "nodes": [
+      "db"
+     ],
+     "edges": [
+      "e5"
+     ],
+     "flow": [
+      "e5"
+     ]
+    },
+    {
+     "title": "Abandoned holds come back",
+     "text": "A sweeper releases holds that expired without payment, so seats return to the pool. Expiry must be exact, because a buyer who is mid payment when the hold dies is the awkward case.",
+     "nodes": [
+      "exp"
+     ],
+     "edges": [
+      "e6"
+     ],
+     "flow": [
+      "e6"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "tradeoff",
+   "heading": "How to stop two buyers taking the same seat",
+   "decision": "Both buyers click the same seat at the same instant. Something must let exactly one win.",
+   "pick": "Atomic conditional update",
+   "options": [
+    {
+     "name": "Row lock (pessimistic)",
+     "pros": "Simple to reason about. The second buyer waits, then sees the seat is taken.",
+     "cons": "Locks are held across a round trip, long locks hurt throughput, and a crashed client can leave a lock behind until it times out."
+    },
+    {
+     "name": "Atomic conditional update",
+     "pros": "One statement: set the seat to held where its status is available, and check that one row changed. No lock outlives the statement, and the loser gets an instant answer.",
+     "cons": "The loser must be told to pick again. Needs care so that a multi seat selection is all or nothing."
+    },
+    {
+     "name": "Version check (optimistic)",
+     "pros": "Works with stores that have no row locks. Read the version, write only if it is unchanged.",
+     "cons": "Under a stampede on the same seats most writes fail and retry, which wastes work exactly when load is highest."
+    }
+   ],
+   "why": "The conditional update is the usual answer: `UPDATE seat SET status='held', owner=?, until=? WHERE id=? AND status='available'`. Add a unique constraint on the booking row per seat as a last line of defence, so even a bug in the application cannot insert a second sale."
+  },
+  {
+   "type": "text",
+   "heading": "Worked example: two buyers, one seat",
+   "body": "Buyers X and Y both click seat A12 within the same millisecond. Both statements run `UPDATE seat SET status='held', owner=?, until=now()+10 minutes WHERE id='A12' AND (status='available' OR until < now())`. The database serialises the two updates on that row. The first reports **1 row changed**, so X holds the seat. The second finds the status is now held and not expired, changes **0 rows**, and Y is told to pick another seat.\n\nNote the `until < now()` clause: an expired hold counts as available the moment its time passes. The sweeper then only tidies up and reports numbers; correctness does not depend on it running on time."
+  },
+  {
+   "type": "table",
+   "heading": "Seat states",
+   "columns": [
+    "State",
+    "Who can move it",
+    "How it leaves"
+   ],
+   "rows": [
+    [
+     "**Available**",
+     "Any admitted buyer",
+     "A successful hold"
+    ],
+    [
+     "**Held**",
+     "Only the holder",
+     "Payment succeeds (sold) or the hold expires (available)"
+    ],
+    [
+     "**Sold**",
+     "Nobody, except a refund flow",
+     "Cancellation or refund returns it to available"
+    ]
+   ]
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "The payment after expiry problem",
+   "body": "A buyer's payment can finish a moment after their hold expired and another buyer took the seat. Decide the rule up front: check the hold again before charging, extend the hold while the payment is in flight, and if a late payment still lands on a seat that is gone, refund it automatically and say so. Never leave a charged card with no ticket."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-up questions you should expect",
+   "items": [
+    {
+     "q": "How do you handle a buyer choosing several seats at once?",
+     "a": "Make the hold all or nothing. Either update all chosen rows in one transaction, or take them in a fixed order (sorted by seat id) so two buyers wanting overlapping sets cannot deadlock. If any seat fails, roll back and show which one went."
+    },
+    {
+     "q": "Where do holds live: cache or database?",
+     "a": "A fast store with expiry is natural for holds, but the sale itself must be recorded in the durable database. If holds live only in a cache and the cache loses data, two buyers could be told they hold one seat. So the confirm step re-checks in the database, and the cache only reduces load."
+    },
+    {
+     "q": "How do you scale a single huge event?",
+     "a": "Partition inventory by event, and for a very hot event by section, so different sections hit different rows or shards. Keep the seat map read path separate: serve it from a cache that may be a few seconds stale, and let the hold attempt be the authority."
+    },
+    {
+     "q": "How do you keep bots and scalpers out?",
+     "a": "Verified accounts, per account and per payment method limits, a challenge at the waiting room door, and randomised admission order rather than first come first served by raw speed. Also cap tickets per person per event."
+    },
+    {
+     "q": "What if the booking service crashes after charging the card?",
+     "a": "Record a pending order with the payment key before charging. A recovery job finds orders that are charged but not confirmed, and finishes them or refunds. Because the provider call is idempotent, the job can retry safely."
+    },
+    {
+     "q": "General admission has no seat numbers. What changes?",
+     "a": "Inventory becomes a counter per ticket type. Use an atomic decrement that refuses to go below zero, and hold by reserving a count with an expiry. It is simpler, but the same hold, pay, confirm flow applies."
+    },
+    {
+     "q": "Why not simply sell to whoever's request arrives first and skip holds?",
+     "a": "Then the buyer finds out the seat is gone only after typing card details, and failed payments would leave seats stuck in limbo. Holds give a clear window and a clear failure."
+    },
+    {
+     "q": "The browser retries the confirm call and the user double-clicks pay. What stops a double charge or double sale?",
+     "a": "The confirm and payment calls carry the idempotency key tied to the hold. The order row has a unique constraint on that key, so the second request finds the first order and returns its result. The seat update is conditional on the holder, so it changes nothing the second time."
+    },
+    {
+     "q": "How do refunds and resale affect inventory?",
+     "a": "A refund moves a sold seat back to available only after the payment reversal is recorded, as an explicit state change with its own audit row. Resale on a platform is a transfer: the original ticket is voided, a new one is issued to the new owner, and a barcode that was voided must be rejected at the gate."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "What is the one rule this system must never break?",
+     "back": "A seat is never confirmed for two buyers."
+    },
+    {
+     "front": "What does a conditional update look like and what do you check?",
+     "back": "Set status to held where status is available, then check that exactly one row changed."
+    },
+    {
+     "front": "Why a waiting room?",
+     "back": "To admit buyers at a rate the booking path can handle, so a stampede does not take the whole system down."
+    },
+    {
+     "front": "Why an idempotency key on the payment call?",
+     "back": "So a retried request charges the card only once."
+    },
+    {
+     "front": "Which store has the final say on a sale?",
+     "back": "The durable inventory database, never the hold cache."
+    }
+   ]
+  }
+ ]
+}

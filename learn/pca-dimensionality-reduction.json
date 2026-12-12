@@ -1,0 +1,397 @@
+{
+  "title": "PCA and dimensionality reduction",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 32,
+  "summary": "Squeeze many correlated features into a few directions that keep most of the variance. Know the geometry, the eigenvector link, how to pick the number of components, and when PCA is the wrong tool.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "The intuition",
+      "body": "Imagine 2D points stretched along a diagonal. Two coordinates describe each point, but almost all the information is the position **along the diagonal**. PCA finds that axis, then the next one at right angles, and so on. Keep the first few and you have a compact description.\n\nTwo equal views of the same thing: PCA finds the directions of **maximum variance**, and it finds the k-dimensional plane with the **smallest reconstruction error** (squared distance between the original points and their projections). Pythagoras makes these the same problem.\n\nUses: compression, removing noise (small components are often noise), fixing multicollinearity before a linear model, speeding up distance-based methods, and plotting in 2D."
+    },
+    {
+      "type": "diagram",
+      "heading": "How PCA is computed",
+      "caption": "Two equivalent routes lead to the same directions: the covariance matrix, or the SVD of the centred data.",
+      "alt": "PCA pipeline",
+      "nodes": [
+        {
+          "id": "x",
+          "kind": "db",
+          "label": "Data",
+          "sub": "n rows, d columns",
+          "x": 90,
+          "y": 170
+        },
+        {
+          "id": "s",
+          "kind": "service",
+          "label": "Centre, scale",
+          "sub": "mean 0, unit var",
+          "x": 260,
+          "y": 170
+        },
+        {
+          "id": "cv",
+          "kind": "service",
+          "label": "Covariance",
+          "sub": "d by d",
+          "x": 430,
+          "y": 90
+        },
+        {
+          "id": "svd",
+          "kind": "service",
+          "label": "SVD",
+          "sub": "stable route",
+          "x": 430,
+          "y": 270
+        },
+        {
+          "id": "ev",
+          "kind": "ml",
+          "label": "Eigenvectors",
+          "sub": "sorted by value",
+          "x": 600,
+          "y": 170
+        },
+        {
+          "id": "pr",
+          "kind": "db",
+          "label": "Project to k",
+          "sub": "n rows, k cols",
+          "x": 770,
+          "y": 90
+        },
+        {
+          "id": "vr",
+          "kind": "service",
+          "label": "Variance kept",
+          "sub": "pick k",
+          "x": 770,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "x",
+          "to": "s"
+        },
+        {
+          "id": "e2",
+          "from": "s",
+          "to": "cv"
+        },
+        {
+          "id": "e3",
+          "from": "cv",
+          "to": "ev",
+          "label": "eigen-decompose"
+        },
+        {
+          "id": "e4",
+          "from": "s",
+          "to": "svd",
+          "label": "or"
+        },
+        {
+          "id": "e5",
+          "from": "svd",
+          "to": "ev"
+        },
+        {
+          "id": "e6",
+          "from": "ev",
+          "to": "pr",
+          "label": "top k"
+        },
+        {
+          "id": "e7",
+          "from": "ev",
+          "to": "vr",
+          "label": "eigenvalues"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Centre the data, usually scale it too",
+          "text": "Subtract each column mean. Without centring the first component just points at the mean. If features use different units, divide by the standard deviation too, or the biggest-scale column dominates.",
+          "nodes": [
+            "x",
+            "s"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Build the covariance matrix",
+          "text": "A d by d table of how each pair of features moves together. Variances sit on the diagonal.",
+          "nodes": [
+            "cv"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Take its eigenvectors",
+          "text": "Each eigenvector is a direction, each eigenvalue is the variance of the data along it. Sort from largest to smallest. The vectors are orthogonal.",
+          "nodes": [
+            "ev"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Or use SVD of the centred data",
+          "text": "Writing X as U times S times V transposed, the columns of V are the same directions, and each eigenvalue equals the squared singular value divided by (n minus 1). SVD is the numerically stable route libraries use.",
+          "nodes": [
+            "svd"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "title": "Keep the top k and project",
+          "text": "Multiply the centred data by the first k eigenvectors. The result has k columns, called scores.",
+          "nodes": [
+            "pr"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ]
+        },
+        {
+          "title": "Decide k from the variance kept",
+          "text": "Divide each eigenvalue by the total. Add them up until you reach a target, commonly 90 to 95 percent, or stop where a scree plot flattens.",
+          "nodes": [
+            "vr"
+          ],
+          "edges": [
+            "e7"
+          ],
+          "flow": [
+            "e7"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "A 2D example with real numbers",
+      "columns": [
+        "Quantity",
+        "Value",
+        "Meaning"
+      ],
+      "rows": [
+        [
+          "Covariance matrix",
+          "[[2, 1], [1, 2]]",
+          "Both features have variance 2 and covary at 1"
+        ],
+        [
+          "Eigenvalues",
+          "3 and 1",
+          "Trace is 4 and determinant is 3, so lambda squared minus 4 lambda plus 3 = 0"
+        ],
+        [
+          "First component",
+          "(1, 1) divided by sqrt 2",
+          "The diagonal, carrying 3 of 4 units of variance, 75 percent"
+        ],
+        [
+          "Second component",
+          "(1, -1) divided by sqrt 2",
+          "Across the diagonal, the remaining 25 percent"
+        ],
+        [
+          "Keep one component",
+          "75 percent variance kept",
+          "A 2D dataset becomes one number per point"
+        ]
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "How many components to keep",
+      "inputs": [
+        {
+          "id": "l1",
+          "label": "Eigenvalue 1",
+          "value": 5
+        },
+        {
+          "id": "l2",
+          "label": "Eigenvalue 2",
+          "value": 2
+        },
+        {
+          "id": "l3",
+          "label": "Eigenvalue 3",
+          "value": 1
+        },
+        {
+          "id": "rest",
+          "label": "Sum of all remaining eigenvalues",
+          "value": 2
+        }
+      ],
+      "outputs": [
+        {
+          "id": "tot",
+          "label": "Total variance",
+          "formula": "l1 + l2 + l3 + rest",
+          "fmt": "num"
+        },
+        {
+          "label": "Share of component 1",
+          "formula": "l1 / tot",
+          "fmt": "num",
+          "note": "A fraction, so 0.5 means 50 percent."
+        },
+        {
+          "label": "Cumulative share after 2",
+          "formula": "(l1 + l2) / tot",
+          "fmt": "num"
+        },
+        {
+          "label": "Cumulative share after 3",
+          "formula": "(l1 + l2 + l3) / tot",
+          "fmt": "num",
+          "note": "Reaching 0.8 with 3 components out of many is a typical result for correlated data."
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "A real-sized example",
+      "body": "Handwritten digit images are 28 by 28, so 784 pixel features. Neighbouring pixels are strongly correlated, and the border pixels are almost always blank. Keeping about 150 components preserves roughly 95 percent of the variance, a five-fold cut, and the digits are still recognisable when mapped back. Plotting the first two components gives a rough picture in which some digits already cluster. The cost of the computation is dominated by the SVD, about `n * d^2` for n rows and d features, or far less with randomised or incremental PCA that never holds the whole dataset in memory."
+    },
+    {
+      "type": "tradeoff",
+      "decision": "You need fewer dimensions for a downstream model. Which tool?",
+      "pick": "PCA for features, t-SNE or UMAP only for pictures",
+      "options": [
+        {
+          "name": "PCA",
+          "pros": "Linear, fast, deterministic, invertible approximately, can transform new data with the same matrix.",
+          "cons": "Only captures linear structure. High variance does not mean useful for the label."
+        },
+        {
+          "name": "t-SNE or UMAP",
+          "pros": "Reveal non-linear clusters in 2D plots.",
+          "cons": "Distances and cluster sizes in the plot are not reliable, t-SNE has no simple transform for new points, results change with settings. Not for feeding a model."
+        },
+        {
+          "name": "Autoencoder",
+          "pros": "Learns non-linear compression, flexible.",
+          "cons": "Needs training and tuning. With linear layers and squared error it only recovers the PCA subspace."
+        },
+        {
+          "name": "Feature selection",
+          "pros": "Keeps original features, so the result stays interpretable.",
+          "cons": "Drops information in the discarded features, and picking features takes effort."
+        }
+      ],
+      "why": "Use PCA when the goal is a compact numeric input or noise reduction. For visual exploration use UMAP, and remember its geometry is a story, not a measurement."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "Fitting PCA on the whole dataset before splitting leaks information from the test set. Fit the centring, scaling and components on training data only, then apply them to test data. Another trap is assuming the top components are the most predictive: PCA ignores the label, so a low-variance direction can be the one that separates the classes (see linear discriminant analysis for a supervised version)."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Why do we centre the data first?",
+          "a": "Variance is measured around the mean, and the covariance formula assumes zero-mean columns. Without centring, the first direction mostly chases the offset from the origin."
+        },
+        {
+          "q": "Should you standardise features?",
+          "a": "Usually yes when units differ, otherwise large-scale columns dominate. If all features share a unit and scale carries meaning (pixel intensities), centring alone can be better."
+        },
+        {
+          "q": "What is the link between PCA and SVD?",
+          "a": "The right singular vectors of the centred data matrix are the principal directions, and the squared singular values divided by (n minus 1) are the eigenvalues of the covariance matrix."
+        },
+        {
+          "q": "Are the components unique?",
+          "a": "Only up to sign (flipping a vector gives the same axis), and not at all if two eigenvalues are equal, because any rotation inside that plane is also valid."
+        },
+        {
+          "q": "How do you choose the number of components?",
+          "a": "A target share of explained variance, a scree plot elbow, or cross-validation of the downstream task, which is the most honest option when PCA feeds a model."
+        },
+        {
+          "q": "What is reconstruction error?",
+          "a": "Project to k dimensions then map back and measure squared distance to the original. It equals the sum of the discarded eigenvalues (times n minus 1 for the unnormalised version). It is also a way to flag anomalies."
+        },
+        {
+          "q": "What if the data has more features than rows?",
+          "a": "At most n minus 1 components carry any variance, so the rank is limited by the rows. Use SVD directly rather than building a huge covariance matrix, or randomised SVD for speed."
+        },
+        {
+          "q": "When does PCA fail?",
+          "a": "When structure is curved (a spiral, a swiss roll), when the label depends on low-variance directions, when features are on wildly different scales and not normalised, and when you need interpretable components, since each one is a mix of all features."
+        },
+        {
+          "q": "What is whitening and when would you use it?",
+          "a": "After projecting, divide each component by the square root of its eigenvalue so all components have unit variance and are uncorrelated. It helps methods that assume spherical data. It also amplifies noise in tiny components, so drop those first or add a small constant."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What are principal components, in two words?",
+          "back": "Orthogonal directions of maximum variance, the eigenvectors of the covariance matrix."
+        },
+        {
+          "front": "What does an eigenvalue represent in PCA?",
+          "back": "The variance of the data along its eigenvector."
+        },
+        {
+          "front": "Why must PCA be fit on training data only?",
+          "back": "Fitting on all data leaks test information into the transform."
+        },
+        {
+          "front": "Can PCA capture a curved manifold?",
+          "back": "No, it is linear. Use kernel PCA, UMAP or an autoencoder."
+        },
+        {
+          "front": "Standard way to pick k?",
+          "back": "Smallest k whose cumulative explained variance passes a target such as 90 to 95 percent, or validate on the downstream task."
+        }
+      ]
+    }
+  ]
+}

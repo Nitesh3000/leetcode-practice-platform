@@ -1,0 +1,75 @@
+{
+  "title": "Design a feature flag and config service",
+  "track": "System design",
+  "kind": "design",
+  "level": "Medium",
+  "position": 620,
+  "summary": "Let teams turn features on for 1 percent of users, one country or one customer without a deploy. The design hinges on evaluating flags locally, so the flag service going down never breaks the product.",
+  "blocks": [
+    {"type": "text", "heading": "What the interviewer wants to hear first", "body": "A flag is a named rule that returns a value for a given user or request. Clarify: boolean flags only or also strings and numbers, targeting by user, country, plan or percentage, gradual rollouts, kill switches, who can edit, and audit needs. Client types matter too: backend services, web and mobile apps.\n\nThe key requirement is that **evaluation is fast and survives an outage of the flag service**. Flags are checked on almost every request, often many times per request, so a network call per check is unacceptable. State this first, then design for it."},
+    {"type": "calc", "heading": "Back-of-envelope numbers", "inputs": [
+      {"id": "svc", "label": "Service instances using flags", "value": 5000},
+      {"id": "chk", "label": "Flag checks per second per instance", "value": 2000},
+      {"id": "flags", "label": "Flags in the system", "value": 3000},
+      {"id": "rule", "label": "Bytes per flag with its rules", "value": 2000},
+      {"id": "chg", "label": "Flag changes per hour", "value": 60}
+    ], "outputs": [
+      {"label": "Checks per second, fleet wide", "formula": "svc * chk", "fmt": "num", "note": "If each check were a network call, the flag service would take ten million requests per second."},
+      {"label": "Full ruleset size", "formula": "flags * rule", "fmt": "bytes", "note": "A few megabytes. It fits in memory in every instance, so evaluation is a local function call."},
+      {"label": "Update messages per hour to the fleet", "formula": "chg * svc", "fmt": "num", "note": "Cheap if changes are pushed as small deltas through a fan-out layer."}
+    ]},
+    {"type": "diagram", "heading": "Distribution and evaluation", "caption": "Press Play, or click the numbered dots to jump around.", "alt": "Feature flag service architecture", "nodes": [
+      {"id": "adm", "kind": "client", "label": "Admin console", "sub": "edit, approve", "x": 90, "y": 170},
+      {"id": "api", "kind": "service", "label": "Flag service", "sub": "validate, version", "x": 290, "y": 170},
+      {"id": "db", "kind": "db", "label": "Flag store", "sub": "rules, history", "x": 290, "y": 270},
+      {"id": "cdn", "kind": "cdn", "label": "Edge snapshots", "sub": "signed JSON", "x": 490, "y": 170},
+      {"id": "str", "kind": "queue", "label": "Update stream", "sub": "push deltas", "x": 490, "y": 70},
+      {"id": "sdk", "kind": "service", "label": "App with SDK", "sub": "local evaluator", "x": 690, "y": 170},
+      {"id": "evt", "kind": "queue", "label": "Exposure events", "sub": "who saw what", "x": 690, "y": 270}
+    ], "edges": [
+      {"id": "e1", "from": "adm", "to": "api", "label": "change"},
+      {"id": "e2", "from": "api", "to": "db", "label": "versioned write"},
+      {"id": "e3", "from": "api", "to": "cdn", "label": "publish"},
+      {"id": "e4", "from": "api", "to": "str", "label": "notify"},
+      {"id": "e5", "from": "cdn", "to": "sdk", "label": "poll or fetch"},
+      {"id": "e6", "from": "str", "to": "sdk", "label": "push delta"},
+      {"id": "e7", "from": "sdk", "to": "evt", "label": "async"}
+    ], "steps": [
+      {"title": "An editor changes a rule", "text": "Someone sets the new checkout flow to 5 percent of users. The flag service validates the rule, requires approval for production, writes a new version with the author and time, and keeps the history for audit and rollback.", "nodes": ["adm", "api", "db"], "edges": ["e1", "e2"], "flow": ["e1", "e2"]},
+      {"title": "Publish a snapshot", "text": "The full ruleset for each environment is rendered as one signed file and placed on a CDN or object store. New instances and clients fetch it on start, so the flag service is not in the startup path.", "nodes": ["cdn"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Push small updates", "text": "A change is also sent as a small delta on a stream, so running services learn about it in about a second. If the push connection breaks, the SDK falls back to polling the snapshot every 30 seconds.", "nodes": ["str"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Evaluate locally", "text": "The SDK holds the ruleset in memory and evaluates a flag with a pure function of the rules and the user context. No network call happens on the request path. If everything is unreachable, it keeps the last good ruleset.", "nodes": ["sdk"], "edges": ["e5", "e6"], "flow": ["e5", "e6"]},
+      {"title": "Record exposures", "text": "The SDK emits an exposure event the first time a user sees a variant, batched and asynchronous. These events feed analytics and let experiments measure the effect of a flag.", "nodes": ["evt"], "edges": ["e7"], "flow": ["e7"]}
+    ]},
+    {"type": "code", "heading": "Percentage rollout that stays stable", "caption": "A user must get the same answer every time, and raising 5 percent to 10 percent must keep the first 5 percent included.", "code": "def in_rollout(flag_key, salt, user_id, percent):\n    # hash flag and user together so flags are independent of each other\n    h = hash64(flag_key + salt + user_id)\n    bucket = h % 10000          # 0..9999, gives 0.01 percent steps\n    return bucket < percent * 100\n\ndef evaluate(flag, ctx):\n    if flag.killed:\n        return flag.off_value\n    for rule in flag.rules:           # first match wins, ordered\n        if rule.matches(ctx):         # country, plan, tenant id, app version\n            return rule.value_for(flag, ctx)\n    return flag.default"},
+    {"type": "tradeoff", "heading": "How clients get updates", "decision": "How should SDKs learn about changes?", "pick": "Snapshot plus push, with polling as fallback", "options": [
+      {"name": "Poll only", "pros": "Simple, works through every firewall, easy to cache on a CDN.", "cons": "Changes are delayed by the interval, and a kill switch should not wait 30 seconds."},
+      {"name": "Push only (streaming)", "pros": "Changes in about a second.", "cons": "Long lived connections for every client are costly and fragile at scale."},
+      {"name": "Snapshot plus push, polling as fallback", "pros": "Fast changes, and still correct when the stream drops.", "cons": "Two code paths to build and test."},
+      {"name": "Ask the server per evaluation", "pros": "Always current, rules stay secret on the server.", "cons": "A latency hit on every check and a hard dependency on the flag service."}
+    ], "why": "Safety comes from local evaluation with a stored last good state. The push path only makes changes arrive sooner."},
+    {"type": "table", "heading": "Server SDK and client SDK", "columns": ["Aspect", "Server side SDK", "Client side (browser, mobile)"], "rows": [
+      ["Ruleset", "Receives all rules", "Receives only the evaluated values for that user"],
+      ["Why", "Server is trusted", "Rules and targeting data must not leak to users"],
+      ["Update", "Stream or poll for the full ruleset", "Fetch evaluated flags on launch and on a stream"],
+      ["Risk", "Memory for rules", "Flicker if flags load after first render, so cache the last values"]
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Common trap", "body": "Flags are debt. Each one doubles the paths to test and old ones rot into dead code and surprise behaviour. Give every flag an owner, a type (release, experiment, kill switch, permission) and an expiry date, and report flags that stay at 100 percent for weeks."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "What happens if the flag service is down?", "a": "Nothing user visible. SDKs keep serving from the last ruleset in memory, and new instances read the snapshot from a CDN. Only editing flags is unavailable. If even the snapshot is unreachable on a cold start, use defaults compiled into the code, which should be the safe value."},
+      {"q": "How do you make a gradual rollout safe?", "a": "Ramp in steps (1, 5, 25, 50, 100 percent) while watching error rate and latency guardrails per variant, with an automatic rollback if a guardrail trips. Stable hashing keeps users in their bucket as the percentage grows."},
+      {"q": "How do you ensure two services see the same value for one user in one request?", "a": "Evaluate once at the edge and pass the result in a request header or context, rather than letting each service evaluate on its own copy of the rules. Versions can differ by a second between services."},
+      {"q": "How do you audit and control changes?", "a": "Every change is a new immutable version with author, time and reason. Production edits need review, access is per project and environment, and the history allows one click rollback. Publish changes to a log that other tools can read."},
+      {"q": "How does this differ from config management?", "a": "Same mechanism, different intent. Config is a value per environment that changes rarely and may need a restart or validation, flags are per-user decisions that change often. Dynamic config adds typed schemas and validation so a bad value cannot be published."},
+      {"q": "How would you test flag logic?", "a": "Treat the evaluator as a pure function with a shared test suite run against every SDK language. Add a test that the rollout hash gives the expected distribution and is stable across versions."},
+      {"q": "Can a flag change cause a cache or consistency problem?", "a": "Yes. If a cached page or computed value depends on a flag, include the variant in the cache key, and avoid flipping a flag that changes a data format until all readers and writers handle both forms."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Why evaluate flags locally?", "back": "Checks are too frequent for network calls, and an outage must not break the product."},
+      {"front": "How do you make a percentage rollout stable?", "back": "Hash flag key, salt and user id to a bucket, and compare it to the percentage."},
+      {"front": "What does a client SDK receive?", "back": "Only the evaluated values for that user, never the full rules."},
+      {"front": "What is the fallback when the stream breaks?", "back": "Polling the snapshot, then the last good ruleset in memory."},
+      {"front": "Name the flag types worth tracking.", "back": "Release, experiment, kill switch and permission."}
+    ]}
+  ]
+}

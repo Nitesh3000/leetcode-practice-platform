@@ -1,0 +1,77 @@
+{
+  "title": "Statistics: hypothesis testing and A/B testing",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 650,
+  "summary": "How to tell whether a change really moved a metric: randomise, size the test before you start, read p-values and intervals correctly, and avoid the mistakes that produce false wins.",
+  "blocks": [
+    {"type": "text", "heading": "The idea in one paragraph", "body": "An A/B test splits users at random into a control group and a variant group, shows each a different experience, and compares a metric. Because assignment is random, a difference in outcomes can be attributed to the change, not to who happened to see it. Statistics answers one narrow question: if the change did nothing, how surprising would a difference this large be?\n\nInterviewers use this topic to see whether you understand error rates, sample size and the ways tests are misused, not only the formulas."},
+    {"type": "diagram", "heading": "Anatomy of an experiment", "caption": "Press Play to follow traffic through one test.", "alt": "A/B test flow from traffic split to metrics and decision", "nodes": [
+      {"id": "u", "kind": "client", "label": "Traffic", "sub": "eligible users", "x": 100, "y": 170},
+      {"id": "sp", "kind": "lb", "label": "Random split", "sub": "hash of user id", "x": 290, "y": 170},
+      {"id": "a", "kind": "service", "label": "Control A", "sub": "current", "x": 480, "y": 70},
+      {"id": "b", "kind": "service", "label": "Variant B", "sub": "the change", "x": 480, "y": 270},
+      {"id": "m", "kind": "db", "label": "Metrics", "sub": "per user", "x": 670, "y": 170},
+      {"id": "d", "kind": "ml", "label": "Analysis", "sub": "interval, p-value", "x": 670, "y": 270}
+    ], "edges": [
+      {"id": "e1", "from": "u", "to": "sp"},
+      {"id": "e2", "from": "sp", "to": "a", "label": "50 percent"},
+      {"id": "e3", "from": "sp", "to": "b", "label": "50 percent"},
+      {"id": "e4", "from": "a", "to": "m"},
+      {"id": "e5", "from": "b", "to": "m"},
+      {"id": "e6", "from": "m", "to": "d"}
+    ], "steps": [
+      {"title": "Choose the unit and the metric first", "text": "Decide before launch: who is randomised (usually the user), the one primary metric, guardrail metrics such as latency, and the smallest effect worth detecting.", "nodes": ["u", "sp"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Randomise consistently", "text": "Hash the user id so each person always sees the same arm. Assignment must not depend on anything the change can influence.", "nodes": ["a", "b"], "edges": ["e2", "e3"], "flow": ["e2", "e3"]},
+      {"title": "Collect per-user outcomes", "text": "Both arms log the same metrics over the same period. Run for whole weeks to cover weekday and weekend behaviour.", "nodes": ["m"], "edges": ["e4", "e5"], "flow": ["e4", "e5"]},
+      {"title": "Analyse once, at the planned end", "text": "Compute the difference with a confidence interval and a p-value. Check that the split was even and guardrails did not break, then decide.", "nodes": ["d"], "edges": ["e6"], "flow": ["e6"]}
+    ]},
+    {"type": "table", "heading": "Vocabulary you must use correctly", "columns": ["Term", "Meaning", "Common slip"], "rows": [
+      ["Null hypothesis", "The change has no effect", "Treating failure to reject as proof of no effect"],
+      ["p-value", "Probability of a result at least this extreme if the null were true", "Saying it is the probability the change works"],
+      ["Significance level (alpha)", "Accepted rate of false positives, often 0.05", "Choosing it after seeing the data"],
+      ["Power (1 minus beta)", "Chance of detecting a real effect of the planned size, often 0.8", "Ignoring it, then running an underpowered test"],
+      ["Confidence interval", "Range of effect sizes consistent with the data", "Reading 95 percent as a 95 percent chance the true value is inside this one interval"],
+      ["Minimum detectable effect", "Smallest change you care about", "Setting it tiny, which demands huge samples"]
+    ]},
+    {"type": "calc", "heading": "Sample size for a conversion rate", "inputs": [
+      {"id": "p", "label": "Baseline conversion rate", "value": 0.1},
+      {"id": "mde", "label": "Smallest absolute lift to detect", "value": 0.01},
+      {"id": "daily", "label": "Eligible users per day (both arms)", "value": 4000}
+    ], "outputs": [
+      {"id": "n", "label": "Users needed per arm", "formula": "16 * p * (1 - p) / (mde * mde)", "fmt": "num", "note": "Rule of thumb for alpha 0.05 two sided and 80 percent power. Halving the detectable lift quadruples the sample."},
+      {"id": "tot", "label": "Users needed in total", "formula": "2 * n", "fmt": "num"},
+      {"label": "Days to run", "formula": "tot / daily", "fmt": "num", "unit": "days", "note": "Round up to whole weeks."}
+    ]},
+    {"type": "tradeoff", "heading": "Frequentist or Bayesian reading", "decision": "How to report and decide on the result.", "pick": "Either, but fix the rule before the test", "options": [
+      {"name": "Frequentist test", "pros": "Standard, well understood, clear false-positive control when you analyse once at a planned sample size.", "cons": "The p-value is often misread. Peeking breaks its guarantee unless you use sequential methods."},
+      {"name": "Bayesian analysis", "pros": "Gives the probability the variant is better and the expected loss, which matches how decisions are made.", "cons": "Needs a prior, and results can still be misused. Optional stopping is safer but not free of bias."}
+    ], "why": "What matters is a pre-registered decision rule. Teams that change method after seeing the data get false wins under either approach."},
+    {"type": "columns", "heading": "Ways tests go wrong", "columns": [
+      {"title": "Peeking", "items": ["Checking daily and stopping when p drops below 0.05", "Repeated looks can push the real false-positive rate far above 5 percent", "Fix: fixed horizon, or a sequential test designed for it"]},
+      {"title": "Multiple comparisons", "items": ["Twenty metrics at alpha 0.05 give about one false hit by chance", "Fix: one primary metric, or correct (Bonferroni, Benjamini-Hochberg)", "Same problem when slicing by segment after the fact"]},
+      {"title": "Broken randomisation", "items": ["Sample ratio mismatch: a 50 / 50 split that shows 51 / 49 at large n signals a bug", "Network effects: users in one arm affect the other", "Fix: check the ratio, or randomise by cluster or time"]}
+    ]},
+    {"type": "callout", "tone": "idea", "title": "CUPED in two sentences", "body": "CUPED uses a covariate measured before the experiment, such as each user's earlier spend, to subtract the part of the outcome you could already predict. Variance shrinks by a factor of one minus the squared correlation, so a correlation of 0.7 cuts variance roughly in half and shortens the test accordingly."},
+    {"type": "callout", "tone": "warn", "title": "Statistical and practical significance differ", "body": "With millions of users a lift of 0.02 percent can have a tiny p-value and still be worthless. Always report the effect size with its interval and compare it to the cost of shipping and maintaining the change."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "What does a p-value of 0.03 mean?", "a": "If there were truly no effect, results at least this extreme would occur about 3 percent of the time. It is not the probability that the variant is better or that the null is true."},
+      {"q": "Why can you not stop the test as soon as it looks significant?", "a": "Each extra look gives another chance for noise to cross the threshold, so the false-positive rate climbs above alpha. Fix the sample size in advance or use a sequential design."},
+      {"q": "How do you choose sample size?", "a": "From alpha, power, the baseline variance and the minimum effect you care about. A rough rule for a conversion rate is 16 times p(1-p) divided by the squared lift, per arm."},
+      {"q": "The experiment shows no significant difference. What can you conclude?", "a": "Only that you could not detect an effect of the planned size. Look at the interval: if it is narrow around zero the change is likely harmless, if wide the test was too small."},
+      {"q": "What is a type I and a type II error?", "a": "Type I is a false positive (shipping something that does nothing), with rate alpha. Type II is a false negative (missing a real effect), with rate beta, which is one minus power."},
+      {"q": "How do you handle many metrics or segments?", "a": "Designate one primary metric in advance, treat others as secondary or exploratory, and apply a correction when you report several as findings."},
+      {"q": "Metric is a ratio like revenue per session, or has heavy tails. What then?", "a": "Randomise at the user level and analyse per user, not per session, to keep observations independent. Use the delta method or bootstrap for ratios, and cap or transform outliers."},
+      {"q": "When can you not run an A/B test?", "a": "When there are strong interference effects (marketplaces, social graphs), too little traffic, or ethical limits. Use cluster or switchback designs, or quasi-experimental methods with their weaker guarantees."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "State what a p-value is.", "back": "The probability of data at least this extreme if the null hypothesis were true."},
+      {"front": "What is statistical power?", "back": "The probability of detecting a real effect of the planned size, commonly 80 percent."},
+      {"front": "Why is peeking a problem?", "back": "Repeated looks inflate the false-positive rate above alpha."},
+      {"front": "What does a sample ratio mismatch indicate?", "back": "A bug in assignment or logging, so results cannot be trusted."},
+      {"front": "What does CUPED do?", "back": "Reduces variance using pre-experiment data, so tests need fewer users."},
+      {"front": "Effect of halving the detectable lift on sample size?", "back": "It roughly quadruples it."}
+    ]}
+  ]
+}

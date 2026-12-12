@@ -1,0 +1,74 @@
+{
+  "title": "Design a photo sharing app",
+  "track": "System design",
+  "kind": "design",
+  "level": "Medium",
+  "position": 610,
+  "summary": "Upload photos, show them quickly to followers and count likes. The interesting parts are the media pipeline, where bytes live, and how a feed is assembled without a slow query.",
+  "blocks": [
+    {"type": "text", "heading": "Scope and assumptions", "body": "Confirm the features: post a photo with a caption, follow users, view a feed, like and comment, view a profile. Leave out stories, video and direct messages unless asked.\n\nAssumptions: **300 million daily users**, each opens the feed about 10 times a day, **100 million photos uploaded per day**, an average original of 2 MB, and reads far outweigh writes. Availability matters more than strict consistency: a photo that shows up a few seconds late is fine."},
+    {"type": "calc", "heading": "Back-of-envelope numbers", "inputs": [
+      {"id": "photos", "label": "Photos per day", "value": 100000000},
+      {"id": "size", "label": "Original size in bytes", "value": 2000000},
+      {"id": "factor", "label": "Stored size with resized copies (x original)", "value": 1.5},
+      {"id": "dau", "label": "Daily active users", "value": 300000000},
+      {"id": "opens", "label": "Feed opens per user per day", "value": 10}
+    ], "outputs": [
+      {"label": "Uploads per second", "formula": "photos / 86400", "fmt": "num"},
+      {"id": "day", "label": "New storage per day", "formula": "photos * size * factor", "fmt": "bytes"},
+      {"label": "New storage per year", "formula": "day * 365", "fmt": "bytes", "note": "Hundreds of petabytes a year: only an object store and cold tiers can hold this."},
+      {"label": "Feed requests per second", "formula": "dau * opens / 86400", "fmt": "num", "note": "Each feed request pulls many images, so the CDN carries most of the bytes."}
+    ]},
+    {"type": "diagram", "heading": "Upload, process, serve", "caption": "The image bytes never pass through the feed path. The feed holds ids and the CDN holds pictures.", "alt": "Photo sharing architecture", "nodes": [
+      {"id": "c", "kind": "client", "label": "Phone app", "x": 70, "y": 160},
+      {"id": "api", "kind": "service", "label": "API service", "sub": "stateless", "x": 250, "y": 160},
+      {"id": "cdn", "kind": "cdn", "label": "CDN", "x": 250, "y": 60},
+      {"id": "blob", "kind": "blob", "label": "Object store", "sub": "photos", "x": 430, "y": 60},
+      {"id": "q", "kind": "queue", "label": "Resize queue", "x": 430, "y": 160},
+      {"id": "wk", "kind": "worker", "label": "Image workers", "sub": "resize, scan", "x": 610, "y": 160},
+      {"id": "fd", "kind": "service", "label": "Feed service", "x": 430, "y": 260},
+      {"id": "fs", "kind": "cache", "label": "Feed store", "sub": "ids per user", "x": 610, "y": 260}
+    ], "edges": [
+      {"id": "e1", "from": "c", "to": "api", "label": "post"},
+      {"id": "e2", "from": "api", "to": "blob", "label": "original"},
+      {"id": "e3", "from": "api", "to": "q", "label": "job"},
+      {"id": "e4", "from": "q", "to": "wk"},
+      {"id": "e5", "from": "wk", "to": "blob", "label": "sizes"},
+      {"id": "e6", "from": "blob", "to": "cdn"},
+      {"id": "e7", "from": "cdn", "to": "c", "label": "view"},
+      {"id": "e8", "from": "api", "to": "fd", "label": "new post"},
+      {"id": "e9", "from": "fd", "to": "fs"}
+    ], "steps": [
+      {"title": "The app uploads the original", "text": "The API gives the app a short-lived signed URL and the app sends the file straight to the object store, so the API servers do not carry large bodies.", "nodes": ["c", "api", "blob"], "edges": ["e1", "e2"], "flow": ["e1", "e2"]},
+      {"title": "Processing happens off the request", "text": "A job lands on a queue. Workers create thumbnail and display sizes, strip location data, and run a safety scan. The post becomes visible only when this finishes.", "nodes": ["q", "wk"], "edges": ["e3", "e4", "e5"], "flow": ["e3", "e4", "e5"]},
+      {"title": "The CDN serves the pixels", "text": "Viewers fetch images from the CDN, which pulls from the object store on a miss. Image URLs are immutable, so they can be cached for a long time.", "nodes": ["cdn"], "edges": ["e6", "e7"], "flow": ["e6", "e7"]},
+      {"title": "Followers see the post in their feed", "text": "The feed service records the new post id in a store keyed by user. A feed request reads a list of ids and fills in metadata, never the bytes.", "nodes": ["fd", "fs"], "edges": ["e8", "e9"], "flow": ["e8", "e9"]}
+    ]},
+    {"type": "tradeoff", "heading": "How to build the feed", "decision": "When someone posts, do you write into every follower's feed now, or assemble the feed when they open it?", "pick": "Hybrid", "options": [
+      {"name": "Push (fan-out on write)", "pros": "Reading a feed is one fast lookup. Good for users with few followers.", "cons": "A celebrity post means millions of writes. Wasted work for inactive followers."},
+      {"name": "Pull (fan-out on read)", "pros": "A post is one write. No wasted work.", "cons": "Opening the feed merges many recent posts per request, which is slow and costly at peak."},
+      {"name": "Hybrid", "pros": "Push for ordinary accounts, pull for accounts above a follower threshold, merged at read time.", "cons": "Two code paths and a threshold to tune."}
+    ], "why": "Most accounts have few followers, so push covers most traffic cheaply, while the rare celebrity account is fetched at read time. The news feed lesson goes deeper on this."},
+    {"type": "tradeoff", "heading": "Where uploads go", "decision": "Should the phone send the photo through your API servers or directly to storage?", "pick": "Direct with a signed URL", "options": [
+      {"name": "Through the API", "pros": "Simple. One place to validate size and type.", "cons": "Servers hold open slow mobile connections and carry every byte. Scaling cost follows bandwidth."},
+      {"name": "Direct with a signed URL", "pros": "Storage absorbs the bytes. API stays small and fast. Supports resumable multipart upload.", "cons": "Validate after the fact, using the processing step. Needs expiring, scoped URLs."}
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Common mistake", "body": "Do not store image bytes in the relational database or put them in the feed response. The database holds metadata and ids; the object store holds files; the CDN serves them."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "How do you count likes at scale?", "a": "Write each like as a row keyed by user and post, which also stops duplicates. Keep the visible count in a cache or counter that is incremented asynchronously, and repair it from the rows. For a hot post, split the counter into several shards and sum them on read."},
+      {"q": "How do you shard the metadata database?", "a": "Shard posts by user id so a profile is one shard. Photo ids should embed a timestamp so the newest sorts first. Feed reads use the feed store, not a cross-shard query."},
+      {"q": "How do you keep the same photo from being processed twice?", "a": "Make the job idempotent: derive output keys from the photo id and size, so a retry overwrites the same objects. Mark the post ready only after all sizes exist."},
+      {"q": "How do you handle a deleted photo?", "a": "Mark the post deleted in the store first, so it disappears from feeds at once. Remove the objects later, and purge the CDN path, since cached copies would otherwise live until expiry."},
+      {"q": "How do you cut storage cost?", "a": "Serve modern compressed formats, delete unused sizes, and move old and rarely viewed originals to a colder storage class. Keep recent and popular items on the standard tier."},
+      {"q": "Which sizes do you generate?", "a": "A small fixed set such as a thumbnail, a feed size and a full size. Generating on demand at the CDN edge is an alternative, with a cache in front."},
+      {"q": "How do you keep it available across regions?", "a": "Replicate the object store and metadata to a second region, serve reads from the nearest, and accept that cross-region writes are eventually consistent."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Where do photo bytes live, and where do they not?", "back": "In an object store behind a CDN. Not in the database or the feed response."},
+      {"front": "Why upload with a signed URL?", "back": "The phone talks to storage directly, so API servers do not carry large bodies."},
+      {"front": "What is hybrid fan-out?", "back": "Push posts into followers' feeds for ordinary accounts, pull celebrity posts at read time."},
+      {"front": "How do you stop one hot post from overloading a counter?", "back": "Split the counter into shards and add them up when reading."},
+      {"front": "Why must processing be asynchronous?", "back": "Resizing and scanning are slow and should not block the upload response."}
+    ]}
+  ]
+}

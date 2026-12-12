@@ -1,0 +1,400 @@
+{
+  "title": "Convolutional neural networks",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 35,
+  "summary": "Slide small shared filters over an image to detect patterns anywhere, stack layers to see bigger patterns, and pool to shrink. Know the output-size arithmetic, parameter counts and why this beats a dense layer on images.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why not just use dense layers on pixels?",
+      "body": "A 224 by 224 colour image has 150,528 numbers. A dense layer with 1000 units on it needs over 150 million weights, ignores the fact that neighbouring pixels belong together, and must relearn the same pattern at every position.\n\nConvolutional networks bake in two assumptions that are true of images:\n\n- **Local connectivity:** useful patterns (an edge, a corner) are small, so each unit looks at a small patch.\n- **Weight sharing:** a pattern detector that works in one place works everywhere, so the same small filter is slid across the whole image.\n\nThe result is far fewer parameters and **translation equivariance**: shift the input and the feature map shifts with it."
+    },
+    {
+      "type": "text",
+      "heading": "One convolution by hand",
+      "body": "Slide a 3 by 3 filter that detects a vertical edge: each row is `1 0 -1`. Multiply it element by element with an image patch and add up the nine products.\n\nOn a patch whose rows are all `9 9 1` (bright on the left, dark on the right), the left column gives 9 + 9 + 9 = 27, the middle column is multiplied by 0, and the right column gives -(1 + 1 + 1) = -3. The output is 27 - 3 = **24**, a strong response. On a flat patch of all 5s the same filter gives 15 - 15 = **0**. The filter reports where the brightness changes from left to right, and the same nine weights are reused at every position. Training does not hand-pick such filters: backpropagation adjusts the nine numbers until they help the task.\n\nA detail worth saying aloud: deep learning libraries actually compute cross-correlation, which does not flip the filter. Since the weights are learned, the flip makes no difference."
+    },
+    {
+      "type": "diagram",
+      "heading": "From pixels to a label",
+      "caption": "Early layers find edges and textures, middle layers combine them into parts, late layers recognise whole objects.",
+      "alt": "CNN pipeline",
+      "nodes": [
+        {
+          "id": "img",
+          "kind": "db",
+          "label": "Image",
+          "sub": "H x W x 3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "id": "c1",
+          "kind": "ml",
+          "label": "Conv + ReLU",
+          "sub": "edges, colours",
+          "x": 290,
+          "y": 90
+        },
+        {
+          "id": "p1",
+          "kind": "service",
+          "label": "Pooling",
+          "sub": "halve the size",
+          "x": 490,
+          "y": 90
+        },
+        {
+          "id": "c2",
+          "kind": "ml",
+          "label": "Deeper convs",
+          "sub": "parts, shapes",
+          "x": 690,
+          "y": 90
+        },
+        {
+          "id": "fc",
+          "kind": "ml",
+          "label": "Dense layer",
+          "sub": "combine features",
+          "x": 690,
+          "y": 270
+        },
+        {
+          "id": "out",
+          "kind": "service",
+          "label": "Softmax",
+          "sub": "class scores",
+          "x": 490,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "img",
+          "to": "c1"
+        },
+        {
+          "id": "e2",
+          "from": "c1",
+          "to": "p1",
+          "label": "feature maps"
+        },
+        {
+          "id": "e3",
+          "from": "p1",
+          "to": "c2"
+        },
+        {
+          "id": "e4",
+          "from": "c2",
+          "to": "fc",
+          "label": "flatten"
+        },
+        {
+          "id": "e5",
+          "from": "fc",
+          "to": "out"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Start with the image as a grid of numbers",
+          "text": "Height by width by channels. Colour images have 3 channels, and each later layer has as many channels as it has filters.",
+          "nodes": [
+            "img",
+            "c1"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Slide each filter over the image",
+          "text": "A 3 by 3 filter multiplies a patch by its 9 weights, adds them, and the sum becomes one output pixel. Doing this at every position yields a feature map. Many filters give many maps.",
+          "nodes": [],
+          "edges": [],
+          "flow": [],
+          "focus": [
+            "c1"
+          ]
+        },
+        {
+          "title": "Pool to shrink",
+          "text": "Max pooling keeps the largest value in each small window (often 2 by 2). It halves height and width, cuts computation, and makes the result tolerant to tiny shifts. It has no learned weights.",
+          "nodes": [
+            "p1"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Go deeper for bigger patterns",
+          "text": "Each layer sees the output of the last, so its receptive field (the part of the image it depends on) grows with depth. Edges become corners, then eyes and wheels.",
+          "nodes": [
+            "c2"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Flatten and classify",
+          "text": "The final maps are flattened (or averaged per channel with global average pooling), passed to a dense layer, and a softmax turns scores into class probabilities.",
+          "nodes": [
+            "fc",
+            "out"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "Output size of a convolution",
+      "inputs": [
+        {
+          "id": "w",
+          "label": "Input width (or height)",
+          "value": 32
+        },
+        {
+          "id": "k",
+          "label": "Kernel size",
+          "value": 5
+        },
+        {
+          "id": "p",
+          "label": "Padding on each side",
+          "value": 0
+        },
+        {
+          "id": "s",
+          "label": "Stride",
+          "value": 1
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Output width = (W - K + 2P) / S + 1",
+          "formula": "(w - k + 2 * p) / s + 1",
+          "fmt": "num",
+          "note": "Round down if it is not a whole number. This is the first layer of the classic LeNet. With K = 3, P = 1, S = 1 the size stays the same, which is why padding of 1 pairs with 3 by 3 filters."
+        }
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "Parameter counts: conv versus dense",
+      "inputs": [
+        {
+          "id": "kk",
+          "label": "Kernel size",
+          "value": 3
+        },
+        {
+          "id": "cin",
+          "label": "Input channels",
+          "value": 64
+        },
+        {
+          "id": "cout",
+          "label": "Output channels (filters)",
+          "value": 128
+        },
+        {
+          "id": "pix",
+          "label": "Pixels of a 224 by 224 by 3 image",
+          "value": 150528
+        },
+        {
+          "id": "hid",
+          "label": "Hidden units in a dense layer",
+          "value": 1000
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Conv layer parameters",
+          "formula": "kk * kk * cin * cout + cout",
+          "fmt": "num",
+          "note": "Kernel area times input channels times filters, plus one bias per filter. It does not depend on image size."
+        },
+        {
+          "label": "Dense layer on raw pixels",
+          "formula": "pix * hid + hid",
+          "fmt": "num",
+          "note": "Over 150 million for a single layer."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Vocabulary you are expected to use",
+      "columns": [
+        "Term",
+        "Meaning",
+        "Why it matters"
+      ],
+      "rows": [
+        [
+          "Stride",
+          "How many pixels the filter jumps",
+          "Stride 2 halves the output, an alternative to pooling"
+        ],
+        [
+          "Padding",
+          "Zeros added around the border",
+          "Keeps size ('same') and lets edge pixels be seen as often as the middle"
+        ],
+        [
+          "Dilated convolution",
+          "Filter taps spaced apart by a gap",
+          "Widens the receptive field without extra parameters or downsampling, used in segmentation and audio"
+        ],
+        [
+          "Receptive field",
+          "Input region one unit depends on",
+          "Two stacked 3 by 3 layers see 5 by 5, three see 7 by 7"
+        ],
+        [
+          "1 by 1 convolution",
+          "A per-pixel dense layer across channels",
+          "Cheaply changes the channel count, mixes channels"
+        ],
+        [
+          "Depthwise separable conv",
+          "Per-channel spatial filter, then 1 by 1 mix",
+          "Far fewer parameters, used in mobile models"
+        ],
+        [
+          "Global average pooling",
+          "Average each whole map to one number",
+          "Replaces large dense layers, fewer parameters, fewer overfitting risks"
+        ],
+        [
+          "Batch normalisation",
+          "Normalise activations per channel across the batch",
+          "Stabilises and speeds training"
+        ],
+        [
+          "Residual connection",
+          "Add the layer's input to its output",
+          "Lets networks go to hundreds of layers without the gradient dying"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "decision": "Stacking convolutions: one large filter or several small ones?",
+      "pick": "Stack of 3 by 3 filters",
+      "options": [
+        {
+          "name": "One 5 by 5 filter",
+          "pros": "One layer, one nonlinearity step, simple.",
+          "cons": "25 weights per channel pair. Less expressive for the same receptive field."
+        },
+        {
+          "name": "Two 3 by 3 filters",
+          "pros": "Same 5 by 5 receptive field with 18 weights per channel pair, and two nonlinearities instead of one.",
+          "cons": "Slightly deeper, a bit more activation memory."
+        }
+      ],
+      "why": "This is the idea behind VGG and most later designs: deep stacks of small filters are cheaper and more expressive than a few big ones."
+    },
+    {
+      "type": "callout",
+      "tone": "tip",
+      "title": "Equivariance versus invariance",
+      "body": "A convolution is equivariant to shifts: move the cat and its feature map moves too. Pooling and the final global averaging make the network roughly invariant: the label stays the same. CNNs are not invariant to rotation or scale by design, so you add augmentation (flips, crops, rotations, colour jitter) to teach it."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Why do CNNs work better than dense networks on images?",
+          "a": "Locality and weight sharing cut parameters by orders of magnitude and encode the knowledge that patterns repeat across positions. This is an inductive bias, so they need less data to learn."
+        },
+        {
+          "q": "What does a convolution layer learn?",
+          "a": "A set of small filters. Training adjusts the filter weights by backprop so that each one becomes a detector for a pattern useful to the task: edges at first, then textures, then parts."
+        },
+        {
+          "q": "What does max pooling do and what is its downside?",
+          "a": "It reduces size and gives local shift tolerance. It throws away precise position, which hurts tasks like segmentation that need exact locations, so those use strided convolutions or skip connections to recover detail."
+        },
+        {
+          "q": "Why did ResNet help?",
+          "a": "Very deep plain stacks became harder to train even when they had capacity. Adding a shortcut so a block learns a residual (a small correction to its input) gives a direct gradient path and makes identity the easy default."
+        },
+        {
+          "q": "You have only 2,000 labelled images. What do you do?",
+          "a": "Transfer learning: start from a network pretrained on a large dataset, replace the last layer, fine-tune (freezing early layers first), and use heavy augmentation."
+        },
+        {
+          "q": "How do CNNs compare to Vision Transformers?",
+          "a": "CNNs have built-in locality and are efficient and strong with modest data. Vision transformers split an image into patches and use attention, have weaker built-in bias, and generally need more data or pretraining but scale well."
+        },
+        {
+          "q": "How many parameters does a conv layer have?",
+          "a": "Kernel height times kernel width times input channels times output channels, plus one bias per output channel. Image size does not appear."
+        },
+        {
+          "q": "Are convolutions used outside images?",
+          "a": "Yes: 1D convolutions on audio and text sequences, and temporal convolutional networks on time series."
+        },
+        {
+          "q": "Why does a deeper layer see larger patterns?",
+          "a": "Each unit looks at a small patch of the layer below, which itself covers a patch of the layer below that, so the region of the original image grows with depth. Pooling and stride make it grow faster. Early layers respond to edges, middle layers to textures and parts, late layers to whole objects."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Output size formula?",
+          "back": "(W - K + 2P) / S + 1, rounded down."
+        },
+        {
+          "front": "What is weight sharing?",
+          "back": "The same filter weights are used at every position in the image."
+        },
+        {
+          "front": "Receptive field of two stacked 3 by 3 convolutions?",
+          "back": "5 by 5."
+        },
+        {
+          "front": "Does pooling have parameters?",
+          "back": "No. It only takes a max or average."
+        },
+        {
+          "front": "Why add padding?",
+          "back": "To keep the output size and to let border pixels contribute fully."
+        }
+      ]
+    }
+  ]
+}

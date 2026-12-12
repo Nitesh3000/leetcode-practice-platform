@@ -1,0 +1,62 @@
+{
+  "title": "Transfer learning and pretraining objectives",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 657,
+  "summary": "Reuse what a model learned on huge unlabelled data. Know feature extraction versus fine-tuning, and what masked, causal, seq2seq and contrastive objectives each teach, including the BERT versus GPT question.",
+  "blocks": [
+    {"type": "text", "heading": "Why transfer works", "body": "Labelled data is scarce and expensive. Unlabelled text, images and audio are abundant. **Pretraining** teaches a model general structure from unlabelled data with a self-supervised task, where the labels come from the data itself. **Transfer** then adapts that model to a small labelled task.\n\nEarly layers tend to learn general features such as edges, syntax or word senses, and later layers become task specific. That is why a model trained on one task is a far better starting point than random weights: it needs less labelled data, trains faster and usually scores higher."},
+    {"type": "diagram", "heading": "From pretraining to a task", "caption": "The expensive step happens once; adaptation is cheap and repeated per task.", "alt": "Pretrain then adapt", "nodes": [
+      {"id": "c", "kind": "blob", "label": "Large corpus", "sub": "no labels", "x": 90, "y": 70},
+      {"id": "p", "kind": "ml", "label": "Pretrain", "sub": "self-supervised", "x": 280, "y": 70},
+      {"id": "b", "kind": "ml", "label": "Base model", "sub": "general features", "x": 470, "y": 70},
+      {"id": "f", "kind": "service", "label": "Adapt", "sub": "freeze or tune", "x": 660, "y": 70},
+      {"id": "l", "kind": "db", "label": "Task data", "sub": "few labels", "x": 470, "y": 180},
+      {"id": "h", "kind": "client", "label": "Task model", "sub": "with new head", "x": 660, "y": 180}
+    ], "edges": [
+      {"id": "e1", "from": "c", "to": "p"},
+      {"id": "e2", "from": "p", "to": "b", "label": "weeks of GPU"},
+      {"id": "e3", "from": "b", "to": "f"},
+      {"id": "e4", "from": "l", "to": "f", "label": "small set"},
+      {"id": "e5", "from": "f", "to": "h"}
+    ], "steps": [
+      {"title": "Collect unlabelled data at scale", "text": "Web text, code, images or audio. The training signal is built from the data itself, so no human labelling is needed.", "nodes": ["c", "p"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Pretrain once", "text": "The model solves a self-supervised task, such as predicting hidden words, over billions of examples. This is the costly part and is done by a few organisations.", "nodes": ["b"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Adapt to your task", "text": "Either freeze the base and train only a new head, or update some or all of its weights with a small learning rate.", "nodes": ["f"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Use a small labelled set", "text": "A few hundred to a few thousand labelled examples are often enough, where training from scratch would need orders of magnitude more.", "nodes": ["l"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Ship the task model", "text": "The result is a specialised model that inherited the general knowledge of the base.", "nodes": ["h"], "edges": ["e5"], "flow": ["e5"]}
+    ]},
+    {"type": "table", "heading": "Ways to adapt a pretrained model", "columns": ["Approach", "What is trained", "Best when", "Risk"], "rows": [
+      ["**Feature extraction**", "Only a new head on frozen features", "Very little data, or task close to pretraining", "Limited accuracy ceiling"],
+      ["**Full fine-tuning**", "All weights, small learning rate", "Enough data, task differs from pretraining", "Catastrophic forgetting, high memory, one copy per task"],
+      ["**Partial fine-tuning**", "Top layers, with lower layers frozen or on a lower learning rate", "Medium data", "More settings to tune"],
+      ["**Parameter efficient** (adapters, LoRA)", "Small added modules, base frozen", "Many tasks, limited GPU memory", "Slightly below full tuning on some tasks"]
+    ]},
+    {"type": "table", "heading": "Pretraining objectives and the models they produce", "columns": ["Objective", "How it works", "Architecture", "Examples", "Good at"], "rows": [
+      ["**Masked language modelling**", "Hide about 15 percent of tokens, predict them using context on both sides", "Encoder", "BERT, RoBERTa", "Understanding: classification, retrieval, tagging"],
+      ["**Causal language modelling**", "Predict the next token from the left context only", "Decoder", "GPT family, Llama", "Generation, and general instruction following at scale"],
+      ["**Denoising seq2seq**", "Corrupt spans of the input, generate the original", "Encoder plus decoder", "T5, BART", "Translation, summarisation, structured rewriting"],
+      ["**Contrastive learning**", "Pull matching pairs together, push other pairs apart", "Often two encoders", "SimCLR, CLIP, sentence embedding models", "Embeddings and retrieval, zero-shot matching of images and text"]
+    ]},
+    {"type": "text", "heading": "BERT or GPT", "body": "BERT sees the whole sentence in both directions, so its representation of each token uses left and right context. It cannot generate text naturally, because it was never trained to produce a token given only the past. It is a strong, small, cheap choice for classification, tagging and embeddings.\n\nGPT style models use a causal mask, so each position sees only earlier tokens. The training task is the same as the generation task, which makes them natural generators. At large scale they also learn to follow instructions and to solve tasks from the prompt alone, so one model replaces many task models. Today decoder models dominate general purpose use, while encoders remain efficient for ranking, embeddings and classification at low cost."},
+    {"type": "text", "heading": "Contrastive learning in one paragraph", "body": "Build pairs that should match, such as two crops of one image or an image and its caption, and treat the other items in the batch as negatives. The InfoNCE loss is a softmax over the similarities in a batch that rewards the correct pair. Larger batches give more negatives and a better signal. CLIP trains an image encoder and a text encoder this way, which is what allows zero-shot classification by comparing an image with text prompts."},
+    {"type": "callout", "tone": "warn", "title": "Common mistake", "body": "Fine-tuning with the same large learning rate used for training from scratch. It overwrites pretrained knowledge within a few steps. Use a learning rate about 10 to 100 times smaller, warm up, and consider lower rates for lower layers."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "When would you pick feature extraction over fine-tuning?", "a": "With very little labelled data, when the target domain resembles the pretraining data, or when compute is tight. A frozen base cannot overfit its own weights and trains in minutes, but it caps accuracy."},
+      {"q": "What is catastrophic forgetting?", "a": "Fine-tuning on a narrow task drives weights away from the values that held general knowledge, so the model loses earlier abilities. Mitigate with low learning rates, mixing in general data, regularising toward the original weights, or parameter efficient methods that leave the base untouched."},
+      {"q": "Why can BERT not simply generate text?", "a": "Masked prediction uses both sides of the gap, so it never learns to produce the next token from the past alone. Iterative mask filling is possible but slow and of lower quality."},
+      {"q": "What is domain shift and how does it affect transfer?", "a": "When the target data differs from pretraining data, such as medical notes versus web text, transfer weakens. Continue pretraining on in-domain unlabelled text before fine-tuning."},
+      {"q": "Why do contrastive methods need many negatives?", "a": "Each negative sharpens what makes a pair match. Too few and the model can solve the task with trivial cues. Large batches, a memory bank, or a momentum encoder supply more."},
+      {"q": "How do you decide how many layers to unfreeze?", "a": "Start with the head only and compare against unfreezing the top layers on a validation set. More data and more domain difference justify unfreezing more."},
+      {"q": "Does a bigger pretrained model always transfer better?", "a": "Usually yes in accuracy, but inference cost, latency and memory grow. A smaller model, perhaps distilled from a larger one, often wins in production."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "BERT objective", "back": "Masked language modelling: predict hidden tokens using both left and right context."},
+      {"front": "GPT objective", "back": "Causal language modelling: predict the next token from earlier tokens only."},
+      {"front": "T5 objective", "back": "Corrupt spans of the input and generate the missing text, in an encoder-decoder model."},
+      {"front": "What loss does CLIP use?", "back": "A contrastive InfoNCE style loss over image and text pairs in a batch."},
+      {"front": "What is catastrophic forgetting?", "back": "Loss of general knowledge when fine-tuning pulls weights toward a narrow task."}
+    ]}
+  ]
+}

@@ -1,0 +1,360 @@
+{
+ "title": "Design an LRU cache and other data structures",
+ "track": "Software engineering",
+ "kind": "design",
+ "level": "Medium",
+ "position": 602,
+ "summary": "Build an O(1) LRU cache from a hash map and a linked list, then extend it with TTL, thread safety and LFU, and apply the same thinking to min-stack and time-based stores.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "What is really being tested",
+   "body": "The question is usually phrased as: implement a cache with `get` and `put`, both O(1), evicting the least recently used entry when full. It tests whether you can combine two structures so each covers the other's weakness, then keep them consistent.\n\nGood answers state the requirements first: capacity, key and value types, whether get counts as a use (yes), thread safety, expiry, and what get returns on a miss."
+  },
+  {
+   "type": "diagram",
+   "heading": "How get and put stay O(1)",
+   "caption": "A hash map finds the node; a doubly linked list orders nodes by recency.",
+   "alt": "LRU cache structure",
+   "nodes": [
+    {
+     "id": "cl",
+     "kind": "client",
+     "label": "Caller",
+     "x": 90,
+     "y": 170
+    },
+    {
+     "id": "lru",
+     "kind": "service",
+     "label": "LRUCache",
+     "x": 300,
+     "y": 170,
+     "sub": "get and put"
+    },
+    {
+     "id": "lk",
+     "kind": "service",
+     "label": "Lock",
+     "x": 300,
+     "y": 80,
+     "sub": "one mutex"
+    },
+    {
+     "id": "mp",
+     "kind": "cache",
+     "label": "Hash map",
+     "x": 510,
+     "y": 80,
+     "sub": "key to node"
+    },
+    {
+     "id": "ls",
+     "kind": "queue",
+     "label": "Linked list",
+     "x": 510,
+     "y": 260,
+     "sub": "head newest"
+    },
+    {
+     "id": "sw",
+     "kind": "worker",
+     "label": "TTL sweeper",
+     "x": 720,
+     "y": 170,
+     "sub": "background"
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "cl",
+     "to": "lru",
+     "label": "get or put"
+    },
+    {
+     "id": "e2",
+     "from": "lru",
+     "to": "lk",
+     "label": "acquire"
+    },
+    {
+     "id": "e3",
+     "from": "lru",
+     "to": "mp",
+     "label": "1. find node"
+    },
+    {
+     "id": "e4",
+     "from": "lru",
+     "to": "ls",
+     "label": "2. move to head"
+    },
+    {
+     "id": "e5",
+     "from": "sw",
+     "to": "mp",
+     "label": "drop expired"
+    },
+    {
+     "id": "e6",
+     "from": "sw",
+     "to": "ls",
+     "label": "unlink"
+    }
+   ],
+   "steps": [
+    {
+     "title": "A call arrives",
+     "text": "The caller asks for a key. The cache is shared, so the first thing it does is take a lock.",
+     "nodes": [
+      "cl",
+      "lru",
+      "lk"
+     ],
+     "edges": [
+      "e1",
+      "e2"
+     ],
+     "flow": [
+      "e1",
+      "e2"
+     ]
+    },
+    {
+     "title": "The map finds the node in O(1)",
+     "text": "The map stores key to node pointer. It does not store values in order, which is why a map alone cannot evict the oldest entry.",
+     "nodes": [
+      "mp"
+     ],
+     "edges": [
+      "e3"
+     ],
+     "flow": [
+      "e3"
+     ]
+    },
+    {
+     "title": "The list records recency",
+     "text": "On a hit the node is unlinked and moved to the head. The tail is always the least recently used entry, ready to evict.",
+     "nodes": [
+      "ls"
+     ],
+     "edges": [
+      "e4"
+     ],
+     "flow": [
+      "e4"
+     ]
+    },
+    {
+     "title": "Eviction on put",
+     "text": "When size exceeds capacity, remove the tail node from the list and its key from the map. Both are O(1) because the node knows its neighbours.",
+     "nodes": [
+      "ls",
+      "mp"
+     ],
+     "edges": [],
+     "flow": [
+      "e4",
+      "e3"
+     ]
+    },
+    {
+     "title": "Expiry is separate work",
+     "text": "A sweeper removes expired entries in the background. Also check the deadline on read, so an expired entry never leaks out between sweeps.",
+     "nodes": [
+      "sw"
+     ],
+     "edges": [
+      "e5",
+      "e6"
+     ],
+     "flow": [
+      "e5",
+      "e6"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "heading": "Core code sketch (with TTL and a lock)",
+   "caption": "Sentinel head and tail nodes mean unlink and insert never check for null.",
+   "code": "class Node:\n    __slots__ = (\"key\", \"val\", \"exp\", \"prev\", \"next\")\n    def __init__(self, key=None, val=None, exp=None):\n        self.key, self.val, self.exp = key, val, exp\n        self.prev = self.next = None\n\nclass LRUCache:\n    def __init__(self, capacity, clock=time.monotonic):\n        self.cap, self.clock = capacity, clock\n        self.map = {}\n        self.head, self.tail = Node(), Node()      # sentinels remove edge cases\n        self.head.next, self.tail.prev = self.tail, self.head\n        self.lock = threading.Lock()\n\n    def _unlink(self, n):\n        n.prev.next, n.next.prev = n.next, n.prev\n    def _push_front(self, n):\n        n.next, n.prev = self.head.next, self.head\n        self.head.next.prev = n\n        self.head.next = n\n\n    def get(self, key):\n        with self.lock:\n            n = self.map.get(key)\n            if n is None: return None\n            if n.exp is not None and n.exp <= self.clock():\n                self._unlink(n); del self.map[key]; return None\n            self._unlink(n); self._push_front(n)\n            return n.val\n\n    def put(self, key, val, ttl=None):\n        with self.lock:\n            exp = None if ttl is None else self.clock() + ttl\n            n = self.map.get(key)\n            if n:\n                n.val, n.exp = val, exp\n                self._unlink(n)\n            else:\n                n = Node(key, val, exp)\n                self.map[key] = n\n                if len(self.map) > self.cap:\n                    lru = self.tail.prev\n                    self._unlink(lru); del self.map[lru.key]\n            self._push_front(n)"
+  },
+  {
+   "type": "table",
+   "heading": "Why each structure alone fails",
+   "columns": [
+    "Structure",
+    "get",
+    "Evict least recent",
+    "Problem"
+   ],
+   "rows": [
+    [
+     "Hash map only",
+     "O(1)",
+     "O(n) scan",
+     "No recency order"
+    ],
+    [
+     "Linked list only",
+     "O(n) search",
+     "O(1)",
+     "Slow lookup"
+    ],
+    [
+     "Array of timestamps",
+     "O(n)",
+     "O(n)",
+     "Everything is a scan"
+    ],
+    [
+     "Hash map plus doubly linked list",
+     "O(1)",
+     "O(1)",
+     "Two structures to keep in step"
+    ]
+   ]
+  },
+  {
+   "type": "tradeoff",
+   "heading": "LRU or LFU",
+   "decision": "Which entry should leave when the cache is full?",
+   "pick": "LRU",
+   "options": [
+    {
+     "name": "LRU",
+     "pros": "Simple, O(1), adapts quickly when the working set shifts.",
+     "cons": "A one-off scan of many keys flushes the hot ones."
+    },
+    {
+     "name": "LFU",
+     "pros": "Keeps genuinely popular keys through scans.",
+     "cons": "Old popular keys stay forever without ageing, and it is more code: a map of frequency to a list of keys plus a min-frequency pointer."
+    },
+    {
+     "name": "LRU with admission (TinyLFU, 2Q)",
+     "pros": "Resists scans and keeps hot items.",
+     "cons": "More tuning and memory for the frequency sketch."
+    }
+   ],
+   "why": "Start with LRU, say why, and offer LFU or an admission filter if the workload has big scans."
+  },
+  {
+   "type": "text",
+   "heading": "LFU in O(1), the follow-up everyone asks",
+   "body": "Keep three maps: key to (value, frequency), frequency to an ordered set of keys, and a variable `min_freq`. On get, move the key from bucket f to f+1; if bucket f was `min_freq` and is now empty, increment `min_freq`. On put of a new key when full, evict the oldest key in bucket `min_freq`, then insert with frequency 1 and set `min_freq` to 1. Ties inside one frequency break by LRU, which is why each bucket is ordered."
+  },
+  {
+   "type": "code",
+   "heading": "Related structure questions",
+   "caption": "The same habit applies: pair a primary structure with a helper that answers the awkward query in O(1) or O(log n).",
+   "code": "class MinStack:\n    def __init__(self): self.s, self.m = [], []\n    def push(self, x):\n        self.s.append(x)\n        self.m.append(x if not self.m else min(x, self.m[-1]))\n    def pop(self): self.m.pop(); return self.s.pop()\n    def get_min(self): return self.m[-1]\n\nclass TimeMap:                       # set(key, value, t) and get(key, t): latest value at or before t\n    def __init__(self): self.d = {}\n    def set(self, k, v, t): self.d.setdefault(k, []).append((t, v))   # t arrives increasing\n    def get(self, k, t):\n        arr = self.d.get(k, [])\n        i = bisect.bisect_right(arr, (t, chr(0x10ffff))) - 1\n        return arr[i][1] if i >= 0 else ''"
+  },
+  {
+   "type": "table",
+   "heading": "Other classic data structure designs",
+   "columns": [
+    "Problem",
+    "Core idea",
+    "Cost"
+   ],
+   "rows": [
+    [
+     "Min stack",
+     "Second stack holds the running minimum",
+     "All O(1)"
+    ],
+    [
+     "Time-based key-value store",
+     "Per key list ordered by time, binary search on get",
+     "set O(1), get O(log n)"
+    ],
+    [
+     "Iterator over nested lists",
+     "Stack of iterators, flatten lazily in has_next",
+     "Amortised O(1)"
+    ],
+    [
+     "Insert, delete, random element",
+     "Array plus map of value to index; swap with last on delete",
+     "All O(1)"
+    ],
+    [
+     "Rate counter for last 5 minutes",
+     "Deque of timestamps, drop old on read",
+     "Amortised O(1)"
+    ]
+   ]
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Where candidates slip",
+   "body": "Forgetting to update the map on eviction, forgetting that put on an existing key also counts as a use, using one coarse lock when reads outnumber writes without saying so, and returning stale data past the TTL. Also: Python's `OrderedDict.move_to_end` makes a five-line answer; say so, then show you can build the list by hand."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-up questions you should expect",
+   "items": [
+    {
+     "q": "Make it thread safe.",
+     "a": "A single mutex around get and put is correct, since even get mutates the list. For more throughput, shard into N independent caches by key hash with one lock each, or buffer recency updates and apply them in batches (as Caffeine does). Reads that only need a value can then skip the lock."
+    },
+    {
+     "q": "Why a doubly linked list and not a singly linked one?",
+     "a": "To unlink a node in O(1) you need its predecessor. A singly linked list would need a scan to find it."
+    },
+    {
+     "q": "How do you add TTL?",
+     "a": "Store a deadline per node. Check it lazily on get, and run a background sweeper, or scan a few random entries per operation, so memory is reclaimed even for keys never read again."
+    },
+    {
+     "q": "What if the cache must survive restarts or be shared across servers?",
+     "a": "Then it is a distributed cache: move to Redis or similar, choose a shard by consistent hashing, and accept that eviction is approximate per node."
+    },
+    {
+     "q": "What is the memory overhead per entry?",
+     "a": "Roughly a map slot plus a node with two pointers, so tens of bytes on top of the key and value. For tiny values the overhead dominates, which is one reason real caches use arrays with index links."
+    },
+    {
+     "q": "How would you handle a cache stampede on a miss?",
+     "a": "Let one caller load the value while others wait on it (single flight), or refresh slightly before expiry. Without this, a hot key expiring sends many identical loads to the backend."
+    },
+    {
+     "q": "How do you test it?",
+     "a": "Capacity one and two, repeated puts to one key, get refreshing recency, eviction order, expiry with an injected fake clock, and a multi-threaded stress test that checks the map and list sizes stay equal."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "Two structures in an LRU cache",
+     "back": "Hash map from key to node, doubly linked list ordered by recency."
+    },
+    {
+     "front": "Why sentinel head and tail nodes?",
+     "back": "They remove null checks when inserting or unlinking at the ends."
+    },
+    {
+     "front": "Does get count as a use?",
+     "back": "Yes, it moves the entry to the head. So get needs the lock too."
+    },
+    {
+     "front": "How does LFU stay O(1)?",
+     "back": "Frequency buckets of ordered keys plus a min-frequency pointer."
+    },
+    {
+     "front": "Complexity of a time-based key-value get",
+     "back": "O(log n) by binary search on the timestamp list."
+    }
+   ]
+  }
+ ]
+}

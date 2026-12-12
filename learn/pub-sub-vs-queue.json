@@ -1,0 +1,69 @@
+{
+  "title": "Pub/sub versus a work queue",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Starter",
+  "position": 203,
+  "summary": "Two ways to hand messages around. A queue shares work among competing workers, pub/sub copies each event to every interested subscriber. Most real systems combine them.",
+  "blocks": [
+    {"type": "text", "heading": "Two different questions", "body": "A **work queue** answers: who should do this job? Each message is processed by exactly one worker, so adding workers adds throughput. Think image resizing, sending emails, billing jobs.\n\nA **publish/subscribe topic** answers: who needs to know this happened? Each message is delivered to every subscriber, so adding a subscriber adds a new reaction to the same event. Think an `OrderPlaced` event that email, search indexing and analytics all care about.\n\nInterviewers often hide this choice inside a design problem. Naming it out loud and picking deliberately is the signal they look for."},
+    {"type": "diagram", "heading": "Fan-out to queues, competing consumers inside each", "caption": "The common production shape: a topic copies each event into one queue per subscriber, and workers share each queue.", "alt": "Publisher, topic, two subscriber queues with workers", "nodes": [
+      {"id": "pub", "kind": "service", "label": "Order service", "sub": "publisher", "x": 70, "y": 150},
+      {"id": "t", "kind": "queue", "label": "Topic", "sub": "OrderPlaced", "x": 270, "y": 150},
+      {"id": "qe", "kind": "queue", "label": "Email queue", "x": 480, "y": 60},
+      {"id": "qs", "kind": "queue", "label": "Search queue", "x": 480, "y": 250},
+      {"id": "we", "kind": "worker", "label": "Email worker", "x": 690, "y": 60},
+      {"id": "ws1", "kind": "worker", "label": "Indexer 1", "x": 690, "y": 195},
+      {"id": "ws2", "kind": "worker", "label": "Indexer 2", "x": 690, "y": 290}
+    ], "edges": [
+      {"id": "e1", "from": "pub", "to": "t", "label": "publish"},
+      {"id": "e2", "from": "t", "to": "qe", "label": "copy"},
+      {"id": "e3", "from": "t", "to": "qs", "label": "copy"},
+      {"id": "e4", "from": "qe", "to": "we"},
+      {"id": "e5", "from": "qs", "to": "ws1"},
+      {"id": "e6", "from": "qs", "to": "ws2"}
+    ], "steps": [
+      {"title": "Publish one event", "text": "The order service publishes `OrderPlaced` once. It does not know or care who listens, which keeps it from changing every time a new feature appears.", "nodes": ["pub", "t"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Each subscriber gets its own copy", "text": "The topic copies the event into a separate queue for each subscribing service. A slow search indexer cannot delay the email service.", "nodes": ["qe", "qs"], "edges": ["e2", "e3"], "flow": ["e2", "e3"]},
+      {"title": "Workers compete inside a subscriber", "text": "Within the search queue, two indexers take turns. A message goes to only one of them, so you scale a subscriber by adding workers.", "nodes": ["we", "ws1", "ws2"], "edges": ["e4", "e5", "e6"], "flow": ["e4", "e5"]}
+    ]},
+    {"type": "table", "heading": "Side by side", "columns": ["Aspect", "Work queue", "Pub/sub topic"], "rows": [
+      ["Delivery", "One consumer per message", "Every subscriber gets every message"],
+      ["Adding consumers", "More throughput", "More independent behaviours"],
+      ["Producer knows", "That work exists", "Only that an event happened"],
+      ["After processing", "Message removed on ack", "Kept by the subscriber's queue or by retention in a log"],
+      ["Replay", "Usually no", "Possible with a log such as Kafka"],
+      ["Examples", "SQS, RabbitMQ work queue, Celery", "SNS, Google Pub/Sub, RabbitMQ fanout exchange, Kafka consumer groups"]
+    ]},
+    {"type": "callout", "tone": "idea", "title": "Kafka blurs the line", "body": "A Kafka topic with one consumer group behaves like a queue: partitions are shared among the members. Add a second consumer group and the same topic behaves like pub/sub: each group gets the full stream. One mechanism, both patterns."},
+    {"type": "columns", "heading": "Things both models must handle", "columns": [
+      {"title": "Reliability", "items": ["Ack after processing, not on receipt", "Visibility timeout or redelivery if a worker dies", "Dead letter queue after N failed attempts", "At-least-once is the default, so write idempotent handlers"]},
+      {"title": "Operations", "items": ["Watch queue depth and age of the oldest message", "Autoscale workers on backlog", "Set a retention or TTL so stale work expires", "Back-pressure: bound the queue size or slow producers"]}
+    ]},
+    {"type": "tradeoff", "heading": "How to deliver an event to several services", "decision": "Order placed: email, search and analytics must all react.", "pick": "Topic with a queue per subscriber", "options": [
+      {"name": "Direct calls", "pros": "Simple, immediate, easy to trace.", "cons": "The caller is coupled to every service, and one slow or down service slows or fails the order."},
+      {"name": "One shared queue", "pros": "Trivial to set up.", "cons": "Workers compete, so only one service sees each event. This is the wrong semantics."},
+      {"name": "Topic with a queue per subscriber", "pros": "Decoupled, each service scales and fails on its own, new subscribers need no producer change.", "cons": "More moving parts, eventual consistency, and you must version event schemas."}
+    ], "why": "The producer stays small and stable, and failures stay local to the subscriber that has them."},
+    {"type": "table", "heading": "Durable or fire and forget", "columns": ["Kind", "Subscriber offline", "Example", "Use when"], "rows": [["**Ephemeral pub/sub**", "Messages sent while it was away are gone", "Redis PUBLISH and SUBSCRIBE", "Live notifications, cache invalidation hints, presence. Loss is acceptable"], ["**Durable subscription or queue per subscriber**", "Messages wait in its queue until it returns", "SNS to SQS, RabbitMQ durable queues, Google Pub/Sub subscriptions", "Work that must not be lost, such as order processing"], ["**Log with retention**", "Resumes from its saved offset and can replay", "Kafka, Redis Streams, Kinesis", "Many subscribers, replay, audit and rebuilding derived data"]]},
+    {"type": "text", "heading": "Visibility timeout, worked through", "body": "A worker takes a message and the queue hides it for a **visibility timeout**, 30 seconds by default in SQS. If the worker acknowledges (deletes) the message within 30 seconds, it is gone. If the job takes 45 seconds, the message reappears at 30 seconds and a second worker starts the same job, so the work runs twice. Set the timeout to comfortably longer than the slowest normal job (for example 2 to 3 times the p99), or let the worker extend it while it runs. After a set number of receives, for example 5, the broker moves the message to a dead letter queue so a poison message cannot loop forever.\n\nStandard SQS gives at-least-once delivery with best-effort ordering. SQS FIFO gives order per message group and removes duplicates sent within a 5 minute window, at a lower throughput limit."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "What if a worker takes a message and crashes?", "a": "The message was never acknowledged, so after the visibility timeout the broker makes it available again and another worker takes it. That is why handlers must tolerate seeing a message twice."},
+      {"q": "How do you keep messages in order?", "a": "Competing consumers break global order. Partition by a key so one consumer handles one key at a time (Kafka partitions, SQS FIFO message groups) and accept that order holds only per key."},
+      {"q": "What do you do when the consumer is slower than the producer?", "a": "Scale consumers, shed or delay low priority work, or apply back-pressure to the producer. A growing queue only hides the problem and increases latency."},
+      {"q": "When would you choose direct calls instead?", "a": "When the caller needs the answer now, such as checking a price during checkout. Queues suit work that can happen later."},
+      {"q": "How do you deal with a message that always fails?", "a": "Limit retries with backoff, then route it to a dead letter queue with the error attached, alert on its size, and replay after a fix."},
+      {"q": "How do you change an event's shape safely?", "a": "Add fields rather than changing or removing them, keep a schema registry or version field, and let consumers ignore unknown fields."},
+      {"q": "Why not use Redis pub/sub as the event bus for orders?", "a": "Its delivery is fire and forget: a subscriber that is disconnected, slow or restarting misses messages with no record. For events that must be processed use a durable queue or a log (Redis Streams, Kafka, SQS) where messages wait for the consumer."},
+      {"q": "What should the visibility timeout be?", "a": "Longer than the slowest normal processing time, so healthy jobs are not handed to a second worker, but short enough that a crashed worker's message returns quickly. Extend it with a heartbeat for long jobs."},
+      {"q": "Can a subscriber receive only some events?", "a": "Yes. Topics support filtering by attribute (SNS filter policies, RabbitMQ topic exchange routing keys), so each subscriber's queue gets only the event types it needs, which saves work and cost."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Queue or topic: each message handled by exactly one worker?", "back": "Queue (competing consumers)."},
+      {"front": "Queue or topic: every subscriber needs every event?", "back": "Pub/sub topic."},
+      {"front": "How does SNS plus SQS get both?", "back": "SNS fans out an event to one SQS queue per subscriber, workers share each queue."},
+      {"front": "Why must consumers be idempotent?", "back": "Redelivery after a crash or timeout means the same message can arrive twice."},
+      {"front": "What happens to an ephemeral pub/sub message when the subscriber is offline?", "back": "It is lost. Durable subscriptions or logs keep it until the subscriber returns."}
+    ]}
+  ]
+}

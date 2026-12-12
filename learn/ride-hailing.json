@@ -1,0 +1,390 @@
+{
+ "title": "Design a ride-hailing service (Uber style)",
+ "track": "System design",
+ "kind": "design",
+ "level": "Hard",
+ "position": 16,
+ "summary": "Match riders with nearby drivers in seconds while millions of locations stream in. The questions are about geospatial indexing, the location firehose, matching without double-booking, and live trip tracking.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "Clarify the scope",
+   "body": "Ask about the flows to cover: request a ride, match a driver, track the trip, pricing, payment. Ask about scale per city, how often drivers report location, and the matching goal (nearest driver, lowest wait, overall efficiency).\n\nAssumptions: **1 million drivers online at peak**, each sending a GPS update **every 4 seconds**, **a few hundred thousand ride requests per hour at peak**, and a match expected within a few seconds."
+  },
+  {
+   "type": "calc",
+   "heading": "Back-of-envelope numbers",
+   "inputs": [
+    {
+     "id": "drivers",
+     "label": "Drivers online at peak",
+     "value": 1000000
+    },
+    {
+     "id": "interval",
+     "label": "Seconds between location updates",
+     "value": 4
+    },
+    {
+     "id": "bytes",
+     "label": "Bytes per update",
+     "value": 100
+    },
+    {
+     "id": "rides",
+     "label": "Ride requests per hour at peak",
+     "value": 500000
+    }
+   ],
+   "outputs": [
+    {
+     "id": "ups",
+     "label": "Location updates per second",
+     "formula": "drivers / interval",
+     "fmt": "num",
+     "note": "250,000 writes per second is high for a database but easy for an in-memory geo index, which only keeps the latest position."
+    },
+    {
+     "label": "Update bandwidth in bytes per second",
+     "formula": "ups * bytes",
+     "fmt": "bytes",
+     "note": "Tens of MB per second: modest."
+    },
+    {
+     "label": "Ride requests per second",
+     "formula": "rides / 3600",
+     "fmt": "num",
+     "note": "Requests are tiny next to location traffic. Location ingestion is the hard part."
+    }
+   ]
+  },
+  {
+   "type": "diagram",
+   "heading": "Request to match",
+   "caption": "Press Play, or click the numbered dots to jump around.",
+   "alt": "Ride hailing architecture",
+   "nodes": [
+    {
+     "id": "drv",
+     "kind": "client",
+     "label": "Driver app",
+     "x": 70,
+     "y": 60
+    },
+    {
+     "id": "loc",
+     "kind": "service",
+     "label": "Location API",
+     "sub": "ingest GPS",
+     "x": 270,
+     "y": 60
+    },
+    {
+     "id": "geo",
+     "kind": "cache",
+     "label": "Geo index",
+     "sub": "cells to drivers",
+     "x": 480,
+     "y": 60
+    },
+    {
+     "id": "rider",
+     "kind": "client",
+     "label": "Rider app",
+     "x": 70,
+     "y": 200
+    },
+    {
+     "id": "ride",
+     "kind": "service",
+     "label": "Ride service",
+     "sub": "state machine",
+     "x": 270,
+     "y": 200
+    },
+    {
+     "id": "match",
+     "kind": "service",
+     "label": "Matching",
+     "sub": "pick a driver",
+     "x": 480,
+     "y": 200
+    },
+    {
+     "id": "trips",
+     "kind": "db",
+     "label": "Trip store",
+     "x": 690,
+     "y": 200
+    },
+    {
+     "id": "ws",
+     "kind": "queue",
+     "label": "Live updates",
+     "sub": "sockets",
+     "x": 270,
+     "y": 130
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "drv",
+     "to": "loc",
+     "label": "GPS every 4s"
+    },
+    {
+     "id": "e2",
+     "from": "loc",
+     "to": "geo",
+     "label": "update cell"
+    },
+    {
+     "id": "e3",
+     "from": "rider",
+     "to": "ride",
+     "label": "request"
+    },
+    {
+     "id": "e4",
+     "from": "ride",
+     "to": "match"
+    },
+    {
+     "id": "e5",
+     "from": "match",
+     "to": "geo",
+     "label": "nearby?"
+    },
+    {
+     "id": "e6",
+     "from": "match",
+     "to": "trips",
+     "label": "assign, lock"
+    },
+    {
+     "id": "e7",
+     "from": "match",
+     "to": "ws",
+     "label": "offer ride"
+    },
+    {
+     "id": "e8",
+     "from": "ws",
+     "to": "drv",
+     "label": "to driver"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Drivers stream their location",
+     "text": "Driver apps send a GPS point every few seconds. The location service overwrites the driver's last known position. Only the latest matters, so nothing needs a durable history on this path.",
+     "nodes": [
+      "drv",
+      "loc"
+     ],
+     "edges": [
+      "e1"
+     ],
+     "flow": [
+      "e1"
+     ]
+    },
+    {
+     "title": "A geospatial index answers who is near",
+     "text": "Positions are stored in an in-memory index keyed by grid cell, such as geohash or an H3 or S2 cell. Moving a driver updates one or two cells.",
+     "nodes": [
+      "geo"
+     ],
+     "edges": [
+      "e2"
+     ],
+     "flow": [
+      "e2"
+     ]
+    },
+    {
+     "title": "A rider requests a ride",
+     "text": "The ride service creates a trip in a requested state, and hands it to matching. A trip is a state machine: requested, offered, accepted, arrived, in progress, completed, cancelled.",
+     "nodes": [
+      "rider",
+      "ride",
+      "match"
+     ],
+     "edges": [
+      "e3",
+      "e4"
+     ],
+     "flow": [
+      "e3",
+      "e4"
+     ]
+    },
+    {
+     "title": "Find candidates nearby",
+     "text": "Matching queries the rider's cell and its neighbours, filters to available drivers, and ranks by estimated pickup time using road distance rather than straight line.",
+     "nodes": [],
+     "edges": [
+      "e5"
+     ],
+     "flow": [
+      "e5"
+     ]
+    },
+    {
+     "title": "Lock, then offer",
+     "text": "Matching atomically marks the chosen driver as reserved for this trip, so no other request can take them, and records the assignment.",
+     "nodes": [
+      "trips"
+     ],
+     "edges": [
+      "e6"
+     ],
+     "flow": [
+      "e6"
+     ]
+    },
+    {
+     "title": "Push the offer to the driver",
+     "text": "The offer travels over the driver's live connection. If the driver declines or times out in about 10 to 15 seconds, the lock is released and the next candidate is tried.",
+     "nodes": [
+      "ws"
+     ],
+     "edges": [
+      "e7",
+      "e8"
+     ],
+     "flow": [
+      "e7",
+      "e8"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "tradeoff",
+   "heading": "Spatial index choice",
+   "decision": "How to find drivers near a point quickly while positions change constantly.",
+   "pick": "Grid cells (geohash, S2 or H3)",
+   "options": [
+    {
+     "name": "Quadtree",
+     "pros": "Adapts to dense areas by splitting cells, good for static points.",
+     "cons": "Constant moving points mean frequent rebalancing, and it is harder to shard and keep in a key-value store."
+    },
+    {
+     "name": "Grid cells (geohash, S2 or H3)",
+     "pros": "A position maps to a cell id, which is a plain key. Neighbour lookups are cheap and it shards by cell.",
+     "cons": "Fixed cell size: dense cities get hot cells, so use smaller cells or finer levels there. Geohash has edge effects, so always search neighbours."
+    },
+    {
+     "name": "Database geo query",
+     "pros": "No extra system, supports ad hoc queries.",
+     "cons": "Cannot take hundreds of thousands of writes a second of hot data."
+    }
+   ],
+   "why": "Cells keep the hot data in memory as a key to set-of-drivers map. Sharding by city or region keeps each index small and keeps failures local."
+  },
+  {
+   "type": "text",
+   "heading": "Worked example: how many candidates a search touches",
+   "body": "A geohash of 6 characters is a cell of roughly 1.2 km by 0.6 km. Take a city with 50,000 available drivers spread over 2,000 busy cells, about 25 per cell. A rider's search reads their own cell plus the 8 neighbours: **9 cells, about 225 drivers**. That is a few memory lookups. Matching then asks the routing service for pickup times for only the best 10 or 20 by straight-line distance, not all 225, because road routing is the expensive step.\n\nIn a quiet suburb the same 9 cells may hold 2 drivers, so the search widens ring by ring until enough candidates are found or a time limit passes."
+  },
+  {
+   "type": "table",
+   "heading": "Matching approaches",
+   "columns": [
+    "Approach",
+    "Idea",
+    "Trade-off"
+   ],
+   "rows": [
+    [
+     "**Greedy nearest**",
+     "Give each request the closest free driver",
+     "Simple and fast, but locally optimal choices can leave other riders waiting"
+    ],
+    [
+     "**Batch matching**",
+     "Collect requests for a couple of seconds, solve an assignment problem",
+     "Lower total wait, adds a small deliberate delay"
+    ],
+    [
+     "**Offer one at a time**",
+     "Offer to the best driver, wait for accept, then try the next",
+     "Avoids double offers but slows down when drivers decline"
+    ]
+   ]
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Common mistake",
+   "body": "Writing every location update to the main database. Keep only the latest position in memory, and sample points to a log or time-series store for trip replay and analytics instead."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-up questions you should expect",
+   "items": [
+    {
+     "q": "How do you avoid assigning one driver to two riders?",
+     "a": "Reserve the driver with an atomic compare-and-set on their status (available to reserved) before sending the offer, with a short expiry so that a lost offer releases the driver. Only the request that wins the set proceeds."
+    },
+    {
+     "q": "How do you show the car moving on the rider's map?",
+     "a": "The rider's app holds a connection (WebSocket or server-sent events). Driver location updates for the active trip are routed to it, and the client smooths between points."
+    },
+    {
+     "q": "How do you scale location ingestion?",
+     "a": "Shard the geo index by city or cell range, and send updates through partitioned stream ingestion. Only send an update when the driver moved enough, and the app can batch points when the network is weak."
+    },
+    {
+     "q": "How does surge pricing work?",
+     "a": "Compute demand against supply per cell every minute from request counts and available drivers, then derive a multiplier shown before the rider confirms. The multiplier is stored with the trip so the price does not change after acceptance."
+    },
+    {
+     "q": "How do you estimate arrival time?",
+     "a": "Use a routing engine over a road graph with live traffic data, and a model that corrects it from history. Straight-line distance is wrong across rivers and one-way streets."
+    },
+    {
+     "q": "What if the matching service or a node dies mid-match?",
+     "a": "Trip state lives in the durable trip store and matching is retried idempotently. Reservations carry expiry, so stale locks free themselves."
+    },
+    {
+     "q": "How do you handle a stadium emptying with thousands of requests in one cell?",
+     "a": "Finer cells for that hot area, batch matching, queueing for requests, and pricing that attracts drivers. Expect to degrade gracefully with longer waits rather than failing."
+    },
+    {
+     "q": "A driver's phone loses signal and stops updating. How do you avoid matching a ghost?",
+     "a": "Give each stored position a time-to-live of a few updates (say 10 to 15 seconds). A driver whose position expires drops out of the index and becomes available again only after a fresh update. Also have the offer itself time out, so a dead app cannot hold a rider."
+    },
+    {
+     "q": "How do you keep the geo index available if a node dies?",
+     "a": "Positions are soft state that is rebuilt within a few update intervals. Run a replica per shard or just let drivers repopulate a fresh node, since every driver re-sends within seconds. Do not spend effort making the index durable."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "What is stored for a driver's location?",
+     "back": "Only the latest position, in an in-memory index keyed by grid cell."
+    },
+    {
+     "front": "Why search neighbouring cells too?",
+     "back": "A rider near a cell edge may have the closest drivers in the adjacent cell."
+    },
+    {
+     "front": "How is double assignment prevented?",
+     "back": "An atomic reservation of the driver's status before the offer is sent, with an expiry."
+    },
+    {
+     "front": "What is a trip modelled as?",
+     "back": "A state machine, persisted durably, moving from requested to completed or cancelled."
+    }
+   ]
+  }
+ ]
+}

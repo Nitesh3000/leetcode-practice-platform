@@ -1,0 +1,68 @@
+{
+  "title": "Replication",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 104,
+  "summary": "Keeping copies of data on several machines for safety and read capacity: leader and follower, multi-leader, leaderless quorums, and what replication lag does to users.",
+  "blocks": [
+    {"type": "text", "heading": "Why replicate", "body": "Replication keeps the same data on more than one node. It buys three things: **durability and availability** (a machine can die), **read throughput** (more nodes can answer reads), and **latency** (a copy near the user). It does not by itself give more **write** capacity, because every copy still has to apply every write. For that you need sharding.\n\nEvery replication scheme has to answer one question: when two nodes receive different writes, who decides the order? The three families below differ only in that answer."},
+    {"type": "diagram", "heading": "Single-leader replication and failover", "caption": "Press Play to follow a write, then a leader crash.", "alt": "Leader follower replication with failover", "nodes": [
+      {"id": "c", "kind": "client", "label": "Client", "x": 70, "y": 150},
+      {"id": "ld", "kind": "db", "label": "Leader", "sub": "accepts writes", "x": 300, "y": 150},
+      {"id": "f1", "kind": "db", "label": "Follower 1", "sub": "same region", "x": 560, "y": 60},
+      {"id": "f2", "kind": "db", "label": "Follower 2", "sub": "same region", "x": 560, "y": 150},
+      {"id": "f3", "kind": "db", "label": "Follower 3", "sub": "other region", "x": 560, "y": 250}
+    ], "edges": [
+      {"id": "e1", "from": "c", "to": "ld", "label": "write"},
+      {"id": "e2", "from": "ld", "to": "f1", "label": "sync"},
+      {"id": "e3", "from": "ld", "to": "f2", "label": "async"},
+      {"id": "e4", "from": "ld", "to": "f3", "label": "async"},
+      {"id": "e5", "from": "c", "to": "f3", "label": "stale read"}
+    ], "steps": [
+      {"title": "All writes go to one leader", "text": "The leader orders writes and appends them to a replication log. Having a single writer means there are no write conflicts to resolve.", "nodes": ["c", "ld"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "The log is shipped to followers", "text": "Each follower applies the log in order. A synchronous follower must confirm before the client gets an answer; asynchronous ones catch up in their own time.", "nodes": ["f1", "f2", "f3"], "edges": ["e2", "e3", "e4"], "flow": ["e2", "e3", "e4"]},
+      {"title": "Reads can use followers, with lag", "text": "Followers serve reads and take load off the leader. A distant, asynchronous follower can be seconds behind, so a client may read data older than its own write.", "nodes": [], "edges": ["e5"], "flow": ["e5"], "focus": ["f3"]},
+      {"title": "The leader fails", "text": "Failover must detect the failure (usually by timeout), choose the most up-to-date follower, point clients and the other followers at it, and fence the old leader so it cannot accept writes if it returns.", "nodes": [], "edges": [], "focus": ["ld"]},
+      {"title": "What can go wrong in failover", "text": "Writes the old leader had acknowledged but not yet shipped are lost or conflict. Two nodes believing they lead (split brain) corrupt data. A timeout that is too short triggers needless failovers under load.", "nodes": [], "edges": [], "focus": ["f1", "f2"]}
+    ]},
+    {"type": "tradeoff", "heading": "Which replication topology", "decision": "Who is allowed to accept writes?", "pick": "Single leader", "options": [
+      {"name": "Single leader", "pros": "Simple, no conflicts, strong ordering. Most relational databases work this way.", "cons": "All writes pass through one node and one region. Failover is delicate."},
+      {"name": "Multi-leader", "pros": "Writes accepted in each region at local latency; survives a region loss; suits offline clients.", "cons": "Concurrent writes to the same row conflict and need a resolution rule. Harder to keep constraints correct."},
+      {"name": "Leaderless (quorum)", "pros": "No failover step, high availability, tunable per request.", "cons": "Staleness and conflicts handled by quorums and repair, not by ordering. Not linearizable."}
+    ], "why": "Default to single leader unless you have a concrete need for multi-region writes or extreme availability. Conflict handling is the cost you take on when you remove the single writer."},
+    {"type": "table", "heading": "Synchronous, asynchronous and in between", "columns": ["Mode", "Write waits for", "Risk", "Typical choice"], "rows": [
+      ["Synchronous", "Every follower to confirm", "One slow or dead follower stalls writes", "Rare for more than one follower"],
+      ["Semi-synchronous", "One follower (a chosen standby) to confirm", "Small lag window on the others", "Common: guarantees a second copy exists"],
+      ["Asynchronous", "Only the leader's own commit", "Acknowledged writes can be lost on failover", "Common for read replicas and cross-region"]
+    ]},
+    {"type": "text", "heading": "Leaderless replication and quorums", "body": "In a Dynamo-style design the client (or a coordinator) sends each write to **N** replicas and waits for **W** acknowledgements; a read asks **R** replicas and takes the newest version. If **W + R > N**, the read set and write set overlap in at least one node, so a read sees the latest successful write.\n\nCommon setting: N = 3, W = 2, R = 2. It tolerates one node down for both reads and writes. Two repair mechanisms bring stragglers up to date: **read repair** (a read that sees an old copy writes the new value back) and an **anti-entropy** background job that compares replicas. **Hinted handoff** stores writes meant for a down node on another node until it returns."},
+    {"type": "list", "heading": "Replication lag problems and the usual fixes", "items": [
+      "**Read your own write** is not visible: read your recent writes from the leader, or track the write position.",
+      "**Time goes backwards** between two reads hitting different replicas: pin a user or session to one replica.",
+      "**Causal order broken** (answer before question): keep related data on one shard or track causal dependencies.",
+      "**Lag grows without bound** under heavy writes: monitor lag, throttle writers or add capacity; alert on it."
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Common mistakes", "body": "Claiming replication scales writes. Promising zero data loss while using async replication. And forgetting that a replica is not a backup: a bad delete is replicated instantly, so you still need point-in-time backups."},
+    {"type": "table", "heading": "Quorum settings for N = 3", "columns": ["W", "R", "Overlap (W + R > N)", "Behaviour"], "rows": [["3", "1", "Yes", "Fast reads, a write needs every replica, so one dead node blocks writes"], ["2", "2", "Yes", "Balanced. Tolerates one node down for reads and writes"], ["1", "3", "Yes", "Fast writes, reads need every replica, a stale replica is always caught"], ["1", "1", "No", "Fastest, but a read can miss the latest write until repair catches up"]]},
+    {"type": "text", "heading": "What the follower actually receives", "body": "Four shapes of replication log exist. **Statement-based** ships the SQL text and breaks on nondeterministic functions. **Physical (WAL shipping)** ships low-level disk block changes: exact and fast, but tied to the storage format and engine version, so a follower cannot run a different major version. **Logical (row-based)** ships the changed rows, independent of the storage layout, which allows rolling upgrades and change data capture. **Trigger-based** replication in application code is flexible and slow.\n\nA worked lag example: the leader commits 2,000 writes per second at 1 KB each, which is 2 MB/s of log. A follower that can apply only 1.5 MB/s falls behind by 0.5 MB every second, so after 10 minutes it is 300 MB, about 2.5 minutes of lag, and growing. Lag is a rate problem, so look at apply throughput, not just network."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "How do you avoid split brain during failover?", "a": "Use a consensus-backed coordinator to elect exactly one leader with an increasing epoch number, and fence the old leader (the epoch or a lease makes storage and followers reject its writes)."},
+      {"q": "How are write conflicts resolved in multi-leader setups?", "a": "Avoid them by routing a record's writes to one home region, or resolve with last-write-wins (loses data), version vectors with an application merge, or CRDTs. Prefer avoidance."},
+      {"q": "Statement-based or log-based replication?", "a": "Shipping the physical or logical log of changes is more reliable than replaying SQL statements, which breaks on nondeterministic functions like random or now. Logical row-level logs also allow change data capture."},
+      {"q": "How do you add a new follower to a live database?", "a": "Take a consistent snapshot, copy it to the new node, then stream the log from the snapshot's position until it catches up."},
+      {"q": "What should you monitor?", "a": "Replication lag in seconds and bytes, replica health, log retention (a follower that falls behind the retained log must be rebuilt), and failover drill results."},
+      {"q": "Why is a quorum not enough for linearizability?", "a": "Concurrent writes, sloppy quorums, clock-based conflict resolution and a read racing a write can all return old values. Strong guarantees need consensus or a single ordered log."},
+      {"q": "With one synchronous follower, what happens if it dies?", "a": "Writes would block, so the system demotes it to asynchronous and promotes another follower to be the synchronous one (this is what semi-synchronous setups do). The cost is a brief window with only one durable copy."},
+      {"q": "How do you pick the new leader on failover?", "a": "Choose the follower with the most complete log, meaning the highest applied position or the highest term and index. Then reconfigure other followers to follow it and discard or reconcile any writes the old leader acknowledged but did not ship."},
+      {"q": "Why can the same replication log not usually be shared across major versions?", "a": "Physical logs describe the exact storage layout, which changes between versions. Logical replication ships row changes and so supports zero-downtime upgrades by running mixed versions."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Does replication add write capacity?", "back": "No. Every replica applies every write. Sharding adds write capacity."},
+      {"front": "Quorum condition for a read to see the latest write?", "back": "W + R > N."},
+      {"front": "What is semi-synchronous replication?", "back": "The leader waits for one standby to confirm, so at least two copies exist before the client is told yes."},
+      {"front": "What is hinted handoff?", "back": "A node temporarily holds writes meant for an unreachable replica and delivers them when it returns."},
+      {"front": "Why is a replica not a backup?", "back": "Replication copies bad writes too. A mistaken delete reaches every replica at once, so you need point-in-time backups."}
+    ]}
+  ]
+}

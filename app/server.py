@@ -12,6 +12,7 @@ from datetime import date, datetime
 
 from flask import Flask, abort, g, jsonify, request, send_from_directory
 
+import learn
 import problems
 import store
 import suggest
@@ -40,6 +41,8 @@ if AUTH:
 problems.CODE_BACKEND = (store.get_draft, store.set_draft)  # the user's code is stored in the database, never in problem folders
 if os.environ.get("LC_SYNC") != "0":
     problems.init()  # copy new or edited problem.json folders into the problem database
+    for _msg in learn.init()[2]:
+        print("lesson file skipped:", _msg)
 
 app = Flask(__name__, static_folder=os.path.join(APP_DIR, "static"), static_url_path="")
 app.config["MAX_CONTENT_LENGTH"] = 1_000_000  # no request body over 1 MB
@@ -1016,6 +1019,33 @@ def api_suggestions():
     prog, reviews = store.all_progress(), store.all_reviews()
     items = [summary(s, prog, reviews) for s in problems.list_slugs()]
     return jsonify(suggest.suggest(items, store.attempt_summary()))
+
+
+@app.get("/api/learn")
+def api_learn():
+    prog = store.all_learn_progress()
+    return jsonify([dict(d, status=(prog.get(d["slug"]) or {}).get("status", "todo")) for d in learn.list_lessons()])
+
+
+@app.get("/api/learn/<slug>")
+def api_lesson(slug):
+    d = learn.get_lesson(slug)  # unknown name -> 404 through the KeyError handler
+    d["progress"] = store.all_learn_progress().get(slug) or {"slug": slug, "status": "todo", "notes": "", "updated": ""}
+    return jsonify(d)
+
+
+@app.put("/api/learn/<slug>/progress")
+def api_learn_progress(slug):
+    if not learn.exists(slug):
+        raise KeyError(slug)
+    data = body()
+    status = data.get("status")
+    if status is not None and status not in ("todo", "studying", "confident"):
+        raise ValueError("status must be todo, studying or confident")
+    notes = text_field(data, "notes", None) if "notes" in data else None
+    if notes is not None and len(notes) > 20000:
+        raise ValueError("Notes are too long (limit 20000 characters).")
+    return jsonify(store.set_learn_progress(slug, status, notes))
 
 
 @app.get("/api/stats")

@@ -1,0 +1,75 @@
+{
+  "title": "Storage types: block, file and object",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Starter",
+  "position": 306,
+  "summary": "Three ways to expose bytes: raw blocks, a shared file tree, or objects addressed by key. What each is good at, how durability is achieved, and how to pick for databases, media and archives.",
+  "blocks": [
+    {"type": "text", "heading": "Same bytes, three interfaces", "body": "All storage ends up as bytes on disks. What differs is the **interface** and therefore what you can do with it cheaply.\n\n**Block** storage gives you a raw disk of fixed-size blocks and you put a filesystem or database on it. **File** storage gives a shared hierarchy of directories and files over a network. **Object** storage gives a flat namespace of immutable objects fetched by key over HTTP."},
+    {"type": "diagram", "heading": "Three paths to the same data", "caption": "Pick the interface by how the data is accessed.", "alt": "Block, file and object storage", "nodes": [
+      {"id": "vm", "kind": "service", "label": "Database host", "sub": "needs fast disk", "x": 70, "y": 70},
+      {"id": "blk", "kind": "db", "label": "Block volume", "sub": "mounted as a disk", "x": 330, "y": 70},
+      {"id": "app", "kind": "service", "label": "Many app hosts", "sub": "share files", "x": 70, "y": 170},
+      {"id": "nfs", "kind": "db", "label": "File share", "sub": "paths, locks", "x": 330, "y": 170},
+      {"id": "web", "kind": "client", "label": "Apps and users", "sub": "HTTP GET, PUT", "x": 70, "y": 280},
+      {"id": "obj", "kind": "blob", "label": "Object store", "sub": "bucket and key", "x": 330, "y": 280},
+      {"id": "cdn", "kind": "cdn", "label": "CDN", "sub": "caches objects", "x": 600, "y": 280}
+    ], "edges": [
+      {"id": "e1", "from": "vm", "to": "blk", "label": "read, write block"},
+      {"id": "e2", "from": "app", "to": "nfs", "label": "NFS or SMB"},
+      {"id": "e3", "from": "web", "to": "obj", "label": "PUT, GET key"},
+      {"id": "e4", "from": "obj", "to": "cdn", "label": "origin"}
+    ], "steps": [
+      {"title": "Block: a disk over the network", "text": "A database host attaches a volume that looks like a local disk. It gets low latency and random access, and one writer at a time, because the host decides how to lay out the blocks.", "nodes": ["vm", "blk"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "File: a shared tree", "text": "Many machines mount the same directory tree and use paths, permissions and locks. Good for shared content and legacy software that expects a filesystem.", "nodes": ["app", "nfs"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Object: keys over HTTP", "text": "Clients put and get whole objects by bucket and key, with metadata. There is no real directory tree, no in-place edit, and nearly unlimited scale.", "nodes": ["web", "obj"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Objects pair well with a CDN", "text": "Because objects are immutable and addressed by URL, a CDN can cache them at the edge and take read traffic off the store.", "nodes": ["cdn"], "edges": ["e4"], "flow": ["e4"]}
+    ]},
+    {"type": "table", "heading": "Choosing by access pattern", "columns": ["Aspect", "Block", "File", "Object"], "rows": [
+      ["Unit", "Fixed-size block", "File in a directory", "Whole object with key and metadata"],
+      ["Access", "Random read and write", "POSIX style, append, partial update", "Get or put whole object, range reads"],
+      ["Latency", "Lowest, sub-millisecond to low ms", "Low to moderate", "Tens of ms, higher at first byte"],
+      ["Sharing", "Usually one host", "Many hosts", "Any client over HTTP"],
+      ["Scale", "Terabytes per volume", "Terabytes to petabytes", "Effectively unlimited"],
+      ["Cost per GB", "Highest", "Middle", "Lowest"],
+      ["Typical use", "Databases, boot disks", "Shared home dirs, CMS content", "Images, video, backups, logs, data lakes"]
+    ]},
+    {"type": "list", "heading": "How object stores keep data safe", "items": ["**Replication**: keep 3 copies in different failure domains (racks or zones). Simple, costs 3 times the raw space.", "**Erasure coding**: split an object into k data and m parity fragments (for example 10 plus 4). Any k fragments rebuild it, so it survives m losses at about 1.4 times the space.", "Cloud stores quote very high durability (often 11 nines per year) by spreading fragments across zones and repairing continuously. That is **durability**, not **availability**: data can be intact but briefly unreachable.", "Writes are strongly consistent in major cloud stores today, but check the specific service you name."]},
+    {"type": "calc", "heading": "Replication versus erasure coding", "inputs": [
+      {"id": "data", "label": "Data to store", "value": 1000, "unit": "TB"},
+      {"id": "k", "label": "Data fragments (k)", "value": 10},
+      {"id": "m", "label": "Parity fragments (m)", "value": 4}
+    ], "outputs": [
+      {"id": "rep", "label": "Raw space with 3 replicas", "formula": "data * 3", "fmt": "num", "unit": "TB"},
+      {"id": "ec", "label": "Raw space with erasure coding", "formula": "data * (k + m) / k", "fmt": "num", "unit": "TB", "note": "Tolerates the loss of any m fragments. Reads and repairs touch more nodes, so latency and rebuild traffic are higher."},
+      {"label": "Space saved", "formula": "rep - ec", "fmt": "num", "unit": "TB"}
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Do not run a database on object storage", "body": "Object stores have no in-place updates and have high per-request latency, so they suit large immutable blobs. Keep metadata in a database (object key, owner, size, checksum) and the bytes in object storage. Serve uploads with pre-signed URLs so large files go straight to the store and not through your servers."},
+    {"type": "tradeoff", "heading": "Storing user uploads such as images", "decision": "Where should the bytes live?", "pick": "Object store plus metadata in a database", "options": [
+      {"name": "Object store", "pros": "Cheap, durable, scales without planning, works with CDNs and lifecycle rules.", "cons": "Whole-object semantics, no rename, higher first-byte latency."},
+      {"name": "Shared file system", "pros": "Familiar paths and tools, partial updates.", "cons": "Harder to scale and cost more, single namespace limits."},
+      {"name": "Database blobs", "pros": "Transactions covering data and metadata together.", "cons": "Bloats the database, slows backups and replication, expensive."}
+    ], "why": "Large immutable media is exactly the object store use case. Lifecycle rules can move old objects to cheaper cold tiers automatically."},
+    {"type": "text", "heading": "What 11 nines of durability really means", "body": "A durability of 99.999999999 percent per object per year means each object has about a 1 in 100 billion chance of being lost in a year. Store 10 million objects and you would expect to lose one roughly every 10,000 years. That number comes from erasure coding across zones plus constant checking and repair, and it assumes independent failures. It does not protect against **your own** mistakes: an overwrite, a bad deploy or a deleted bucket removes data durably, which is why versioning, object lock and cross-account copies matter more than the extra nines."},
+    {"type": "text", "heading": "Multipart upload, with numbers", "body": "A 5 GB file split into 100 MB parts is 50 parts. Upload 8 in parallel and each part is retried on its own if it fails, so a dropped connection at 90 percent costs one part, not the whole file. Each part gets a part number and a checksum, and a final complete call makes the store assemble them. Parts of an unfinished upload still bill for storage, so add a lifecycle rule that aborts incomplete uploads after a few days."},
+    {"type": "callout", "tone": "tip", "title": "Local disk versus network block storage", "body": "Network block volumes survive the instance and can be snapshotted, but each I/O crosses the network and is capped by the volume's provisioned IOPS and throughput. Local NVMe disks attached to the host are much faster and cheaper per IOPS, but their contents are lost if the instance is stopped or the host fails. Use local disks for caches and for databases that replicate themselves, and network volumes where one node holds the only copy."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "How would you upload a 5 GB file reliably?", "a": "Use multipart upload: split it into parts, upload them in parallel, retry failed parts individually, then complete the upload so the store assembles the object. Verify checksums."},
+      {"q": "How do you avoid hot partitions in an object store?", "a": "Avoid keys that all share the same prefix with a sequential pattern at the very start if the store partitions by prefix. Spread load by adding a hash or random component to the key, and check your provider's current guidance."},
+      {"q": "Why can't you append to an object?", "a": "Objects are immutable. A change writes a new object. Some stores offer an append variant or versioning, but the general model is replace whole."},
+      {"q": "What are storage tiers?", "a": "Hot, infrequent access and archive tiers trade lower per-GB price for higher retrieval cost and delay. Lifecycle policies move data down as it ages, and archive retrieval may take minutes to hours."},
+      {"q": "How do you protect against accidental deletion?", "a": "Turn on versioning and object lock where needed, restrict delete permissions, replicate to another region or account, and test restores."},
+      {"q": "Block storage and a database: what do you watch?", "a": "IOPS and throughput limits of the volume, latency percentiles, and snapshots for backups. Provisioned IOPS volumes cost more but give predictable performance."},
+      {"q": "What does 11 nines of durability not protect against?", "a": "Human and software error: an overwrite, a script that deletes a prefix, or a compromised credential. Durability is about hardware loss. Versioning, object lock, restricted delete permissions and a copy in another account cover the rest."},
+      {"q": "What goes wrong when several machines mount the same file share?", "a": "Caching and locking semantics differ from a local disk. NFS clients cache attributes and data, so one client may see an old file for a short time unless you rely on close-to-open consistency or locks. Heavy small-file metadata traffic is also slow over the network. Shared writable state across hosts is usually better handled by a database or object store."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Which storage type suits a database data directory?", "back": "Block storage."},
+      {"front": "Which suits images and backups?", "back": "Object storage."},
+      {"front": "Erasure coding 10 plus 4 storage overhead?", "back": "1.4 times, and survives loss of any 4 fragments."},
+      {"front": "Why use pre-signed URLs?", "back": "Clients upload or download directly with a short-lived permission, so large files bypass your servers."},
+      {"front": "Why add a lifecycle rule for incomplete multipart uploads?", "back": "Parts of abandoned uploads still occupy and bill for storage until aborted."}
+    ]}
+  ]
+}

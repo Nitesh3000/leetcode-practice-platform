@@ -1,0 +1,348 @@
+{
+  "title": "Design a distributed lock service",
+  "track": "System design",
+  "kind": "design",
+  "level": "Hard",
+  "position": 31,
+  "summary": "Let many machines take turns on a shared resource. The tricky part is a lock holder that pauses or dies, which is why leases and fencing tokens matter more than the lock itself.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why this is subtle",
+      "body": "On one machine a lock is a flag in memory. Across machines, the holder can **crash**, the network can **drop messages**, and a process can **pause** (a long garbage collection, a stalled virtual machine) without knowing it paused. So the service cannot wait forever for an unlock, and it cannot assume that a client who thinks it holds the lock really does.\n\nFirst clarify the purpose. A lock used for **efficiency** (avoid doing the same job twice) can tolerate rare double execution. A lock used for **correctness** (never two writers on the same data) cannot, and needs more than a lock."
+    },
+    {
+      "type": "diagram",
+      "heading": "Lease, expiry and the stale holder",
+      "caption": "Press Play, or click the numbered dots to jump around.",
+      "alt": "Distributed lock service with fencing",
+      "nodes": [
+        {
+          "id": "a",
+          "kind": "client",
+          "label": "Client A",
+          "x": 70,
+          "y": 80
+        },
+        {
+          "id": "b",
+          "kind": "client",
+          "label": "Client B",
+          "x": 70,
+          "y": 230
+        },
+        {
+          "id": "ls",
+          "kind": "service",
+          "label": "Lock service",
+          "x": 290,
+          "y": 150
+        },
+        {
+          "id": "kv",
+          "kind": "db",
+          "label": "Consensus store",
+          "sub": "3 or 5 nodes",
+          "x": 520,
+          "y": 60
+        },
+        {
+          "id": "ex",
+          "kind": "worker",
+          "label": "Lease expiry",
+          "x": 520,
+          "y": 150
+        },
+        {
+          "id": "res",
+          "kind": "db",
+          "label": "Protected store",
+          "sub": "checks tokens",
+          "x": 290,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "a",
+          "to": "ls",
+          "label": "acquire"
+        },
+        {
+          "id": "e2",
+          "from": "ls",
+          "to": "kv",
+          "label": "write lease"
+        },
+        {
+          "id": "e3",
+          "from": "ex",
+          "to": "kv",
+          "label": "lease over"
+        },
+        {
+          "id": "e4",
+          "from": "b",
+          "to": "ls",
+          "label": "acquire"
+        },
+        {
+          "id": "e5",
+          "from": "b",
+          "to": "res",
+          "label": "write, token 34"
+        },
+        {
+          "id": "e6",
+          "from": "a",
+          "to": "res",
+          "label": "token 33"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Client A asks for the lock",
+          "text": "A sends an acquire request. The lock service decides using a store that agrees on one answer even if nodes fail, so two services can never both be told yes.",
+          "nodes": [
+            "a",
+            "ls",
+            "kv"
+          ],
+          "edges": [
+            "e1",
+            "e2"
+          ],
+          "flow": [
+            "e1",
+            "e2"
+          ]
+        },
+        {
+          "title": "The lock is a lease, not forever",
+          "text": "Granting the lock records an owner, an expiry time and a fencing token that increases with every grant (33 for A). The client must renew before expiry, and a dead client simply stops renewing.",
+          "nodes": [
+            "ex"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "A pauses, the lease runs out",
+          "text": "Client A freezes for 30 seconds without noticing. The lease expires, which is correct, since A may be dead. Client B acquires the lock and receives token 34.",
+          "nodes": [
+            "b"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "B writes with its token",
+          "text": "B writes to the protected store and sends token 34. The store remembers the highest token it has seen.",
+          "nodes": [
+            "res"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        },
+        {
+          "title": "A wakes up and is refused",
+          "text": "A resumes, still believing it holds the lock, and writes with token 33. The store sees that 33 is lower than 34 and rejects the write. The fencing token protects the data even when the lock itself was wrong.",
+          "nodes": [],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "What a safe lock service needs",
+      "columns": [
+        "Part",
+        "Why"
+      ],
+      "rows": [
+        [
+          "**Consensus store** (Raft or Paxos, such as etcd or ZooKeeper)",
+          "One agreed answer on who holds the lock, even through node failures. Needs a majority alive"
+        ],
+        [
+          "**Lease with time to live**",
+          "A crashed holder cannot block everyone forever"
+        ],
+        [
+          "**Renewal (heartbeat) by the holder**",
+          "Long jobs keep the lock while they are alive"
+        ],
+        [
+          "**Fencing token** (monotonic counter)",
+          "Lets the protected resource reject stale holders"
+        ],
+        [
+          "**Waiters notified**",
+          "Others wait on a change to the lock instead of polling"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "What to build the lock on",
+      "decision": "Several off the shelf options exist. They offer different guarantees.",
+      "pick": "A consensus store for correctness locks",
+      "options": [
+        {
+          "name": "Consensus store (etcd, ZooKeeper)",
+          "pros": "Linearizable operations, leases, watches, and a revision number usable as a fencing token.",
+          "cons": "Lower throughput, writes go through a leader. Not for millions of locks per second."
+        },
+        {
+          "name": "Single Redis node with SET NX and expiry",
+          "pros": "Very fast, simple, fine for efficiency locks.",
+          "cons": "If it fails over, the replica may not have the lock, so two clients can hold it. No fencing token built in."
+        },
+        {
+          "name": "Database row lock or unique row",
+          "pros": "Already in your stack, transactions available.",
+          "cons": "Ties lock traffic to the database, and a dead holder needs a lease column and a cleaner."
+        }
+      ],
+      "why": "Pick by what a double hold costs. For saving duplicate work, a single Redis lock with expiry is fine. For protecting data, use a consensus store and fence the resource. Multi node Redis schemes that rely on clocks are contested, so be ready to explain the clock and pause assumptions behind them."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "A lock without fencing is not safe",
+      "body": "The common mistake is to check 'do I still hold the lock' and then write. Between the check and the write the process can pause and the lease can expire. Only the protected resource can decide safely, by comparing fencing tokens. If the resource cannot check tokens, a lock gives you efficiency, not correctness."
+    },
+    {
+      "type": "table",
+      "heading": "A timeline that shows why fencing is needed",
+      "columns": [
+        "Time",
+        "Event",
+        "Token"
+      ],
+      "rows": [
+        [
+          "0 s",
+          "Client A acquires the lock with a 10 second lease",
+          "33"
+        ],
+        [
+          "3 s",
+          "A starts a long pause, such as a stop-the-world garbage collection of 15 seconds",
+          "33"
+        ],
+        [
+          "10 s",
+          "The lease expires. Client B acquires the lock",
+          "34"
+        ],
+        [
+          "11 s",
+          "B writes to the storage service with token 34. Storage records 34 as the highest seen",
+          "34"
+        ],
+        [
+          "18 s",
+          "A wakes up, still believes it holds the lock, and writes with token 33",
+          "33"
+        ],
+        [
+          "18 s",
+          "Storage rejects the write because 33 is lower than 34",
+          "33"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "How the common systems express a lock",
+      "body": "In **etcd** a client creates a lease with a time to live, attaches a key to it and keeps the lease alive; if the client dies the lease expires and the key is deleted. The key's revision number rises with every change, which makes it a natural fencing token. In **ZooKeeper** a client creates an ephemeral sequential node under a lock path; the lowest sequence number holds the lock, and the ephemeral node vanishes when the client's session ends. Both rely on a session or lease that the service itself times out, never on the client's own clock."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How long should a lease be?",
+          "a": "Long enough to ride out normal pauses and network jitter, short enough that a crashed holder is replaced quickly. A common choice is a few seconds to tens of seconds, renewed at about a third of the lease time."
+        },
+        {
+          "q": "Why not rely on clocks and timestamps?",
+          "a": "Clocks on different machines drift and jump. Lease expiry decided by one authority (the lock service's own clock or the store) is safer than comparing clocks across holders. A client should treat its lease as expiring early to leave a safety margin."
+        },
+        {
+          "q": "What if the lock service itself loses a node?",
+          "a": "A consensus group of 3 tolerates 1 failure, 5 tolerates 2, because a majority must agree. During a leader election, lock requests may briefly fail. Clients should retry with backoff, and treat uncertainty as not holding the lock."
+        },
+        {
+          "q": "How do you avoid a thundering herd when a lock is released?",
+          "a": "Waiters should queue and each watches only the waiter ahead of it (ZooKeeper's sequential nodes recipe), so release wakes one client, not all of them."
+        },
+        {
+          "q": "Should locks be re-entrant?",
+          "a": "Only if you identify the holder by a client or session id and keep a count. Re-entrancy hides design problems in distributed code, so keep locks simple and short unless a requirement says otherwise."
+        },
+        {
+          "q": "How do you detect and avoid deadlocks?",
+          "a": "Leases bound any single hold, so a deadlock ends when leases expire. Avoid them by acquiring locks in a global order and by using timeouts on acquire."
+        },
+        {
+          "q": "Could you avoid the lock altogether?",
+          "a": "Often yes: a conditional write (compare and set on a version), a unique constraint, or giving each key one owner via partitioning (single writer). These are simpler and need no lock service."
+        },
+        {
+          "q": "How is leader election related to a lock?",
+          "a": "Electing a leader is holding a lock for a long time. The leader renews its lease, and followers watch the lock. The same fencing rule applies: a deposed leader that wakes up late must be rejected by the systems it writes to, using the election epoch or term as the token."
+        },
+        {
+          "q": "A client acquires the lock but the response is lost. What happens?",
+          "a": "The client sees a timeout and does not know if it holds the lock. It must retry the acquire using the same owner id, so the service answers that the lock is already held by that owner, or it waits for the lease to expire. It must not start work while the state is uncertain."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What is a fencing token?",
+          "back": "A number that grows with each lock grant, sent with writes so the resource can reject a lower, stale token."
+        },
+        {
+          "front": "Why must a lock be a lease?",
+          "back": "A crashed holder would otherwise block everyone forever."
+        },
+        {
+          "front": "Why can a client believe it still holds an expired lock?",
+          "back": "A process pause or clock issue can outlast the lease without the client noticing."
+        },
+        {
+          "front": "How many nodes does a consensus group need to survive 2 failures?",
+          "back": "5, because a majority of 3 must stay alive."
+        },
+        {
+          "front": "Efficiency lock versus correctness lock?",
+          "back": "Efficiency avoids duplicate work and tolerates rare overlap. Correctness must never overlap and needs fencing."
+        }
+      ]
+    }
+  ]
+}

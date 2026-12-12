@@ -1,0 +1,74 @@
+{
+  "title": "Indexing: B-tree and LSM-tree",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 106,
+  "summary": "The two storage structures behind most databases. B-trees update pages in place and read fast; LSM-trees turn random writes into sequential ones and pay for it in compaction.",
+  "blocks": [
+    {"type": "text", "heading": "What an index is for", "body": "Without an index, finding a row means scanning the whole table. An **index** is a separate, ordered structure that maps a key to where the row lives, so a lookup touches a handful of pages instead of millions. The trade is always the same: **faster reads, slower writes, more storage**, because every write must also update each index.\n\nTwo designs dominate. **B-trees** (Postgres, MySQL InnoDB, most relational engines) keep sorted pages updated in place. **LSM-trees** (Cassandra, RocksDB, LevelDB, HBase) buffer writes in memory and append sorted files to disk."},
+    {"type": "calc", "heading": "Why a B-tree lookup is only a few page reads", "inputs": [
+      {"id": "fan", "label": "Keys per page (fan-out)", "value": 500},
+      {"id": "leaf", "label": "Rows per leaf page", "value": 100}
+    ], "outputs": [
+      {"label": "Rows reachable with 2 levels of pages", "formula": "fan * leaf", "fmt": "num"},
+      {"label": "Rows reachable with 3 levels", "formula": "fan * fan * leaf", "fmt": "num"},
+      {"label": "Rows reachable with 4 levels", "formula": "fan * fan * fan * leaf", "fmt": "num", "note": "Billions of rows in 4 page reads (12.5 billion with these numbers). The top levels stay in memory, so a lookup is often 1 or 2 disk reads."}
+    ]},
+    {"type": "diagram", "heading": "The LSM-tree write and read path", "caption": "Press Play to follow a write, a flush, a read and compaction.", "alt": "LSM tree write and read path", "nodes": [
+      {"id": "c", "kind": "client", "label": "Client", "x": 70, "y": 150},
+      {"id": "wal", "kind": "blob", "label": "Write-ahead log", "sub": "append only", "x": 290, "y": 60},
+      {"id": "mem", "kind": "cache", "label": "Memtable", "sub": "sorted, in RAM", "x": 290, "y": 240},
+      {"id": "l0", "kind": "blob", "label": "SSTables L0", "sub": "immutable files", "x": 520, "y": 150},
+      {"id": "cp", "kind": "worker", "label": "Compaction", "sub": "merge and drop", "x": 720, "y": 150}
+    ], "edges": [
+      {"id": "e1", "from": "c", "to": "wal", "label": "1. log"},
+      {"id": "e2", "from": "c", "to": "mem", "label": "2. insert"},
+      {"id": "e3", "from": "mem", "to": "l0", "label": "flush"},
+      {"id": "e4", "from": "l0", "to": "cp", "label": "merge"},
+      {"id": "e5", "from": "c", "to": "l0", "label": "read, bloom check"}
+    ], "steps": [
+      {"title": "Writes are logged, then buffered", "text": "A write is appended to a log for crash safety and inserted into a sorted in-memory table. Both are cheap, sequential operations. Nothing on disk is modified in place.", "nodes": ["c", "wal", "mem"], "edges": ["e1", "e2"], "flow": ["e1", "e2"]},
+      {"title": "A full memtable becomes a file", "text": "When the memtable is full it is written out as an immutable sorted file (an SSTable) with one sequential write, and the log segment can be discarded.", "nodes": ["l0"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Reads check newest data first", "text": "A read looks in the memtable, then in files from newest to oldest. A Bloom filter per file says cheaply whether a key can be there, skipping most files.", "nodes": [], "edges": ["e5"], "flow": ["e5"], "focus": ["l0"]},
+      {"title": "Compaction keeps files in check", "text": "Background compaction merges files, keeps the newest version of each key, and removes deleted data (tombstones). Without it reads slow down and space is wasted.", "nodes": ["cp"], "edges": ["e4"], "flow": ["e4"]}
+    ]},
+    {"type": "table", "heading": "B-tree versus LSM-tree", "columns": ["Aspect", "B-tree", "LSM-tree"], "rows": [
+      ["Write pattern", "Random in-place page updates, plus a log", "Sequential appends and merges"],
+      ["Write throughput", "Good", "Usually higher for write-heavy loads"],
+      ["Point read", "One path through the tree", "May check several files, helped by Bloom filters"],
+      ["Range scan", "Excellent, leaves are linked", "Good, but merges across files"],
+      ["Write amplification", "Page rewrite per update", "Data is rewritten during each compaction"],
+      ["Space", "Some fragmentation", "Stale versions until compaction; usually compresses well"],
+      ["Latency profile", "Predictable", "Can spike when compaction competes for I/O"],
+      ["Typical engines", "Postgres, MySQL InnoDB, SQLite", "RocksDB, Cassandra, HBase, LevelDB"]
+    ]},
+    {"type": "tradeoff", "heading": "Which engine for the workload", "decision": "Is the workload read-heavy or write-heavy?", "pick": "B-tree", "options": [
+      {"name": "B-tree", "pros": "Fast, predictable reads and range scans; mature transactions and locking.", "cons": "Random writes cost more on large datasets; a page split can be expensive."},
+      {"name": "LSM-tree", "pros": "Very high ingest, good compression, friendly to SSDs and to write-heavy logs and time series.", "cons": "Read amplification, compaction tuning, and latency spikes under compaction."}
+    ], "why": "For a typical business application with mixed reads and writes, B-tree is the safe default. Reach for LSM when ingest rate or write amplification on flash is the real constraint."},
+    {"type": "text", "heading": "Designing indexes that help", "body": "**Composite indexes** follow the leftmost-prefix rule: an index on (country, city, name) serves queries on country, on country and city, or on all three, but not on city alone. Put equality columns first, then the range column.\n\nA **covering index** holds every column a query needs, so the database answers from the index without visiting the table. A **partial index** covers only rows matching a condition (for example, only unpaid orders), which keeps it small. Low-selectivity columns (a boolean) rarely benefit from a plain index."},
+    {"type": "code", "caption": "Composite index: equality first, range last. Serves the query below without a table scan.", "code": "CREATE INDEX idx_orders_user_created\n  ON orders (user_id, created_at);\n\nSELECT id, total\nFROM orders\nWHERE user_id = 42\n  AND created_at >= '2026-01-01'\nORDER BY created_at;"},
+    {"type": "callout", "tone": "warn", "title": "Common mistakes", "body": "Indexing every column (each one slows every write and eats memory). Wrapping an indexed column in a function, such as WHERE lower(email) = ..., which defeats the index unless you index the expression. Ignoring that random UUID primary keys scatter inserts across a B-tree and cause page splits, while time-ordered ids append at the right edge."},
+    {"type": "table", "heading": "LSM compaction strategies", "columns": ["Strategy", "How it works", "Strength", "Cost"], "rows": [["**Size-tiered**", "Merge files of similar size into a bigger one", "Low write amplification, good for heavy ingest", "Many overlapping files, so more read amplification and up to 2x temporary space"], ["**Leveled**", "Each level is about 10x the previous and files do not overlap within a level", "Reads check about one file per level, tight space use", "Higher write amplification, often 10 to 30x, since data is rewritten as it moves down levels"], ["**Time-window**", "Compact only within a time bucket", "Fits time series, whole buckets expire cheaply", "Poor for random updates"]]},
+    {"type": "text", "heading": "Counting the cost of one write", "body": "Say a table has a primary key and 4 secondary indexes. One insert in a B-tree engine updates 5 trees: it dirties up to 5 leaf pages, writes the WAL record, and eventually flushes each 8 or 16 KB page even if the row is 200 bytes. That is why trimming unused indexes speeds up writes measurably. In an LSM engine the same insert is one memtable and log append per index, and the cost shows up later as compaction work. Use `EXPLAIN` or the engine's index usage statistics to find indexes that no query uses."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Why is B-tree height so small?", "a": "Each node is a disk page holding hundreds of keys, so the fan-out is in the hundreds and a few levels cover billions of rows."},
+      {"q": "What is a clustered index?", "a": "The table rows themselves are stored in index order (InnoDB's primary key). Secondary indexes then point at the primary key, so a secondary lookup is two tree walks unless the index covers the query."},
+      {"q": "What is write amplification?", "a": "Bytes physically written per byte the application wrote. B-trees rewrite whole pages and a log; LSM engines rewrite data in each compaction level. It matters for SSD wear and throughput."},
+      {"q": "How does a Bloom filter help LSM reads?", "a": "It answers \"definitely not here\" or \"maybe here\" in memory, so a read skips files that cannot contain the key. False positives cost an unneeded read, never a wrong answer."},
+      {"q": "When does the database ignore your index?", "a": "When the planner expects to read a large fraction of the table, when the predicate is not sargable (function on the column, leading wildcard), or when statistics are stale. Check the query plan with EXPLAIN."},
+      {"q": "How are deletes handled in an LSM tree?", "a": "A tombstone marker is written and hides older versions. The data is physically removed when compaction merges past it."},
+      {"q": "Size-tiered or leveled compaction?", "a": "Size-tiered for write-heavy loads where reads are mostly point lookups of recent data. Leveled when reads and space matter more and you can afford the extra write amplification. Time-window suits append-only time series with expiry."},
+      {"q": "How does a B-tree survive a crash in the middle of a page write?", "a": "With a write-ahead log. The change is recorded in the log and flushed first, and recovery replays it. Some engines also keep a doublewrite buffer or full-page images (Postgres) to repair torn pages."},
+      {"q": "What is an index-only scan?", "a": "The query is answered from the index alone because it contains every selected column, so the table is not visited. In Postgres it also needs the visibility map to show the pages are all-visible."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Cost of an index?", "back": "Slower writes and more storage, in exchange for faster reads."},
+      {"front": "Why do LSM-trees write fast?", "back": "They only append to a log and memory, then flush sorted files sequentially."},
+      {"front": "Leftmost-prefix rule?", "back": "A composite index helps queries that use its leading columns in order."},
+      {"front": "What does compaction do?", "back": "Merges SSTables, keeps newest versions and removes tombstones and stale data."},
+      {"front": "Leveled versus size-tiered?", "back": "Leveled: better reads and space, more write amplification. Size-tiered: cheaper writes, more files to check."}
+    ]}
+  ]
+}

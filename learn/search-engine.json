@@ -1,0 +1,345 @@
+{
+ "title": "Design a search engine",
+ "track": "System design",
+ "kind": "design",
+ "level": "Hard",
+ "position": 30,
+ "summary": "Crawl documents, build an inverted index and answer queries in milliseconds across many shards. Indexing, scatter gather and ranking are what interviewers probe.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "Two separate systems",
+   "body": "Think of search as an **offline pipeline** and an **online service** that meet at the index. The pipeline fetches documents, cleans them and builds the index, and it can take minutes or hours. The online service takes a query and must answer within about 100 to 200 milliseconds.\n\nAsk: what is being searched (web pages, products, an internal wiki), how many documents, how fresh must new documents be, and whether results need personalisation. A product search with a few hundred million items is a very different size from the open web, and the same ideas scale to both."
+  },
+  {
+   "type": "table",
+   "heading": "The inverted index in one picture",
+   "columns": [
+    "Term",
+    "Posting list (document ids, with frequency)"
+   ],
+   "rows": [
+    [
+     "`cat`",
+     "3 (2), 7 (1), 12 (5)"
+    ],
+    [
+     "`mat`",
+     "3 (1), 12 (1)"
+    ],
+    [
+     "`sat`",
+     "3 (1), 7 (2)"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "heading": "Worked example: intersection and gap coding",
+   "body": "Query `cat sat`. The list for `cat` is 3, 7, 12 and for `sat` is 3, 7. Walk both lists with two pointers: 3 matches, 7 matches, then `sat` is exhausted, so the result is documents 3 and 7. On long lists, store skip pointers so that the pointer on the shorter list can jump past large runs in the longer one. Start with the rarest term, since the result can never be larger than its list.\n\nFor storage, a list `1000, 1003, 1010, 1011` is saved as the gaps `1000, 3, 7, 1`. Small gaps fit in one byte each with a variable length integer code, so a list of common words shrinks several times compared with plain 4 byte ids."
+  },
+  {
+   "type": "text",
+   "body": "A forward index maps a document to its words. An **inverted index** flips it: each term points to the sorted list of documents containing it. The query `cat mat` fetches two lists and intersects them, which gives documents 3 and 12, then ranks those. Lists are sorted by document id so the intersection is a linear merge, and they are compressed (store gaps between ids, not the ids) so they stay small and fast to read."
+  },
+  {
+   "type": "diagram",
+   "heading": "Indexing and querying",
+   "caption": "Press Play, or click the numbered dots to jump around.",
+   "alt": "Search engine architecture",
+   "nodes": [
+    {
+     "id": "cr",
+     "kind": "worker",
+     "label": "Crawler",
+     "sub": "fetch pages",
+     "x": 70,
+     "y": 150
+    },
+    {
+     "id": "ix",
+     "kind": "worker",
+     "label": "Indexer",
+     "sub": "tokenise, build",
+     "x": 270,
+     "y": 150
+    },
+    {
+     "id": "s1",
+     "kind": "db",
+     "label": "Index shard 1",
+     "x": 490,
+     "y": 70
+    },
+    {
+     "id": "s2",
+     "kind": "db",
+     "label": "Index shard 2",
+     "x": 490,
+     "y": 230
+    },
+    {
+     "id": "br",
+     "kind": "service",
+     "label": "Query broker",
+     "sub": "merge, rank",
+     "x": 690,
+     "y": 150
+    },
+    {
+     "id": "u",
+     "kind": "client",
+     "label": "User",
+     "x": 690,
+     "y": 270
+    },
+    {
+     "id": "qc",
+     "kind": "cache",
+     "label": "Result cache",
+     "x": 690,
+     "y": 40
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "cr",
+     "to": "ix",
+     "label": "pages"
+    },
+    {
+     "id": "e2",
+     "from": "ix",
+     "to": "s1",
+     "label": "doc ids 0 to N"
+    },
+    {
+     "id": "e3",
+     "from": "ix",
+     "to": "s2",
+     "label": "doc ids N+"
+    },
+    {
+     "id": "e4",
+     "from": "u",
+     "to": "br",
+     "label": "query"
+    },
+    {
+     "id": "e5",
+     "from": "br",
+     "to": "qc",
+     "label": "popular?"
+    },
+    {
+     "id": "e6",
+     "from": "br",
+     "to": "s1",
+     "label": "scatter"
+    },
+    {
+     "id": "e7",
+     "from": "br",
+     "to": "s2",
+     "label": "scatter"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Crawl and clean",
+     "text": "The crawler fetches pages politely (honouring robots rules and per site limits), skips duplicates and sends the text onward. A frontier queue decides what to fetch next and when to revisit.",
+     "nodes": [
+      "cr",
+      "ix"
+     ],
+     "edges": [
+      "e1"
+     ],
+     "flow": [
+      "e1"
+     ]
+    },
+    {
+     "title": "Build the index, split into shards",
+     "text": "The indexer tokenises text, lowercases, removes noise words, stems words (running to run) and writes posting lists. The index is split into shards, each holding a slice of the documents, because no one machine holds it all.",
+     "nodes": [
+      "s1",
+      "s2"
+     ],
+     "edges": [
+      "e2",
+      "e3"
+     ],
+     "flow": [
+      "e2",
+      "e3"
+     ]
+    },
+    {
+     "title": "A query arrives at a broker",
+     "text": "The broker parses the query, fixes spelling and expands synonyms. It first checks a cache, because a small share of queries make up a large share of traffic.",
+     "nodes": [
+      "u",
+      "br",
+      "qc"
+     ],
+     "edges": [
+      "e4",
+      "e5"
+     ],
+     "flow": [
+      "e4",
+      "e5"
+     ]
+    },
+    {
+     "title": "Scatter to every shard",
+     "text": "With documents split across shards, any shard might hold a match, so the broker sends the query to all of them in parallel. Each shard returns its own top results with scores.",
+     "nodes": [],
+     "edges": [
+      "e6",
+      "e7"
+     ],
+     "flow": [
+      "e6",
+      "e7"
+     ]
+    },
+    {
+     "title": "Gather, merge, rank",
+     "text": "The broker merges the shard results into a global top K, optionally re-ranks the best few hundred with a heavier model, and returns them. Latency is set by the slowest shard, so use timeouts and replicas.",
+     "nodes": [],
+     "edges": [],
+     "focus": [
+      "br"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "tradeoff",
+   "heading": "How to split the index",
+   "decision": "Each shard could hold some documents, or some terms.",
+   "pick": "Partition by document",
+   "options": [
+    {
+     "name": "By document",
+     "pros": "Each shard is a complete small search engine for its documents. Adding a document touches one shard. Easy to reason about.",
+     "cons": "Every query goes to every shard (scatter gather), so the cost grows with shard count."
+    },
+    {
+     "name": "By term",
+     "pros": "A query touches only the shards owning its terms.",
+     "cons": "Long posting lists must be shipped across the network to intersect. A popular term makes a hot shard. Updating a document touches many shards."
+    }
+   ],
+   "why": "Document partitioning is the standard choice. Replicate each shard so a query can pick the least busy replica and survive node loss."
+  },
+  {
+   "type": "table",
+   "heading": "Ranking in layers",
+   "columns": [
+    "Layer",
+    "What it uses",
+    "Cost"
+   ],
+   "rows": [
+    [
+     "**Retrieval**",
+     "Posting list intersection or union, cheap term matching",
+     "Touches every candidate"
+    ],
+    [
+     "**First score**",
+     "TF-IDF or BM25: how often the term appears, how rare it is, document length",
+     "Cheap, runs in each shard"
+    ],
+    [
+     "**Signals**",
+     "Link authority, freshness, click data, quality",
+     "Precomputed per document"
+    ],
+    [
+     "**Re-rank**",
+     "A learned model on the top few hundred",
+     "Expensive, so only on a few"
+    ]
+   ]
+  },
+  {
+   "type": "callout",
+   "tone": "tip",
+   "title": "Freshness without rebuilding everything",
+   "body": "Keep a large, mostly read only main index plus a small in-memory index of recent documents. Query both and merge. Periodically fold the small one into the main index in the background. Deleted documents are marked in a list and filtered at query time until the next merge."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-up questions you should expect",
+   "items": [
+    {
+     "q": "Why an inverted index and not scanning documents or a database LIKE?",
+     "a": "A scan is linear in all text. An inverted index goes straight to the documents containing each term, and the work depends on list lengths, not corpus size. A LIKE with a leading wildcard cannot use a normal index at all."
+    },
+    {
+     "q": "How does autocomplete work?",
+     "a": "Store popular queries in a trie or a prefix index, with a frequency score per entry, and return the top few for the typed prefix. Precompute it, cache it and keep it separate from the main index for speed."
+    },
+    {
+     "q": "How do you support phrase queries such as 'new york'?",
+     "a": "Store word positions in each posting. After intersecting the documents, check that the positions are adjacent in the right order. It costs more space, so store positions only where phrase search is needed."
+    },
+    {
+     "q": "What is the tail latency risk, and what do you do?",
+     "a": "The slowest shard sets the response time. Send hedged requests to a second replica after a short wait, set a per shard timeout and return partial results rather than wait for a straggler."
+    },
+    {
+     "q": "How do you update the index when a document changes?",
+     "a": "Writes go to a small recent index and a delete marker for the old version. A background merge rewrites segments, dropping deleted data. Segments are immutable, which keeps reads lock free."
+    },
+    {
+     "q": "How do you deal with spelling mistakes?",
+     "a": "Use edit distance against a dictionary of known terms or queries, often via n-grams, and suggest or silently correct when the corrected query has far more results."
+    },
+    {
+     "q": "How do you avoid showing the same page twice?",
+     "a": "Detect near duplicates at index time with a fingerprint such as SimHash, and keep one canonical document or group them at query time."
+    },
+    {
+     "q": "A user asks for page 50 of the results. Why is that expensive, and what do you do?",
+     "a": "Each shard must return its top 500 (page 50 of 10) so the broker can merge correctly, so cost grows with page depth. Cap how deep users can go, use a cursor that carries the last score and id for next-page requests, and tell users to refine the query instead of paging far."
+    },
+    {
+     "q": "How do you know the ranking is good?",
+     "a": "Build a set of queries with human relevance labels and measure NDCG or precision at the top ranks. In production, run online experiments on click-through and reformulation rates, watching for clicks that reflect position bias rather than quality."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "What is an inverted index?",
+     "back": "A map from each term to the sorted list of documents containing it."
+    },
+    {
+     "front": "What does BM25 consider?",
+     "back": "Term frequency in the document, how rare the term is overall, and document length."
+    },
+    {
+     "front": "Document partitioned search: what must each query do?",
+     "back": "Scatter to all shards, then gather and merge their top results."
+    },
+    {
+     "front": "Why compress posting lists as gaps?",
+     "back": "Sorted ids differ by small amounts, so small numbers compress well."
+    },
+    {
+     "front": "How do you keep new documents searchable quickly?",
+     "back": "Add them to a small recent index that is queried together with the main index."
+    }
+   ]
+  }
+ ]
+}

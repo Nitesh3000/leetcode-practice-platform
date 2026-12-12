@@ -1,0 +1,75 @@
+{
+  "title": "Design a content moderation pipeline",
+  "track": "System design",
+  "kind": "design",
+  "level": "Medium",
+  "position": 623,
+  "summary": "Check images, video and text for policy violations at upload scale. Cheap filters handle the bulk, models score the rest, and people decide the hard cases and appeals. The design is about cost, latency and error trade-offs per stage.",
+  "blocks": [
+    {"type": "text", "heading": "What the interviewer wants to hear first", "body": "Clarify the policy and the stakes. Which violations (illegal content, nudity, violence, spam, hate), which content types (images, short video, text, live streams), and what is the action (block before publish, publish then remove, reduce reach, send to review)? Ask about volume, and about the regulatory side, since some content must be reported or removed within a fixed time.\n\nThe central idea is a **cascade**. Run the cheapest, fastest checks first on everything and spend expensive model and human effort only on what is left. Two errors matter and they cost different amounts: a missed violation harms users and the platform, a wrongly removed post harms a creator and trust. Say how you will measure both."},
+    {"type": "calc", "heading": "Back-of-envelope numbers", "inputs": [
+      {"id": "up", "label": "Uploads per day", "value": 50000000},
+      {"id": "fast", "label": "Share resolved by hash and rules", "value": 0.3},
+      {"id": "auto", "label": "Share the model decides alone (of the rest)", "value": 0.97},
+      {"id": "sec", "label": "Seconds a reviewer spends per item", "value": 30},
+      {"id": "shift", "label": "Review seconds per reviewer per day", "value": 21600}
+    ], "outputs": [
+      {"label": "Uploads per second on average", "formula": "up / 86400", "fmt": "num", "note": "Peak is 2 to 3 times higher."},
+      {"id": "model", "label": "Items needing a model score per day", "formula": "up * (1 - fast)", "fmt": "num"},
+      {"id": "human", "label": "Items sent to people per day", "formula": "model * (1 - auto)", "fmt": "num", "note": "Even a 97 percent automatic rate leaves a large human workload. Raise it with better models and better confidence bands."},
+      {"label": "Reviewers needed", "formula": "human * sec / shift", "fmt": "num", "note": "Add margin for appeals, surges and quality checks of the reviewers themselves."}
+    ]},
+    {"type": "diagram", "heading": "The cascade", "caption": "Press Play, or click the numbered dots to jump around.", "alt": "Content moderation pipeline", "nodes": [
+      {"id": "up", "kind": "client", "label": "Uploader", "sub": "image, video, text", "x": 90, "y": 170},
+      {"id": "api", "kind": "service", "label": "Upload API", "sub": "accept, store", "x": 290, "y": 170},
+      {"id": "st", "kind": "blob", "label": "Content store", "sub": "private until ok", "x": 490, "y": 70},
+      {"id": "fast", "kind": "worker", "label": "Fast filters", "sub": "hash, blocklist", "x": 490, "y": 170},
+      {"id": "ml", "kind": "ml", "label": "Classifiers", "sub": "per policy score", "x": 690, "y": 170},
+      {"id": "pol", "kind": "service", "label": "Policy engine", "sub": "thresholds, action", "x": 690, "y": 270},
+      {"id": "rq", "kind": "queue", "label": "Review queue", "sub": "by severity", "x": 490, "y": 270},
+      {"id": "rev", "kind": "client", "label": "Reviewers", "sub": "decide, appeals", "x": 290, "y": 270}
+    ], "edges": [
+      {"id": "e1", "from": "up", "to": "api"},
+      {"id": "e2", "from": "api", "to": "st", "label": "save"},
+      {"id": "e3", "from": "api", "to": "fast", "label": "check"},
+      {"id": "e4", "from": "fast", "to": "ml", "label": "not matched"},
+      {"id": "e5", "from": "ml", "to": "pol", "label": "scores"},
+      {"id": "e6", "from": "pol", "to": "rq", "label": "uncertain"},
+      {"id": "e7", "from": "rq", "to": "rev"}
+    ], "steps": [
+      {"title": "Accept and hold", "text": "The upload is stored privately and a moderation job starts. For text and most images the check is synchronous and fast. For video it runs in the background and the item stays hidden or limited until the first pass finishes.", "nodes": ["up", "api", "st"], "edges": ["e1", "e2"], "flow": ["e1", "e2"]},
+      {"title": "Cheap filters on everything", "text": "A perceptual hash is compared with a database of known bad content, and text goes through blocklists and spam rules. Known material is blocked in milliseconds without running any model.", "nodes": ["fast"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Models score the rest", "text": "Classifiers produce a score per policy (for example nudity, violence, hate). Small fast models run on everything. A larger, slower model runs only when the first one is unsure.", "nodes": ["ml"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Policy turns scores into actions", "text": "A policy engine maps scores to actions by region and content type: allow, block, limit reach, or age restrict. Thresholds live in config so trust and safety can tune them without a model release.", "nodes": ["pol"], "edges": ["e5"], "flow": ["e5"]},
+      {"title": "People handle the middle", "text": "Scores in the uncertain band go to a queue ordered by severity and reach, so the worst and most viewed items are seen first. Reviewer decisions are final for that item and become new training labels.", "nodes": ["rq", "rev"], "edges": ["e6", "e7"], "flow": ["e6", "e7"]}
+    ]},
+    {"type": "table", "heading": "Cost and latency of each stage", "columns": ["Stage", "Typical latency", "Relative cost", "Catches"], "rows": [
+      ["Hash match, blocklist", "Milliseconds", "Very low", "Known illegal content, repeated spam"],
+      ["Small classifier", "Tens of milliseconds", "Low", "Clear violations across common categories"],
+      ["Large or multimodal model", "Hundreds of milliseconds or more", "Medium to high", "Context dependent cases, text in images"],
+      ["Human review", "Minutes to hours", "Highest", "Ambiguous cases, appeals, new abuse patterns"]
+    ]},
+    {"type": "tradeoff", "heading": "Block before publish or remove after", "decision": "Should content wait for moderation before anyone sees it?", "pick": "Pre-check fast stages, publish, then keep checking", "options": [
+      {"name": "Pre-moderation", "pros": "Nothing harmful goes live. Strongest safety.", "cons": "Adds delay, and cost on every upload. Painful for live or fast posting."},
+      {"name": "Post-moderation", "pros": "Instant publish, lowest cost and friction.", "cons": "Harm can spread before removal. Unacceptable for the worst categories."},
+      {"name": "Pre-check fast stages, publish, then keep checking", "pros": "Severe known content is blocked at once, the rest is scored seconds later and limited if needed.", "cons": "Needs reach limits for new posts, and a way to retract everywhere, including caches and shares."}
+    ], "why": "Match the control to the harm. Strict pre-checks for the most severe categories, and fast follow-up checks plus user reports for the rest."},
+    {"type": "callout", "tone": "warn", "title": "Common trap", "body": "Do not treat a model score as a verdict. Calibrate scores, set thresholds per policy by the cost of each error, and measure precision and recall per category and per language or region. A model that is fine on average can be badly wrong for one dialect or community."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "How do you moderate video at scale?", "a": "Sample frames and audio at intervals rather than every frame, run image models on the samples and a speech-to-text model on audio, and combine the results. Check the first seconds fast so a video can be limited early, and complete the deeper check in the background."},
+      {"q": "How do you handle appeals?", "a": "A user can contest a removal, which creates a new review item for a different reviewer, ideally more senior. Record the outcome. Overturned decisions are valuable labels and a measure of model and policy quality."},
+      {"q": "How do you detect content that is slightly altered to evade filters?", "a": "Use perceptual hashes that tolerate crops, resizes and filters rather than exact hashes, plus embedding similarity against known bad items. Expect an arms race and feed newly found variants back into the database."},
+      {"q": "How do you protect reviewers?", "a": "Blur or grayscale by default, limit exposure time per shift, rotate categories, provide support, and use models to reduce what humans must see. This is also a design requirement that affects tooling."},
+      {"q": "What do you do when the classifier service is overloaded?", "a": "Queue and degrade by risk. Keep fast filters always on, delay lower risk content to a background queue, and limit reach for unchecked new content. Never fail open for the most severe categories."},
+      {"q": "How do you keep policy consistent across countries?", "a": "Separate detection from enforcement. The models report what the content contains, and a policy layer decides the action per region and law. That way a rule change needs config, not new models."},
+      {"q": "How do you measure that moderation works?", "a": "Sample accepted content for audit by reviewers to estimate the miss rate, track prevalence (how often users encounter violating content), precision from reviewer agreement, time to action and appeal overturn rate."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Why a cascade of checks?", "back": "Cheap fast stages handle most items, so costly models and humans see only the hard remainder."},
+      {"front": "Why perceptual rather than cryptographic hashes?", "back": "They still match after resizing or small edits."},
+      {"front": "Where do thresholds live?", "back": "In a policy layer separate from the model, tunable per region and category."},
+      {"front": "How is the human queue ordered?", "back": "By severity and expected reach, not first in first out."},
+      {"front": "What do reviewer decisions provide besides a verdict?", "back": "Labels to retrain and evaluate the models."}
+    ]}
+  ]
+}

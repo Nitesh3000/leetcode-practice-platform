@@ -1,0 +1,66 @@
+{
+  "title": "Activations, initialization and normalization",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 655,
+  "summary": "Why deep networks are hard to train and the three fixes that made them work: better activations, careful weight initialization, and normalization with residual connections.",
+  "blocks": [
+    {"type": "text", "heading": "The problem all three solve", "body": "Backpropagation multiplies one local derivative per layer. Across many layers a product of numbers below 1 shrinks toward zero (**vanishing gradients**) and a product of numbers above 1 blows up (**exploding gradients**). Early layers then learn very slowly, or the loss turns to NaN.\n\nThe same effect happens in the forward pass: if each layer shrinks or grows the scale of its signal, activations collapse to zero or saturate. Activations, initialization and normalization are three ways to keep signal and gradient scale roughly constant from the first layer to the last."},
+    {"type": "diagram", "heading": "One block of a modern deep network", "caption": "Each piece keeps scales stable; the skip path keeps a clean gradient route.", "alt": "Layer with normalization activation and residual", "nodes": [
+      {"id": "x", "kind": "client", "label": "Input x", "x": 90, "y": 125},
+      {"id": "l", "kind": "ml", "label": "Linear layer", "sub": "He or Xavier init", "x": 280, "y": 70},
+      {"id": "n", "kind": "service", "label": "Normalise", "sub": "batch or layer", "x": 470, "y": 70},
+      {"id": "a", "kind": "worker", "label": "Activation", "sub": "ReLU or GELU", "x": 660, "y": 70},
+      {"id": "s", "kind": "service", "label": "Add skip", "sub": "x + F(x)", "x": 660, "y": 180},
+      {"id": "o", "kind": "client", "label": "Output", "x": 470, "y": 270}
+    ], "edges": [
+      {"id": "e1", "from": "x", "to": "l"},
+      {"id": "e2", "from": "l", "to": "n"},
+      {"id": "e3", "from": "n", "to": "a"},
+      {"id": "e4", "from": "a", "to": "s"},
+      {"id": "e5", "from": "x", "to": "s", "label": "skip"},
+      {"id": "e6", "from": "s", "to": "o"}
+    ], "steps": [
+      {"title": "Start with well scaled weights", "text": "The linear layer begins with weights drawn so that the variance of its output matches the variance of its input. Without that, scale drifts layer after layer.", "nodes": ["x", "l"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Normalise the pre-activations", "text": "Rescale each feature to zero mean and unit variance, then let learned gain and bias restore whatever the layer needs.", "nodes": ["n"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Apply a non-linearity", "text": "Without it, stacked linear layers collapse into one linear map. The activation should not squash gradients for most inputs.", "nodes": ["a"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Add the skip connection", "text": "The block output is x plus the transformed x. The gradient of x with respect to itself is exactly 1, so gradients reach early layers by an unobstructed path.", "nodes": ["s"], "edges": ["e4", "e5"], "flow": ["e4", "e5"]},
+      {"title": "Pass on to the next block", "text": "Stacking many such blocks gives networks hundreds of layers deep that still train.", "nodes": ["o"], "edges": ["e6"], "flow": ["e6"]}
+    ]},
+    {"type": "table", "heading": "Activation functions", "columns": ["Function", "Formula", "Strength", "Weakness"], "rows": [
+      ["**Sigmoid**", "1 / (1 + e^-x)", "Output in (0,1), good for a final probability", "Saturates, so gradient is near 0 at both ends. Peak slope is only 0.25. Not zero centred."],
+      ["**Tanh**", "(e^x - e^-x) / (e^x + e^-x)", "Zero centred, steeper than sigmoid", "Still saturates"],
+      ["**ReLU**", "max(0, x)", "Cheap, gradient exactly 1 for positive inputs, sparse outputs", "A neuron stuck at negative input gets no gradient and can die"],
+      ["**Leaky ReLU, PReLU**", "x if x > 0, else a*x", "Small slope for negatives keeps neurons alive", "One more setting, or one more learned value"],
+      ["**GELU, SiLU (Swish)**", "x times a smooth gate", "Smooth, no dead zone, standard in transformers", "Slightly more expensive"],
+      ["**Softmax**", "e^xi / sum of e^xj", "Turns scores into a distribution over classes", "Output layer only, needs a stable log-sum-exp implementation"]
+    ]},
+    {"type": "text", "heading": "Initialization", "body": "If weights are too small, signals shrink layer by layer. If too large, they explode or saturate. The goal is to keep the variance of activations constant across layers.\n\n**Xavier or Glorot** sets weight variance to about `2 / (fan_in + fan_out)`. It assumes a roughly linear or symmetric activation such as tanh. **He** initialization uses `2 / fan_in`. The extra factor of 2 compensates for ReLU zeroing half of its inputs, which halves the variance.\n\nBiases usually start at zero. Weights must never all start equal, otherwise every neuron in a layer computes the same thing and receives the same gradient, so they never become different. This is called the symmetry problem."},
+    {"type": "table", "heading": "Batch norm versus layer norm", "columns": ["Property", "Batch norm", "Layer norm"], "rows": [
+      ["Statistics computed over", "The batch, per feature", "The features of one example"],
+      ["Depends on batch size", "Yes, poor with tiny batches", "No"],
+      ["Train versus inference", "Different: running averages at inference", "Identical"],
+      ["Typical home", "Convolutional networks", "Transformers and recurrent models, variable length sequences"],
+      ["Related variants", "Group norm for small batches", "RMSNorm drops the mean subtraction and is cheaper"]
+    ]},
+    {"type": "callout", "tone": "tip", "title": "Pre-norm or post-norm", "body": "Original transformers normalised after the residual add (post-norm), which needs careful warmup at depth. Most current large models normalise before each sub-layer (pre-norm), leaving the residual stream clean and training more stable."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Why does ReLU help against vanishing gradients?", "a": "For positive inputs its derivative is exactly 1, so the product of derivatives across layers does not shrink. Sigmoid and tanh have derivatives below 1 almost everywhere and near 0 when saturated."},
+      {"q": "What is the dying ReLU problem and how do you avoid it?", "a": "A neuron whose input is always negative outputs 0 and has zero gradient, so it can never recover. A large learning rate or a bad bias triggers it. Use a lower learning rate, He initialization, or a leaky variant."},
+      {"q": "Why does batch norm speed up training?", "a": "It keeps layer inputs at a stable scale, allows larger learning rates and reduces sensitivity to initialization. The original explanation, reduced internal covariate shift, is disputed. Later work points to a smoother loss surface."},
+      {"q": "Why do transformers use layer norm and not batch norm?", "a": "Sequences vary in length and batches can be small, so batch statistics are noisy and padding contaminates them. Layer norm uses one example only and behaves the same in training and inference."},
+      {"q": "How do residual connections help?", "a": "They give the gradient a direct additive path to earlier layers, and each block only has to learn a correction to its input. That makes very deep networks trainable and the identity function easy to represent."},
+      {"q": "How do you handle exploding gradients?", "a": "Clip the gradient norm, lower the learning rate, use proper initialization and normalisation, and use gated recurrent cells for sequences. Clipping addresses explosion, not vanishing."},
+      {"q": "What happens if you initialize all weights to zero?", "a": "Every neuron in a layer gets identical updates, so the layer stays symmetric and behaves like a single neuron. Random initialization breaks the symmetry."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "He initialization variance", "back": "2 / fan_in, meant for ReLU networks."},
+      {"front": "Peak slope of the sigmoid", "back": "0.25, at input 0. That is why deep sigmoid stacks vanish."},
+      {"front": "Batch norm versus layer norm", "back": "Batch norm normalises across the batch per feature. Layer norm normalises across features within one example."},
+      {"front": "Why do skip connections help?", "back": "The derivative of the identity path is 1, so gradients flow to early layers undiminished."},
+      {"front": "What does GELU replace?", "back": "ReLU, with a smooth gate that has no dead zone. It is the usual choice in transformers."},
+      {"front": "What does gradient clipping fix?", "back": "Exploding gradients, by capping the global gradient norm."}
+    ]}
+  ]
+}

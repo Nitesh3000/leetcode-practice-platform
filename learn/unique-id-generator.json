@@ -1,0 +1,347 @@
+{
+ "title": "Design a unique ID generator",
+ "track": "System design",
+ "kind": "design",
+ "level": "Medium",
+ "position": 23,
+ "summary": "Hand out unique, roughly time-ordered 64 bit IDs from many machines with no central bottleneck. The Snowflake layout is the standard answer, and the clock is the thing that goes wrong.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "Requirements to confirm",
+   "body": "Ask what the IDs are for. Database primary keys want IDs that are **unique, sortable by time and small** (they index well). Ask whether they must be strictly increasing or only roughly so, the size limit (64 bits fits a long integer in most languages), and the rate: hundreds of thousands a second across the fleet is typical.\n\nWhy not the easy options? A database auto increment column is one machine and one point of failure. A random UUID (128 bits) is unique without coordination but is not time ordered, so inserts scatter across an index and rows are twice the size."
+  },
+  {
+   "type": "table",
+   "heading": "The Snowflake layout",
+   "columns": [
+    "Field",
+    "Bits",
+    "What it holds"
+   ],
+   "rows": [
+    [
+     "Sign",
+     "1",
+     "Always 0, so the number stays positive"
+    ],
+    [
+     "Timestamp",
+     "41",
+     "Milliseconds since a chosen custom start date"
+    ],
+    [
+     "Machine id",
+     "10",
+     "Which generator made it, up to 1,024 of them"
+    ],
+    [
+     "Sequence",
+     "12",
+     "Counter within one millisecond, up to 4,096"
+    ]
+   ]
+  },
+  {
+   "type": "calc",
+   "heading": "What those bits buy",
+   "inputs": [
+    {
+     "id": "tsbits",
+     "label": "Timestamp values per millisecond tick (2 to the 41)",
+     "value": 2199023255552
+    },
+    {
+     "id": "seq",
+     "label": "Sequence values per millisecond",
+     "value": 4096
+    },
+    {
+     "id": "machines",
+     "label": "Generator machines",
+     "value": 1024
+    }
+   ],
+   "outputs": [
+    {
+     "id": "years",
+     "label": "Years before the timestamp runs out",
+     "formula": "tsbits / 1000 / 3600 / 24 / 365",
+     "fmt": "num",
+     "note": "About 69.7 years from the custom start date, so pick that date near launch."
+    },
+    {
+     "id": "permach",
+     "label": "IDs per second, one machine",
+     "formula": "seq * 1000",
+     "fmt": "num"
+    },
+    {
+     "label": "IDs per second, whole fleet",
+     "formula": "permach * machines",
+     "fmt": "num",
+     "note": "Over 4 billion a second at the limit, far more than most systems need."
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "heading": "Worked example: building one ID",
+   "body": "Say the generator runs 123,456,789 ms after the custom start date, its worker id is 5, and it is the 8th ID in this millisecond (sequence 7). The ID is `(123456789 << 22) + (5 << 12) + 7`, which is `517815303950343`. Shifting left by 22 makes room for 10 worker bits and 12 sequence bits underneath the timestamp.\n\nTo read it back, shift right by 22 to get the time, and mask the low 12 bits to get the sequence. That decodability is handy for debugging: you can tell when and where any ID was made."
+  },
+  {
+   "type": "diagram",
+   "heading": "Where IDs come from",
+   "caption": "Press Play, or click the numbered dots to jump around.",
+   "alt": "Snowflake ID generator fleet",
+   "nodes": [
+    {
+     "id": "c",
+     "kind": "client",
+     "label": "App servers",
+     "x": 70,
+     "y": 150
+    },
+    {
+     "id": "lb",
+     "kind": "lb",
+     "label": "Load balancer",
+     "x": 260,
+     "y": 150
+    },
+    {
+     "id": "g1",
+     "kind": "service",
+     "label": "Generator 1",
+     "sub": "worker id 1",
+     "x": 470,
+     "y": 60
+    },
+    {
+     "id": "g2",
+     "kind": "service",
+     "label": "Generator 2",
+     "sub": "worker id 2",
+     "x": 470,
+     "y": 150
+    },
+    {
+     "id": "g3",
+     "kind": "service",
+     "label": "Generator 3",
+     "sub": "worker id 3",
+     "x": 470,
+     "y": 260
+    },
+    {
+     "id": "zk",
+     "kind": "db",
+     "label": "Coordination",
+     "sub": "worker id claims",
+     "x": 690,
+     "y": 60
+    },
+    {
+     "id": "ntp",
+     "kind": "external",
+     "label": "Time source",
+     "sub": "NTP",
+     "x": 690,
+     "y": 260
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "c",
+     "to": "lb",
+     "label": "need id"
+    },
+    {
+     "id": "e2",
+     "from": "lb",
+     "to": "g1"
+    },
+    {
+     "id": "e3",
+     "from": "lb",
+     "to": "g2"
+    },
+    {
+     "id": "e4",
+     "from": "lb",
+     "to": "g3"
+    },
+    {
+     "id": "e5",
+     "from": "g1",
+     "to": "zk",
+     "label": "claim id"
+    },
+    {
+     "id": "e6",
+     "from": "ntp",
+     "to": "g3",
+     "label": "sync clock"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Ask any generator",
+     "text": "A service needing an ID calls any generator. Each generator works alone, so there is no shared counter and no network hop beyond this one. Many teams skip the service entirely and embed the generator as a library.",
+     "nodes": [
+      "c",
+      "lb",
+      "g1",
+      "g2",
+      "g3"
+     ],
+     "edges": [
+      "e1",
+      "e2",
+      "e3",
+      "e4"
+     ],
+     "flow": [
+      "e1",
+      "e3"
+     ]
+    },
+    {
+     "title": "Each generator has its own worker id",
+     "text": "At start-up a generator claims a unique worker id (10 bits) from a small coordination service. Two generators with the same id could produce the same number, so this claim must be exclusive.",
+     "nodes": [
+      "zk"
+     ],
+     "edges": [
+      "e5"
+     ],
+     "flow": [
+      "e5"
+     ]
+    },
+    {
+     "title": "Build the ID from time, worker and counter",
+     "text": "The ID is the current millisecond, the worker id, and a counter that restarts at 0 each millisecond. Because time is in the high bits, newer IDs are larger and sort in creation order.",
+     "nodes": [],
+     "edges": [],
+     "focus": [
+      "g2"
+     ]
+    },
+    {
+     "title": "Keep the clock honest",
+     "text": "Clocks are corrected by a time source, and a correction can move time backwards. If the generator notices the clock is behind the last timestamp it used, it must refuse or wait, never issue IDs from the past.",
+     "nodes": [
+      "ntp"
+     ],
+     "edges": [
+      "e6"
+     ],
+     "flow": [
+      "e6"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "tradeoff",
+   "heading": "Which ID scheme",
+   "decision": "All of them make unique IDs. They differ on order, size and coordination.",
+   "pick": "Snowflake style",
+   "options": [
+    {
+     "name": "UUID v4",
+     "pros": "No coordination, trivially simple, no worker ids to manage.",
+     "cons": "128 bits, random order, so poor index locality and bigger rows."
+    },
+    {
+     "name": "Snowflake style",
+     "pros": "64 bits, roughly time ordered, no per request coordination, very high throughput.",
+     "cons": "Needs worker id assignment and a trustworthy clock. Order is only per millisecond across machines."
+    },
+    {
+     "name": "Database ticket ranges",
+     "pros": "Strictly increasing within a range, easy to reason about.",
+     "cons": "The ticket database is a dependency. Several servers means ranges interleave, so order is not global."
+    },
+    {
+     "name": "UUID v7 or ULID",
+     "pros": "Time prefixed and sortable with no worker ids.",
+     "cons": "128 bits again, and uniqueness leans on randomness rather than a guarantee."
+    }
+   ],
+   "why": "For a 64 bit, sortable, high rate ID, Snowflake is the standard answer. If you can accept 128 bits and want zero coordination, a time ordered UUID is the pragmatic modern choice."
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "The clock moving backwards",
+   "body": "This is the classic follow-up. If the clock steps back, the generator could repeat a timestamp it already used and produce a duplicate. Safe options: refuse to issue IDs until time catches up (wait for small jumps, raise an alert for large ones), or keep the last used timestamp in memory and keep counting from it. Also disable abrupt clock steps in favour of slewing, and never restart a generator with an old stored clock value."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-up questions you should expect",
+   "items": [
+    {
+     "q": "What if more than 4,096 IDs are needed in one millisecond on one machine?",
+     "a": "The generator waits until the next millisecond, then restarts the counter. If that limit is a real problem, take bits from the machine field or run more generators."
+    },
+    {
+     "q": "How do you assign worker ids safely?",
+     "a": "Take them from a coordination service such as ZooKeeper or etcd with an ephemeral claim, so a crashed machine releases its id, or give each deployment slot a fixed id in configuration. Never let two live machines share one."
+    },
+    {
+     "q": "Are the IDs strictly ordered?",
+     "a": "No. Across machines they are ordered by millisecond only, and clock skew between machines can reorder IDs by a few milliseconds. They are good for 'roughly newest first' and bad as a strict global sequence number."
+    },
+    {
+     "q": "What if you need IDs that do not reveal volume or time?",
+     "a": "Time ordered IDs leak creation time and rate. Use random IDs for public facing values and keep sortable IDs internal, or expose an opaque encoded version."
+    },
+    {
+     "q": "How do you handle multiple data centres?",
+     "a": "Reserve a few of the 10 bits for a data centre id and the rest for the machine. Each data centre works independently, which is the point of the design."
+    },
+    {
+     "q": "Why a custom epoch rather than 1970?",
+     "a": "The timestamp field is only 41 bits. Counting from a recent date instead of 1970 spends the roughly 69 year budget on the future, not on 55 years already past."
+    },
+    {
+     "q": "A generator crashes and restarts within the same millisecond range it was already using. Can it duplicate?",
+     "a": "Yes, if the sequence resets to 0 and the clock has not advanced past the last used millisecond. On start, wait until the clock is clearly past the last timestamp the previous run could have used (persist it periodically, or just wait a few milliseconds), and never reuse a worker id that a still-live process holds."
+    },
+    {
+     "q": "Why do some clients show wrong IDs?",
+     "a": "A 64 bit ID exceeds 2^53, the largest integer a JavaScript number holds exactly, so JSON numbers get rounded in browsers. Send IDs to web clients as strings."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "Snowflake bit layout?",
+     "back": "1 sign, 41 timestamp, 10 machine, 12 sequence, 64 bits in total."
+    },
+    {
+     "front": "How long does a 41 bit millisecond timestamp last?",
+     "back": "About 69.7 years from the chosen start date."
+    },
+    {
+     "front": "How many IDs per millisecond per machine?",
+     "back": "4,096, from 12 sequence bits."
+    },
+    {
+     "front": "Biggest operational risk?",
+     "back": "The clock going backwards, which can create duplicates unless the generator refuses or waits."
+    },
+    {
+     "front": "Why not a plain UUID v4 as a primary key?",
+     "back": "It is 128 bits and random, so inserts scatter across the index and rows are larger."
+    }
+   ]
+  }
+ ]
+}

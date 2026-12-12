@@ -1,0 +1,74 @@
+{
+  "title": "Design an A/B testing and experimentation platform",
+  "track": "System design",
+  "kind": "design",
+  "level": "Hard",
+  "position": 621,
+  "summary": "Split users into groups, show each a variant, and decide from the data whether the change worked. The hard parts are stable assignment, trustworthy metrics, and avoiding the statistical mistakes that produce false wins.",
+  "blocks": [
+    {"type": "text", "heading": "What the interviewer wants to hear first", "body": "This is the question behind 'how would you know your new ranking model is better?'. Offline metrics are not enough, because a model that looks better on old data can behave differently once it changes what users see. An online experiment measures the real effect.\n\nClarify scope: product experiments (UI, ranking, pricing) across web, mobile and backend; how many concurrent experiments; who reads results (product managers, not statisticians); and how fast decisions are needed. Then split the platform into four parts: **assignment**, **exposure logging**, **metric computation** and **analysis with guardrails**."},
+    {"type": "calc", "heading": "How long must the test run", "inputs": [
+      {"id": "base", "label": "Baseline conversion rate", "value": 0.05},
+      {"id": "lift", "label": "Smallest relative lift worth detecting", "value": 0.05},
+      {"id": "traffic", "label": "Eligible users per day (both groups)", "value": 200000}
+    ], "outputs": [
+      {"id": "delta", "label": "Absolute difference to detect", "formula": "base * lift", "fmt": "num"},
+      {"id": "var", "label": "Variance of a conversion (p times 1 minus p)", "formula": "base * (1 - base)", "fmt": "num"},
+      {"id": "n", "label": "Users needed per group (about 80 percent power, 5 percent significance)", "formula": "16 * var / (delta * delta)", "fmt": "num", "note": "The rule of thumb is 16 times variance over the squared difference. Halving the detectable lift quadruples the sample."},
+      {"label": "Days to run, two groups splitting the traffic", "formula": "2 * n / traffic", "fmt": "num", "note": "Round up to whole weeks so weekday and weekend behaviour are both covered."}
+    ]},
+    {"type": "diagram", "heading": "How an experiment flows", "caption": "Press Play, or click the numbered dots to jump around.", "alt": "A/B testing platform", "nodes": [
+      {"id": "app", "kind": "client", "label": "Product app", "sub": "web, mobile, API", "x": 90, "y": 170},
+      {"id": "as", "kind": "service", "label": "Assignment", "sub": "hash user to arm", "x": 290, "y": 170},
+      {"id": "cfg", "kind": "db", "label": "Experiments", "sub": "arms, targeting", "x": 290, "y": 70},
+      {"id": "log", "kind": "queue", "label": "Event log", "sub": "exposure, actions", "x": 490, "y": 170},
+      {"id": "pipe", "kind": "worker", "label": "Metric pipeline", "sub": "join, aggregate", "x": 690, "y": 170},
+      {"id": "res", "kind": "db", "label": "Results store", "sub": "per arm, per day", "x": 690, "y": 270},
+      {"id": "stat", "kind": "service", "label": "Stats engine", "sub": "tests, guardrails", "x": 490, "y": 270},
+      {"id": "dash", "kind": "client", "label": "Dashboard", "sub": "decision", "x": 290, "y": 270}
+    ], "edges": [
+      {"id": "e1", "from": "app", "to": "as", "label": "who is this?"},
+      {"id": "e2", "from": "cfg", "to": "as", "label": "rules"},
+      {"id": "e3", "from": "as", "to": "log", "label": "exposure"},
+      {"id": "e4", "from": "log", "to": "pipe"},
+      {"id": "e5", "from": "pipe", "to": "res", "label": "metrics"},
+      {"id": "e6", "from": "res", "to": "stat"},
+      {"id": "e7", "from": "stat", "to": "dash", "label": "results"}
+    ], "steps": [
+      {"title": "Assign users to an arm", "text": "The app asks for the user's arm. The assignment service hashes the user id with the experiment id and maps the result to control or treatment, so a user sees the same arm every time with no stored state.", "nodes": ["app", "as"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Read the experiment config", "text": "Config defines arms, the percentage per arm, who is eligible (country, new users only) and the start and end. Layers or mutual exclusion groups stop two tests from interfering on the same page.", "nodes": ["cfg"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Log the exposure", "text": "Record that the user was actually shown the variant, at the moment it was shown. Analyse only exposed users. Counting everyone who was assigned dilutes the effect with people who never saw the change.", "nodes": ["log"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Join and aggregate", "text": "The pipeline joins exposures with later actions (purchase, click, session length) per user, then sums by arm and day. Doing it per user first keeps the unit of analysis the user, not the event.", "nodes": ["pipe", "res"], "edges": ["e4", "e5"], "flow": ["e4", "e5"]},
+      {"title": "Test and decide", "text": "The stats engine computes the difference, confidence interval and p-value for each metric, and checks guardrails such as latency and error rate. The dashboard shows a clear ship, stop or keep running call.", "nodes": ["stat", "dash"], "edges": ["e6", "e7"], "flow": ["e6", "e7"]}
+    ]},
+    {"type": "table", "heading": "Metrics to define up front", "columns": ["Kind", "Example", "Purpose"], "rows": [
+      ["Primary", "Checkout conversion, or watch time", "The one metric that decides the test. Pick it before it starts."],
+      ["Secondary", "Revenue per user, retention at 7 days", "Explain the primary result and catch side effects."],
+      ["Guardrail", "Page latency, error rate, unsubscribe rate", "Must not get worse. A guardrail failure stops a win."],
+      ["Diagnostic", "Click through by position", "Debug why the change worked or did not."]
+    ]},
+    {"type": "tradeoff", "heading": "Unit of randomisation", "decision": "What do you randomise: user, session, request or something coarser?", "pick": "User for most product tests", "options": [
+      {"name": "User", "pros": "Consistent experience, and the right unit for retention and long term effects.", "cons": "Logged-out users need a stable cookie or device id, and one person with two devices can see both arms."},
+      {"name": "Request or session", "pros": "Many more samples, so tests finish faster.", "cons": "A user sees mixed experiences. Observations of one user are correlated, which breaks the usual statistics."},
+      {"name": "Cluster (city, seller, region)", "pros": "Needed when users affect each other, such as marketplaces and pricing.", "cons": "Few units, so low power and long tests."}
+    ], "why": "Choose the unit that matches where interference happens. If treating one user changes another user's experience, randomise at the level that contains that interaction."},
+    {"type": "callout", "tone": "warn", "title": "Common trap", "body": "Peeking. Checking the p-value daily and stopping the first time it dips below 0.05 inflates false positives far beyond 5 percent. Fix the sample size or duration in advance, or use a sequential method designed for continuous monitoring. Also check for a sample ratio mismatch: if a 50/50 split shows 51/49 on a million users, assignment or logging is broken and results cannot be trusted."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "How do you assign users so the arm is stable and independent across experiments?", "a": "Hash user id plus a per-experiment salt and map to a bucket. The salt makes experiments independent. The same input always gives the same arm, so no assignment table is needed, though you log the exposure for analysis."},
+      {"q": "You test 20 metrics and one is significant. Is that a win?", "a": "Not by itself. At 5 percent significance, one in twenty comes out significant by chance. Name one primary metric in advance, and correct the others for multiple comparisons, for example with Bonferroni or false discovery rate control."},
+      {"q": "What is a novelty or primacy effect?", "a": "Users react to something new at first, so early results overstate or understate the steady state. Run long enough for the effect to settle, and look at the trend by day or at new versus returning users."},
+      {"q": "How can you reduce the time a test needs?", "a": "Reduce variance. CUPED subtracts the part of the metric predicted by pre-experiment behaviour, which can cut variance a lot. Also choose a more sensitive metric, target only affected users, and avoid dilution from unexposed users."},
+      {"q": "How do you test a recommendation model online?", "a": "Serve the new model to a share of users, log what was shown and what was clicked, and compare engagement, plus longer term metrics like retention. Beware that a model trained on logged data inherits the old model's bias, so interleaving (mixing both lists in one result) is a faster, more sensitive method for ranking."},
+      {"q": "What if you cannot randomise, such as a pricing change for one country?", "a": "Use a quasi-experiment: difference in differences against a comparable market, or synthetic control. State plainly that causal claims are weaker and check parallel trends before the change."},
+      {"q": "How do you run many experiments at once?", "a": "Layers. Experiments in different layers use independent hashes and can overlap. Experiments that change the same surface go in the same layer and split the traffic, so they cannot overlap."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Why log an exposure event?", "back": "To analyse only users who actually saw the variant."},
+      {"front": "What is a sample ratio mismatch?", "back": "An observed split that differs from the planned one more than chance allows. It signals a bug."},
+      {"front": "Why is peeking a problem?", "back": "Repeated looks inflate the false positive rate above the chosen significance level."},
+      {"front": "What does CUPED do?", "back": "Uses pre-experiment data to cut metric variance, so tests need fewer users."},
+      {"front": "What is a guardrail metric?", "back": "A metric that must not degrade, such as latency or errors, even when the primary metric wins."},
+      {"front": "How does sample size scale with the effect size?", "back": "Inversely with its square. Half the effect needs four times the users."}
+    ]}
+  ]
+}

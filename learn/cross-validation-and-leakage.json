@@ -1,0 +1,318 @@
+{
+  "title": "Cross-validation and data leakage",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 19,
+  "summary": "How k-fold cross-validation gives a steadier estimate than one split, which variant fits which data, and the leaks that quietly make a model look far better than it is.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why one split is not enough",
+      "body": "A single validation split gives a score that depends on which rows happened to land in it. On a small dataset that luck can be bigger than the difference between two models. **Cross-validation** (CV) averages over several splits, so each example is used for validation exactly once and for training the rest of the time.\n\nIn **k-fold CV**, split the data into k equal folds. For each fold, train on the other k - 1 and score on that fold. Average the k scores, and report their spread as well. Typical k is 5 or 10."
+    },
+    {
+      "type": "diagram",
+      "heading": "5-fold cross-validation",
+      "alt": "k-fold cross-validation process",
+      "caption": "Every row is validated once. The final model is trained afterwards on all the non-test data.",
+      "nodes": [
+        {
+          "id": "a",
+          "kind": "db",
+          "label": "All train data",
+          "sub": "test set aside",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "f",
+          "kind": "service",
+          "label": "Make 5 folds",
+          "sub": "stratified?",
+          "x": 270,
+          "y": 150
+        },
+        {
+          "id": "t",
+          "kind": "worker",
+          "label": "Train on 4",
+          "sub": "fit all steps",
+          "x": 470,
+          "y": 70
+        },
+        {
+          "id": "v",
+          "kind": "ml",
+          "label": "Score on 1",
+          "sub": "held out fold",
+          "x": 470,
+          "y": 230
+        },
+        {
+          "id": "m",
+          "kind": "service",
+          "label": "Mean and spread",
+          "sub": "5 scores",
+          "x": 670,
+          "y": 150
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "a",
+          "to": "f"
+        },
+        {
+          "id": "e2",
+          "from": "f",
+          "to": "t"
+        },
+        {
+          "id": "e3",
+          "from": "t",
+          "to": "v"
+        },
+        {
+          "id": "e4",
+          "from": "v",
+          "to": "m",
+          "label": "repeat 5 times"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Hold the test set aside",
+          "text": "Cross-validation runs on the training data only. The test set stays untouched for one final check.",
+          "nodes": [
+            "a"
+          ],
+          "edges": [],
+          "flow": []
+        },
+        {
+          "title": "Cut the data into folds",
+          "text": "Five equal parts. Stratify so each fold has the same class ratio as the whole.",
+          "nodes": [
+            "f"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Train on four folds",
+          "text": "Everything that learns from data (scaler, imputer, feature selection, the model) is fitted inside this step, on these four folds only.",
+          "nodes": [
+            "t"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Score on the fifth",
+          "text": "The held out fold acts as fresh data. Rotate so each fold takes a turn.",
+          "nodes": [
+            "v"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Average",
+          "text": "The mean estimates performance and the standard deviation shows how stable it is. A model with a slightly lower mean and much lower spread may be the better choice.",
+          "nodes": [
+            "m"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "What CV costs",
+      "inputs": [
+        {
+          "id": "n",
+          "label": "Rows available",
+          "value": 50000
+        },
+        {
+          "id": "k",
+          "label": "Number of folds",
+          "value": 5
+        },
+        {
+          "id": "mins",
+          "label": "Minutes to train once",
+          "value": 12
+        },
+        {
+          "id": "cfg",
+          "label": "Hyperparameter settings to try",
+          "value": 20
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Training rows per fold",
+          "formula": "n * (k - 1) / k",
+          "fmt": "num"
+        },
+        {
+          "label": "Validation rows per fold",
+          "formula": "n / k",
+          "fmt": "num"
+        },
+        {
+          "label": "Total training runs",
+          "formula": "k * cfg",
+          "fmt": "num"
+        },
+        {
+          "label": "Total minutes",
+          "formula": "k * cfg * mins",
+          "fmt": "num",
+          "note": "Cross-validation multiplies cost by k. At these defaults that is 1,200 minutes, a full 20 hours of training, against 4 hours with one validation split. For huge datasets or slow models a single validation split is the sensible compromise."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Which kind of CV",
+      "columns": [
+        "Variant",
+        "How it splits",
+        "Use when"
+      ],
+      "rows": [
+        [
+          "**k-fold**",
+          "Random equal folds",
+          "Independent rows, balanced classes"
+        ],
+        [
+          "**Stratified k-fold**",
+          "Keeps the class ratio in each fold",
+          "Classification, especially imbalanced"
+        ],
+        [
+          "**Group k-fold**",
+          "All rows of a group (user, patient, device) stay in one fold",
+          "Several rows per entity, or the model must generalise to new entities"
+        ],
+        [
+          "**Time series split**",
+          "Train on the past, validate on the next block, then roll forward (with a gap if features look back over a window)",
+          "Any data ordered in time. Never shuffle it"
+        ],
+        [
+          "**Leave-one-out**",
+          "k equals n",
+          "Tiny datasets. It needs n fits, and its folds overlap so heavily that the estimate can be unstable"
+        ],
+        [
+          "**Nested CV**",
+          "An outer loop for evaluation, an inner loop for tuning",
+          "You need an honest estimate that includes the tuning process"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Data leakage: the reason a good score turns out to be fake",
+      "body": "**Leakage** means information from outside the training data, or from the future, or from the answer itself, reaches the model during training. The validation score then overstates real performance, sometimes dramatically. Typical forms:\n\n- **Target leakage**: a feature that is only known because of the outcome. Example: predicting loan default with a feature `collections_calls_made`, which exists only after a default. Or a hospital feature `treatment_given` when predicting diagnosis.\n- **Preprocessing leakage**: fitting a scaler, imputer, encoder, PCA or feature selector on the whole dataset before splitting. The test rows have then influenced the training transformation.\n- **Duplicate or near duplicate rows** on both sides of the split (the same image, the same user, the same article in two versions).\n- **Group leakage**: several rows of one patient or user spread across train and validation, so the model recognises the person, not the pattern.\n- **Temporal leakage**: random splits on time-ordered data, which let the model train on the future to predict the past. Also features computed over a window that includes later data.\n- **Tuning leakage**: choosing hyperparameters or thresholds with the test set, or repeatedly peeking.\n\nA well-known demonstration: take 50 rows and 5,000 random columns that have nothing to do with the label, keep the 100 columns most correlated with it, and then cross-validate a simple classifier. The reported error comes out near 3 percent, when the true error of any model on pure noise is 50 percent. The only mistake was choosing columns using all the rows before the folds were cut."
+    },
+    {
+      "type": "callout",
+      "tone": "tip",
+      "title": "How to spot and prevent it",
+      "body": "Be suspicious of results that look too good: AUC of 0.99 on a hard problem. Check the top feature importances for anything that would not exist at prediction time. Ask of every feature: would I have this value at the moment of prediction? Put all preprocessing inside a pipeline that is refit within each fold, and split first, always. Deduplicate before splitting."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Why must the scaler be fitted inside each fold?",
+          "a": "Fitting on all data lets the validation rows contribute to the mean and standard deviation, so information flows from validation into training. The effect is often small for scaling but large for target encoding, imputation based on the label, and feature selection."
+        },
+        {
+          "q": "Feature selection was done on the full data, then CV was run. What is wrong?",
+          "a": "Selecting features that correlate with the labels using all rows, then cross-validating, gives a strongly optimistic score even on pure noise. The selection must be repeated inside each training fold."
+        },
+        {
+          "q": "Should you shuffle time series data before k-fold?",
+          "a": "No. Use forward-chaining splits, where each validation block is later than its training data. Add a gap between them if features look back over a window."
+        },
+        {
+          "q": "How do you pick the final model after CV?",
+          "a": "Use the CV mean to choose the settings, then retrain on all training data with those settings and evaluate once on the held-out test set. The k fold models are not what you ship, unless you deliberately average them."
+        },
+        {
+          "q": "Why use stratified folds?",
+          "a": "With a rare class, a random fold can contain too few or none of the positives, making the fold score noisy or undefined. Stratifying keeps the class ratio equal in each fold."
+        },
+        {
+          "q": "How big should k be?",
+          "a": "Small k (such as 3) trains on less data per fold, so the score is pessimistic. Large k trains on nearly everything and is less biased, but costs more and the training sets overlap heavily, so the fold scores are strongly correlated. 5 or 10 is a good default. If the dataset is small and noisy, repeat the k-fold with different shuffles and average."
+        },
+        {
+          "q": "What is nested cross-validation for?",
+          "a": "If you tune hyperparameters with the same folds you report, the reported score is optimistic. An inner loop tunes inside each outer training fold, and the outer folds give an honest score for the whole procedure."
+        },
+        {
+          "q": "CV says 0.86 but the held-out test set says 0.78. What do you check?",
+          "a": "First that the gap is larger than the spread of fold scores, since small test sets are noisy. Then look for leakage that CV had and the test set did not: duplicates or groups across folds, preprocessing fitted on everything, or tuning done on the same folds. Also check whether the test set comes from a different period or population than the training data, which is a shift, not a bug."
+        },
+        {
+          "q": "How should you report a CV result?",
+          "a": "As a mean with its spread across folds (and the fold count), compared against a simple baseline using identical folds. A difference between two models smaller than the fold-to-fold standard deviation is not evidence that one is better. Fold scores are correlated, so the naive standard error is too small."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What does k-fold CV give you?",
+          "back": "An average score over k splits plus its spread, using every row for validation once."
+        },
+        {
+          "front": "Splitting rule for time-ordered data?",
+          "back": "Train on the past, validate on the future. Never shuffle."
+        },
+        {
+          "front": "Define target leakage.",
+          "back": "A feature that encodes the answer or is only available after the outcome is known."
+        },
+        {
+          "front": "What is the golden rule for preprocessing?",
+          "back": "Split first, then fit every transform on the training part only."
+        },
+        {
+          "front": "When use group k-fold?",
+          "back": "When rows belong to entities such as patients or users, which must not straddle train and validation."
+        }
+      ]
+    }
+  ]
+}

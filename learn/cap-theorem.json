@@ -1,0 +1,321 @@
+{
+  "title": "CAP theorem and PACELC",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 102,
+  "summary": "When the network splits, a replicated system must choose between answering and being correct. PACELC adds the trade-off that exists even when nothing is broken.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "The claim, stated precisely",
+      "body": "CAP says that a replicated data store cannot be all of the following during a network partition: **Consistent** (every read sees the latest write, in the strict linearizable sense), **Available** (every request to a working node gets a non-error answer), and **Partition tolerant** (it keeps operating when messages between nodes are lost).\n\nThe popular phrase \"pick two of three\" misleads. You do not get to opt out of partitions on a real network; they happen. So the real choice is narrower: **when a partition happens, do you refuse some requests (CP) or answer possibly stale data (AP)?** When there is no partition, you can have both."
+    },
+    {
+      "type": "diagram",
+      "heading": "One partition, two choices",
+      "caption": "Two replicas of the value x. Press Play.",
+      "alt": "Network partition with CP versus AP behaviour",
+      "nodes": [
+        {
+          "id": "c1",
+          "kind": "client",
+          "label": "Client 1",
+          "sub": "writes x = 2",
+          "x": 70,
+          "y": 80
+        },
+        {
+          "id": "c2",
+          "kind": "client",
+          "label": "Client 2",
+          "sub": "reads x",
+          "x": 70,
+          "y": 240
+        },
+        {
+          "id": "a",
+          "kind": "db",
+          "label": "Replica A",
+          "sub": "x = 2",
+          "x": 340,
+          "y": 80
+        },
+        {
+          "id": "b",
+          "kind": "db",
+          "label": "Replica B",
+          "sub": "x = 1 (stale)",
+          "x": 340,
+          "y": 240
+        },
+        {
+          "id": "m",
+          "kind": "worker",
+          "label": "Repair",
+          "sub": "merge after heal",
+          "x": 620,
+          "y": 160
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "c1",
+          "to": "a",
+          "label": "write"
+        },
+        {
+          "id": "e2",
+          "from": "a",
+          "to": "b",
+          "label": "replicate"
+        },
+        {
+          "id": "e3",
+          "from": "c2",
+          "to": "b",
+          "label": "read"
+        },
+        {
+          "id": "e4",
+          "from": "a",
+          "to": "m",
+          "label": "versions"
+        },
+        {
+          "id": "e5",
+          "from": "b",
+          "to": "m",
+          "label": "versions"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Normal operation",
+          "text": "A write to replica A is copied to replica B. With no partition, both replicas agree and every read is current. Nothing needs to be traded away.",
+          "nodes": [
+            "c1",
+            "a",
+            "b"
+          ],
+          "edges": [
+            "e1",
+            "e2"
+          ],
+          "flow": [
+            "e1",
+            "e2"
+          ]
+        },
+        {
+          "title": "The link between replicas breaks",
+          "text": "The replicate edge no longer delivers. A has x = 2, B still has x = 1. Each side cannot tell whether the other is down or just unreachable.",
+          "nodes": [],
+          "edges": [],
+          "focus": [
+            "a"
+          ]
+        },
+        {
+          "title": "A reader arrives at B",
+          "text": "Client 2 asks B for x. B must now choose: answer with what it has, or refuse.",
+          "nodes": [
+            "c2"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "b"
+          ]
+        },
+        {
+          "title": "CP choice: refuse",
+          "text": "A CP system returns an error or waits, because B cannot prove it is current. Correctness is kept, availability is lost for this client. Typical for coordination services and leader-based stores that need a majority.",
+          "nodes": [],
+          "edges": [],
+          "focus": [
+            "b"
+          ]
+        },
+        {
+          "title": "AP choice: answer stale",
+          "text": "An AP system returns x = 1. The client gets a response, but it may be out of date, and writes accepted on both sides may conflict.",
+          "nodes": [],
+          "edges": [],
+          "focus": [
+            "b"
+          ]
+        },
+        {
+          "title": "After the partition heals",
+          "text": "A CP system just resumes. An AP system must reconcile the diverged copies with last-write-wins, version vectors or application-level merging.",
+          "nodes": [
+            "m"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Where real systems sit",
+      "columns": [
+        "System (typical behaviour)",
+        "During a partition",
+        "Note"
+      ],
+      "rows": [
+        [
+          "ZooKeeper, etcd",
+          "CP: the minority side stops serving writes",
+          "Majority quorum; used for locks and config"
+        ],
+        [
+          "Google Spanner",
+          "CP",
+          "Hides most downtime with very high availability, but is not AP"
+        ],
+        [
+          "Cassandra, Dynamo-style stores",
+          "AP by default, tunable",
+          "Per-request quorum settings move the dial"
+        ],
+        [
+          "MongoDB with majority concern",
+          "CP-leaning",
+          "Behaviour depends on read and write concern settings"
+        ],
+        [
+          "Single-leader SQL with async replicas",
+          "Leader is consistent; replicas serve stale reads",
+          "A read from a replica trades consistency for availability"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "PACELC: the part CAP leaves out",
+      "body": "CAP only talks about partitions, which are rare. PACELC extends it: **if there is a Partition, choose Availability or Consistency; Else, choose Latency or Consistency.**\n\nThe second half is the one you feel daily. Even with a healthy network, keeping replicas strictly in step means waiting for acknowledgements across machines or regions, which costs latency. A store that answers from the nearest replica without waiting is faster and weaker."
+    },
+    {
+      "type": "table",
+      "heading": "PACELC labels",
+      "columns": [
+        "Label",
+        "Meaning",
+        "Commonly cited example"
+      ],
+      "rows": [
+        [
+          "PA/EL",
+          "Available during partitions, low latency otherwise",
+          "Dynamo-style stores, Cassandra with default settings"
+        ],
+        [
+          "PC/EC",
+          "Consistent always, accepts latency and unavailability",
+          "Spanner, strongly consistent single-leader stores"
+        ],
+        [
+          "PA/EC",
+          "Available in a partition, consistent when healthy",
+          "MongoDB is often placed here (debated, depends on config)"
+        ],
+        [
+          "PC/EL",
+          "Consistent in a partition, fast otherwise",
+          "Rare; PNUTS is the usual citation"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "Calling a system \"CA\". A distributed system that ignores partitions is simply wrong during one. Also: the C in CAP is linearizability, not the C in ACID (which is about application invariants). And a database is rarely one label for everything; the choice is per operation and configuration."
+    },
+    {
+      "type": "text",
+      "heading": "Worked example: a 3-replica store under a partition",
+      "body": "Take N = 3 with W = 2 and R = 2, so W + R > N. A partition cuts replica C off from A and B. Clients that reach A or B can still write (2 acknowledgements) and read (2 replies), and every read overlaps the latest write: consistency is kept and those clients stay available. A client that can only reach C gets 1 of the 2 replies it needs and receives an error. That is the CP behaviour: one side is refused so no stale answer is given.\n\nNow set W = 1 and R = 1. Writes and reads succeed everywhere, including on C, so the system is AP: a write to A and a read from C can disagree until the partition heals. The same store, different settings, different side of the choice."
+    },
+    {
+      "type": "callout",
+      "tone": "idea",
+      "title": "Availability in CAP is not your SLA",
+      "body": "In the theorem, 'available' means every non-failed node must answer every request. A CP system that keeps a majority side serving while refusing the minority still has high real-world uptime. Do not claim a CP system is 'down during a partition'; say that part of it refuses requests."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Is there a CA system?",
+          "a": "Only if it is not distributed, such as a single-node database. Once data lives on multiple machines linked by a network, partitions are possible and you must pick behaviour for them."
+        },
+        {
+          "q": "How would you choose between CP and AP for a shopping cart? For a bank transfer?",
+          "a": "A cart favours availability: show the cart and merge conflicts later, because a failed add is worse than a duplicate item. A transfer favours consistency: refuse rather than risk a wrong balance or a double spend."
+        },
+        {
+          "q": "How does a quorum let you tune this?",
+          "a": "With N replicas, W write acknowledgements and R read replies, W + R > N guarantees a read overlaps the latest write. Lowering W or R gives lower latency and availability, with weaker guarantees."
+        },
+        {
+          "q": "What does eventually consistent mean in practice?",
+          "a": "If writes stop, replicas converge. In between, a reader can see old data, and concurrent writes need a conflict rule."
+        },
+        {
+          "q": "How are conflicts resolved in AP systems?",
+          "a": "Last-write-wins (simple, can lose updates), version vectors that detect concurrency and keep siblings for the app to merge, or CRDTs that merge automatically."
+        },
+        {
+          "q": "Why does latency matter in PACELC when there is no partition?",
+          "a": "Synchronous replication waits for remote acknowledgements, so each write pays a round trip to the slowest required replica. Asynchronous replication is quicker but lets replicas lag."
+        },
+        {
+          "q": "Is linearizability the only consistency model that matters for CP?",
+          "a": "No. Linearizability is the strongest and is what the formal theorem uses. Weaker models such as causal consistency or read-your-writes can stay available during a partition, which is why many practical systems offer them instead."
+        },
+        {
+          "q": "Why is calling a database 'CP' or 'AP' too coarse?",
+          "a": "Behaviour depends on configuration and operation: quorum settings, read and write concern, whether a read goes to a leader or a replica. The honest answer names the operation and the setting, for example 'writes with majority acknowledgement are consistent, reads from followers are not'."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What is the real CAP choice?",
+          "back": "During a partition: reject requests (consistency) or serve possibly stale data (availability)."
+        },
+        {
+          "front": "What does PACELC add?",
+          "back": "Without a partition you still trade latency against consistency."
+        },
+        {
+          "front": "Which C is in CAP?",
+          "back": "Linearizability, not ACID consistency."
+        },
+        {
+          "front": "Quorum rule for read-latest-write?",
+          "back": "W + R > N."
+        }
+      ]
+    }
+  ]
+}

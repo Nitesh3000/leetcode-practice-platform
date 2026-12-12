@@ -1,0 +1,83 @@
+{
+  "title": "Message queues and Kafka",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 202,
+  "summary": "A durable log that decouples producers from consumers. Learn partitions, consumer groups, offsets, ordering and the three delivery guarantees, the way Kafka answers them.",
+  "blocks": [
+    {"type": "text", "heading": "Why put a queue between services", "body": "A queue lets the producer hand work off and move on. It **absorbs bursts** (the consumer works at its own pace), **decouples** services (the producer does not know who reads), and **survives consumer downtime** (messages wait). The cost is extra latency, another system to run, and the need to think about duplicates and ordering.\n\nKafka is not a classic queue where a message disappears once read. It is a **distributed, replicated, append-only log**. Messages stay for a retention period (7 days by default) and each reader tracks its own position, so many readers can read the same data and replay it."},
+    {"type": "diagram", "heading": "Producer, partitions, consumer group, offsets", "caption": "Press Play, or click the numbered dots.", "alt": "Kafka topic with three partitions and two consumers", "nodes": [
+      {"id": "p", "kind": "service", "label": "Producer", "x": 70, "y": 150},
+      {"id": "p0", "kind": "queue", "label": "Partition 0", "x": 290, "y": 60},
+      {"id": "p1", "kind": "queue", "label": "Partition 1", "x": 290, "y": 150},
+      {"id": "p2", "kind": "queue", "label": "Partition 2", "x": 290, "y": 260},
+      {"id": "ca", "kind": "worker", "label": "Consumer A", "sub": "group orders", "x": 520, "y": 105},
+      {"id": "cb", "kind": "worker", "label": "Consumer B", "sub": "group orders", "x": 520, "y": 240},
+      {"id": "off", "kind": "db", "label": "Offset store", "sub": "committed position", "x": 720, "y": 170}
+    ], "edges": [
+      {"id": "e0", "from": "p", "to": "p0"},
+      {"id": "e1", "from": "p", "to": "p1"},
+      {"id": "e2", "from": "p", "to": "p2"},
+      {"id": "e3", "from": "p0", "to": "ca"},
+      {"id": "e4", "from": "p1", "to": "ca"},
+      {"id": "e5", "from": "p2", "to": "cb"},
+      {"id": "e6", "from": "ca", "to": "off", "label": "commit"},
+      {"id": "e7", "from": "cb", "to": "off", "label": "commit"}
+    ], "steps": [
+      {"title": "The key picks the partition", "text": "The producer hashes the message key (say the order id) to choose a partition. Messages with the same key always go to the same partition, in the order they were sent.", "nodes": ["p", "p0", "p1", "p2"], "edges": ["e0", "e1", "e2"], "flow": ["e0", "e1", "e2"]},
+      {"title": "A partition has one reader per group", "text": "Inside one consumer group each partition is read by exactly one consumer. A may read partitions 0 and 1, B reads 2. Another group would get its own full copy of the stream.", "nodes": ["ca", "cb"], "edges": ["e3", "e4", "e5"], "flow": ["e3", "e4", "e5"]},
+      {"title": "Offsets record progress", "text": "Each consumer commits the offset (position in the partition) it has finished. The commit is what decides what is re-read after a crash.", "nodes": ["off"], "edges": ["e6", "e7"], "flow": ["e6", "e7"]},
+      {"title": "A crash means a replay", "text": "If consumer B dies after processing but before committing, a new owner of partition 2 resumes at the last committed offset and sees those messages again. That is at-least-once delivery.", "nodes": [], "edges": [], "flow": ["e5", "e7"], "focus": ["cb"]}
+    ]},
+    {"type": "table", "heading": "The vocabulary interviewers expect", "columns": ["Term", "Meaning"], "rows": [
+      ["Topic", "A named stream, split into partitions"],
+      ["Partition", "An ordered, append-only log. The unit of ordering and of parallelism"],
+      ["Offset", "The position of a message inside one partition"],
+      ["Consumer group", "A set of consumers sharing a topic. Each partition goes to one member"],
+      ["Replication factor", "How many brokers hold a copy of each partition, 3 is typical. One copy is the leader"],
+      ["ISR", "In-sync replicas: followers that are caught up with the leader"],
+      ["Retention", "How long (or how much) data is kept, independent of whether it was read"]
+    ]},
+    {"type": "callout", "tone": "idea", "title": "Ordering rule", "body": "Kafka guarantees order **only within one partition**. If order matters per user or per order, use that id as the key. There is no global order across partitions, and adding partitions later changes which partition a key maps to, which breaks per-key ordering for data in flight."},
+    {"type": "table", "heading": "Delivery guarantees", "columns": ["Guarantee", "How you get it", "Risk"], "rows": [
+      ["At most once", "Commit the offset first, then process", "A crash after commit loses the message"],
+      ["At least once", "Process first, then commit. Producer retries with `acks=all`", "Duplicates after a crash or retry, so make processing idempotent"],
+      ["Exactly once (inside Kafka)", "Idempotent producer plus transactions that write output and offsets together", "Only covers Kafka to Kafka. A side effect such as an email or an external API call still needs its own idempotency"]
+    ]},
+    {"type": "calc", "heading": "How many partitions?", "inputs": [
+      {"id": "target", "label": "Target throughput", "value": 200, "unit": "MB/s"},
+      {"id": "pprod", "label": "Throughput one partition sustains on the producer side", "value": 10, "unit": "MB/s"},
+      {"id": "pcons", "label": "Throughput one consumer processes", "value": 5, "unit": "MB/s"}
+    ], "outputs": [
+      {"label": "Partitions for producers", "formula": "target / pprod", "fmt": "num"},
+      {"label": "Partitions (and consumers) for consumers", "formula": "target / pcons", "fmt": "num", "note": "Take the larger of the two. A group cannot use more consumers than partitions, so partitions are your parallelism ceiling. The per-partition figures here are assumptions, measure your own."}
+    ]},
+    {"type": "tradeoff", "heading": "Producer durability setting", "decision": "How many acknowledgements does the producer wait for?", "pick": "acks=all", "options": [
+      {"name": "acks=0", "pros": "Lowest latency, no waiting.", "cons": "The producer never learns of failures. Data can vanish silently."},
+      {"name": "acks=1", "pros": "Fast, the leader has written it.", "cons": "If the leader dies before followers copy the message, it is lost."},
+      {"name": "acks=all", "pros": "Waits for all in-sync replicas. With `min.insync.replicas=2` and replication factor 3 you survive one broker loss without data loss.", "cons": "Higher latency, and writes stop if too few replicas are in sync."}
+    ], "why": "For data you cannot lose, pay the latency. Combine with `enable.idempotence=true` so producer retries do not create duplicates."},
+    {"type": "text", "heading": "Why Kafka is fast, and what a partition really is", "body": "A partition is a directory of **segment files** appended to sequentially, with a sparse index from offset to file position. Sequential disk writes are far faster than random ones, the operating system page cache serves most reads from memory, and the broker can send data from the page cache to the network socket without copying it through user space (zero copy). Producers also batch and compress many records into one request. A modest cluster handles hundreds of MB per second this way.\n\nBecause a partition is just a log, retention deletes whole old segments. **Log compaction** is an alternative cleanup mode for keyed data: Kafka keeps the latest record per key and drops older ones, which suits changelogs and a table's current state. A record with a null value (tombstone) deletes the key after compaction."},
+    {"type": "callout", "tone": "warn", "title": "Partition count and unclean elections", "body": "You can add partitions to a topic but never remove them, and adding them changes the key to partition mapping. Pick a count with growth in mind, commonly a few dozen for a busy topic, not thousands, since each partition adds open files, replication work and failover time. Keep `unclean.leader.election.enable=false` for data you cannot lose: allowing an out-of-sync replica to become leader restores availability but discards messages it never received."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "What happens when a consumer joins or leaves the group?", "a": "A rebalance reassigns partitions among the members. During it, consumption pauses. Newer cooperative rebalancing moves only the affected partitions, and static membership avoids rebalances on quick restarts."},
+      {"q": "A consumer is too slow. What do you do?", "a": "Add consumers up to the partition count, make processing faster or batched, or add partitions. Watch consumer lag (latest offset minus committed offset) as the key metric."},
+      {"q": "How do you handle a poison message that always fails?", "a": "Retry a bounded number of times, then publish it to a dead letter topic with the error and move on, so one bad record does not block the partition."},
+      {"q": "How is a leader failure handled?", "a": "A new leader is elected from the in-sync replicas. Producers and consumers refresh metadata and continue. With `acks=all` no acknowledged message is lost."},
+      {"q": "Queue versus Kafka: when is a simple queue enough?", "a": "When you need work distribution with per-message ack, retries and delays, and no replay. Kafka fits high throughput, multiple independent consumers, replay and event streaming."},
+      {"q": "How do you reprocess history?", "a": "Reset the consumer group's offset to an earlier position or timestamp. This works while the data is within retention, which is why the log model is powerful."},
+      {"q": "Why is Kafka fast despite writing to disk?", "a": "Writes are sequential appends, reads usually hit the page cache, the broker uses zero-copy transfer to the network, and both producers and brokers batch and compress. Disk is used the way it is fastest."},
+      {"q": "What is log compaction and when do you use it?", "a": "A per-topic mode that keeps only the latest record for each key instead of deleting by age. Use it for state such as the current profile per user, so a new consumer can rebuild the table by reading the topic."},
+      {"q": "What happens if all in-sync replicas of a partition are down?", "a": "With unclean election disabled the partition is unavailable until an in-sync replica returns, which keeps acknowledged data safe. Enabling it brings the partition back sooner but can lose acknowledged messages. It is a direct availability versus durability choice."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Where does Kafka guarantee ordering?", "back": "Within a single partition only. Use the key to keep related messages together."},
+      {"front": "How many consumers of one group can read one partition?", "back": "Exactly one at a time."},
+      {"front": "Commit after processing gives which guarantee?", "back": "At least once. Duplicates are possible, so processing should be idempotent."},
+      {"front": "What is consumer lag?", "back": "Latest offset minus the group's committed offset: how far behind the consumer is."},
+      {"front": "What does acks=all plus min.insync.replicas protect?", "back": "Acknowledged messages survive the loss of a broker."},
+      {"front": "What is log compaction?", "back": "A cleanup mode that keeps the newest record per key and drops older ones, so the topic holds current state."}
+    ]}
+  ]
+}

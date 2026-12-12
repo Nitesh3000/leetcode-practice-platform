@@ -1,0 +1,73 @@
+{
+  "title": "Design a multi-tenant SaaS platform",
+  "track": "System design",
+  "kind": "design",
+  "level": "Hard",
+  "position": 624,
+  "summary": "Serve many customer organisations from shared infrastructure without leaking data, letting one customer slow another, or losing track of who used what. The key decision is how strongly to isolate tenants and what that costs.",
+  "blocks": [
+    {"type": "text", "heading": "What the interviewer wants to hear first", "body": "A tenant is a customer organisation, with many users. Multi-tenancy means those customers share code and infrastructure to keep costs low. Clarify the mix: thousands of small tenants and a few very large ones? Any regulated customers who demand their own data store or region? Free and paid plans?\n\nThree problems drive the design. **Isolation** (tenant A can never see tenant B's data), **fairness** (a noisy tenant cannot degrade others) and **metering** (you can bill what each tenant used). Every layer, from the request to the database row, must know the tenant. A design that adds tenant awareness late leaks."},
+    {"type": "calc", "heading": "Back-of-envelope numbers", "inputs": [
+      {"id": "tenants", "label": "Tenants", "value": 20000},
+      {"id": "gb", "label": "Average data per tenant (GB)", "value": 5},
+      {"id": "rps", "label": "Average requests per second per tenant", "value": 0.5},
+      {"id": "big", "label": "Peak multiple for a noisy tenant", "value": 50}
+    ], "outputs": [
+      {"label": "Total data (GB)", "formula": "tenants * gb", "fmt": "num", "note": "Shards well by tenant, since a query rarely crosses tenants."},
+      {"id": "total", "label": "Average requests per second, all tenants", "formula": "tenants * rps", "fmt": "num"},
+      {"label": "One noisy tenant at peak", "formula": "rps * big", "fmt": "num", "note": "Small in absolute terms, but if it is concentrated on one shard or one database connection pool it can still starve neighbours. Limits must apply per tenant, not only overall."}
+    ]},
+    {"type": "diagram", "heading": "Tenant context through the stack", "caption": "Press Play, or click the numbered dots to jump around.", "alt": "Multi-tenant platform", "nodes": [
+      {"id": "t", "kind": "client", "label": "Tenant users", "sub": "many orgs", "x": 90, "y": 170},
+      {"id": "gw", "kind": "lb", "label": "Gateway", "sub": "resolve tenant", "x": 290, "y": 170},
+      {"id": "rl", "kind": "service", "label": "Limits", "sub": "per-tenant quota", "x": 290, "y": 70},
+      {"id": "app", "kind": "service", "label": "App services", "sub": "shared, stateless", "x": 490, "y": 170},
+      {"id": "pool", "kind": "db", "label": "Shared database", "sub": "tenant_id on rows", "x": 690, "y": 170},
+      {"id": "ded", "kind": "db", "label": "Dedicated DB", "sub": "big or regulated", "x": 690, "y": 270},
+      {"id": "meter", "kind": "queue", "label": "Usage events", "sub": "tenant, unit", "x": 490, "y": 270},
+      {"id": "bill", "kind": "service", "label": "Billing", "sub": "invoices", "x": 290, "y": 270}
+    ], "edges": [
+      {"id": "e1", "from": "t", "to": "gw", "label": "request"},
+      {"id": "e2", "from": "gw", "to": "rl", "label": "check quota"},
+      {"id": "e3", "from": "rl", "to": "app", "label": "allowed"},
+      {"id": "e4", "from": "app", "to": "pool", "label": "small tenants"},
+      {"id": "e5", "from": "app", "to": "ded", "label": "routed"},
+      {"id": "e6", "from": "app", "to": "meter", "label": "usage"},
+      {"id": "e7", "from": "meter", "to": "bill"}
+    ], "steps": [
+      {"title": "Identify the tenant first", "text": "The gateway derives the tenant from the subdomain, the API key or a claim in the token, and attaches it to the request context. After this point, no code takes a tenant id from user-supplied input.", "nodes": ["t", "gw"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Enforce per-tenant limits", "text": "Rate and concurrency limits are keyed by tenant and by plan. A tenant that exceeds its share gets rejected or queued while others are unaffected.", "nodes": ["rl"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Shared stateless services", "text": "The application servers are the same for every tenant, which is the main cost saving. They carry the tenant context into every call and log line.", "nodes": ["app"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Choose where data lives", "text": "Most tenants share a database, with the tenant id on every row and enforced by the database. A directory maps big or regulated tenants to their own database or region, and the service routes there.", "nodes": ["pool", "ded"], "edges": ["e4", "e5"], "flow": ["e4", "e5"]},
+      {"title": "Meter usage", "text": "Each billable action emits a usage event with tenant, metric and quantity. Events are aggregated into per-tenant totals for invoices and for quotas.", "nodes": ["meter", "bill"], "edges": ["e6", "e7"], "flow": ["e6", "e7"]}
+    ]},
+    {"type": "table", "heading": "Isolation models", "columns": ["Model", "Isolation", "Cost per tenant", "Operations"], "rows": [
+      ["Shared tables, tenant id column", "Logical, rely on filters and row-level security", "Lowest", "One schema to migrate. Hardest to prove isolation."],
+      ["Schema per tenant", "Better, separate namespaces", "Low to medium", "Thousands of schemas strain the database and slow migrations."],
+      ["Database per tenant", "Strong, separate resources and backups", "Higher", "Easy per-tenant restore and region choice, many connections to manage."],
+      ["Stack per tenant", "Strongest, fully separate", "Highest", "Only for few, large or regulated customers."]
+    ]},
+    {"type": "tradeoff", "heading": "Default isolation model", "decision": "What should most tenants use?", "pick": "Pooled by default, siloed for the few that need it", "options": [
+      {"name": "All pooled", "pros": "Cheapest, simplest to run and scale.", "cons": "One bug in a query filter leaks data, and big tenants disturb neighbours."},
+      {"name": "All siloed", "pros": "Simple mental model, strong isolation.", "cons": "Cost and operations scale with the number of tenants. Small tenants are unprofitable."},
+      {"name": "Pooled by default, siloed for the few that need it", "pros": "Economy for the long tail and isolation where contracts or size demand it.", "cons": "Two code paths and a routing directory that must be correct."}
+    ], "why": "Customers differ by orders of magnitude. A tiered model lets price follow isolation, and lets a growing tenant be moved from the pool to its own database without changing the app."},
+    {"type": "callout", "tone": "warn", "title": "Common trap", "body": "Do not rely on every developer remembering a WHERE tenant_id clause. Make isolation structural: row-level security in the database, a data access layer that injects the tenant, and tests that run every endpoint as tenant A against tenant B's ids and expect not found."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "How do you stop a noisy neighbour?", "a": "Limits per tenant at every shared resource: request rate, concurrency, query cost, queue share and database connections. Use weighted fair queuing for background jobs, and move a persistently heavy tenant to dedicated resources."},
+      {"q": "How do you shard the data?", "a": "Shard by tenant id so a tenant's data and most queries stay on one shard. A directory service maps tenant to shard, which lets you move a tenant between shards. Very large tenants may themselves need splitting."},
+      {"q": "How do you roll out schema changes to thousands of tenants?", "a": "Use backward compatible, expand then contract migrations so old and new code both work. Apply to tenants in batches with a progress record per tenant, and let a failed tenant be retried without blocking the rest."},
+      {"q": "How do you handle one tenant's data export or deletion?", "a": "With tenant id on every record and a catalogue of where a tenant's data lives (database, search index, object storage, backups), export and delete are jobs that walk that catalogue. Per-tenant encryption keys make deletion simple: destroy the key."},
+      {"q": "How do you give each tenant a custom feature set or plan?", "a": "Store plan and entitlements per tenant and check them through a central service or feature flag system. Do not fork the code per tenant."},
+      {"q": "How is metering made accurate?", "a": "Emit usage events with a unique id so retries are deduplicated, aggregate in a pipeline, and reconcile against another source such as access logs. Billing must tolerate late events by allowing corrections before an invoice closes."},
+      {"q": "How do you test isolation?", "a": "Automated cross-tenant tests for every endpoint, fuzzing of ids, and audits that scan queries for missing tenant filters. Add canary data for a fake tenant and alert if it ever shows in another tenant's results."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Three problems multi-tenancy must solve?", "back": "Isolation, fairness between tenants and metering."},
+      {"front": "Where does the tenant id come from?", "back": "The authenticated request context, never user-supplied input."},
+      {"front": "Best structural defence against missing tenant filters?", "back": "Row-level security or a data layer that injects the tenant automatically."},
+      {"front": "How do you serve a very large or regulated tenant?", "back": "Route it to a dedicated database or stack through a tenant directory."},
+      {"front": "How can crypto simplify deletion?", "back": "Per-tenant keys. Destroy the key and the data is unreadable."}
+    ]}
+  ]
+}

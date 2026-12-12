@@ -1,0 +1,370 @@
+{
+  "title": "Evaluation metrics: precision, recall, F1, ROC-AUC",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 18,
+  "summary": "Accuracy, precision, recall, F1, ROC-AUC and PR curves, what each one measures, and the situations in which each is misleading. A guaranteed interview topic.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Start with the confusion matrix",
+      "body": "A binary classifier outputs a score, and a **threshold** turns it into a yes or no. Every prediction then falls in one of four cells:\n\n- **True positive (TP)**: said yes, was yes.\n- **False positive (FP)**: said yes, was no (a false alarm).\n- **False negative (FN)**: said no, was yes (a miss).\n- **True negative (TN)**: said no, was no.\n\nAll the metrics below are ratios of these four counts. Pick the ratio that matches the cost of each mistake."
+    },
+    {
+      "type": "calc",
+      "heading": "Metrics from the four counts",
+      "inputs": [
+        {
+          "id": "tp",
+          "label": "True positives",
+          "value": 80
+        },
+        {
+          "id": "fp",
+          "label": "False positives",
+          "value": 40
+        },
+        {
+          "id": "fn",
+          "label": "False negatives",
+          "value": 20
+        },
+        {
+          "id": "tn",
+          "label": "True negatives",
+          "value": 9860
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Accuracy",
+          "formula": "(tp + tn) / (tp + tn + fp + fn)",
+          "fmt": "num",
+          "note": "Looks excellent at 0.994 here, yet 1 in 3 alerts is false."
+        },
+        {
+          "id": "prec",
+          "label": "Precision = TP / (TP + FP)",
+          "formula": "tp / (tp + fp)",
+          "fmt": "num",
+          "note": "Of everything flagged, how much was right."
+        },
+        {
+          "id": "rec",
+          "label": "Recall = TP / (TP + FN)",
+          "formula": "tp / (tp + fn)",
+          "fmt": "num",
+          "note": "Of everything real, how much was found."
+        },
+        {
+          "label": "F1 (harmonic mean)",
+          "formula": "2 * prec * rec / (prec + rec)",
+          "fmt": "num"
+        },
+        {
+          "label": "False positive rate = FP / (FP + TN)",
+          "formula": "fp / (fp + tn)",
+          "fmt": "num",
+          "note": "The x axis of the ROC curve."
+        },
+        {
+          "label": "Prevalence of positives",
+          "formula": "(tp + fn) / (tp + tn + fp + fn)",
+          "fmt": "num",
+          "note": "Only 1 percent, which is why accuracy is useless alone."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "From scores to a metric",
+      "alt": "How threshold choice produces precision recall and ROC curves",
+      "caption": "Sweeping the threshold traces out a whole curve. Picking one point on it is a business decision.",
+      "nodes": [
+        {
+          "id": "m",
+          "kind": "ml",
+          "label": "Model scores",
+          "sub": "0 to 1 each",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "t",
+          "kind": "service",
+          "label": "Threshold",
+          "sub": "0.5? 0.9?",
+          "x": 270,
+          "y": 150
+        },
+        {
+          "id": "c",
+          "kind": "db",
+          "label": "Confusion table",
+          "sub": "TP FP FN TN",
+          "x": 470,
+          "y": 150
+        },
+        {
+          "id": "pr",
+          "kind": "worker",
+          "label": "PR curve",
+          "sub": "precision, recall",
+          "x": 670,
+          "y": 70
+        },
+        {
+          "id": "roc",
+          "kind": "worker",
+          "label": "ROC curve",
+          "sub": "TPR and FPR",
+          "x": 670,
+          "y": 230
+        },
+        {
+          "id": "op",
+          "kind": "external",
+          "label": "Operating point",
+          "sub": "chosen by cost",
+          "x": 470,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "m",
+          "to": "t"
+        },
+        {
+          "id": "e2",
+          "from": "t",
+          "to": "c"
+        },
+        {
+          "id": "e3",
+          "from": "c",
+          "to": "pr"
+        },
+        {
+          "id": "e4",
+          "from": "c",
+          "to": "roc"
+        },
+        {
+          "id": "e5",
+          "from": "pr",
+          "to": "op"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The model gives a score",
+          "text": "Most classifiers give a probability-like score for the positive class.",
+          "nodes": [
+            "m",
+            "t"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "A threshold gives yes or no",
+          "text": "Raise it and you flag fewer items: fewer false alarms but more misses. Lower it and the reverse happens.",
+          "nodes": [
+            "c"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Sweep every threshold",
+          "text": "Recording precision and recall at every possible threshold draws the PR curve.",
+          "nodes": [
+            "pr"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Or true versus false positive rate",
+          "text": "Plotting recall (called true positive rate) against false positive rate draws the ROC curve. Area under it is ROC-AUC.",
+          "nodes": [
+            "roc"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Pick the operating point",
+          "text": "Choose the threshold from the cost of a miss versus a false alarm, for example the highest recall with precision at least 90 percent.",
+          "nodes": [
+            "op"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "When each metric is the right one, and when it misleads",
+      "columns": [
+        "Metric",
+        "Use it when",
+        "It misleads when"
+      ],
+      "rows": [
+        [
+          "**Accuracy**",
+          "Classes are balanced and errors cost the same",
+          "Classes are imbalanced: 99 percent of a 1 percent problem is a model that says no always"
+        ],
+        [
+          "**Precision**",
+          "False alarms are expensive (spam filter deleting real mail, manual review cost)",
+          "Reported alone: you can reach 100 percent by flagging one sure case"
+        ],
+        [
+          "**Recall**",
+          "Misses are expensive (cancer screening, fraud)",
+          "Reported alone: flag everything and recall is 100 percent"
+        ],
+        [
+          "**F1**",
+          "You need one number balancing precision and recall",
+          "The two errors have different costs, or true negatives matter. It ignores TN entirely"
+        ],
+        [
+          "**ROC-AUC**",
+          "Comparing rankers overall, roughly balanced classes",
+          "Heavy imbalance: a huge TN count keeps FPR tiny, so AUC stays high while precision is poor"
+        ],
+        [
+          "**PR-AUC (average precision)**",
+          "Imbalanced data and you care about the positives",
+          "Its baseline is the prevalence, not 0.5, so numbers are hard to compare across datasets"
+        ],
+        [
+          "**Log loss**",
+          "You need good probabilities, not just ranking",
+          "You only need a decision, or labels are noisy"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "ROC-AUC has a plain meaning",
+      "body": "ROC-AUC equals the probability that a randomly chosen positive example gets a higher score than a randomly chosen negative one. 0.5 is random, 1.0 is a perfect ranking, and below 0.5 means the scores are inverted. It does not depend on any threshold and does not need calibrated probabilities, only a correct ordering.\n\nA worked contrast: with 10,000 negatives and 100 positives, a model that flags 400 items to catch 80 positives has a false positive rate of only 320 / 10,000 = 3.2 percent, so its ROC point looks excellent, yet precision is 80 / 400 = 20 percent. The PR curve exposes what the ROC curve hides."
+    },
+    {
+      "type": "text",
+      "heading": "Choosing a threshold with real costs",
+      "body": "Suppose reviewing an alert costs 5 dollars and a missed positive costs 200. Take 100 true positives among 10,000 cases. At a strict threshold the model flags 120 cases, catching 80 (FP = 40, FN = 20): cost = 40 * 5 + 20 * 200 = **4,200**. At a looser threshold it flags 300, catching 92 (FP = 208, FN = 8): cost = 208 * 5 + 8 * 200 = **2,640**. The looser threshold is cheaper even though its precision fell from 67 to 31 percent.\n\nIf the model's probabilities are calibrated, the cost-minimising cut-off has a closed form: flag a case when its probability exceeds `cost_FP / (cost_FP + cost_FN)`, which is 5 / 205, about 0.024 here. This is why 0.5 is almost never the right threshold."
+    },
+    {
+      "type": "list",
+      "heading": "Averaging across classes",
+      "items": [
+        "**Macro**: compute the metric per class and average, so every class counts equally. Good when rare classes matter.",
+        "**Micro**: pool all the TP, FP, FN counts then compute once. Dominated by large classes. For single-label multi-class problems, micro precision, recall and F1 all equal accuracy.",
+        "**Weighted**: macro weighted by class size. A compromise that still favours big classes."
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "Quoting accuracy on imbalanced data. Choosing the threshold on the test set. Comparing PR-AUC across datasets with different prevalence. Forgetting that a metric on 100 positives is noisy: report a confidence interval. Optimising F1 when a miss is 20 times worse than a false alarm: use an F-beta score with beta above 1, which weights recall more."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "A model has 99 percent accuracy. Is it good?",
+          "a": "Unknown until you know the class balance. If 99 percent of examples are negative, always predicting no scores 99 percent. Ask for precision, recall and the confusion matrix, and compare against the majority-class baseline."
+        },
+        {
+          "q": "Precision or recall for a cancer screening test? For a spam filter?",
+          "a": "Screening: recall, since a missed case is costly and follow-up tests can remove false alarms. Spam: precision matters more, since losing a real email is worse than seeing some spam. State the reason, not only the choice."
+        },
+        {
+          "q": "Why is F1 a harmonic mean rather than an average?",
+          "a": "The harmonic mean is dominated by the smaller value, so you cannot hide a terrible recall behind a perfect precision. Precision 1.0 and recall 0.1 give an arithmetic mean of 0.55 but F1 of 0.18."
+        },
+        {
+          "q": "ROC-AUC or PR-AUC for fraud detection at 0.1 percent prevalence?",
+          "a": "PR-AUC. With so many negatives the false positive rate stays tiny even with many false alarms, so ROC looks good regardless. Precision is directly hit by those false alarms."
+        },
+        {
+          "q": "How do you choose a threshold?",
+          "a": "Compute expected cost for each threshold using the real cost of a false positive and false negative on the validation set, or meet a constraint such as precision at least 0.9, then maximise recall. Do not default to 0.5."
+        },
+        {
+          "q": "What does calibration mean and is it the same as AUC?",
+          "a": "A calibrated model's 0.8 scores come true about 80 percent of the time. AUC only measures ranking. The two are independent: a model can rank perfectly and be badly calibrated (every score squashed into 0.4 to 0.6), and a model that always outputs the base rate is perfectly calibrated with an AUC of 0.5. Check calibration with a reliability plot or the Brier score, and fix it with Platt scaling or isotonic regression."
+        },
+        {
+          "q": "Which metrics do you use for regression?",
+          "a": "MAE (in the target's units, robust), RMSE (punishes large errors), and R squared (share of variance explained, can be negative against the mean baseline). For skewed targets consider relative error or evaluating in log space."
+        },
+        {
+          "q": "How do you evaluate a ranking system?",
+          "a": "Precision at k, recall at k, mean reciprocal rank, and nDCG, which rewards putting the most relevant items near the top with a position discount."
+        },
+        {
+          "q": "When would you use the Matthews correlation coefficient or balanced accuracy?",
+          "a": "When you want a single number that stays honest on imbalanced classes without choosing a positive class. Balanced accuracy is the mean of recall on each class. MCC is a correlation between predictions and truth that uses all four confusion-matrix cells, so it is low unless the model does well on both classes."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Precision and recall in words?",
+          "back": "Precision: of what I flagged, how much was real. Recall: of what was real, how much I flagged."
+        },
+        {
+          "front": "Meaning of ROC-AUC?",
+          "back": "The chance that a random positive scores above a random negative."
+        },
+        {
+          "front": "Which metric hides when negatives dominate?",
+          "back": "ROC-AUC and accuracy. Use PR curves for rare positives."
+        },
+        {
+          "front": "Why does F1 ignore true negatives?",
+          "back": "It is built only from precision and recall, which use TP, FP and FN."
+        },
+        {
+          "front": "PR-AUC baseline for a random classifier?",
+          "back": "The prevalence of the positive class."
+        }
+      ]
+    }
+  ]
+}

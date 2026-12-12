@@ -29,7 +29,7 @@ def load_server(tmp_path, auth):
     app_dir = os.path.join(REPO, "app")
     if app_dir not in sys.path:
         sys.path.insert(0, app_dir)
-    for m in ("server", "store", "auth", "problems"):
+    for m in ("server", "store", "auth", "problems", "learn"):
         sys.modules.pop(m, None)
     server = importlib.import_module("server")
     server.app.config["TESTING"] = False  # keep real error handlers so 500s show up as 500s

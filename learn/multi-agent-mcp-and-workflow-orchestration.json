@@ -1,0 +1,82 @@
+{
+  "title": "Multi-agent systems, MCP and workflow orchestration",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 660,
+  "summary": "When one model call is not enough: fixed workflows versus agents, planner and worker patterns, the Model Context Protocol for tools, and how to manage state, failures and cost.",
+  "blocks": [
+    {"type": "text", "heading": "Workflow or agent", "body": "A **workflow** is code that calls models along a path you designed: step one, then step two, branch on a result. An **agent** lets the model choose the next step in a loop, calling tools until it decides it is done.\n\nWorkflows are predictable, cheaper and easier to test. Agents handle open-ended tasks where the steps cannot be listed in advance, at the cost of variance, latency and cost. The senior answer is to start with a single call, add a workflow when it is needed, and use an agent only where the path really is unknown. Multiple agents are a further step again, justified when one prompt carries too many tools or too much context, or when sub-tasks can run in parallel."},
+    {"type": "table", "heading": "Common orchestration patterns", "columns": ["Pattern", "Shape", "Good for", "Cost"], "rows": [
+      ["**Prompt chaining**", "Output of one call feeds the next, with checks between", "Draft then translate, extract then validate", "Low and predictable"],
+      ["**Routing**", "A classifier picks which prompt, model or tool path to use", "Support triage, easy versus hard questions", "Low"],
+      ["**Parallelisation**", "Independent calls run at once, then merge or vote", "Many documents, multiple reviewers", "Higher tokens, lower latency"],
+      ["**Planner and executor**", "One model plans steps, others carry each out", "Research, multi-file code changes", "Medium to high"],
+      ["**Supervisor and workers**", "A lead agent delegates to specialised agents and combines results", "Broad tasks with distinct skills", "High"],
+      ["**Evaluator and optimiser**", "One call produces, another critiques, loop until good", "Writing, code with tests, anything with a clear check", "Multiplies by number of loops"]
+    ]},
+    {"type": "diagram", "heading": "A planner, workers and tools", "caption": "The orchestrator owns state and budgets. Workers see only the context they need.", "alt": "Multi-agent architecture", "nodes": [
+      {"id": "u", "kind": "client", "label": "User task", "x": 90, "y": 70},
+      {"id": "pl", "kind": "ml", "label": "Planner", "sub": "splits the task", "x": 280, "y": 70},
+      {"id": "or", "kind": "service", "label": "Orchestrator", "sub": "budgets, retries", "x": 470, "y": 70},
+      {"id": "wk", "kind": "worker", "label": "Worker agents", "sub": "one per subtask", "x": 660, "y": 70},
+      {"id": "mc", "kind": "external", "label": "MCP servers", "sub": "tools and data", "x": 660, "y": 180},
+      {"id": "st", "kind": "db", "label": "State store", "sub": "checkpoints", "x": 470, "y": 180},
+      {"id": "rv", "kind": "ml", "label": "Reviewer", "sub": "checks results", "x": 280, "y": 180}
+    ], "edges": [
+      {"id": "e1", "from": "u", "to": "pl"},
+      {"id": "e2", "from": "pl", "to": "or", "label": "plan"},
+      {"id": "e3", "from": "or", "to": "wk", "label": "delegate"},
+      {"id": "e4", "from": "wk", "to": "mc", "label": "tool calls"},
+      {"id": "e5", "from": "or", "to": "st", "label": "checkpoint"},
+      {"id": "e6", "from": "wk", "to": "or", "label": "result"},
+      {"id": "e7", "from": "or", "to": "rv", "label": "verify"},
+      {"id": "e8", "from": "rv", "to": "pl", "label": "replan"}
+    ], "steps": [
+      {"title": "The planner breaks down the task", "text": "A capable model turns the goal into a short list of subtasks with dependencies. Keeping planning separate keeps each later prompt small.", "nodes": ["u", "pl", "or"], "edges": ["e1", "e2"], "flow": ["e1", "e2"]},
+      {"title": "Workers take one subtask each", "text": "The orchestrator starts workers, in parallel when subtasks are independent. Each worker gets only its instructions and the inputs it needs, and often a cheaper model.", "nodes": ["wk"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Workers call tools through MCP", "text": "Tools and data sources are exposed as MCP servers, so any worker can use search, a database or a file system through the same protocol.", "nodes": ["mc"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Persist state at every step", "text": "The orchestrator writes a checkpoint of the plan, finished results and pending work. A crash or timeout resumes from the last checkpoint instead of starting over.", "nodes": ["st"], "edges": ["e5", "e6"], "flow": ["e6", "e5"]},
+      {"title": "Review and replan", "text": "A reviewer checks results against the goal or against tests. If something is wrong the planner revises the plan, within a limit on rounds.", "nodes": ["rv"], "edges": ["e7", "e8"], "flow": ["e7", "e8"]}
+    ]},
+    {"type": "text", "heading": "MCP, the Model Context Protocol", "body": "MCP is an open protocol for connecting a model-driven application to tools and data. It removes the need for each application to write a custom integration for each service.\n\nThere are three roles. The **host** is the application the user runs. It creates one **client** per connection, and each client talks to one **server** that exposes capabilities. Messages are JSON-RPC 2.0. The transports are **stdio** for a local subprocess and **streamable HTTP** for remote servers. On connect, client and server negotiate which capabilities each supports.\n\nA server can offer three kinds of thing: **tools** (functions the model may call, with side effects), **resources** (data to read, such as files or records), and **prompts** (reusable templates the user can choose). Tools are described by a name, a natural language description and a JSON Schema for the input. The model reads those descriptions to decide when and how to call them, so they are effectively part of the prompt."},
+    {"type": "code", "heading": "A tool definition", "caption": "The description and schema are what the model sees. Be specific about when to use the tool and what each field means.", "code": "{\n  \"name\": \"search_orders\",\n  \"description\": \"Find a customer's orders. Use when the user asks about order status. Returns at most 10.\",\n  \"inputSchema\": {\n    \"type\": \"object\",\n    \"properties\": {\n      \"customer_id\": {\"type\": \"string\"},\n      \"status\": {\"type\": \"string\", \"enum\": [\"open\", \"shipped\", \"cancelled\"]}\n    },\n    \"required\": [\"customer_id\"]\n  }\n}"},
+    {"type": "calc", "heading": "Why agent loops get expensive", "inputs": [
+      {"id": "steps", "label": "Steps in the loop", "value": 10},
+      {"id": "base", "label": "Fixed prompt tokens per step", "value": 4000},
+      {"id": "grow", "label": "Tokens added by each step", "value": 1500},
+      {"id": "price", "label": "Price per million input tokens (dollars)", "value": 3}
+    ], "outputs": [
+      {"id": "tot", "label": "Input tokens over the run", "formula": "steps * base + grow * steps * (steps - 1) / 2", "fmt": "num", "note": "Each step resends all earlier steps, so the total grows with the square of the step count."},
+      {"label": "Input cost of one run in dollars", "formula": "tot / 1000000 * price", "fmt": "num", "note": "Prefix caching, trimming tool output and fewer steps all cut this."}
+    ]},
+    {"type": "list", "heading": "State, memory and failure handling", "items": [
+      "**Short-term state** is the message history of the current run. Trim old tool output and summarise it before it crowds out the instructions.",
+      "**Checkpoints** store the plan and finished steps in a database so a run can resume, be inspected and be replayed.",
+      "**Long-term memory** stores facts across sessions in a vector or key-value store, written deliberately and retrieved by relevance.",
+      "**Limits everywhere**: a maximum number of steps, a token and time budget per run, and per-call timeouts. Detect repeated identical calls as a loop.",
+      "**Retries with idempotency**: retry transient tool failures with backoff, and give side-effecting calls an idempotency key so a retry cannot charge or send twice.",
+      "**Return errors to the model** in a clear form so it can correct arguments, and cap the number of corrections.",
+      "**Human approval** before irreversible actions such as payments, deletion or sending messages.",
+      "**Trace everything**: log each model call, tool call and decision with ids, since failures in agents are only debuggable from the trace."
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Prompt injection through tools", "body": "Text returned by a tool, a web page or a file is data, but the model may treat it as an instruction. Give agents the least privilege they need, separate tools that read untrusted content from tools that can act, require confirmation for sensitive actions, and never let retrieved text widen the permissions of the run."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "When is a multi-agent design worse than one agent?", "a": "When subtasks depend heavily on each other and share context, since agents then spend tokens passing summaries back and forth, lose detail and multiply cost and latency. It helps when tasks parallelise, need distinct tools or permissions, or when one context would be too large."},
+      {"q": "How do agents share information?", "a": "Through the orchestrator or a shared state store, passing structured results rather than whole transcripts. Narrow, typed handoffs reduce confusion and tokens."},
+      {"q": "How do you test an agent?", "a": "Build a fixed set of tasks with checkable outcomes, replay them against recorded or mocked tools, score final results and also the trajectory (steps, tool errors, cost), and run each task several times since results vary. Add regression cases from every production failure."},
+      {"q": "What does MCP give you over plain function calling?", "a": "Function calling defines how a model emits a call. MCP standardises how an application discovers and runs tools and data from separate servers, with shared transport, capability negotiation and a common schema, so integrations are reusable across applications."},
+      {"q": "How do you control cost?", "a": "Use a strong model to plan and a cheaper one for routine steps, cache the stable prefix, trim tool output, cap steps and tokens, run independent steps in parallel to save time, and stop early when a check passes."},
+      {"q": "How do you make a long running agent recoverable?", "a": "Persist a checkpoint after each step, make tool calls idempotent, store the plan in structured form and resume from the first unfinished step. A workflow engine with durable execution can supply the machinery."},
+      {"q": "How would you stop an agent looping forever?", "a": "A hard step limit, a budget, detection of repeated calls with the same arguments, and a defined exit such as asking the user or returning a partial result with an explanation."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Workflow versus agent", "back": "A workflow follows a path written in code. An agent lets the model choose its next step in a loop."},
+      {"front": "What are the three MCP server primitives?", "back": "Tools, resources and prompts."},
+      {"front": "MCP message format and transports", "back": "JSON-RPC 2.0 over stdio for local servers or streamable HTTP for remote ones."},
+      {"front": "Why does an agent loop cost grow quickly?", "back": "Every step resends the earlier history, so tokens grow roughly with the square of the steps."},
+      {"front": "Why use idempotency keys on tool calls?", "back": "So a retry after a timeout does not repeat a side effect such as a payment."},
+      {"front": "Biggest security risk for tool using agents", "back": "Prompt injection from untrusted tool results or documents."}
+    ]}
+  ]
+}

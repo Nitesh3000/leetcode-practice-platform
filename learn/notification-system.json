@@ -1,0 +1,393 @@
+{
+ "title": "Design a notification system",
+ "track": "System design",
+ "kind": "design",
+ "level": "Medium",
+ "position": 13,
+ "summary": "Send push, SMS and email messages reliably, at scale, without spamming users or double-sending. The interview centres on queues, retries, preferences and third-party providers that fail.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "Clarify the scope",
+   "body": "Ask which channels exist (mobile push, SMS, email, in-app), which kinds of notification (transactional such as a password reset, marketing, social), whether they must be real time, whether delivery is a hard guarantee, and what user controls exist (opt-out, quiet hours, frequency caps).\n\nAssumptions: **10 million notifications a day on average, with bursts** from campaigns of tens of millions in an hour, soft real time for transactional messages (seconds), and **at-least-once delivery with deduplication** so that users do not receive the same message twice."
+  },
+  {
+   "type": "calc",
+   "heading": "Numbers",
+   "inputs": [
+    {
+     "id": "daily",
+     "label": "Notifications per day",
+     "value": 10000000
+    },
+    {
+     "id": "burst",
+     "label": "Campaign size sent within one hour",
+     "value": 36000000
+    },
+    {
+     "id": "bytes",
+     "label": "Bytes per notification record",
+     "value": 500
+    },
+    {
+     "id": "days",
+     "label": "Days of history kept",
+     "value": 90
+    }
+   ],
+   "outputs": [
+    {
+     "label": "Average sends per second",
+     "formula": "daily / 86400",
+     "fmt": "num"
+    },
+    {
+     "label": "Burst sends per second",
+     "formula": "burst / 3600",
+     "fmt": "num",
+     "note": "A burst is about 100 times the average, so the queue must absorb it and workers scale on queue depth."
+    },
+    {
+     "label": "Log storage for retention",
+     "formula": "daily * days * bytes",
+     "fmt": "bytes",
+     "note": "Hundreds of GB, easily handled by a partitioned store with a time-to-live."
+    }
+   ]
+  },
+  {
+   "type": "diagram",
+   "heading": "From event to device",
+   "caption": "Press Play, or click the numbered dots to jump around.",
+   "alt": "Notification pipeline architecture",
+   "nodes": [
+    {
+     "id": "src",
+     "kind": "service",
+     "label": "Upstream apps",
+     "sub": "orders, social",
+     "x": 70,
+     "y": 150
+    },
+    {
+     "id": "api",
+     "kind": "service",
+     "label": "Notify API",
+     "sub": "validate, dedupe",
+     "x": 250,
+     "y": 150
+    },
+    {
+     "id": "pref",
+     "kind": "db",
+     "label": "Preferences",
+     "sub": "opt-outs, limits",
+     "x": 250,
+     "y": 270
+    },
+    {
+     "id": "q",
+     "kind": "queue",
+     "label": "Channel queues",
+     "sub": "push, sms, email",
+     "x": 430,
+     "y": 150
+    },
+    {
+     "id": "w",
+     "kind": "worker",
+     "label": "Senders",
+     "sub": "per channel",
+     "x": 640,
+     "y": 150
+    },
+    {
+     "id": "prov",
+     "kind": "external",
+     "label": "Providers",
+     "sub": "APNs FCM Twilio",
+     "x": 800,
+     "y": 150
+    },
+    {
+     "id": "dlq",
+     "kind": "queue",
+     "label": "Retry and DLQ",
+     "x": 640,
+     "y": 270
+    },
+    {
+     "id": "log",
+     "kind": "db",
+     "label": "Delivery log",
+     "sub": "status, events",
+     "x": 430,
+     "y": 270
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "src",
+     "to": "api",
+     "label": "event"
+    },
+    {
+     "id": "e2",
+     "from": "api",
+     "to": "pref",
+     "label": "allowed?"
+    },
+    {
+     "id": "e3",
+     "from": "api",
+     "to": "q",
+     "label": "enqueue"
+    },
+    {
+     "id": "e4",
+     "from": "q",
+     "to": "w"
+    },
+    {
+     "id": "e5",
+     "from": "w",
+     "to": "prov",
+     "label": "send"
+    },
+    {
+     "id": "e6",
+     "from": "w",
+     "to": "dlq",
+     "label": "on failure"
+    },
+    {
+     "id": "e7",
+     "from": "w",
+     "to": "log",
+     "label": "record"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Other services send events",
+     "text": "Upstream services call one notify API with a type, a recipient and a template, never with channel details. One place owns the rules.",
+     "nodes": [
+      "src",
+      "api"
+     ],
+     "edges": [
+      "e1"
+     ],
+     "flow": [
+      "e1"
+     ]
+    },
+    {
+     "title": "Check preferences and limits",
+     "text": "The API checks opt-outs, quiet hours and frequency caps, and applies the template. A dedupe key such as event id stops the same event from being sent twice.",
+     "nodes": [
+      "pref"
+     ],
+     "edges": [
+      "e2"
+     ],
+     "flow": [
+      "e2"
+     ]
+    },
+    {
+     "title": "Queue by channel",
+     "text": "The message is enqueued on its channel's queue. The caller gets an answer immediately, and a burst waits in the queue instead of overloading providers.",
+     "nodes": [
+      "q"
+     ],
+     "edges": [
+      "e3"
+     ],
+     "flow": [
+      "e3"
+     ]
+    },
+    {
+     "title": "Workers call the providers",
+     "text": "Sender workers pull messages and call Apple, Google, an SMS gateway or an email service. Each channel scales and rate limits on its own, since providers cap your throughput.",
+     "nodes": [
+      "w",
+      "prov"
+     ],
+     "edges": [
+      "e4",
+      "e5"
+     ],
+     "flow": [
+      "e4",
+      "e5"
+     ]
+    },
+    {
+     "title": "Failures retry with backoff",
+     "text": "A timeout or provider error sends the message to a retry queue with exponential backoff. After a fixed number of attempts it lands in a dead-letter queue for inspection.",
+     "nodes": [
+      "dlq"
+     ],
+     "edges": [
+      "e6"
+     ],
+     "flow": [
+      "e6"
+     ]
+    },
+    {
+     "title": "Record every outcome",
+     "text": "Each attempt and the provider's receipt or callback are written to a delivery log. It answers support questions and powers metrics such as delivery and open rates.",
+     "nodes": [
+      "log"
+     ],
+     "edges": [
+      "e7"
+     ],
+     "flow": [
+      "e7"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "heading": "Channels compared",
+   "columns": [
+    "Channel",
+    "Delivery",
+    "Cost",
+    "Watch out for"
+   ],
+   "rows": [
+    [
+     "**Mobile push**",
+     "Via APNs or FCM, best effort, can be delayed or dropped",
+     "Nearly free",
+     "Invalid device tokens must be removed when the provider reports them"
+    ],
+    [
+     "**SMS**",
+     "Via carrier gateways, usually fast",
+     "Paid per message",
+     "Regional rules, opt-in requirements, rate limits per sender number"
+    ],
+    [
+     "**Email**",
+     "Via an email provider, may land in spam",
+     "Cheap",
+     "Bounces and complaints hurt your sender reputation, so honour unsubscribe"
+    ],
+    [
+     "**In-app**",
+     "Stored, fetched or pushed over a socket",
+     "Cheap",
+     "Needs an unread count and a read state"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "heading": "Worked example: one event, two messages",
+   "body": "An order ships. The order service sends one event: type `order_shipped`, user 42, dedupe key `order-981-shipped`. The notify API loads user 42's preferences: push on, email on, SMS off. It renders two messages from templates in the user's language, and enqueues one push and one email, each carrying the dedupe key plus its channel.\n\nIf the order service retries the event after a timeout, the key already exists in the dedupe store, so the API returns success without enqueuing again. The key only needs to live as long as the longest retry window, often a day or so."
+  },
+  {
+   "type": "tradeoff",
+   "heading": "Avoiding duplicates",
+   "decision": "Retries make duplicates possible. How do you prevent them?",
+   "pick": "Idempotency key",
+   "options": [
+    {
+     "name": "No retries",
+     "pros": "Never duplicates.",
+     "cons": "Silent loss whenever a provider blips, unacceptable for password resets."
+    },
+    {
+     "name": "Retry blindly",
+     "pros": "Simple, rarely loses messages.",
+     "cons": "If the provider succeeded but the response was lost, the user gets two copies."
+    },
+    {
+     "name": "Idempotency key",
+     "pros": "Retry freely; a stored key per notification makes repeats no-ops, and many providers accept it too.",
+     "cons": "Needs a fast key store with an expiry and careful key design."
+    }
+   ],
+   "why": "Exactly once is not achievable across an external provider, so aim for at-least-once with a dedupe check right before sending. Rarely a duplicate is better than a lost reset email."
+  },
+  {
+   "type": "callout",
+   "tone": "tip",
+   "title": "Separate by priority",
+   "body": "Do not put a one-time password and a weekly digest in the same queue. Use separate queues and worker pools per priority so that a marketing blast cannot delay a login code."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-up questions you should expect",
+   "items": [
+    {
+     "q": "How do you avoid overloading a provider?",
+     "a": "Rate limit per provider in the sender workers, use a token bucket, and pace campaign sends over time. Respect the provider's throttling responses and back off."
+    },
+    {
+     "q": "What if a provider goes down?",
+     "a": "Fail over to a second provider for that channel, with a circuit breaker that stops sending to a failing one. Messages not yet sent stay queued."
+    },
+    {
+     "q": "How do you personalise millions of messages in a campaign?",
+     "a": "Expand a campaign in batches: a job reads the audience segment page by page and enqueues individual notifications, each rendered from a template with that user's data."
+    },
+    {
+     "q": "How do you respect user preferences and quiet hours?",
+     "a": "Check at enqueue time and again at send time, since preferences change. For quiet hours, delay non-urgent messages until the user's local morning instead of dropping them."
+    },
+    {
+     "q": "How do you know a notification was delivered?",
+     "a": "Providers return a receipt or call a webhook for bounces and delivery. Store these against the notification id. Push delivery is weakly confirmed, so track opens in the client."
+    },
+    {
+     "q": "How do you prevent spamming one user?",
+     "a": "Frequency caps per user and type, a collapse key so repeated similar events become one message, and batching into digests."
+    },
+    {
+     "q": "How do you keep tokens and numbers clean?",
+     "a": "Remove device tokens when the provider says they are invalid, and process bounce and unsubscribe events so that you stop sending to bad addresses."
+    },
+    {
+     "q": "Notifications for the same user arrive out of order. Does it matter?",
+     "a": "Sometimes. Queues with several workers do not preserve order. For events where order matters (chat messages, status changes) partition by user id so one worker handles one user in sequence, or attach a sequence number and let the client drop stale ones. For independent alerts, ignore order."
+    },
+    {
+     "q": "A user has three devices. How is push handled?",
+     "a": "Store a list of device tokens per user, each with platform and last-seen time. Send one push per token, remove tokens the provider rejects, and expire tokens not seen for a long time. A collapse key stops the same alert piling up on one device."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "Why put a queue between the API and the senders?",
+     "back": "It absorbs bursts, lets each channel scale and retry on its own, and returns to the caller quickly."
+    },
+    {
+     "front": "What delivery guarantee is realistic?",
+     "back": "At least once, with an idempotency key to dedupe so duplicates are rare."
+    },
+    {
+     "front": "What is a dead-letter queue for?",
+     "back": "Holding messages that failed all retries so people can inspect them instead of losing them."
+    },
+    {
+     "front": "Why separate queues by priority?",
+     "back": "A bulk campaign must not delay time-critical messages like login codes."
+    }
+   ]
+  }
+ ]
+}

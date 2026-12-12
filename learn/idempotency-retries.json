@@ -1,0 +1,65 @@
+{
+  "title": "Idempotency and safe retries",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 204,
+  "summary": "Networks fail halfway, so clients retry, and retries must not double charge anyone. Learn idempotency keys, which methods are safe to repeat and how to back off with jitter.",
+  "blocks": [
+    {"type": "text", "heading": "The problem: you cannot tell lost from slow", "body": "A client sends a payment request and the connection times out. Did the server never get it, or did it process it and the reply was lost? The client cannot know. If it retries a non-idempotent operation, the customer may be charged twice. If it does not retry, a real failure goes unfixed.\n\nAn operation is **idempotent** when doing it several times has the same effect as doing it once. Make the dangerous operations idempotent and retries become safe, which is what lets every layer use at-least-once delivery."},
+    {"type": "diagram", "heading": "An idempotency key in action", "caption": "Press Play, or click the numbered dots.", "alt": "Request with idempotency key, key store, database and payment provider", "nodes": [
+      {"id": "c", "kind": "client", "label": "Client", "sub": "key abc-123", "x": 70, "y": 150},
+      {"id": "api", "kind": "service", "label": "Payment API", "x": 290, "y": 150},
+      {"id": "ks", "kind": "cache", "label": "Key store", "sub": "key to response", "x": 520, "y": 60},
+      {"id": "db", "kind": "db", "label": "Payments DB", "x": 520, "y": 150},
+      {"id": "psp", "kind": "external", "label": "Card network", "x": 520, "y": 260}
+    ], "edges": [
+      {"id": "e1", "from": "c", "to": "api", "label": "POST + key"},
+      {"id": "e2", "from": "api", "to": "ks", "label": "seen it?"},
+      {"id": "e3", "from": "api", "to": "db", "label": "record"},
+      {"id": "e4", "from": "api", "to": "psp", "label": "charge"}
+    ], "steps": [
+      {"title": "The client sends a unique key", "text": "Before the first attempt, the client generates a random key (a UUID) for this intended payment and sends it in an `Idempotency-Key` header. Every retry of the same payment reuses it.", "nodes": ["c", "api"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "The server checks the key", "text": "The API looks the key up. If it is new, the server claims it atomically, for example an insert into a table with a unique constraint, so two simultaneous retries cannot both proceed.", "nodes": ["ks"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Do the work once", "text": "The charge is made and the payment recorded. The response is saved under the key together with a fingerprint of the request.", "nodes": ["db", "psp"], "edges": ["e3", "e4"], "flow": ["e3", "e4"]},
+      {"title": "A retry returns the saved answer", "text": "The reply was lost, so the client retries with the same key. The server finds the stored response and returns it without charging again. A different request body under the same key is rejected as a misuse.", "nodes": [], "edges": [], "flow": ["e1", "e2"], "focus": ["ks"]}
+    ]},
+    {"type": "table", "heading": "Which HTTP methods are idempotent", "columns": ["Method", "Safe (no change)", "Idempotent", "Note"], "rows": [
+      ["GET, HEAD", "Yes", "Yes", "Retry freely"],
+      ["PUT", "No", "Yes", "Replace the whole resource with this state"],
+      ["DELETE", "No", "Yes", "Deleting twice leaves it deleted, though the second reply may be 404"],
+      ["POST", "No", "No", "Create or act. Needs an idempotency key to be retried safely"],
+      ["PATCH", "No", "Depends", "`set status to shipped` is idempotent, `add 5 to balance` is not"]
+    ]},
+    {"type": "text", "heading": "Backoff with jitter", "body": "When a dependency is struggling, immediate retries make it worse. Use **exponential backoff**: wait `base * 2^attempt`, capped at a maximum. Then add **jitter**, a random element, so a thousand clients that failed together do not all retry together. A common choice is *full jitter*: sleep a random time between 0 and `min(cap, base * 2^attempt)`.\n\nAlso limit attempts (3 to 5), retry only errors that can succeed later (timeouts, 429, 503, connection resets, not 400 or 404), respect a `Retry-After` header, and stop when an overall deadline passes."},
+    {"type": "code", "caption": "Full jitter backoff", "code": "def call_with_retry(op, attempts=5, base=0.1, cap=10.0):\n    for attempt in range(attempts):\n        try:\n            return op()\n        except RetryableError:\n            if attempt == attempts - 1:\n                raise\n            sleep(random.uniform(0, min(cap, base * 2 ** attempt)))"},
+    {"type": "calc", "heading": "Retries multiply across layers", "inputs": [
+      {"id": "a", "label": "Attempts at the edge service", "value": 3},
+      {"id": "b", "label": "Attempts at the middle service", "value": 3},
+      {"id": "c", "label": "Attempts at the database client", "value": 3}
+    ], "outputs": [
+      {"label": "Calls hitting the database for one failing user request", "formula": "a * b * c", "fmt": "num", "note": "Three layers each trying 3 times send 27 calls to an already struggling database. Retry at one layer, or use a retry budget."}
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Common mistakes", "body": "Retrying every error, retrying without jitter, retrying at every layer of the stack, and generating a new idempotency key on each retry (which defeats the whole point). The key identifies the **intent**, not the attempt."},
+    {"type": "table", "heading": "Life cycle of a stored key", "columns": ["State", "Meaning", "What a retry gets"], "rows": [["**Absent**", "Never seen", "Proceeds and claims the key"], ["**In progress**", "Claimed, work not finished (record holds a lock time)", "Wait briefly, or 409 with a Retry-After hint. After the lock times out a worker may take over"], ["**Completed**", "Response and request fingerprint stored", "The stored status and body, byte for byte, with no new side effects"], ["**Fingerprint mismatch**", "Same key, different body or user", "422 or 400. Never run it, since it signals a client bug"]]},
+    {"type": "text", "heading": "A worked example", "body": "A user taps Pay 40.00 and the app creates key `7f3c` once. Attempt 1 reaches the server, which inserts `(user 9, key 7f3c, in_progress)`, charges the card and stores `201 {payment: p_88}` under the key. The response is lost on a flaky mobile network. The app waits 200 ms, then retries with the same key and the server returns the stored `201 {payment: p_88}`. One charge exists. Had the app made a new key on retry, the server would have charged twice.\n\nScope keys per user (or per account) and per endpoint so two customers can never collide, and keep the fingerprint (a hash of method, path and body) to catch misuse."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Where do you store idempotency keys and for how long?", "a": "In a store with a unique constraint on the key, ideally in the same transaction as the business write. Keep them long enough to cover the longest client retry window, commonly 24 hours, then expire them."},
+      {"q": "What if two retries arrive at the same time?", "a": "The atomic claim lets one through. The other either waits for the first to finish and returns its result, or gets a 409 telling it that the request is in progress."},
+      {"q": "What if the server crashes after charging but before saving the response?", "a": "Write the key and the business effect in one database transaction where possible. For external calls, pass a derived key downstream (payment providers such as Stripe accept one) so the downstream call is idempotent too."},
+      {"q": "How can a consumer of a message queue be idempotent?", "a": "Record processed message ids in the same transaction as the effect and skip duplicates, or make the effect naturally repeatable (upsert by id, set instead of increment)."},
+      {"q": "Why jitter and not just a fixed backoff?", "a": "A fixed schedule keeps clients synchronised, so they all retry in the same instant and hit the recovering service in waves. Randomness spreads the load."},
+      {"q": "What is a retry budget?", "a": "A cap such as retries may be at most 10 percent of normal traffic. When the budget is spent, failures are returned instead of retried, which stops retry storms."},
+      {"q": "Do you store error responses under the key?", "a": "Store the final outcome of business decisions, such as a card decline or validation failure (4xx), so a retry gets the same answer. Do not freeze transient failures like a 503 or a timeout before the work finished. Release the claim so a retry can run."},
+      {"q": "At-least-once delivery plus what gives effectively once?", "a": "Idempotent processing. The network can only guarantee at-least-once or at-most-once. Combining at-least-once delivery with deduplication or an idempotent effect gives the same result as exactly once, as seen by the business data."},
+      {"q": "Is a deduplication window enough to claim exactly once?", "a": "No. A duplicate that arrives after the key expired is processed again. The window must exceed the longest retry horizon, including queue redelivery and manual replays, or the dedupe must be permanent, for example a unique constraint on the order id."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "What is an idempotent operation?", "back": "One that has the same effect when done once or many times."},
+      {"front": "What does an idempotency key identify?", "back": "The client's intent. Retries reuse the same key."},
+      {"front": "Full jitter formula?", "back": "sleep = random(0, min(cap, base * 2^attempt))."},
+      {"front": "Which errors should you retry?", "back": "Transient ones: timeouts, 429, 503, connection resets. Not 4xx client mistakes."},
+      {"front": "A retry reuses a key with a different body. What happens?", "back": "The server rejects it (422 or 400) because the fingerprint does not match, rather than running or replaying it."}
+    ]}
+  ]
+}

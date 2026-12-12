@@ -1,0 +1,82 @@
+{
+  "title": "NoSQL data modelling: Dynamo, Cassandra and MongoDB",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 633,
+  "summary": "How to model data when there are no joins: partition and sort keys, query-first design, denormalisation, quorum tuning, and when to embed versus reference in a document store.",
+  "blocks": [
+    {"type": "text", "heading": "A different starting point", "body": "In a relational design you model the **data** first, normalise it, and let queries join tables later. In Dynamo-style stores you start from the **queries**. The store spreads rows over many machines by a **partition key**, and it only answers cheaply when you can name that key. So you list the access patterns, then design one table or collection per pattern, copying data where needed.\n\nInterviewers use this topic to test whether you can justify a storage choice: what the partition key is, why the data is duplicated, what consistency you get, and what happens when a node is down."},
+    {"type": "table", "heading": "Four families", "columns": ["Model", "Shape", "Examples", "Strong at"], "rows": [
+      ["Key-value", "Opaque value by key", "DynamoDB (simple use), Riak", "Sessions, carts, lookups by id"],
+      ["Wide-column", "Partition key, then sorted rows inside the partition", "Cassandra, ScyllaDB, DynamoDB with a sort key, Bigtable", "Time series, messages, huge write volume, known queries"],
+      ["Document", "JSON-like documents with nested fields and secondary indexes", "MongoDB, Couchbase", "Evolving schemas, objects read as a whole, flexible queries"],
+      ["Graph", "Nodes and edges", "Neo4j", "Relationship traversal, which the others do poorly"]
+    ]},
+    {"type": "diagram", "heading": "A write in a Dynamo-style cluster", "caption": "Press Play to follow a write with replication factor 3 and write quorum 2.", "alt": "Client, coordinator and three replica nodes with acknowledgements", "nodes": [
+      {"id": "cl", "kind": "client", "label": "Client", "sub": "put(key, value)", "x": 70, "y": 150},
+      {"id": "co", "kind": "service", "label": "Coordinator", "sub": "any node", "x": 250, "y": 150},
+      {"id": "n1", "kind": "db", "label": "Replica 1", "sub": "owns key range", "x": 470, "y": 50},
+      {"id": "n2", "kind": "db", "label": "Replica 2", "sub": "next on ring", "x": 470, "y": 150},
+      {"id": "n3", "kind": "db", "label": "Replica 3", "sub": "slow or down", "x": 470, "y": 250}
+    ], "edges": [
+      {"id": "e1", "from": "cl", "to": "co", "label": "write"},
+      {"id": "e2", "from": "co", "to": "n1", "label": "replicate"},
+      {"id": "e3", "from": "co", "to": "n2", "label": "replicate"},
+      {"id": "e4", "from": "co", "to": "n3", "label": "replicate"},
+      {"id": "e5", "from": "n1", "to": "co", "label": "ack"},
+      {"id": "e6", "from": "n2", "to": "co", "label": "ack"}
+    ], "steps": [
+      {"title": "Any node can coordinate", "text": "The client sends the write to one node. That node hashes the partition key to a position on the ring, which decides where the data belongs. There is no single leader to ask.", "nodes": ["cl", "co"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "The coordinator picks N replicas", "text": "With replication factor N=3 it sends the write to the three nodes that own that range, in parallel.", "nodes": ["n1", "n2", "n3"], "edges": ["e2", "e3", "e4"], "flow": ["e2", "e3", "e4"]},
+      {"title": "W acknowledgements are enough", "text": "With a write quorum W=2, two acknowledgements let the coordinator answer success. The third replica may be slow or down. It catches up later through hinted handoff or repair.", "nodes": [], "edges": ["e5", "e6"], "flow": ["e5", "e6"]},
+      {"title": "Reads use R, and R + W > N gives overlap", "text": "A read asks R=2 replicas and takes the newest version. Because 2 + 2 is more than 3, every read set shares at least one node with every successful write set, so the read sees the latest acknowledged write. A stale replica is fixed by read repair.", "nodes": ["co"], "edges": [], "focus": ["co"]}
+    ]},
+    {"type": "calc", "heading": "Quorum arithmetic", "inputs": [
+      {"id": "n", "label": "Replication factor N", "value": 3},
+      {"id": "w", "label": "Write quorum W", "value": 2},
+      {"id": "r", "label": "Read quorum R", "value": 2}
+    ], "outputs": [
+      {"id": "ov", "label": "Replicas shared by every read and write set", "formula": "r + w - n", "fmt": "num", "note": "One or more means reads see the latest acknowledged write. Zero means reads can be stale."},
+      {"label": "Node failures a write survives", "formula": "n - w", "fmt": "num"},
+      {"label": "Node failures a read survives", "formula": "n - r", "fmt": "num"}
+    ]},
+    {"type": "code", "heading": "Query first: one table per access pattern", "caption": "Cassandra style. The query is 'latest messages in a conversation'.", "code": "CREATE TABLE messages_by_conversation (\n  conversation_id uuid,\n  sent_at         timeuuid,\n  sender_id       uuid,\n  body            text,\n  PRIMARY KEY ((conversation_id), sent_at)\n) WITH CLUSTERING ORDER BY (sent_at DESC);\n\n-- partition key: conversation_id (which node)\n-- clustering key: sent_at (sort order inside the partition)\nSELECT * FROM messages_by_conversation\n WHERE conversation_id = ? LIMIT 50;"},
+    {"type": "columns", "heading": "Choosing keys", "columns": [
+      {"title": "Partition key", "items": ["Decides which node stores and serves the row", "Must appear in every query as an equality filter", "Needs high cardinality and even traffic, or you get a hot partition", "Bad choices: a date, a country, a status flag, a celebrity user id alone"]},
+      {"title": "Sort or clustering key", "items": ["Orders rows inside one partition", "Enables range queries and 'latest N' cheaply", "Keep partitions bounded: add a bucket such as month to the partition key for unbounded series", "In DynamoDB an item collection shares one partition key and many sort keys"]}
+    ]},
+    {"type": "tradeoff", "heading": "Embed or reference in a document store", "decision": "A blog post has comments. Store comments inside the post document, or as separate documents?", "pick": "Embed a bounded recent set, reference the rest", "options": [
+      {"name": "Embed all", "pros": "One read returns everything. Updates to the post and its comments are atomic.", "cons": "Documents grow without bound. MongoDB caps a document at 16 MB, and large updates rewrite more data."},
+      {"name": "Reference", "pros": "Comments scale independently and can be paged and indexed.", "cons": "Needs a second query or a `$lookup`, and no cross-document atomicity unless you use a transaction."},
+      {"name": "Embed a bounded recent set, reference the rest", "pros": "The first page of comments arrives with the post, the rest is paged from its own collection.", "cons": "The same comment may exist in two places, so writes must keep them in step."}
+    ], "why": "Embed when data is read together, is small and has a clear bound. Reference when it grows without limit, is shared, or changes independently."},
+    {"type": "table", "heading": "Consistency levels in practice", "columns": ["Setting", "Effect", "Use when"], "rows": [
+      ["Cassandra `ONE`", "Fastest, may read stale data", "Metrics, logs, anything tolerant of lag"],
+      ["Cassandra `QUORUM`", "A majority of replicas must answer, so reads see the latest quorum write", "Default for important data"],
+      ["Cassandra `LOCAL_QUORUM`", "Majority inside the local data centre only", "Multi-region without cross-region latency on every call"],
+      ["DynamoDB eventually consistent read", "Cheapest, may be slightly stale", "Most reads"],
+      ["DynamoDB strongly consistent read", "Reads the leader's latest value, higher cost, not available on global secondary indexes", "Read right after write on the same item"],
+      ["MongoDB `w: majority` with read concern `majority`", "Acknowledged by most of the replica set, survives failover", "Data you cannot lose"]
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Hot partitions and unbounded partitions", "body": "A single popular partition key limits you to one node's throughput, no matter how big the cluster is. An unbounded partition, such as all events of one sensor forever, grows until compaction and reads suffer. Spread writes by adding a bucket or a random suffix to the key, and read all buckets in parallel when you need the total."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "How do you query by something other than the partition key?", "a": "Create another table keyed for that query and write to both (denormalisation), or use a secondary index. In DynamoDB that is a global secondary index with its own partition key, maintained asynchronously. Cassandra secondary indexes on high-cardinality or rarely matched columns scale poorly, so materialised tables are preferred."},
+      {"q": "What is hinted handoff and read repair?", "a": "If a replica is down during a write, another node stores a hint and replays it when the replica returns. Read repair compares replica responses on a read and writes the newest value to out-of-date replicas. Anti-entropy repair with Merkle trees fixes data that is rarely read."},
+      {"q": "How are conflicting writes resolved?", "a": "Last write wins by timestamp is simplest but can drop a write when clocks differ. Dynamo-style systems can instead keep several versions with vector clocks and let the application merge them. CRDTs such as counters and sets merge automatically."},
+      {"q": "Why does Cassandra write so quickly?", "a": "A write appends to a commit log and updates an in-memory memtable, which is sequential and has no read before write. Memtables are flushed to immutable sorted files (SSTables) and merged by compaction. The cost shows up on reads and in compaction."},
+      {"q": "How does DynamoDB differ from Cassandra?", "a": "DynamoDB is a managed service with a partition key plus optional sort key, per-item conditional writes, transactions, global and local secondary indexes and capacity billing. Cassandra is open source, run by you, with tunable consistency per request and a similar underlying design."},
+      {"q": "When would you refuse NoSQL?", "a": "When you need ad hoc queries, multi-row transactions or reporting across many entities. Then a relational database is simpler. Pick NoSQL for scale, availability across regions, or predictable key-based access, not because it is fashionable."},
+      {"q": "How do you choose a shard key in MongoDB?", "a": "Pick a field with high cardinality that spreads writes and appears in most queries. A monotonically increasing key such as a timestamp sends all inserts to one shard. A hashed key spreads writes but makes range queries scatter across shards."},
+      {"q": "What are tombstones and why are they a problem?", "a": "A delete in an LSM store writes a marker rather than removing data. Reads must skip many tombstones until compaction clears them, so heavy deletes or queues built on delete cause slow reads."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "How do you start modelling for Cassandra or DynamoDB?", "back": "From the list of queries, then one table per access pattern."},
+      {"front": "When do reads see the latest write?", "back": "When R + W > N."},
+      {"front": "What does the partition key control?", "back": "Which node stores the row and whether load is spread evenly."},
+      {"front": "What is a hot partition?", "back": "One key receiving so much traffic that its node becomes the bottleneck."},
+      {"front": "When to embed in a document?", "back": "When data is read together, small and naturally bounded."},
+      {"front": "What is hinted handoff?", "back": "Another node holds a write for a down replica and replays it when the replica returns."}
+    ]}
+  ]
+}

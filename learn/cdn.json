@@ -1,0 +1,372 @@
+{
+  "title": "Content delivery networks (CDN)",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 111,
+  "summary": "Serve content from caches near the user. How requests find an edge, how misses flow through a shield to the origin, cache headers, invalidation, and what a CDN can and cannot help with.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "What a CDN does",
+      "body": "A **content delivery network** is a fleet of caching servers in many locations (points of presence, or POPs). A user is routed to a nearby one. If it holds the file, the response comes from a few milliseconds away; if not, it fetches from your **origin**, keeps a copy, and serves the next user from cache.\n\nThree benefits follow. **Latency** drops because distance is the dominant cost (a transcontinental round trip is around 100 ms). **Origin load and bandwidth** drop because most requests never reach you. **Resilience** improves, because the edge absorbs traffic spikes and some attacks. Modern CDNs also terminate TLS, compress, resize images and run small pieces of code at the edge."
+    },
+    {
+      "type": "diagram",
+      "heading": "Life of a request through a CDN",
+      "caption": "Press Play: edge hit, edge miss, shield, origin.",
+      "alt": "CDN request flow with edge and shield",
+      "nodes": [
+        {
+          "id": "u",
+          "kind": "client",
+          "label": "User",
+          "sub": "Singapore",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "dns",
+          "kind": "external",
+          "label": "DNS or anycast",
+          "sub": "pick nearest POP",
+          "x": 70,
+          "y": 40
+        },
+        {
+          "id": "edge",
+          "kind": "cdn",
+          "label": "Edge POP",
+          "sub": "local cache",
+          "x": 300,
+          "y": 150
+        },
+        {
+          "id": "sh",
+          "kind": "cdn",
+          "label": "Origin shield",
+          "sub": "regional cache",
+          "x": 520,
+          "y": 150
+        },
+        {
+          "id": "or",
+          "kind": "service",
+          "label": "Origin",
+          "sub": "your servers",
+          "x": 720,
+          "y": 60
+        },
+        {
+          "id": "obj",
+          "kind": "blob",
+          "label": "Object storage",
+          "sub": "static files",
+          "x": 720,
+          "y": 250
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "u",
+          "to": "dns",
+          "label": "resolve"
+        },
+        {
+          "id": "e2",
+          "from": "u",
+          "to": "edge",
+          "label": "GET /logo.png"
+        },
+        {
+          "id": "e3",
+          "from": "edge",
+          "to": "sh",
+          "label": "edge miss"
+        },
+        {
+          "id": "e4",
+          "from": "sh",
+          "to": "or",
+          "label": "shield miss"
+        },
+        {
+          "id": "e5",
+          "from": "sh",
+          "to": "obj",
+          "label": "static"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The user is steered to a nearby POP",
+          "text": "DNS (or anycast routing) returns the address of an edge location close to the user, chosen by network distance and server health.",
+          "nodes": [
+            "u",
+            "dns"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "The edge answers if it has the file",
+          "text": "The request goes to the edge POP. On a hit, the file is returned immediately, with no trip to the origin.",
+          "nodes": [
+            "edge"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "On a miss the edge asks the shield",
+          "text": "Many edge POPs would each fetch the same file from the origin. An origin shield is a middle cache layer that collapses those into one request.",
+          "nodes": [
+            "sh"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Only shield misses reach the origin",
+          "text": "The origin sees a small fraction of traffic. Static files can sit in object storage, dynamic responses come from application servers.",
+          "nodes": [
+            "or",
+            "obj"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "title": "The response fills every layer",
+          "text": "The file travels back, stored at the shield and the edge according to its cache headers. The next nearby user gets a hit.",
+          "nodes": [],
+          "edges": [],
+          "flow": [
+            "e3",
+            "e2"
+          ],
+          "focus": [
+            "edge",
+            "sh"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "How much load the origin avoids",
+      "inputs": [
+        {
+          "id": "gbps",
+          "label": "Peak outbound traffic (Gbit/s)",
+          "value": 400
+        },
+        {
+          "id": "edgehit",
+          "label": "Edge hit ratio (0 to 1)",
+          "value": 0.9
+        },
+        {
+          "id": "shhit",
+          "label": "Shield hit ratio on edge misses (0 to 1)",
+          "value": 0.8
+        }
+      ],
+      "outputs": [
+        {
+          "id": "miss",
+          "label": "Traffic past the edge (Gbit/s)",
+          "formula": "gbps * (1 - edgehit)",
+          "fmt": "num"
+        },
+        {
+          "label": "Traffic reaching the origin (Gbit/s)",
+          "formula": "miss * (1 - shhit)",
+          "fmt": "num",
+          "note": "From 400 down to 8 Gbit/s: the origin is sized for a fraction of the edge traffic."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Cache-Control headers you should know",
+      "columns": [
+        "Header or directive",
+        "Meaning",
+        "Use"
+      ],
+      "rows": [
+        [
+          "`max-age=N`",
+          "Cache for N seconds in browsers and shared caches",
+          "Static assets, with long values"
+        ],
+        [
+          "`s-maxage=N`",
+          "Like max-age but only for shared caches such as the CDN",
+          "Short browser life, longer CDN life"
+        ],
+        [
+          "`no-store`",
+          "Never store the response",
+          "Sensitive data"
+        ],
+        [
+          "`no-cache`",
+          "Store, but revalidate with the origin before reuse",
+          "Content that must be fresh but can use a conditional request"
+        ],
+        [
+          "`private`",
+          "Only the user's browser may cache it, not a CDN",
+          "Per-user responses"
+        ],
+        [
+          "`stale-while-revalidate=N`",
+          "Serve a stale copy for N seconds while refreshing in the background",
+          "Low latency with bounded staleness"
+        ],
+        [
+          "`ETag` and `If-None-Match`",
+          "Revalidation: origin answers 304 Not Modified with no body if unchanged",
+          "Cheap freshness checks"
+        ],
+        [
+          "`stale-if-error=N`",
+          "Serve a stale copy for N seconds if the origin returns an error or is unreachable",
+          "Keeps pages up during an origin outage"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Pull or push",
+      "decision": "How does content get to the edge?",
+      "pick": "Pull",
+      "options": [
+        {
+          "name": "Pull (on demand)",
+          "pros": "Zero setup: the edge fetches and caches on the first request. Only requested content takes space.",
+          "cons": "The first user for each file at each POP pays the miss. A cold cache after a purge sends a burst to the origin."
+        },
+        {
+          "name": "Push (pre-populate)",
+          "pros": "Large launches or big files are already in place, so there is no cold start.",
+          "cons": "You manage uploads and storage, and may push files nobody requests."
+        }
+      ],
+      "why": "Pull covers most sites. Pre-warm or push for known big events such as a game release or a live video start."
+    },
+    {
+      "type": "callout",
+      "tone": "tip",
+      "title": "The standard way to avoid invalidation",
+      "body": "Put a content hash in the file name (app.3f9a1c.js) and give it a one-year max-age with `immutable`. A new release has a new name, so there is nothing to purge. Keep the HTML that references it on a short lifetime."
+    },
+    {
+      "type": "text",
+      "heading": "What a CDN is good and bad at",
+      "body": "Excellent for static assets, images, downloads, video segments and cacheable API responses. For dynamic, personalised pages it can still help by terminating TLS near the user, reusing warm connections to the origin, and caching fragments, but the content itself is not cached. Large video uses a CDN with chunked streaming, where each short segment is just another cacheable file.\n\nPrivate content (paid downloads) is protected with **signed URLs or cookies** that carry an expiry and a signature the edge verifies, so a link cannot be shared forever."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "Caching responses that vary per user without a `Vary` header or private directive, which leaks one user's data to another. Including volatile query strings or cookies in the cache key so nothing ever hits. Relying on purge for correctness, since global purge takes seconds to minutes."
+    },
+    {
+      "type": "text",
+      "heading": "Worked example: hit ratio is about bytes, not requests",
+      "body": "A site serves 1,000 requests per second. 900 are for small icons of 5 KB and 100 are for video segments of 2 MB. The icons hit at 99 percent but the segments only at 70 percent. By request count the hit ratio is (891 + 70) / 1,000, about 96 percent. By bytes, icons are 4.5 MB per second and segments 200 MB per second, so the byte hit ratio is (4.4 + 140) / 204.5, about 70 percent. The origin bandwidth bill follows the byte ratio. Track both, and spend tuning effort on large objects."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Cache poisoning and unkeyed inputs",
+      "body": "If a response depends on a header that is not part of the cache key (for example `X-Forwarded-Host`), an attacker can request the page with a malicious value and the CDN stores the poisoned copy for everyone. Strip or ignore headers the origin does not need, and list every header that changes the response in `Vary` or in the cache key."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How do you invalidate content quickly?",
+          "a": "Use versioned file names first. For the rest, send a purge by URL, tag or prefix through the CDN API, and keep TTLs short for anything that must change fast. Purge propagation is not instant."
+        },
+        {
+          "q": "What is the cache key and why does it matter?",
+          "a": "The fields that identify a cached object: usually host, path and selected query parameters or headers. Too broad and you serve the wrong variant; too narrow (adding tracking parameters) and the hit ratio collapses."
+        },
+        {
+          "q": "How does a CDN route users to the nearest POP?",
+          "a": "DNS-based steering returns a different address by resolver location, or anycast advertises the same IP from every POP so network routing delivers to the closest."
+        },
+        {
+          "q": "What is an origin shield?",
+          "a": "A designated mid-tier cache that sits between all edge POPs and the origin, so concurrent misses from many POPs become one request, raising the hit ratio and protecting the origin."
+        },
+        {
+          "q": "How would you serve live or on-demand video?",
+          "a": "Encode into several bitrates and cut into short segments listed in a manifest (HLS or DASH). The CDN caches segments; the player picks the bitrate that fits its bandwidth. Live manifests have very short TTLs."
+        },
+        {
+          "q": "What if the CDN is down or the origin is?",
+          "a": "For CDN failure, use multiple CDNs with DNS failover. For origin failure, serve stale content (stale-if-error) while the origin recovers."
+        },
+        {
+          "q": "Does a CDN help uploads or dynamic APIs?",
+          "a": "Somewhat: connections terminate near the user and ride a fast backbone to the origin, reducing handshake latency. The response is not cached unless you mark it cacheable."
+        },
+        {
+          "q": "What is request collapsing?",
+          "a": "When many users ask for the same uncached object at once, the edge sends one request to the origin and holds the others until it returns. Without it, a purge or a viral object causes a stampede of identical origin fetches."
+        },
+        {
+          "q": "How does a CDN help against a DDoS attack?",
+          "a": "The edge fleet has far more aggregate bandwidth than one origin, absorbs volumetric floods at many locations, filters bad traffic, and hides the origin address. The origin must still be reachable only from the CDN, otherwise attackers bypass it."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Three benefits of a CDN?",
+          "back": "Lower latency, less origin load and bandwidth, better resilience to spikes."
+        },
+        {
+          "front": "What does an origin shield do?",
+          "back": "Collapses cache misses from many edges into one request to the origin."
+        },
+        {
+          "front": "How to avoid purging static assets?",
+          "back": "Put a content hash in the file name and cache it for a year."
+        },
+        {
+          "front": "Cache-Control: private means what?",
+          "back": "Only the end user's browser may store it, not shared caches."
+        }
+      ]
+    }
+  ]
+}

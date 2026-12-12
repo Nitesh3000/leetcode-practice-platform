@@ -1,0 +1,75 @@
+{
+  "title": "Design Google Maps and a proximity service",
+  "track": "System design",
+  "kind": "design",
+  "level": "Hard",
+  "position": 609,
+  "summary": "Find places near a point, draw the map, and compute a route with an arrival time. Three different problems hide inside one question: spatial search, map tiles and shortest paths.",
+  "blocks": [
+    {"type": "text", "heading": "Split the problem before you draw", "body": "Say out loud that this is three systems that share a client. **Nearby search** answers \"coffee shops within 2 km\". **Map display** serves the picture. **Routing** finds a path and an arrival time. Ask which the interviewer cares about, and confirm scale: how many places, how many users, whether live traffic is in scope.\n\nAssumptions for this lesson: **200 million places**, **50 million daily users**, each runs about 4 searches a day, places change slowly (a few updates per second overall), and the road graph is updated in batches, not live."},
+    {"type": "calc", "heading": "Back-of-envelope numbers", "inputs": [
+      {"id": "places", "label": "Places in the index", "value": 200000000},
+      {"id": "dau", "label": "Daily active users", "value": 50000000},
+      {"id": "per", "label": "Searches per user per day", "value": 4},
+      {"id": "pbytes", "label": "Bytes per place record", "value": 1000},
+      {"id": "ibytes", "label": "Bytes per index entry", "value": 16}
+    ], "outputs": [
+      {"id": "qps", "label": "Search queries per second", "formula": "dau * per / 86400", "fmt": "num", "note": "Peak is two to three times the average."},
+      {"label": "Place data in total", "formula": "places * pbytes", "fmt": "bytes", "note": "Fits on a few machines, so storage is not the hard part."},
+      {"label": "Geo index size", "formula": "places * ibytes", "fmt": "bytes", "note": "An id plus a cell key per place. Small enough to hold in memory on each replica."}
+    ]},
+    {"type": "diagram", "heading": "The three paths", "caption": "Search, routing and tiles are separate services behind one gateway.", "alt": "Maps architecture", "nodes": [
+      {"id": "c", "kind": "client", "label": "Phone app", "x": 70, "y": 160},
+      {"id": "gw", "kind": "lb", "label": "API gateway", "x": 250, "y": 160},
+      {"id": "ps", "kind": "service", "label": "Place search", "x": 430, "y": 60},
+      {"id": "geo", "kind": "db", "label": "Geo index", "sub": "cell to places", "x": 610, "y": 60},
+      {"id": "rt", "kind": "service", "label": "Routing", "sub": "path and ETA", "x": 430, "y": 160},
+      {"id": "gr", "kind": "blob", "label": "Road graph", "sub": "partitioned", "x": 610, "y": 160},
+      {"id": "tl", "kind": "service", "label": "Tile service", "x": 430, "y": 260},
+      {"id": "cdn", "kind": "cdn", "label": "Tile CDN", "sub": "pre-rendered", "x": 610, "y": 260}
+    ], "edges": [
+      {"id": "e1", "from": "c", "to": "gw"},
+      {"id": "e2", "from": "gw", "to": "ps", "label": "nearby"},
+      {"id": "e3", "from": "ps", "to": "geo", "label": "cells"},
+      {"id": "e4", "from": "gw", "to": "rt", "label": "route"},
+      {"id": "e5", "from": "rt", "to": "gr"},
+      {"id": "e6", "from": "gw", "to": "tl", "label": "tiles"},
+      {"id": "e7", "from": "tl", "to": "cdn"}
+    ], "steps": [
+      {"title": "One entry point", "text": "The app talks to a gateway that routes by request type. The three workloads scale very differently, so they never share a service.", "nodes": ["c", "gw"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Nearby search is a service of its own", "text": "The search service turns a point and radius into a small set of grid cells, then asks the index for the places in those cells.", "nodes": ["ps"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "The geo index maps cells to places", "text": "Each place is stored under the key of the cell that holds it. A lookup reads a handful of keys, filters by exact distance, ranks and returns.", "nodes": ["geo"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Routing runs on a graph", "text": "Roads are edges with a cost. The routing service finds a cheap path using the graph, which is cut into regions so no single machine holds the world.", "nodes": ["rt", "gr"], "edges": ["e4", "e5"], "flow": ["e4", "e5"]},
+      {"title": "Tiles are mostly static files", "text": "The map is cut into square tiles per zoom level, rendered ahead of time and cached at the edge. The origin only sees misses.", "nodes": ["tl", "cdn"], "edges": ["e6", "e7"], "flow": ["e6", "e7"]}
+    ]},
+    {"type": "tradeoff", "heading": "How to index places in space", "decision": "A B-tree on latitude and longitude cannot answer a radius query well, because it sorts on one axis and scans the other. You need a structure that keeps nearby points together.", "pick": "Geohash", "options": [
+      {"name": "Geohash", "pros": "A string key, so any key-value store or ordinary index works. A shared prefix means nearby. Easy to shard by prefix.", "cons": "Cells are fixed size. Near cell edges you must also query the 8 neighbours. Density varies a lot between a city and a desert."},
+      {"name": "Quadtree", "pros": "Splits only where the data is dense, so a busy city gets small cells and an ocean gets one. Good for variable density.", "cons": "An in-memory tree to build and keep in sync on every server. Harder to shard and to update live."},
+      {"name": "S2 or H3 cells", "pros": "Cells of near-equal area, good behaviour at the poles and date line, hierarchical cell ids.", "cons": "A library to learn and explain. More machinery than a first answer needs."}
+    ], "why": "Geohash is the simplest to defend in an interview: it fits a plain database, and you can choose the precision from the search radius. Mention quadtrees for uneven density and S2 as the production-grade option."},
+    {"type": "table", "heading": "Geohash length against cell size", "columns": ["Characters", "Approx cell size", "Use for"], "rows": [
+      ["5", "about 5 km by 5 km", "City-wide search"],
+      ["6", "about 1.2 km by 0.6 km", "Neighbourhood search"],
+      ["7", "about 150 m by 150 m", "Walking distance"]
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Common mistake", "body": "Querying only the cell that contains the user misses places just across a cell border. Always query the cell and its 8 neighbours, then filter by true distance. If the result is too few, drop one character of precision and widen."},
+    {"type": "text", "heading": "Routing at scale", "body": "Plain Dijkstra explores a huge area for a long trip, which is too slow per request. The standard answers, in rising order of effort:\n\n**A\\* search** adds a straight-line estimate to the goal and explores fewer nodes. **Contraction hierarchies** preprocess the graph by adding shortcut edges that skip minor streets, so a query touches a few hundred nodes and answers in milliseconds. Preprocessing is slow, so it runs as a batch job and the new graph is swapped in.\n\n**ETA** is the path cost using live speed per road segment, fed from phone location pings aggregated per segment and smoothed with historical speed for that hour and weekday. Re-estimate the ETA during the trip, and reroute only when the gain is clear."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "How do you shard the geo index?", "a": "Shard by geohash prefix so one search touches one or two shards. Hot prefixes such as a city centre get more replicas or a longer prefix. Place data itself is small, so replicating the whole index is also an option."},
+      {"q": "How do you handle a new place or an edit?", "a": "Write to the primary place store, then update the geo index asynchronously. Search can lag by seconds, which is fine. The index is derived data and can always be rebuilt from the store."},
+      {"q": "Why not a SQL query with a bounding box?", "a": "A bounding box on two indexed columns still scans a wide strip of one axis. A spatial index such as PostGIS GiST works at modest scale. At this scale a cell key lookup is simpler to shard and cache."},
+      {"q": "How is the road graph stored for a whole country?", "a": "Partition it into regions, keep border nodes connected, and route within a region first, using a coarse graph between regions for long trips. Each routing worker keeps its regions in memory."},
+      {"q": "How do you add live traffic?", "a": "Phones report position and speed. A stream job maps each ping to a road segment and updates the average speed per segment every minute. Routing reads those speeds as edge costs, with a fallback to historical values."},
+      {"q": "How do you serve a map for the whole world cheaply?", "a": "Pre-render tiles per zoom level (zoom z has 4 to the power z tiles) or ship vector tiles that the client draws. Cache at the CDN with long expiry and a version in the URL, so a map update is a new path."},
+      {"q": "How do you rank nearby results?", "a": "Filter by exact distance first, then score by distance, rating, popularity and whether the place is open now. Keep ranking in the search service, not the index."},
+      {"q": "What happens at the poles or the date line?", "a": "Geohash cells distort near the poles and neighbours wrap across the date line. Use S2 or H3 if that matters, or handle the wrap explicitly."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Why query the 8 neighbouring cells in a geohash search?", "back": "The point may sit near a cell edge, and the nearest places can lie in the adjacent cell."},
+      {"front": "Which index adapts to uneven place density?", "back": "A quadtree, which splits only the cells that hold too many points."},
+      {"front": "What makes routing fast on a large graph?", "back": "Contraction hierarchies: precomputed shortcut edges, so queries touch few nodes."},
+      {"front": "How many tiles exist at zoom level z?", "back": "4 to the power z, since each zoom splits every tile into four."},
+      {"front": "Where does ETA come from?", "back": "The sum of road segment lengths divided by live or historical speed per segment."}
+    ]}
+  ]
+}

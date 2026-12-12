@@ -1,0 +1,443 @@
+{
+  "title": "NLP basics: from bag of words to transformers",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 41,
+  "summary": "Text must become numbers. Follow the path from counting words, to TF-IDF, to word vectors, to contextual transformer embeddings, and understand what each step fixed and why transformers won.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "The central problem",
+      "body": "Models need numbers, but text is a variable-length string with meaning that depends on order and context. Every method in this lesson is a different answer to the question: **how do we turn text into vectors that keep the meaning we care about?**\n\nPreparation comes first. **Tokenisation** splits text into units. **Normalisation** (lower-casing, removing punctuation) reduces variety. **Stop words** (`the`, `of`) are sometimes dropped. **Stemming** chops word endings crudely (`running` to `run`), while **lemmatisation** uses a dictionary to find the base form (`better` to `good`). Modern pipelines often skip stemming and stop word removal because subword tokenisers and neural models cope with them."
+    },
+    {
+      "type": "diagram",
+      "heading": "The road from counts to context",
+      "caption": "Each step fixed a weakness of the one before it.",
+      "alt": "Evolution of text representations",
+      "nodes": [
+        {
+          "id": "t",
+          "kind": "db",
+          "label": "Raw text",
+          "sub": "strings",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "id": "tk",
+          "kind": "service",
+          "label": "Tokenise",
+          "sub": "words or subwords",
+          "x": 310,
+          "y": 90
+        },
+        {
+          "id": "bw",
+          "kind": "ml",
+          "label": "Bag of words",
+          "sub": "counts",
+          "x": 530,
+          "y": 90
+        },
+        {
+          "id": "tf",
+          "kind": "ml",
+          "label": "TF-IDF",
+          "sub": "weighted counts",
+          "x": 750,
+          "y": 90
+        },
+        {
+          "id": "wv",
+          "kind": "ml",
+          "label": "Word vectors",
+          "sub": "one per word",
+          "x": 530,
+          "y": 270
+        },
+        {
+          "id": "cx",
+          "kind": "ml",
+          "label": "Transformer",
+          "sub": "per-context vector",
+          "x": 310,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "t",
+          "to": "tk"
+        },
+        {
+          "id": "e2",
+          "from": "tk",
+          "to": "bw"
+        },
+        {
+          "id": "e3",
+          "from": "bw",
+          "to": "tf",
+          "label": "downweight common"
+        },
+        {
+          "id": "e4",
+          "from": "tf",
+          "to": "wv",
+          "label": "learn meaning"
+        },
+        {
+          "id": "e5",
+          "from": "wv",
+          "to": "cx",
+          "label": "add context"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Split text into tokens",
+          "text": "Words, or pieces of words (byte-pair encoding, WordPiece). Subwords keep the vocabulary finite and let the model build rare or new words from pieces.",
+          "nodes": [
+            "t",
+            "tk"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Bag of words: count them",
+          "text": "Make one column per vocabulary word and record how often each appears. Simple and surprisingly strong, but order is lost (`dog bites man` equals `man bites dog`) and vectors are huge and mostly zeros.",
+          "nodes": [
+            "bw"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "TF-IDF: care about rare words",
+          "text": "Common words appear everywhere and say little. TF-IDF multiplies the term frequency by an inverse document frequency, so a word that is frequent here but rare elsewhere scores high.",
+          "nodes": [
+            "tf"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Word vectors: meaning as position",
+          "text": "Dense vectors of 100 to 300 numbers, learned so that words used in similar contexts get similar vectors. `good` and `great` end up close, which counting can never do.",
+          "nodes": [
+            "wv"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Transformers: a vector for each use",
+          "text": "A word vector is fixed, so `bank` of a river and `bank` for money share one. A transformer recomputes each token's vector from its whole sentence, so the same word gets different vectors in different contexts.",
+          "nodes": [
+            "cx"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "TF-IDF by hand",
+      "columns": [
+        "Documents containing the word (out of 1000)",
+        "IDF = ln(1000 / df)",
+        "Reading"
+      ],
+      "rows": [
+        [
+          "1000 (every document)",
+          "0",
+          "Carries no information, drops out"
+        ],
+        [
+          "100",
+          "2.30",
+          "Fairly common"
+        ],
+        [
+          "10",
+          "4.61",
+          "Distinctive"
+        ],
+        [
+          "1",
+          "6.91",
+          "Extremely specific"
+        ]
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "TF-IDF score for one word in one document",
+      "inputs": [
+        {
+          "id": "cnt",
+          "label": "Times the word appears in the document",
+          "value": 3
+        },
+        {
+          "id": "len",
+          "label": "Words in the document",
+          "value": 100
+        },
+        {
+          "id": "idf",
+          "label": "IDF of the word (ln(1000/10) = 4.61)",
+          "value": 4.61
+        }
+      ],
+      "outputs": [
+        {
+          "id": "tfv",
+          "label": "Term frequency",
+          "formula": "cnt / len",
+          "fmt": "num"
+        },
+        {
+          "label": "TF-IDF",
+          "formula": "tfv * idf",
+          "fmt": "num",
+          "note": "Frequent in this document and rare in the collection gives a high score. Libraries use slightly different smoothing, but the idea is the same."
+        }
+      ]
+    },
+    {
+      "type": "widget",
+      "name": "embedding-space",
+      "heading": "Word vectors: closeness is meaning",
+      "caption": "Compare cosine similarity with plain distance. Cosine looks at direction, which is why it is the usual choice for comparing text vectors."
+    },
+    {
+      "type": "text",
+      "heading": "How word vectors are learned",
+      "body": "**Word2vec** trains a tiny network on a prediction game over a large text. In **skip-gram**, the model sees a word and predicts the words around it. In **CBOW** it sees the surrounding words and predicts the middle one. Training with **negative sampling** makes this cheap: for each real word pair, the model also sees a few random wrong pairs and must tell them apart. The vectors that fall out of this are the by-product, and words with similar contexts end up with similar vectors.\n\n**GloVe** reaches a similar result by factorising word co-occurrence counts. **fastText** gives each word the sum of its character n-gram vectors, so it can produce a vector for words it never saw, and handles typos and rich morphology.\n\nThe famous example, `king - man + woman` lands near `queen`, shows that directions in the space can carry meaning such as gender. It works loosely and is not a guarantee."
+    },
+    {
+      "type": "widget",
+      "name": "bpe-merge",
+      "heading": "How subword tokenisers build their vocabulary",
+      "caption": "Byte-pair encoding starts from characters and keeps merging the most frequent adjacent pair. Frequent words become one token, and rare words split into pieces."
+    },
+    {
+      "type": "table",
+      "heading": "Representation compared",
+      "columns": [
+        "Method",
+        "Vector",
+        "Captures",
+        "Misses"
+      ],
+      "rows": [
+        [
+          "Bag of words",
+          "Sparse counts, vocabulary-sized",
+          "Which words appear",
+          "Order, synonyms, meaning"
+        ],
+        [
+          "N-grams (word pairs and triples)",
+          "Sparse counts of short phrases",
+          "Some local order, such as `not good`",
+          "Explodes in size, still no meaning"
+        ],
+        [
+          "TF-IDF",
+          "Sparse weighted counts",
+          "Which words are distinctive",
+          "Order, synonyms"
+        ],
+        [
+          "Word2vec, GloVe, fastText",
+          "Dense, 100 to 300 numbers",
+          "Similarity, analogies",
+          "Context: one vector per word, however it is used"
+        ],
+        [
+          "Transformer embeddings (BERT and similar)",
+          "Dense, per token and per sentence",
+          "Context, order, long-range links",
+          "Costs more compute, needs pretraining data"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "BM25: the search-engine version of TF-IDF",
+      "body": "Plain TF-IDF lets a word's score grow with its count, so a page that repeats a term 30 times beats one that uses it 3 times by ten. **BM25** adds two corrections. Term frequency **saturates**: the factor is `tf * (k1 + 1) / (tf + k1 * (1 - b + b * len / avglen))`. With `k1 = 1.2` and a document of average length, 3 occurrences give 1.57 and 30 occurrences give only 2.12, and the factor can never pass 2.2. And it **normalises for length** through `b` (often 0.75), so a long page does not win only by containing more words. This is why BM25 is still the default keyword ranker, and why hybrid search pairs it with embeddings."
+    },
+    {
+      "type": "table",
+      "heading": "Common tasks and how they are scored",
+      "columns": [
+        "Task",
+        "Output",
+        "Usual metric",
+        "Watch out for"
+      ],
+      "rows": [
+        [
+          "Text classification",
+          "One label per text",
+          "Precision, recall, F1 (macro-averaged if classes are uneven)",
+          "Accuracy hides a rare class: 99 percent accuracy when 99 percent of texts are negative"
+        ],
+        [
+          "Sequence labelling (named entities)",
+          "A tag per token",
+          "Entity-level F1",
+          "Token-level scores overstate quality when entities span several tokens"
+        ],
+        [
+          "Translation, summarisation",
+          "Generated text",
+          "BLEU, ROUGE, learned metrics, human review",
+          "Overlap scores reward copying and miss correct paraphrases"
+        ],
+        [
+          "Language modelling",
+          "Next-token probabilities",
+          "Perplexity",
+          "Only comparable between models that share a tokeniser"
+        ],
+        [
+          "Retrieval, search",
+          "Ranked documents",
+          "Recall at k, MRR, nDCG",
+          "Needs relevance judgements, which are costly to collect"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "decision": "You must classify support tickets by topic. What do you build first?",
+      "pick": "TF-IDF with logistic regression as a baseline, then a fine-tuned transformer if it is not enough",
+      "options": [
+        {
+          "name": "TF-IDF plus linear model",
+          "pros": "Trains in seconds on a laptop, tiny, easy to explain from the top words, a surprisingly hard baseline to beat on topic classification.",
+          "cons": "Misses synonyms and word order, struggles with sentiment, negation and short texts."
+        },
+        {
+          "name": "Averaged word vectors plus classifier",
+          "pros": "Captures similarity, works with a little labelled data.",
+          "cons": "Averaging loses order. One vector per word ignores context."
+        },
+        {
+          "name": "Fine-tuned transformer",
+          "pros": "Best accuracy on most tasks, understands context, needs few labelled examples after pretraining.",
+          "cons": "Slower, needs a GPU for training, harder to explain, bigger serving cost."
+        }
+      ],
+      "why": "Start simple to find out how hard the task is, and only pay for a transformer when the baseline's errors show a need for context."
+    },
+    {
+      "type": "text",
+      "heading": "Why transformers won",
+      "body": "- **Context:** each token's vector depends on everything around it, which solves polysemy (one word, many meanings) and uses word order.\n- **Pretraining:** train once on huge unlabelled text (predict masked words, or the next word), then adapt to a task with little labelled data. Before this, every task needed its own data and features.\n- **Parallelism:** attention processes all tokens at once, unlike recurrent networks, so training scales to enormous data and models.\n- **Subword tokens:** a fixed vocabulary of pieces handles any text, including new words and misspellings.\n- **One model, many tasks:** the same pretrained network is fine-tuned or prompted for classification, search, summarisation and question answering.\n\nThe lesson on transformers and attention shows the mechanism in detail."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "Fitting TF-IDF on the whole dataset before splitting, so the test set influences the vocabulary and IDF values. Removing stop words for a task where they matter, such as negation (`not`) in sentiment. Comparing documents with raw counts and Euclidean distance, where long documents look different from short ones: normalise lengths or use cosine similarity."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What is the difference between stemming and lemmatisation?",
+          "a": "A stemmer applies fast rules to chop endings and can produce non-words (`studies` becomes `studi`). A lemmatiser uses vocabulary and grammar to return a real base word (`studies` becomes `study`), so it is slower but cleaner."
+        },
+        {
+          "q": "Why does TF-IDF use a logarithm in the IDF?",
+          "a": "It dampens the effect: a word in 1 document out of a million is not a million times more informative than one in 10, so the log compresses the scale. It also makes a word in every document score zero."
+        },
+        {
+          "q": "What are the limits of bag of words?",
+          "a": "No word order, no meaning for synonyms, very high dimensions with mostly zeros, and out-of-vocabulary words at test time are ignored."
+        },
+        {
+          "q": "How does word2vec learn, and why does it capture meaning?",
+          "a": "It predicts context words from a centre word (skip-gram) with negative sampling. Words that appear in similar contexts must produce similar predictions, so their vectors move together. This is the distributional idea: you shall know a word by the company it keeps."
+        },
+        {
+          "q": "Static versus contextual embeddings?",
+          "a": "Static embeddings give one vector per word type, so `bank` has a single vector. Contextual embeddings from a transformer give a different vector for each occurrence, depending on the sentence."
+        },
+        {
+          "q": "How do you handle words not in the vocabulary?",
+          "a": "Use subword tokens (byte-pair encoding or WordPiece) so any word is built from known pieces, or fastText with character n-grams. A plain word-level vocabulary needs an unknown token, which loses information."
+        },
+        {
+          "q": "BERT versus GPT?",
+          "a": "BERT is an encoder trained to fill in masked words using both left and right context, so it is strong for understanding tasks such as classification and search. GPT is a decoder trained to predict the next token from the left context only, so it generates text."
+        },
+        {
+          "q": "How would you measure the similarity of two sentences?",
+          "a": "Embed each (with a sentence-embedding model, or averaged word vectors, or TF-IDF) and take the cosine similarity. For ranking at scale, store the vectors in an approximate nearest-neighbour index."
+        },
+        {
+          "q": "Why is dot product or cosine used on embeddings rather than Euclidean distance on raw counts?",
+          "a": "Raw count vectors grow with document length, so a long and a short document on the same topic look far apart in Euclidean terms. Cosine compares direction only. When embeddings are normalised to length 1, cosine, dot product and Euclidean distance give the same ranking."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "TF-IDF in words?",
+          "back": "How often a word appears in this document, times how rare it is across all documents."
+        },
+        {
+          "front": "What does skip-gram predict?",
+          "back": "The surrounding context words, given the centre word."
+        },
+        {
+          "front": "Why subword tokenisation?",
+          "back": "A finite vocabulary that can still represent any word, including rare and new ones."
+        },
+        {
+          "front": "Biggest weakness of word2vec?",
+          "back": "One fixed vector per word, so it cannot tell word senses apart."
+        },
+        {
+          "front": "Which similarity measure is standard for text vectors?",
+          "back": "Cosine similarity."
+        }
+      ]
+    }
+  ]
+}

@@ -50,6 +50,7 @@ const guard = fn => async (...a) => { try { return await fn(...a); } catch (e) {
 /* ------------------------------------------------------------------ router */
 const routes = [
   [/^#\/?$/, viewDash], [/^#\/problems$/, viewList], [/^#\/p\/([a-z0-9-]+)$/, viewProblem],
+  [/^#\/learn\/?$/, viewLearn], [/^#\/learn\/([a-z0-9-]+)$/, viewLesson],
   [/^#\/review$/, viewReview], [/^#\/new$/, viewNew], [/^#\/login$/, viewLogin], [/^#\/account$/, viewAccount],
 ];
 async function route() {
@@ -71,7 +72,8 @@ window.addEventListener("hashchange", route);
 
 /* --------------------------------------------------------------- dashboard */
 async function viewDash() {
-  const [s, next] = await Promise.all([api("GET", "/api/stats"), api("GET", "/api/suggestions").catch(() => [])]);
+  const [s, next, lessons] = await Promise.all([api("GET", "/api/stats"), api("GET", "/api/suggestions").catch(() => []), api("GET", "/api/learn").catch(() => [])]);
+  const lstudy = lessons.filter(l => l.status === "studying"), lnext = lstudy[0] || lessons.find(l => l.status === "todo"), lconf = lessons.filter(l => l.status === "confident").length;
   const t = s.totals, pct = t.problems ? Math.round(t.solved / t.problems * 100) : 0;
   const diffs = ["Easy", "Medium", "Hard", "Unknown"].filter(d => s.by_difficulty[d]).map(d => {
     const x = s.by_difficulty[d];
@@ -94,6 +96,7 @@ async function viewDash() {
       <div class="box"><h2>Reviews due</h2><div class="stat">${s.due_count}</div>${s.due_count ? '<a href="#/review">Start review →</a>' : '<span class="muted small">Nothing due today</span>'}</div>
       <div class="box"><h2>Time practised</h2><div class="stat">${dur(s.time_spent_s)}</div><span class="muted small">${t.attempted} in progress · ${t.todo} not started</span></div>
     </div>
+    ${lessons.length ? `<div class="box" style="margin-top:14px"><div class="row"><h2 style="margin:0">Learn</h2><span class="sp"></span><span class="muted small">${lconf} of ${lessons.length} lessons confident</span></div><div class="bar" style="margin:10px 0"><i style="width:${lconf / lessons.length * 100}%"></i></div>${lnext ? `<p style="margin:0">${lstudy.length ? "Pick up where you left off" : "Start with"}: <a href="#/learn/${lnext.slug}">${E(lnext.title)}</a> <span class="muted small">(${E(lnext.track)})</span></p>` : `<p class="muted" style="margin:0">Everything is marked confident. Revisit the flashcards from time to time.</p>`}</div>` : ""}
     ${next.length ? `<div class="box" style="margin-top:14px"><h2>Practice next</h2><table class="list"><tbody>${next.map(n => `<tr><td><a href="#/p/${n.slug}">${E(n.title)}</a></td><td class="diff-${E(n.difficulty)}">${E(n.difficulty)}</td><td class="muted small">${E(n.reason)}</td></tr>`).join("")}</tbody></table></div>` : ""}
     <div class="grid g2" style="margin-top:14px">
       <div class="box"><h2>Last 12 weeks</h2><div class="heat">${heat}</div>

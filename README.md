@@ -35,6 +35,10 @@ python -m pytest tests -q
 
 Covers the API in local and login mode, accounts, the suggestions engine, and the debugger pictures (the picture tests need Node). Each test uses its own temporary data folder.
 
+## Lessons
+
+The Learn page holds animated theory lessons for system design, fundamentals, software engineering and AI/ML. Add or edit a lesson as `learn/<slug>.json` (see `LEARN_SCHEMA.md`), then restart the server or run `python app/learn.py --force`; problems in a file are printed and the file is skipped.
+
 ## Authoring problems
 
 `tools/seedlib.py` (coding) and `tools/sqllib.py` (SQL) build problems whose tests come from independent oracles. Rebuild with `python tools/build_seed.py && python tools/apply_lab.py`. SQL checks: `node tools/sqlcheck.js`.

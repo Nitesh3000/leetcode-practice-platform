@@ -1,0 +1,404 @@
+{
+ "title": "Design a web crawler",
+ "track": "System design",
+ "kind": "design",
+ "level": "Medium",
+ "position": 18,
+ "summary": "Download billions of pages politely, avoid duplicates and traps, and keep content fresh. The interview checks that you think about the URL frontier, politeness per host, and deduplication at scale.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "Clarify the scope",
+   "body": "Ask what the crawl is for (search index, price monitoring, archiving), how many pages, how often to refresh, whether to handle JavaScript-rendered pages, which content types, and how long the crawl may take.\n\nAssumptions: **1 billion pages a month** for a search index, average page about **100 KB of HTML**, HTML only, and we keep the content for a few years. We must obey robots.txt and never overload a site."
+  },
+  {
+   "type": "calc",
+   "heading": "Back-of-envelope numbers",
+   "inputs": [
+    {
+     "id": "pages",
+     "label": "Pages per month",
+     "value": 1000000000
+    },
+    {
+     "id": "kb",
+     "label": "Average page size in KB",
+     "value": 100
+    },
+    {
+     "id": "years",
+     "label": "Years of content kept",
+     "value": 3
+    },
+    {
+     "id": "workers",
+     "label": "Fetches per second per crawler machine",
+     "value": 100
+    }
+   ],
+   "outputs": [
+    {
+     "id": "qps",
+     "label": "Pages per second",
+     "formula": "pages / 30 / 86400",
+     "fmt": "num",
+     "note": "About 385 pages a second on average. Peaks and recrawls need several times that."
+    },
+    {
+     "label": "Crawler machines needed",
+     "formula": "qps / workers",
+     "fmt": "num",
+     "note": "Only about four machines at 100 fetches per second each, so the crawl rate is easy; real fleets are larger for parsing, retries, rendering, recrawls and failure headroom. Fetching is I/O bound, so use async I/O."
+    },
+    {
+     "label": "Storage for page content",
+     "formula": "pages * 12 * years * kb * 1000",
+     "fmt": "bytes",
+     "note": "About 3.6 PB for three years of monthly crawls before compression. HTML compresses several times, and duplicate pages are stored once, so plan for around a petabyte of object storage."
+    },
+    {
+     "label": "Download bandwidth in bytes per second",
+     "formula": "qps * kb * 1000",
+     "fmt": "bytes",
+     "note": "Roughly 300 megabits per second, which one good network link carries. The limit is politeness per site, not bandwidth."
+    }
+   ]
+  },
+  {
+   "type": "diagram",
+   "heading": "The crawl loop",
+   "caption": "Press Play, or click the numbered dots to jump around.",
+   "alt": "Web crawler architecture",
+   "nodes": [
+    {
+     "id": "seed",
+     "kind": "external",
+     "label": "Seed URLs",
+     "x": 70,
+     "y": 150
+    },
+    {
+     "id": "fr",
+     "kind": "queue",
+     "label": "URL frontier",
+     "sub": "priority, per host",
+     "x": 270,
+     "y": 150
+    },
+    {
+     "id": "f",
+     "kind": "worker",
+     "label": "Fetchers",
+     "sub": "async, polite",
+     "x": 480,
+     "y": 150
+    },
+    {
+     "id": "dns",
+     "kind": "service",
+     "label": "DNS and robots",
+     "sub": "cached",
+     "x": 480,
+     "y": 270
+    },
+    {
+     "id": "web",
+     "kind": "external",
+     "label": "The web",
+     "x": 690,
+     "y": 150
+    },
+    {
+     "id": "p",
+     "kind": "worker",
+     "label": "Parser",
+     "sub": "extract links",
+     "x": 480,
+     "y": 40
+    },
+    {
+     "id": "seen",
+     "kind": "cache",
+     "label": "Seen URLs",
+     "sub": "bloom filter",
+     "x": 270,
+     "y": 40
+    },
+    {
+     "id": "store",
+     "kind": "blob",
+     "label": "Content store",
+     "sub": "pages, hashes",
+     "x": 690,
+     "y": 40
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "seed",
+     "to": "fr",
+     "label": "start"
+    },
+    {
+     "id": "e2",
+     "from": "fr",
+     "to": "f",
+     "label": "next URL"
+    },
+    {
+     "id": "e3",
+     "from": "f",
+     "to": "dns",
+     "label": "resolve, rules"
+    },
+    {
+     "id": "e4",
+     "from": "f",
+     "to": "web",
+     "label": "GET"
+    },
+    {
+     "id": "e5",
+     "from": "f",
+     "to": "p",
+     "label": "HTML"
+    },
+    {
+     "id": "e6",
+     "from": "p",
+     "to": "store",
+     "label": "save if new"
+    },
+    {
+     "id": "e7",
+     "from": "p",
+     "to": "seen",
+     "label": "new links?"
+    },
+    {
+     "id": "e8",
+     "from": "seen",
+     "to": "fr",
+     "label": "enqueue"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Start from seed URLs",
+     "text": "The crawl begins with a list of known good pages. They go into the URL frontier, which is the to-do list of the whole system.",
+     "nodes": [
+      "seed",
+      "fr"
+     ],
+     "edges": [
+      "e1"
+     ],
+     "flow": [
+      "e1"
+     ]
+    },
+    {
+     "title": "Fetchers take work from the frontier",
+     "text": "The frontier hands out URLs so that no host is hit too often and important pages come first. This is the hardest component and where most of the design discussion goes.",
+     "nodes": [
+      "f"
+     ],
+     "edges": [
+      "e2"
+     ],
+     "flow": [
+      "e2"
+     ]
+    },
+    {
+     "title": "Resolve and check the rules",
+     "text": "A cached DNS lookup and the site's robots.txt rules are consulted before fetching. DNS can be a hidden bottleneck, so cache it locally.",
+     "nodes": [
+      "dns"
+     ],
+     "edges": [
+      "e3"
+     ],
+     "flow": [
+      "e3"
+     ]
+    },
+    {
+     "title": "Download the page",
+     "text": "The fetcher makes the HTTP request with a timeout and a size limit, follows a bounded number of redirects, and records the status.",
+     "nodes": [
+      "web"
+     ],
+     "edges": [
+      "e4"
+     ],
+     "flow": [
+      "e4"
+     ]
+    },
+    {
+     "title": "Parse and store",
+     "text": "The parser extracts text and links. A content hash detects pages already stored under another URL, so identical content is kept once.",
+     "nodes": [
+      "p",
+      "store"
+     ],
+     "edges": [
+      "e5",
+      "e6"
+     ],
+     "flow": [
+      "e5",
+      "e6"
+     ]
+    },
+    {
+     "title": "Filter new links, close the loop",
+     "text": "Extracted URLs are normalised and checked against a seen set. Only unseen URLs go back into the frontier, which is what stops the crawler running forever in circles.",
+     "nodes": [
+      "seen"
+     ],
+     "edges": [
+      "e7",
+      "e8"
+     ],
+     "flow": [
+      "e7",
+      "e8"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "heading": "Inside the URL frontier",
+   "columns": [
+    "Part",
+    "Job",
+    "Why"
+   ],
+   "rows": [
+    [
+     "**Priority queues**",
+     "Order URLs by importance and freshness need",
+     "News front pages are revisited often, old archives rarely"
+    ],
+    [
+     "**Per-host queues**",
+     "One queue per domain, one fetch at a time per host",
+     "Politeness: never hammer a single site"
+    ],
+    [
+     "**Delay timer**",
+     "Next allowed fetch time per host, from robots.txt crawl-delay or adaptive on response time",
+     "Slow sites get fewer requests"
+    ],
+    [
+     "**Persistent storage**",
+     "Frontier is mostly on disk with in-memory buffers",
+     "Billions of URLs do not fit in RAM"
+    ]
+   ]
+  },
+  {
+   "type": "tradeoff",
+   "heading": "Remembering what has been crawled",
+   "decision": "Checking billions of URLs against a seen set must be cheap.",
+   "pick": "Bloom filter in front of a store",
+   "options": [
+    {
+     "name": "Hash set in memory",
+     "pros": "Exact, trivial.",
+     "cons": "Billions of URLs cost hundreds of GB of RAM."
+    },
+    {
+     "name": "Database lookup",
+     "pros": "Exact and durable.",
+     "cons": "A random read per extracted link is too slow and loads the database."
+    },
+    {
+     "name": "Bloom filter in front of a store",
+     "pros": "Needs only bits per URL. A negative answer is certain, so most new links skip the database.",
+     "cons": "False positives mean a small share of new pages is skipped. Cannot delete entries."
+    }
+   ],
+   "why": "Use the filter to answer 'definitely new' quickly, and fall back to the exact store on a possible match if skipping a page is unacceptable."
+  },
+  {
+   "type": "text",
+   "heading": "Worked example: sizing the Bloom filter",
+   "body": "At about 10 bits per element and 7 hash functions, a Bloom filter has a false positive rate near 1 percent. For 10 billion known URLs that is 100 billion bits, about **12.5 GB**, against hundreds of GB for storing the URLs themselves, so it fits on a single large machine or is sharded by host hash.\n\nA 1 percent false positive rate means roughly 1 in 100 genuinely new URLs is judged 'seen' and skipped. For a search crawl that is usually fine, since those pages will likely be found again from another link; when it is not, confirm possible matches in the exact store."
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Crawler traps and politeness",
+   "body": "Infinite calendars, session ids in URLs and endlessly generated links can swallow a crawler. Limit depth and URLs per host, normalise URLs (strip tracking parameters, lowercase the host), and detect repeating patterns. Always honour robots.txt and send an identifying User-Agent."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-up questions you should expect",
+   "items": [
+    {
+     "q": "BFS or DFS?",
+     "a": "Breadth-first from a priority queue, because depth-first dives into one site and ends in a trap. Priority comes from page importance, so the crawl prefers valuable pages."
+    },
+    {
+     "q": "How do you detect duplicate content?",
+     "a": "Hash the page body for exact duplicates, and use a similarity fingerprint such as SimHash for near duplicates, such as mirrors and pages that differ only by an ad or timestamp."
+    },
+    {
+     "q": "How do you decide when to recrawl a page?",
+     "a": "Track how often each page changed between visits and revisit sooner when it changes often. Combine with importance, and use conditional requests (ETag or If-Modified-Since) to make unchanged pages cheap."
+    },
+    {
+     "q": "How do you distribute the crawl over many machines?",
+     "a": "Partition URLs by hash of the host, so one machine owns each host's politeness and its queue. A host-based split also keeps connections and DNS answers reusable."
+    },
+    {
+     "q": "How do you handle JavaScript-heavy pages?",
+     "a": "Fetching raw HTML misses them. A separate, much smaller pool renders pages in a headless browser, since rendering costs far more CPU, and is used only for pages that appear to need it."
+    },
+    {
+     "q": "What if a fetcher crashes mid-crawl?",
+     "a": "The frontier tracks leases: a URL handed out is only removed when the fetch is acknowledged, otherwise it returns to the queue after a timeout. Fetching is idempotent."
+    },
+    {
+     "q": "How do you avoid overloading a single site?",
+     "a": "One in-flight request per host, a delay between requests, honouring crawl-delay, and backing off when responses slow down or the site returns errors."
+    },
+    {
+     "q": "How do you handle robots.txt at scale?",
+     "a": "Fetch and cache it per host, refreshing about once a day. Treat a missing file as allow-all, and a server error as 'back off and retry later' rather than allow-all. Parse the allow and disallow rules for your user agent, and check every URL against them before it enters the fetch queue."
+    },
+    {
+     "q": "The Bloom filter fills up as the crawl grows. What do you do?",
+     "a": "False positives climb as the filter passes its design capacity. Size it for the expected total with headroom, use a scalable variant that adds new filters in layers, or rebuild it periodically from the exact store. It cannot delete, so a rebuild is also how expired URLs are dropped."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "What is the URL frontier?",
+     "back": "The prioritised to-do list of URLs, organised per host to stay polite."
+    },
+    {
+     "front": "How do you avoid infinite loops?",
+     "back": "Normalise URLs, keep a seen set, and limit depth and URLs per host."
+    },
+    {
+     "front": "Why partition crawlers by host?",
+     "back": "One machine controls the politeness and connections for each site."
+    },
+    {
+     "front": "What can a Bloom filter not do?",
+     "back": "Delete entries, and it gives false positives (never false negatives)."
+    }
+   ]
+  }
+ ]
+}

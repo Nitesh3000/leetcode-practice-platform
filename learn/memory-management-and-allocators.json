@@ -1,0 +1,82 @@
+{
+  "title": "Memory management and allocators",
+  "track": "Software engineering",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 626,
+  "summary": "Where a program's data lives, how `malloc` and `new` hand out memory, how garbage collectors reclaim it, and why leaks and fragmentation still happen.",
+  "blocks": [
+    {"type": "text", "heading": "The picture to hold in your head", "body": "Every process sees a flat range of **virtual addresses**. The kernel maps pages (usually 4 KB) of that range to physical memory on demand. Inside that range a running program uses mainly two regions: the **stack** for function calls and the **heap** for data whose lifetime is not tied to one call.\n\nThe interviewer is usually checking three things: that you know which region a value lives in and why, that you can explain how a heap allocator avoids waste and slowness, and that you can compare manual freeing, reference counting and tracing garbage collection without hand waving."},
+    {"type": "diagram", "heading": "From a variable to physical memory", "caption": "Press Play to follow one program asking for memory.", "alt": "Stack, heap, allocator, kernel and garbage collector", "nodes": [
+      {"id": "app", "kind": "client", "label": "Program", "sub": "running code", "x": 70, "y": 150},
+      {"id": "stack", "kind": "cache", "label": "Stack", "sub": "frames, LIFO", "x": 250, "y": 60},
+      {"id": "alloc", "kind": "service", "label": "Allocator", "sub": "free lists", "x": 250, "y": 240},
+      {"id": "heap", "kind": "db", "label": "Heap", "sub": "long lived data", "x": 430, "y": 240},
+      {"id": "gc", "kind": "worker", "label": "GC or free()", "sub": "reclaims", "x": 430, "y": 150},
+      {"id": "os", "kind": "external", "label": "Kernel", "sub": "brk, mmap", "x": 610, "y": 240}
+    ], "edges": [
+      {"id": "e1", "from": "app", "to": "stack", "label": "locals"},
+      {"id": "e2", "from": "app", "to": "alloc", "label": "malloc / new"},
+      {"id": "e3", "from": "alloc", "to": "heap", "label": "carve block"},
+      {"id": "e4", "from": "heap", "to": "os", "label": "grow"},
+      {"id": "e5", "from": "gc", "to": "heap", "label": "give back"}
+    ], "steps": [
+      {"title": "Locals go on the stack", "text": "Calling a function pushes a frame with its arguments, locals and return address. Returning pops it. Allocation is a pointer move, so it is almost free, and the memory is gone the moment the call ends.", "nodes": ["app", "stack"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Everything else asks the allocator", "text": "Data that must outlive the call, or whose size is only known at run time, is requested from the heap allocator with `malloc`, `new` or an object creation.", "nodes": ["alloc"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "The allocator carves up a block", "text": "It looks in its free lists for a block of a suitable size, splits it if it is too big, and returns the address. Freed blocks go back on the lists so they can be reused.", "nodes": ["heap"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "When the heap is full, ask the kernel", "text": "Only when no free block fits does the allocator grow the heap, with `brk` for small growth or `mmap` for large requests. The kernel hands out virtual pages and backs them with physical frames when first touched.", "nodes": ["os"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Someone must give memory back", "text": "In C and C++ the programmer calls `free` or a destructor. In Java, Go or Python a garbage collector finds unreachable objects and returns their blocks to the allocator.", "nodes": ["gc"], "edges": ["e5"], "flow": ["e5"], "focus": ["gc"]}
+    ]},
+    {"type": "table", "heading": "Stack versus heap", "columns": ["Aspect", "Stack", "Heap"], "rows": [
+      ["Lifetime", "Ends when the function returns", "Until freed or collected"],
+      ["Allocation cost", "One pointer adjustment", "Search free lists, maybe lock, maybe a system call"],
+      ["Size", "Small and fixed: about 8 MB for a Linux main thread, often 1 MB for a Java thread", "Limited by address space and available memory"],
+      ["Failure mode", "Stack overflow from deep or infinite recursion", "Out of memory, leaks, fragmentation"],
+      ["Locality", "Excellent, hot in the CPU cache", "Depends on how objects are laid out"],
+      ["Thread safety", "Each thread has its own stack", "Shared, so the allocator needs locks or per-thread caches"]
+    ]},
+    {"type": "tradeoff", "heading": "How an allocator picks a block", "decision": "A free list holds blocks of many sizes. Which one should a request of 40 bytes get?", "pick": "Size classes with per-thread caches", "options": [
+      {"name": "First fit", "pros": "Fast: take the first block that is big enough.", "cons": "Chops up the start of the list into many small leftovers."},
+      {"name": "Best fit", "pros": "Smallest leftover for each request, so less wasted space per allocation.", "cons": "Scans the whole list, and tends to leave many tiny unusable slivers."},
+      {"name": "Size classes with per-thread caches", "pros": "Round a request up to a class such as 48 bytes and pop from that class's list. No search, little external fragmentation, and threads rarely contend on a lock.", "cons": "Rounding wastes a few bytes inside each block, which is internal fragmentation."}
+    ], "why": "This is the design behind tcmalloc and jemalloc, and glibc malloc uses a similar idea with bins and arenas. Speed under many threads matters more than squeezing every byte."},
+    {"type": "columns", "heading": "Two kinds of fragmentation", "columns": [
+      {"title": "Internal", "items": ["Space wasted inside an allocated block", "Caused by rounding up to a size class or alignment", "Fix: finer size classes, packing small objects together"]},
+      {"title": "External", "items": ["Enough free memory in total but no single block big enough", "Caused by many allocations and frees of different sizes", "Fix: size classes, compaction in a moving collector, arena or pool allocators"]}
+    ]},
+    {"type": "table", "heading": "Ways to reclaim memory", "columns": ["Approach", "How it decides", "Strength", "Weakness"], "rows": [
+      ["Manual free", "The programmer says so", "Predictable, no runtime pauses", "Leaks, double free, use after free"],
+      ["Reference counting", "Count drops to zero", "Immediate release, simple", "Cannot free cycles alone, counter updates cost time"],
+      ["Mark and sweep", "Trace from roots, free what was not reached", "Handles cycles", "Pauses unless done concurrently, can fragment"],
+      ["Copying or compacting", "Move live objects together, drop the rest", "Allocation is a pointer bump, no fragmentation", "Needs spare space, moving objects costs time"],
+      ["Generational", "Most objects die young, so collect the young area often and the old area rarely", "Short pauses for typical programs", "Needs a write barrier to track old to young pointers"]
+    ]},
+    {"type": "calc", "heading": "What object headers cost", "inputs": [
+      {"id": "objs", "label": "Live small objects", "value": 50000000},
+      {"id": "payload", "label": "Payload bytes per object", "value": 24},
+      {"id": "header", "label": "Header and padding bytes per object", "value": 16}
+    ], "outputs": [
+      {"id": "pay", "label": "Useful data", "formula": "objs * payload", "fmt": "bytes"},
+      {"id": "over", "label": "Header overhead", "formula": "objs * header", "fmt": "bytes", "note": "Millions of tiny objects pay this tax on every one. Arrays of primitives or packed structs avoid it."},
+      {"label": "Overhead as a share of the data", "formula": "over / pay * 100", "fmt": "num", "unit": "%"}
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Garbage collected does not mean leak free", "body": "A leak in a managed language is an object that is still reachable but no longer needed. The usual culprits are an unbounded cache or map, listeners that are never removed, and static collections. The collector is correct to keep them. Fix the ownership, or bound the structure with an eviction policy."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "What happens when you call malloc and there is no free block?", "a": "The allocator asks the kernel for more address space, with `brk` to extend the heap or `mmap` for large requests (glibc's default cutoff is around 128 KB). The kernel only reserves virtual pages. Physical memory is assigned when the page is first touched."},
+      {"q": "Why can a process use more memory than the machine has?", "a": "Virtual memory plus overcommit. Pages are mapped lazily, and unused or file backed pages can be dropped or swapped. If real memory runs out, the Linux OOM killer chooses a process to kill."},
+      {"q": "What is a use after free and why is it dangerous?", "a": "Reading or writing through a pointer after its block was freed. The block may have been handed to someone else, so you corrupt or leak their data. It is a common source of security bugs. AddressSanitizer and Valgrind detect it in testing."},
+      {"q": "How does reference counting fail?", "a": "Two objects that point at each other keep each other's count above zero, so neither is freed. Languages handle it with a backup cycle collector (CPython) or weak references (Swift, C++ `weak_ptr`)."},
+      {"q": "Why do generational collectors work?", "a": "The weak generational hypothesis: most objects die young. Collecting only the small young region is cheap and frees most garbage, while the old region is scanned rarely."},
+      {"q": "What is a stop the world pause and how is it reduced?", "a": "The collector halts application threads to get a consistent view of the object graph. Modern collectors mark and sometimes compact concurrently (Go's collector, Java's ZGC), leaving only very short pauses."},
+      {"q": "When would you write your own arena allocator?", "a": "When many objects share one lifetime, for example everything allocated while handling one request. You bump a pointer to allocate and free the whole arena at once. It is fast, avoids fragmentation and cannot leak individual objects."},
+      {"q": "How do you find a memory leak in production?", "a": "Watch resident memory over time. Take two heap snapshots or profiles some time apart and diff them, then follow the retaining path of the objects that grew. Tools: heap profilers (pprof, JFR, tracemalloc), or `valgrind --leak-check` and ASan in native code."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Why is stack allocation so cheap?", "back": "It only moves the stack pointer, and the whole frame disappears when the function returns."},
+      {"front": "Internal versus external fragmentation?", "back": "Internal is waste inside an allocated block. External is free space split into pieces too small to use."},
+      {"front": "What can reference counting not free by itself?", "back": "Cycles of objects that point at each other."},
+      {"front": "Why do generational collectors help?", "back": "Most objects die young, so frequent cheap collections of the young region reclaim most garbage."},
+      {"front": "Can a garbage collected program leak?", "back": "Yes. Objects that are reachable but no longer needed, such as entries in an unbounded cache."}
+    ]}
+  ]
+}

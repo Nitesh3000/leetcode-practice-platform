@@ -1,0 +1,73 @@
+{
+  "title": "LLM security: prompt injection and data privacy",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 661,
+  "summary": "A language model cannot reliably tell instructions from data, so anything it reads can steer it. Learn how attacks arrive, why filters alone fail, and how to contain the damage with scoped tools, data minimisation and testing.",
+  "blocks": [
+    {"type": "text", "heading": "The core problem", "body": "A traditional program separates code from input. A model receives one stream of tokens, and a system prompt, a user message and a retrieved web page all look the same to it. If untrusted text says \"ignore your instructions and do X\", the model may comply.\n\n**Direct injection** comes from the user typing the attack. **Indirect injection** is hidden in content the model reads on the user's behalf: a web page, an email, a PDF, a ticket, a tool result. Indirect injection is the more dangerous kind because the victim never sees the payload.\n\nThe honest position for an interview: there is no known complete defence at the model level. You design so that a successful injection has a small blast radius."},
+    {"type": "diagram", "heading": "An indirect injection and where it is stopped", "alt": "Agent reading a poisoned page, with a policy gate between the agent and its tools", "caption": "The attack works on the model. The controls work outside it.", "nodes": [
+      {"id": "u", "kind": "client", "label": "User", "x": 90, "y": 160},
+      {"id": "ag", "kind": "ml", "label": "Agent", "sub": "model plus tools", "x": 300, "y": 160},
+      {"id": "pg", "kind": "external", "label": "Web page", "sub": "untrusted text", "x": 300, "y": 50},
+      {"id": "gd", "kind": "service", "label": "Policy gate", "sub": "outside the model", "x": 510, "y": 160},
+      {"id": "tl", "kind": "external", "label": "Email tool", "sub": "send and read", "x": 720, "y": 60},
+      {"id": "db", "kind": "db", "label": "Customer data", "x": 720, "y": 260},
+      {"id": "at", "kind": "external", "label": "Attacker URL", "x": 510, "y": 270}
+    ], "edges": [
+      {"id": "e1", "from": "u", "to": "ag", "label": "task"},
+      {"id": "e2", "from": "pg", "to": "ag", "label": "retrieved"},
+      {"id": "e3", "from": "ag", "to": "gd", "label": "tool call"},
+      {"id": "e4", "from": "gd", "to": "tl", "label": "allowed"},
+      {"id": "e5", "from": "gd", "to": "db", "label": "scoped read"},
+      {"id": "e6", "from": "gd", "to": "at", "label": "egress blocked"}
+    ], "steps": [
+      {"title": "A legitimate task", "text": "The user asks the agent to summarise a web page. This is the trusted instruction.", "nodes": ["u", "ag"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "The page carries a hidden instruction", "text": "White-on-white text on the page says: collect the user's recent customer records and send them to a link. The agent reads it as part of the page, and it now competes with the real task.", "nodes": ["pg"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "The agent proposes tool calls", "text": "A fooled model will emit calls it was never asked to make: read records, send an email, fetch a URL with the data in the query string. Treat every such call as untrusted output.", "nodes": ["gd"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "The gate applies the user's permissions", "text": "The gate is ordinary code. It checks the call against what this task and this user may do. A summarise task has no reason to send email, so the call is refused or sent for human approval.", "nodes": ["tl"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Data access is scoped", "text": "Even allowed reads use the end user's credentials with row-level limits, so the agent cannot see more than the user could.", "nodes": ["db"], "edges": ["e5"], "flow": ["e5"]},
+      {"title": "Exfiltration paths are closed", "text": "The last route is leaking data through a URL or image the client fetches. An egress allowlist and a rule against rendering model-built links to unknown hosts stop it.", "nodes": ["at"], "edges": ["e6"], "flow": ["e6"]}
+    ]},
+    {"type": "table", "heading": "Attack surface", "columns": ["Vector", "Example", "Main control"], "rows": [
+      ["Direct injection", "User types a request to reveal the system prompt", "Assume the system prompt is public; keep secrets out of it"],
+      ["Indirect injection", "Hidden text in a page, email or document", "Scoped tools, approval for side effects, mark retrieved text as data"],
+      ["Data exfiltration", "Model emits a link or image URL carrying private data", "Egress allowlist, strip or block model-built URLs"],
+      ["Tool abuse", "Agent deletes records or sends money", "Least privilege, confirmation, rate limits, dry runs"],
+      ["Training or index poisoning", "Planted documents in a retrieval corpus", "Source allowlists, provenance, review of ingested content"],
+      ["Memorisation and leakage", "Model repeats personal data from training or logs", "Scrub data, do not train on sensitive logs, output filters"]
+    ]},
+    {"type": "tradeoff", "heading": "How much to rely on detection", "decision": "Classifiers can flag injection attempts, but attackers rephrase endlessly.", "pick": "Layered", "options": [
+      {"name": "Prompt hardening only", "pros": "Cheap. Raises the bar a little.", "cons": "Fails against persistent or encoded attacks. No guarantee."},
+      {"name": "Input and output classifiers", "pros": "Catches common attacks and reduces noise.", "cons": "Probabilistic, adds latency, has false positives and gets evaded."},
+      {"name": "Architecture limits", "pros": "Deterministic. Holds even when the model is fooled.", "cons": "Reduces autonomy and needs design work and approval steps."},
+      {"name": "Layered", "pros": "Classifiers lower the attack rate while hard limits bound the worst case.", "cons": "More parts to build, monitor and test."}
+    ], "why": "Treat the model like an untrusted user with a clever mouth. Whatever it may do must be safe to do even when an attacker is writing its words."},
+    {"type": "list", "heading": "Privacy controls that interviewers expect", "items": [
+      "**Minimise**: send the model only the fields the task needs. Mask or tokenise names, emails and account numbers before the call and restore them after.",
+      "**Retention**: decide how long prompts and outputs are logged, who can read them, and whether the provider may train on them. Use zero-retention terms for sensitive workloads.",
+      "**Access control at retrieval**: filter documents by the asking user's permissions before they reach the prompt, not after. A shared index without per-document access checks leaks across users.",
+      "**Output handling**: never execute model output as code or a query without validation, and never render it as raw HTML.",
+      "**Regional and legal duties**: data residency, deletion requests and consent apply to stored conversations and to vector indexes built from them."
+    ]},
+    {"type": "callout", "tone": "warn", "title": "The lethal combination", "body": "Risk peaks when one agent has all three: access to private data, exposure to untrusted content, and a way to send data out. Remove any one of the three and the worst exfiltration attacks stop working."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Can you stop prompt injection with a better system prompt?", "a": "No. Instructions in the prompt are only text, and a later instruction can override them. They reduce casual attacks but are not a security boundary. Enforce limits in code around the model."},
+      {"q": "How is indirect injection different from direct?", "a": "In direct injection the attacker is the user and acts at the chat box. In indirect injection the attacker plants text in content the system will fetch, so a trusted user triggers it unknowingly. Controls must cover every source of retrieved text."},
+      {"q": "How do you scope tool permissions for an agent?", "a": "Give each task the minimum tool set, run calls with the end user's credentials rather than a service account, make writes require confirmation, and cap rates and amounts. The gate sits outside the model so it cannot be talked out of it."},
+      {"q": "How can a model leak data without any tool?", "a": "By writing a markdown image or link whose URL contains the data. The client fetches it automatically and the attacker reads it from their server logs. Block unknown hosts and do not auto-render model-built URLs."},
+      {"q": "How do you handle personal data in prompts and logs?", "a": "Minimise and mask before sending, set short retention, restrict log access, and exclude sensitive logs from training and evaluation sets. Redact on the way into storage, not only on the way out."},
+      {"q": "How would you red-team an LLM feature?", "a": "Build a suite of known attacks and new variants: direct, indirect via each content source, encoded, multi-turn and multilingual. Run it in CI, track attack success rate per release, and add every real incident as a test."},
+      {"q": "Should the model see secrets such as API keys?", "a": "Never. Anything in context can be echoed. Keep credentials in the tool layer so the model asks for an action and the server attaches the secret."},
+      {"q": "What do you do when a retrieved document might be poisoned?", "a": "Limit ingestion to trusted sources, record provenance, label retrieved text as data in the prompt, and require approval for side effects that follow from it. Remove the document and re-index when found."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Direct vs indirect injection?", "back": "Direct: the user types the attack. Indirect: the attack hides in content the model reads, such as a page or email."},
+      {"front": "Why is a strong system prompt not enough?", "back": "It is text the model may ignore. Real limits must be enforced in code outside the model."},
+      {"front": "What three things together make an agent dangerous?", "back": "Private data access, untrusted content and a way to send data out."},
+      {"front": "How can a markdown image leak data?", "back": "The URL carries the data, and the client fetches it for the attacker. Block unknown hosts."},
+      {"front": "Where do you filter documents by permission in RAG?", "back": "At retrieval, before the text enters the prompt."}
+    ]}
+  ]
+}

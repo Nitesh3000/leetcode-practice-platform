@@ -1,0 +1,590 @@
+{
+  "title": "Design a machine learning recommendation system",
+  "track": "System design",
+  "kind": "design",
+  "level": "Hard",
+  "position": 12,
+  "summary": "Recommend items to millions of users in milliseconds. The standard shape is retrieve, rank, then re-rank, with a feature pipeline, an offline and online metric split, and care for cold start and feedback loops.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Clarify before designing",
+      "body": "Ask: what is recommended (videos, products, posts)? Where does it appear (home page, after a purchase, email)? What is the goal metric (watch time, purchases, retention)? How big is the catalogue, how many users, how fresh must results be, and what is the latency budget?\n\nAssumptions: **100 million users**, **10 million items**, a home feed of 30 items, **20,000 requests per second** at peak, **200 ms** total budget on the server, new items must start getting shown within minutes."
+    },
+    {
+      "type": "calc",
+      "heading": "Why one model cannot score everything",
+      "inputs": [
+        {
+          "id": "items",
+          "label": "Items in catalogue",
+          "value": 10000000
+        },
+        {
+          "id": "rps",
+          "label": "Feed requests per second",
+          "value": 20000
+        },
+        {
+          "id": "cand",
+          "label": "Candidates after retrieval",
+          "value": 500
+        },
+        {
+          "id": "usec",
+          "label": "Microseconds to score one item (heavy model)",
+          "value": 50
+        },
+        {
+          "id": "shown",
+          "label": "Items shown",
+          "value": 30
+        }
+      ],
+      "outputs": [
+        {
+          "id": "all",
+          "label": "Scoring every item, seconds per request",
+          "formula": "items * usec / 1000000",
+          "fmt": "num",
+          "unit": "s",
+          "note": "About 8 minutes of compute for one request, against a 200 ms budget, so full scoring is impossible."
+        },
+        {
+          "id": "some",
+          "label": "Scoring 500 candidates, milliseconds per request",
+          "formula": "cand * usec / 1000",
+          "fmt": "num",
+          "unit": "ms",
+          "note": "Feasible, and can be batched. This is why the pipeline narrows in stages."
+        },
+        {
+          "label": "Item scores computed per second",
+          "formula": "rps * cand",
+          "fmt": "num",
+          "note": "Ten million scores a second, so ranking needs a horizontally scaled fleet with batching."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Funnel: retrieve, rank, re-rank",
+      "caption": "Each stage sees fewer items and can afford a heavier model.",
+      "alt": "Recommendation funnel",
+      "nodes": [
+        {
+          "id": "u",
+          "kind": "client",
+          "label": "User opens app",
+          "x": 90,
+          "y": 165
+        },
+        {
+          "id": "api",
+          "kind": "service",
+          "label": "Rec service",
+          "sub": "orchestrates",
+          "x": 280,
+          "y": 165
+        },
+        {
+          "id": "ret",
+          "kind": "ml",
+          "label": "Retrieval",
+          "sub": "10M to 500",
+          "x": 480,
+          "y": 60
+        },
+        {
+          "id": "fs",
+          "kind": "db",
+          "label": "Feature store",
+          "sub": "user and item",
+          "x": 480,
+          "y": 270
+        },
+        {
+          "id": "rk",
+          "kind": "ml",
+          "label": "Ranker",
+          "sub": "500 to 100",
+          "x": 690,
+          "y": 165
+        },
+        {
+          "id": "rr",
+          "kind": "service",
+          "label": "Re-ranker",
+          "sub": "rules, diversity",
+          "x": 690,
+          "y": 290
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "u",
+          "to": "api"
+        },
+        {
+          "id": "e2",
+          "from": "api",
+          "to": "ret",
+          "label": "user id"
+        },
+        {
+          "id": "e3",
+          "from": "api",
+          "to": "fs",
+          "label": "features"
+        },
+        {
+          "id": "e4",
+          "from": "ret",
+          "to": "rk",
+          "label": "candidates"
+        },
+        {
+          "id": "e5",
+          "from": "fs",
+          "to": "rk"
+        },
+        {
+          "id": "e6",
+          "from": "rk",
+          "to": "rr",
+          "label": "scored"
+        }
+      ],
+      "steps": [
+        {
+          "title": "A request arrives",
+          "text": "The service receives the user id and context such as device, time and page.",
+          "nodes": [
+            "u",
+            "api"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Retrieve a few hundred candidates fast",
+          "text": "Several sources run in parallel: nearest items to the user's embedding (two-tower model with an ANN index), recently watched item neighbours, trending, and subscriptions. Each is cheap and recall oriented.",
+          "nodes": [
+            "ret"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Fetch features",
+          "text": "The user's recent behaviour and each item's statistics come from a low-latency store. The same feature definitions are used in training to avoid skew.",
+          "nodes": [
+            "fs"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Rank with a heavier model",
+          "text": "A model predicts click, watch or purchase probability for each candidate using user, item and context features together. This stage is precision oriented.",
+          "nodes": [
+            "rk"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "title": "Re-rank for the whole page",
+          "text": "Business and quality rules shape the final list: remove seen items and policy violations, enforce diversity, boost new creators, add some exploration. The top 30 are returned.",
+          "nodes": [
+            "rr"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Closing the loop: logging, features and training",
+      "caption": "Online serving and offline training share data and feature code.",
+      "alt": "Training and feature pipeline",
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "client",
+          "label": "Client events",
+          "sub": "views, clicks",
+          "x": 90,
+          "y": 165
+        },
+        {
+          "id": "k",
+          "kind": "queue",
+          "label": "Event stream",
+          "sub": "impressions too",
+          "x": 290,
+          "y": 165
+        },
+        {
+          "id": "str",
+          "kind": "worker",
+          "label": "Stream features",
+          "sub": "last 10 minutes",
+          "x": 500,
+          "y": 60
+        },
+        {
+          "id": "lake",
+          "kind": "blob",
+          "label": "Data lake",
+          "sub": "training rows",
+          "x": 500,
+          "y": 270
+        },
+        {
+          "id": "tr",
+          "kind": "ml",
+          "label": "Training jobs",
+          "sub": "daily, hourly",
+          "x": 700,
+          "y": 270
+        },
+        {
+          "id": "on",
+          "kind": "db",
+          "label": "Online store",
+          "sub": "fast key lookups",
+          "x": 700,
+          "y": 60
+        }
+      ],
+      "edges": [
+        {
+          "id": "f1",
+          "from": "app",
+          "to": "k"
+        },
+        {
+          "id": "f2",
+          "from": "k",
+          "to": "str"
+        },
+        {
+          "id": "f3",
+          "from": "k",
+          "to": "lake",
+          "label": "log all"
+        },
+        {
+          "id": "f4",
+          "from": "lake",
+          "to": "tr"
+        },
+        {
+          "id": "f5",
+          "from": "str",
+          "to": "on",
+          "label": "write"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Log what was shown, not only what was clicked",
+          "text": "Impressions are needed to learn what users ignored. Without them, you only see positives and the model cannot learn what a bad recommendation looks like.",
+          "nodes": [
+            "app",
+            "k"
+          ],
+          "edges": [
+            "f1"
+          ],
+          "flow": [
+            "f1"
+          ]
+        },
+        {
+          "title": "Fresh features from the stream",
+          "text": "Counters such as 'items watched in the last 10 minutes' update continuously and land in the online store for serving.",
+          "nodes": [
+            "str",
+            "on"
+          ],
+          "edges": [
+            "f2",
+            "f5"
+          ],
+          "flow": [
+            "f2",
+            "f5"
+          ]
+        },
+        {
+          "title": "Build training data from the log",
+          "text": "Rows join the exact features the user saw at that time with the outcome, so there is no leakage from the future.",
+          "nodes": [
+            "lake"
+          ],
+          "edges": [
+            "f3"
+          ],
+          "flow": [
+            "f3"
+          ]
+        },
+        {
+          "title": "Train, evaluate, deploy",
+          "text": "Retrieval embeddings may refresh daily and the ranker daily or hourly. Each model passes offline checks, then shadow and A/B tests before it is promoted.",
+          "nodes": [
+            "tr"
+          ],
+          "edges": [
+            "f4"
+          ],
+          "flow": [
+            "f4"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Candidate generation methods",
+      "columns": [
+        "Method",
+        "Idea",
+        "Good for",
+        "Weakness"
+      ],
+      "rows": [
+        [
+          "**Two-tower embeddings and ANN**",
+          "Encode user and item into one space, fetch nearest items",
+          "Personalised recall from millions",
+          "Limited feature interaction, needs index refresh"
+        ],
+        [
+          "**Item to item**",
+          "Items co-watched or co-bought with a seed item",
+          "Product pages, 'because you watched'",
+          "Weak for users with no history"
+        ],
+        [
+          "**Popularity and trending**",
+          "Most viewed recently, per region or segment",
+          "Cold start, fallback",
+          "Not personalised, reinforces the popular"
+        ],
+        [
+          "**Content based**",
+          "Match item text, image or tags to user taste",
+          "New items with no clicks",
+          "Needs good metadata, narrow results"
+        ],
+        [
+          "**Collaborative filtering (matrix factorisation)**",
+          "Users who behaved alike like similar items",
+          "Dense interaction data",
+          "Fails on new users and items"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "decision": "What does the ranking model optimise?",
+      "pick": "A weighted blend of predicted outcomes",
+      "options": [
+        {
+          "name": "Click probability",
+          "pros": "Plentiful labels, simple.",
+          "cons": "Rewards clickbait and short-term attention."
+        },
+        {
+          "name": "Watch time or purchase value",
+          "pros": "Closer to real value.",
+          "cons": "Longer-tailed, noisy, favours long items."
+        },
+        {
+          "name": "Blend of several predictions (click, watch, like, hide, buy)",
+          "pros": "Balances short-term and long-term signals, tunable by product.",
+          "cons": "Weights are a business decision and need online experiments."
+        }
+      ],
+      "why": "Predict several outcomes and combine them with explicit weights, including negative signals such as 'not interested'. Validate in A/B tests on retention, not only clicks."
+    },
+    {
+      "type": "table",
+      "heading": "Hard problems and standard answers",
+      "columns": [
+        "Problem",
+        "Why it matters",
+        "Answer"
+      ],
+      "rows": [
+        [
+          "**Cold start (new user)**",
+          "No history to personalise",
+          "Onboarding choices, context such as locale and device, popular items, learn fast from the first actions"
+        ],
+        [
+          "**Cold start (new item)**",
+          "No clicks yet, so never ranked",
+          "Content-based embeddings, an exploration quota, boost for new items with a cap"
+        ],
+        [
+          "**Position bias**",
+          "Top slots get clicks regardless of quality, so the data is biased",
+          "Log position, train with position as a feature or correct with propensity weights, add randomised slots"
+        ],
+        [
+          "**Feedback loop**",
+          "Model shows what it already likes and trains on that",
+          "Exploration (random or bandit), diversity constraints, evaluate on held-out unbiased traffic"
+        ],
+        [
+          "**Popularity bias**",
+          "Rich items get richer",
+          "Debias in re-ranking, ensure long-tail exposure, measure catalogue coverage"
+        ],
+        [
+          "**Latency**",
+          "200 ms budget end to end",
+          "Parallel retrieval, precomputed embeddings, batched ranking, cached results for a few minutes, fallback list on timeout"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Offline gains do not always survive",
+      "body": "A model that improves AUC or recall offline can lose online, because offline data was produced by the old system and users react to a changed feed. Treat offline metrics as a filter, and decide launches by A/B tests on the real goal. Watch guardrail metrics such as hides, complaints and long-term retention."
+    },
+    {
+      "type": "text",
+      "heading": "Worked numbers for retrieval",
+      "body": "A two-tower model gives each of 10 million items a 128 dimensional vector. As float32 that is 10,000,000 * 128 * 4 bytes, about 5 GB, which fits in memory on one machine. An approximate nearest neighbour index returns the top 500 items in a few milliseconds with recall of 90 to 99 percent compared with exact search, depending on how much work you allow per query. The user vector comes from the user tower at request time, using recent behaviour, so it reflects what they just did. Item vectors are recomputed on a schedule and for new items as they arrive."
+    },
+    {
+      "type": "table",
+      "heading": "Training and serving must agree",
+      "columns": [
+        "Risk",
+        "What goes wrong",
+        "Guard"
+      ],
+      "rows": [
+        [
+          "Training-serving skew",
+          "A feature is computed one way in the batch pipeline and another way online, so the model sees different numbers in production",
+          "Compute features with one shared definition, and log the exact feature values used at serving time for training"
+        ],
+        [
+          "Label leakage",
+          "A feature includes information from after the event, for example a count that includes the click being predicted",
+          "Build training rows using only data from before the impression time"
+        ],
+        [
+          "Stale model",
+          "User taste and the catalogue drift",
+          "Retrain on a schedule such as daily, track online metrics per model age, and keep the previous model for rollback"
+        ],
+        [
+          "Biased negatives",
+          "Items never shown are treated as dislikes",
+          "Train on logged impressions, and sample negatives with care"
+        ]
+      ]
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Why separate retrieval and ranking?",
+          "a": "Cost. Retrieval must cover millions of items, so it uses simple models and an ANN index and aims for recall. Ranking sees a few hundred items and can use rich features and heavy models for precision. One model cannot do both within the latency budget."
+        },
+        {
+          "q": "Which offline and online metrics do you track?",
+          "a": "Offline: recall at k for retrieval, AUC, log loss and NDCG for ranking, plus calibration. Online: click rate, watch time or conversions, retention, and guardrails (hides, reports, diversity, latency). Decide launch on online results."
+        },
+        {
+          "q": "How do you serve fresh recommendations?",
+          "a": "Stream features for recent behaviour, refresh embeddings and indexes regularly, add new items to a small real-time index, and recompute the feed per request instead of long cached lists."
+        },
+        {
+          "q": "How do you avoid filter bubbles?",
+          "a": "Re-rank for diversity across topics and creators, reserve a share of slots for exploration, include a serendipity metric, and let users give explicit feedback such as 'show less of this'."
+        },
+        {
+          "q": "How do you scale to 20,000 requests per second?",
+          "a": "Stateless service replicas, sharded ANN and feature stores, batched model inference, caching of user embeddings, per-stage timeouts with a fallback list, and regional deployment close to users."
+        },
+        {
+          "q": "How do you handle explicit negative feedback and safety?",
+          "a": "Treat hides and reports as strong negative labels and apply them immediately as hard filters on the user's feed, run content policy filters before ranking and again in the re-ranker, and monitor harmful exposure rates."
+        },
+        {
+          "q": "How would you detect that the system has degraded?",
+          "a": "Monitor feature freshness and null rates, score distribution shifts, candidate counts per source, latency, and online metrics against a control group. Alert on pipeline lag, since stale features silently hurt quality."
+        },
+        {
+          "q": "The model looks better offline, and online it loses. What do you check first?",
+          "a": "Training-serving skew and feature freshness, then whether the offline set was produced by the old ranker (selection bias), whether position was handled, and whether the online test had enough traffic and ran long enough to cover novelty effects. Log serving-time features to compare them with the training values."
+        },
+        {
+          "q": "How does the second-stage ranker handle hundreds of candidates in 50 ms?",
+          "a": "It scores them in one batch on CPU or GPU, with user features fetched once and item features fetched in a single multi-get from the feature store. A smaller distilled model or fewer features can be used if the budget tightens."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Three stages of a recommender?",
+          "back": "Candidate retrieval for recall, ranking for precision, re-ranking for page-level rules and diversity."
+        },
+        {
+          "front": "Why log impressions?",
+          "back": "To learn from what users did not click. Click logs alone have only positives."
+        },
+        {
+          "front": "How to deal with new items?",
+          "back": "Content-based embeddings and an exploration quota so they get shown and gather feedback."
+        },
+        {
+          "front": "What is position bias?",
+          "back": "Items in top slots get more clicks regardless of quality, so click data must be corrected."
+        },
+        {
+          "front": "Final judge for a model launch?",
+          "back": "An online A/B test on the real goal plus guardrail metrics, not offline scores."
+        }
+      ]
+    }
+  ]
+}

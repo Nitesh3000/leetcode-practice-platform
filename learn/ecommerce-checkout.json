@@ -1,0 +1,354 @@
+{
+  "title": "Design an e-commerce checkout",
+  "track": "System design",
+  "kind": "design",
+  "level": "Hard",
+  "position": 28,
+  "summary": "Turn a cart into a paid order across inventory, payment and fulfilment services without double charging, overselling or losing an order when something fails halfway.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "What makes checkout hard",
+      "body": "Browsing can be stale and forgiving. Checkout cannot: it moves money and stock, it spans several services, and any step can fail or time out. The questions to settle early: is stock reserved at add to cart or at payment, which payment methods, does one order ship from several warehouses, and what must be true when things fail.\n\nThe two promises the design must keep: **a customer is charged exactly once for an order**, and **an order is never accepted for stock that does not exist** (or if you allow overselling on purpose, you handle it openly)."
+    },
+    {
+      "type": "diagram",
+      "heading": "The checkout flow",
+      "caption": "Press Play, or click the numbered dots to jump around.",
+      "alt": "E-commerce checkout architecture",
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "client",
+          "label": "Shopper",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "co",
+          "kind": "service",
+          "label": "Checkout",
+          "sub": "coordinates",
+          "x": 270,
+          "y": 150
+        },
+        {
+          "id": "inv",
+          "kind": "service",
+          "label": "Inventory",
+          "sub": "reserve stock",
+          "x": 490,
+          "y": 50
+        },
+        {
+          "id": "pay",
+          "kind": "external",
+          "label": "Card provider",
+          "x": 490,
+          "y": 150
+        },
+        {
+          "id": "od",
+          "kind": "db",
+          "label": "Orders DB",
+          "sub": "plus outbox",
+          "x": 490,
+          "y": 260
+        },
+        {
+          "id": "q",
+          "kind": "queue",
+          "label": "Order events",
+          "x": 700,
+          "y": 260
+        },
+        {
+          "id": "ful",
+          "kind": "worker",
+          "label": "Fulfilment",
+          "sub": "ship, email",
+          "x": 700,
+          "y": 150
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "c",
+          "to": "co",
+          "label": "place order"
+        },
+        {
+          "id": "e2",
+          "from": "co",
+          "to": "inv",
+          "label": "1. reserve"
+        },
+        {
+          "id": "e3",
+          "from": "co",
+          "to": "pay",
+          "label": "2. charge"
+        },
+        {
+          "id": "e4",
+          "from": "co",
+          "to": "od",
+          "label": "3. save order"
+        },
+        {
+          "id": "e5",
+          "from": "od",
+          "to": "q",
+          "label": "outbox relay"
+        },
+        {
+          "id": "e6",
+          "from": "q",
+          "to": "ful"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The shopper places the order",
+          "text": "The request carries an idempotency key made when the checkout page loaded. If the shopper double clicks or the browser retries, the server sees the same key and returns the same result.",
+          "nodes": [
+            "c",
+            "co"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Reserve the stock first",
+          "text": "The checkout service asks inventory to set aside the items for a short time. A conditional decrement refuses to go below zero, so two buyers cannot both take the last unit.",
+          "nodes": [
+            "inv"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Charge the card",
+          "text": "With stock reserved, the service calls the payment provider using the idempotency key. Authorise first, capture when the order ships, if the business model allows, so a failed shipment needs no refund.",
+          "nodes": [
+            "pay"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Save the order and the event together",
+          "text": "The order row and an outbox row are written in one local transaction. Either both exist or neither does, so a crash cannot leave an order that nobody hears about.",
+          "nodes": [
+            "od"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Fulfilment hears about it",
+          "text": "A relay reads the outbox and publishes an order event. Warehouse, email and analytics consumers react in their own time. They can retry safely, because consumers must tolerate seeing an event twice.",
+          "nodes": [
+            "q",
+            "ful"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Coordinating several services",
+      "decision": "Reserve stock, charge, save: three systems, no shared transaction. What happens when step 2 fails?",
+      "pick": "Saga with compensating steps",
+      "options": [
+        {
+          "name": "Two phase commit",
+          "pros": "All or nothing across participants, in theory.",
+          "cons": "Needs every participant to support it, blocks while holding locks, and payment providers do not take part."
+        },
+        {
+          "name": "Saga (orchestrated)",
+          "pros": "Each step is a local transaction with a defined undo, such as release the stock reservation, or refund. A central coordinator tracks the state.",
+          "cons": "Undo is not a true rollback, so intermediate states are visible. Each step and each undo must be idempotent."
+        },
+        {
+          "name": "Saga (choreographed)",
+          "pros": "No central coordinator, services react to each other's events.",
+          "cons": "The flow is spread across services, harder to follow and debug as it grows."
+        }
+      ],
+      "why": "An orchestrated saga is the usual answer for checkout: the order has a state (pending, reserved, paid, confirmed, cancelled) and the coordinator moves it forward or runs the undo steps. Keep the state in a durable store so a crashed coordinator resumes."
+    },
+    {
+      "type": "table",
+      "heading": "When to reserve stock",
+      "columns": [
+        "Moment",
+        "Pro",
+        "Con"
+      ],
+      "rows": [
+        [
+          "**Add to cart**",
+          "Shopper is guaranteed the item",
+          "Abandoned carts lock up stock, bad for scarce items"
+        ],
+        [
+          "**Start of checkout** (with expiry)",
+          "A fair middle: short hold while paying",
+          "Needs hold expiry and a sweeper"
+        ],
+        [
+          "**After payment**",
+          "No stock tied up",
+          "Shopper can pay and then learn it is gone, so refund and apologise"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The unknown outcome",
+      "body": "A payment call times out. Did the charge happen? Never assume failure and release everything. Ask the provider for the status using your idempotency key, or wait for its webhook, and keep the order in a 'payment unknown' state until you know. Resolving this wrongly gives you either a free order or a double charge."
+    },
+    {
+      "type": "table",
+      "heading": "Order states",
+      "columns": [
+        "State",
+        "Entered when",
+        "Leaves to"
+      ],
+      "rows": [
+        [
+          "Pending",
+          "Cart is submitted and the order row exists",
+          "Reserved or Cancelled"
+        ],
+        [
+          "Reserved",
+          "Stock is held with an expiry time",
+          "Paid, or Cancelled if the hold expires or payment fails"
+        ],
+        [
+          "Payment unknown",
+          "The payment call timed out with no answer",
+          "Paid or Cancelled once the provider confirms"
+        ],
+        [
+          "Paid",
+          "Provider confirms the charge",
+          "Confirmed (stock committed) or Refunding if stock cannot be committed"
+        ],
+        [
+          "Confirmed",
+          "Stock committed and fulfilment event sent",
+          "Shipped, then Delivered, or Refunding on return"
+        ],
+        [
+          "Cancelled",
+          "Any failure before payment, or user cancel",
+          "Terminal"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "A flash sale in numbers",
+      "body": "A product has 10,000 units and 200,000 shoppers hit buy within one minute, so peaks near 3,000 attempts per second on one stock counter. One row updated with a conditional decrement (`stock = stock - 1 where stock > 0`) serialises every writer and can become the bottleneck. Split the stock into 20 buckets of 500 units; each request picks a bucket at random and falls back to others when its bucket is empty. Contention drops about twentyfold and the sum of buckets still never goes below zero. For very large sales, a queue in front lets users in at the rate the inventory can take, and the rest see a clear 'sold out' or waiting page."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How do you prevent double charges?",
+          "a": "An idempotency key per order attempt, sent to the payment provider and stored with the order, plus a unique constraint on that key in your database. A retry then finds the existing result rather than creating a second charge."
+        },
+        {
+          "q": "How do you avoid overselling during a flash sale?",
+          "a": "A conditional atomic decrement on the stock count, refusing to go under zero. Spread a hot product's stock over several rows (buckets) so writers do not all contend on one row, then sum or pick a bucket with stock."
+        },
+        {
+          "q": "What if the payment webhook arrives before your own call returns, or twice?",
+          "a": "Handle webhooks idempotently by event id and by order state. Moving to 'paid' from 'paid' is a no-op, and a webhook for an unknown order is stored and reconciled."
+        },
+        {
+          "q": "How do you reconcile at the end of the day?",
+          "a": "Compare your orders to the provider's settlement report. Anything charged without an order, or an order without a charge, goes to a review queue. Reconciliation is the safety net for every other bug."
+        },
+        {
+          "q": "Why an outbox and not just publish after the commit?",
+          "a": "Publishing after the commit can fail and the event is lost. Publishing before can announce an order that then rolls back. The outbox makes the event part of the same transaction, and a relay delivers it at least once."
+        },
+        {
+          "q": "How does the cart scale?",
+          "a": "A cart is key value data per user, so keep it in a fast store keyed by user or session id with an expiry. It does not need strong consistency, only the final order does."
+        },
+        {
+          "q": "How do prices stay correct?",
+          "a": "Take a price snapshot into the order at checkout and recompute from the catalogue on the server. Never trust a price sent by the client."
+        },
+        {
+          "q": "The stock hold expires while the customer is still on the payment page. What happens?",
+          "a": "Extend the hold when payment begins, for example by a few minutes, and make the commit step re-check. If stock is gone when payment succeeds, refund automatically and tell the customer at once. Never silently keep the money without a confirmed order."
+        },
+        {
+          "q": "How do you handle payment methods that redirect, such as bank authentication or 3D Secure?",
+          "a": "The order stays in a waiting state while the customer is away. The final result arrives by webhook or when the customer returns, and either path updates the order idempotently. Set a timeout after which the pending attempt is cancelled and its stock hold is released."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What two promises must checkout keep?",
+          "back": "Charge exactly once, and never accept an order for stock that does not exist."
+        },
+        {
+          "front": "What does the outbox pattern solve?",
+          "back": "Saving state and publishing the event atomically, so an order is never saved without its event or vice versa."
+        },
+        {
+          "front": "Why a saga and not a distributed transaction?",
+          "back": "Payment providers and many services cannot join one, so use local transactions with compensating steps."
+        },
+        {
+          "front": "Payment call timed out. What now?",
+          "back": "Query the provider with the idempotency key, or wait for the webhook. Do not guess."
+        },
+        {
+          "front": "Why must event consumers be idempotent?",
+          "back": "Delivery is at least once, so the same event can arrive twice."
+        }
+      ]
+    }
+  ]
+}

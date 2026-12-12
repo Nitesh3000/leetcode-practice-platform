@@ -1,0 +1,67 @@
+{
+  "title": "Real-time updates: polling, SSE and WebSockets",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 209,
+  "summary": "Four ways to get fresh data to a browser, from asking repeatedly to holding a connection open. Know when each fits and how to scale persistent connections.",
+  "blocks": [
+    {"type": "text", "heading": "The core problem", "body": "HTTP is request and response: the server cannot speak first. To show a new chat message, a live score or a notification, you must either keep asking, or keep a connection open so the server can push. The four standard answers differ in latency, cost and complexity."},
+    {"type": "table", "heading": "Four techniques compared", "columns": ["Technique", "How it works", "Latency", "Cost and notes"], "rows": [
+      ["Short polling", "Client asks every N seconds", "Up to N seconds", "Simple but wasteful: most responses are empty. Fine for slow-changing data"],
+      ["Long polling", "Server holds the request until data exists or a timeout, then client asks again", "Near real time", "Works everywhere. A request cycle per event, headers repeated, many connections held"],
+      ["Server-sent events (SSE)", "One long HTTP response of `text/event-stream`, server pushes events", "Real time, one direction", "Built-in reconnect and `Last-Event-ID` resume. Plain HTTP so proxies and auth work. Text only"],
+      ["WebSocket", "HTTP upgrade (101) to a persistent two-way TCP channel", "Real time, both directions", "Lowest overhead per message, binary or text. You handle reconnects, heartbeats and auth yourself"]
+    ]},
+    {"type": "diagram", "heading": "Scaling WebSockets: servers must talk to each other", "caption": "Press Play, or click the numbered dots.", "alt": "Two users on different WebSocket servers connected through a pub/sub bus", "nodes": [
+      {"id": "a", "kind": "client", "label": "Alice", "x": 70, "y": 70},
+      {"id": "b", "kind": "client", "label": "Bob", "x": 70, "y": 240},
+      {"id": "w1", "kind": "service", "label": "WS server 1", "sub": "holds Alice", "x": 310, "y": 70},
+      {"id": "w2", "kind": "service", "label": "WS server 2", "sub": "holds Bob", "x": 310, "y": 240},
+      {"id": "bus", "kind": "queue", "label": "Pub/sub bus", "sub": "room channel", "x": 560, "y": 155}
+    ], "edges": [
+      {"id": "e1", "from": "a", "to": "w1", "label": "WebSocket"},
+      {"id": "e2", "from": "b", "to": "w2", "label": "WebSocket"},
+      {"id": "e3", "from": "w1", "to": "bus", "label": "publish"},
+      {"id": "e4", "from": "bus", "to": "w2", "label": "deliver"}
+    ], "steps": [
+      {"title": "Connections are long lived", "text": "Alice's browser upgrades to a WebSocket and stays connected to one server, so that server now holds state: an open socket.", "nodes": ["a", "w1"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Bob lands elsewhere", "text": "The load balancer put Bob on server 2. The two never share memory, so server 1 cannot write to Bob's socket directly.", "nodes": ["b", "w2"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Fan out through a bus", "text": "Alice sends a message. Server 1 publishes it to a channel on a pub/sub system such as Redis or Kafka.", "nodes": ["bus"], "edges": ["e3"], "flow": ["e1", "e3"]},
+      {"title": "Every server with a subscriber delivers", "text": "Server 2 is subscribed to that room's channel, receives the message and writes it to Bob's socket. Servers with nobody in the room ignore it.", "nodes": [], "edges": ["e4"], "flow": ["e4", "e2"]}
+    ]},
+    {"type": "calc", "heading": "How many connection servers?", "inputs": [
+      {"id": "users", "label": "Concurrent connected users", "value": 2000000},
+      {"id": "per", "label": "Connections one server holds (tuned)", "value": 100000},
+      {"id": "msgs", "label": "Messages per user per minute", "value": 6}
+    ], "outputs": [
+      {"label": "Connection servers (before spare capacity)", "formula": "users / per", "fmt": "num", "note": "Memory for sockets and buffers is the limit, not CPU. Treat the 100,000 figure as an assumption to measure."},
+      {"label": "Messages per second through the system", "formula": "users * msgs / 60", "fmt": "num"}
+    ]},
+    {"type": "tradeoff", "heading": "Pick a transport for live updates", "decision": "A dashboard needs prices pushed to the browser. The user never sends data back on that channel.", "pick": "SSE", "options": [
+      {"name": "Short polling", "pros": "Trivial, stateless, cache friendly.", "cons": "Delay up to the interval, plus load from a constant stream of mostly empty requests."},
+      {"name": "SSE", "pros": "One-way push over ordinary HTTP, automatic reconnect with resume, easy through proxies and auth.", "cons": "Server to client only, text only, and on HTTP/1.1 browsers cap about 6 connections per host (HTTP/2 removes this)."},
+      {"name": "WebSocket", "pros": "Two-way, low overhead, binary, best for chat, games and collaboration.", "cons": "Stateful connections to scale, no built-in reconnect or resume, some proxies and firewalls interfere."}
+    ], "why": "Choose the simplest tool that meets the need. One-way notifications and feeds fit SSE. Use WebSocket when the client also streams messages frequently."},
+    {"type": "callout", "tone": "warn", "title": "Operational traps", "body": "Idle connections are dropped by proxies and NATs, so send heartbeats (ping and pong) every 20 to 30 seconds. After a deploy, thousands of clients reconnect at once, so use backoff with jitter on the client. Authenticate at connect time and re-check when tokens expire. Remember mobile clients lose connections constantly, so design resume with message ids."},
+    {"type": "text", "heading": "What actually limits connections per server", "body": "Not ports: a server listens on one port and each connection is identified by the full client address and port pair, so a single server can hold hundreds of thousands. The real limits are **file descriptors** (raise the per-process and system limits), **memory per connection** (kernel socket buffers plus your per-connection state, often 10 to 50 KB), and the CPU cost of TLS and heartbeats. At 20 KB each, 100,000 connections need about 2 GB for sockets alone, before application data. Memory budgeting, not request rate, sizes the fleet."},
+    {"type": "callout", "tone": "warn", "title": "Security: origin checks and tokens", "body": "Browsers send cookies on WebSocket handshakes without applying the same-origin policy, so a malicious page can open a socket to your server as the logged-in user (cross-site WebSocket hijacking). Check the `Origin` header during the handshake, use `wss://`, and authenticate with a short-lived token. Avoid putting long-lived secrets in the URL query string, since URLs end up in logs."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "How do you handle a client that disconnects and reconnects?", "a": "Give every message a monotonically increasing id. On reconnect the client sends its last seen id (SSE does this with Last-Event-ID) and the server replays what was missed from a short buffer or the database."},
+      {"q": "How do you route a message to a user connected to an unknown server?", "a": "Either publish to a channel per user or room that every connection server can subscribe to, or keep a presence map (user to server) in Redis and send directly to that server."},
+      {"q": "How do you load balance WebSockets?", "a": "Use an L4 or L7 balancer that supports the upgrade, with least connections, and long idle timeouts. Stickiness is not needed once the bus handles cross-server delivery, since each connection stays on its server for its whole life."},
+      {"q": "How do you deploy without dropping everyone?", "a": "Drain gradually: stop accepting new connections on a node, tell clients to reconnect over a spread of time, and let them resume from their last message id."},
+      {"q": "WebSocket or long polling for an old corporate network?", "a": "Long polling or SSE are the fallbacks when proxies block upgrades. Libraries such as Socket.IO negotiate automatically."},
+      {"q": "What is backpressure here?", "a": "A slow client cannot read as fast as you send. Bound each connection's outgoing buffer and drop, coalesce or disconnect when it overflows, so one slow client cannot exhaust server memory."},
+      {"q": "Why can a reconnect storm take down the service, and how do you reduce it?", "a": "After a deploy or network blip, 1 million clients reconnect together and each needs a TLS handshake and auth, which can exceed capacity. Add randomised backoff with jitter on the client, rate limit handshakes, roll deploys by node so only a fraction drops at a time, and keep authentication cheap with stateless tokens."},
+      {"q": "How do you secure a WebSocket?", "a": "Use wss, validate the Origin header to block cross-site hijacking, authenticate at connect with a short-lived token and re-check on expiry, authorise every message on its channel, and rate limit per connection."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "SSE direction and format?", "back": "Server to client only, text over a long HTTP response, with automatic reconnect."},
+      {"front": "How does a WebSocket start?", "back": "An HTTP request with Upgrade headers, answered with status 101 Switching Protocols."},
+      {"front": "How do separate WebSocket servers reach each other's users?", "back": "Through a pub/sub bus (Redis, Kafka) or a presence map."},
+      {"front": "Why heartbeats?", "back": "To keep idle connections alive through proxies and to detect dead peers."},
+      {"front": "What bounds connections per server?", "back": "File descriptors and memory per connection, not ports, since each connection is identified by the full address and port pair."}
+    ]}
+  ]
+}

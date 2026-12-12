@@ -1,0 +1,432 @@
+{
+ "title": "Encryption, hashing and TLS fundamentals",
+ "track": "Software engineering",
+ "kind": "concept",
+ "level": "Medium",
+ "position": 643,
+ "summary": "The cryptography an engineer must explain: symmetric and asymmetric encryption, hashes and password storage, signatures, the TLS handshake, certificates and envelope encryption.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "Four tools, four jobs",
+   "body": "Do not mix these up, it is the most common mistake in security rounds.\n\n**Encryption** hides data and can be reversed with a key. **Hashing** maps data to a fixed-size fingerprint and cannot be reversed. A **message authentication code** (MAC) proves data was not changed by someone without the shared key. A **digital signature** proves who produced data and that it was not changed, verifiable by anyone with the public key.\n\nThe golden rule: never invent your own cryptography. Use well-reviewed libraries and standard modes."
+  },
+  {
+   "type": "table",
+   "heading": "Which tool to reach for",
+   "columns": [
+    "Goal",
+    "Use",
+    "Example algorithms"
+   ],
+   "rows": [
+    [
+     "Keep data secret, fast, large volume",
+     "Symmetric encryption with authentication",
+     "AES-256-GCM, ChaCha20-Poly1305"
+    ],
+    [
+     "Agree on a key with a stranger, or encrypt a small key",
+     "Asymmetric key exchange or encryption",
+     "ECDH, X25519, RSA-OAEP"
+    ],
+    [
+     "Detect changes with a shared secret",
+     "MAC",
+     "HMAC-SHA-256"
+    ],
+    [
+     "Prove who sent it",
+     "Digital signature",
+     "Ed25519, ECDSA, RSA-PSS"
+    ],
+    [
+     "Integrity fingerprint, file identity, dedup",
+     "Cryptographic hash",
+     "SHA-256, SHA-3"
+    ],
+    [
+     "Store passwords",
+     "Slow, salted password hash",
+     "Argon2id, bcrypt, scrypt"
+    ]
+   ]
+  },
+  {
+   "type": "columns",
+   "heading": "Symmetric versus asymmetric",
+   "columns": [
+    {
+     "title": "Symmetric",
+     "items": [
+      "One shared key encrypts and decrypts",
+      "Fast, used for bulk data",
+      "Problem: how do both sides get the key safely?",
+      "Use an authenticated mode (GCM). A unique nonce per message is mandatory, reusing one with the same key breaks security"
+     ]
+    },
+    {
+     "title": "Asymmetric",
+     "items": [
+      "A public key and a private key pair",
+      "Anyone can encrypt or verify with the public key, only the owner decrypts or signs",
+      "Roughly a thousand times slower than symmetric",
+      "Used to exchange a session key and to sign, not to encrypt bulk data"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "diagram",
+   "heading": "The TLS handshake in one picture",
+   "caption": "TLS 1.3 reaches an encrypted channel after one round trip. Certificates tie a public key to a domain name.",
+   "alt": "TLS handshake",
+   "nodes": [
+    {
+     "id": "c",
+     "kind": "client",
+     "label": "Browser",
+     "x": 100,
+     "y": 150
+    },
+    {
+     "id": "s",
+     "kind": "service",
+     "label": "Server",
+     "sub": "holds private key",
+     "x": 480,
+     "y": 150
+    },
+    {
+     "id": "ca",
+     "kind": "external",
+     "label": "Trusted CA",
+     "sub": "in the OS store",
+     "x": 290,
+     "y": 50
+    },
+    {
+     "id": "t",
+     "kind": "service",
+     "label": "Encrypted data",
+     "sub": "AES-GCM",
+     "x": 670,
+     "y": 240
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "c",
+     "to": "s",
+     "label": "hello, key share"
+    },
+    {
+     "id": "e2",
+     "from": "s",
+     "to": "c",
+     "label": "key share, certificate"
+    },
+    {
+     "id": "e3",
+     "from": "c",
+     "to": "ca",
+     "label": "check signature"
+    },
+    {
+     "id": "e4",
+     "from": "s",
+     "to": "t",
+     "label": "session key"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Client hello",
+     "text": "The browser sends supported cipher suites, a random value and its half of a key exchange (an ephemeral elliptic-curve public key).",
+     "nodes": [
+      "c",
+      "s"
+     ],
+     "edges": [
+      "e1"
+     ],
+     "flow": [
+      "e1"
+     ]
+    },
+    {
+     "title": "Server answers with a certificate",
+     "text": "The server sends its own key share, its certificate (public key plus domain name, signed by a certificate authority) and a signature over the handshake proving it holds the private key.",
+     "nodes": [],
+     "edges": [
+      "e2"
+     ],
+     "flow": [
+      "e2"
+     ]
+    },
+    {
+     "title": "Client verifies the chain",
+     "text": "The browser checks the certificate signature up the chain to a root it already trusts, that the name matches, that it is within its dates and not revoked.",
+     "nodes": [
+      "ca"
+     ],
+     "edges": [
+      "e3"
+     ],
+     "flow": [
+      "e3"
+     ]
+    },
+    {
+     "title": "Both sides derive the same key",
+     "text": "Each combines its private share with the other's public share and gets the same secret, which was never sent. Because the shares are ephemeral, recorded traffic cannot be decrypted later even if the server key leaks. This is forward secrecy.",
+     "nodes": [
+      "t"
+     ],
+     "edges": [
+      "e4"
+     ],
+     "flow": [
+      "e4"
+     ]
+    },
+    {
+     "title": "Bulk data uses the symmetric key",
+     "text": "From here every request and response is encrypted and authenticated with the fast symmetric cipher.",
+     "nodes": [],
+     "edges": [
+      "e4"
+     ],
+     "flow": [
+      "e4"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "heading": "Hashing and password storage",
+   "body": "A good cryptographic hash is deterministic, fast to compute, infeasible to reverse, and makes finding two inputs with the same output (a collision) infeasible. MD5 and SHA-1 are broken for collision resistance; use SHA-256 or better.\n\nFor passwords, speed is the enemy. A plain SHA-256 can be tested billions of times a second on a GPU. Use a deliberately slow, memory-hard function (**Argon2id**, scrypt, or bcrypt) with a unique random **salt** per user, stored alongside the hash. The salt defeats precomputed rainbow tables and makes equal passwords hash differently. A **pepper** (a secret kept outside the database) is an optional extra layer."
+  },
+  {
+   "type": "diagram",
+   "heading": "Envelope encryption",
+   "caption": "How cloud systems protect stored data without sending it to the key service.",
+   "alt": "Envelope encryption",
+   "nodes": [
+    {
+     "id": "app",
+     "kind": "service",
+     "label": "Application",
+     "x": 100,
+     "y": 150
+    },
+    {
+     "id": "kms",
+     "kind": "external",
+     "label": "Key service",
+     "sub": "holds master key",
+     "x": 385,
+     "y": 60
+    },
+    {
+     "id": "dek",
+     "kind": "service",
+     "label": "Data key",
+     "sub": "one per object",
+     "x": 385,
+     "y": 240
+    },
+    {
+     "id": "st",
+     "kind": "db",
+     "label": "Storage",
+     "sub": "ciphertext + key",
+     "x": 670,
+     "y": 150
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "app",
+     "to": "kms",
+     "label": "generate data key"
+    },
+    {
+     "id": "e2",
+     "from": "kms",
+     "to": "app",
+     "label": "plain + wrapped"
+    },
+    {
+     "id": "e3",
+     "from": "app",
+     "to": "dek",
+     "label": "encrypt data"
+    },
+    {
+     "id": "e4",
+     "from": "app",
+     "to": "st",
+     "label": "store both"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Ask for a data key",
+     "text": "The app asks the key management service (KMS) for a fresh data encryption key. The master key never leaves the KMS.",
+     "nodes": [
+      "app",
+      "kms"
+     ],
+     "edges": [
+      "e1"
+     ],
+     "flow": [
+      "e1"
+     ]
+    },
+    {
+     "title": "Receive it twice",
+     "text": "The KMS returns the data key in plain form and also encrypted under the master key (the wrapped key).",
+     "nodes": [],
+     "edges": [
+      "e2"
+     ],
+     "flow": [
+      "e2"
+     ]
+    },
+    {
+     "title": "Encrypt locally",
+     "text": "The app encrypts the data with the plain data key using AES-GCM, then discards the plain key from memory. Large data never travels to the KMS.",
+     "nodes": [
+      "dek"
+     ],
+     "edges": [
+      "e3"
+     ],
+     "flow": [
+      "e3"
+     ]
+    },
+    {
+     "title": "Store ciphertext with the wrapped key",
+     "text": "To read it later, send the wrapped key to the KMS, get the data key back, decrypt. Rotating the master key means re-wrapping small keys, not re-encrypting all the data.",
+     "nodes": [
+      "st"
+     ],
+     "edges": [
+      "e4"
+     ],
+     "flow": [
+      "e4"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "heading": "Key management in practice",
+   "columns": [
+    "Concern",
+    "Practice"
+   ],
+   "rows": [
+    [
+     "Where keys live",
+     "In a KMS or hardware security module, not in code, config files or the database next to the data"
+    ],
+    [
+     "Access",
+     "Least privilege IAM, separate who can use a key from who can administer it, audit every use"
+    ],
+    [
+     "Rotation",
+     "Rotate on a schedule and after any suspected exposure. Envelope encryption makes it cheap"
+    ],
+    [
+     "Randomness",
+     "Use the operating system's secure random generator for keys, nonces and salts"
+    ],
+    [
+     "Data states",
+     "Encrypt in transit (TLS), at rest (disk, database, backups) and consider application-level encryption for the most sensitive fields"
+    ]
+   ]
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Common mistakes",
+   "body": "Calling base64 or a custom XOR 'encryption'. Hashing passwords with plain SHA-256 or MD5. Reusing a nonce in AES-GCM. Using ECB mode. Comparing MACs or tokens with ordinary equality instead of a constant-time comparison. Disabling certificate verification to make an error go away."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-ups interviewers ask",
+   "items": [
+    {
+     "q": "What happens when you type https://example.com?",
+     "a": "DNS gives the address, TCP connects, the TLS handshake authenticates the server through its certificate and derives session keys, then HTTP requests flow over the encrypted channel."
+    },
+    {
+     "q": "How does a browser trust a certificate?",
+     "a": "The certificate is signed by an intermediate CA, whose certificate is signed by a root CA already in the browser or operating system trust store. The browser validates each signature, the domain name, the validity dates and revocation status."
+    },
+    {
+     "q": "Encryption versus encoding versus hashing?",
+     "a": "Encoding (base64) is a reversible format change with no secret. Encryption is reversible only with a key. Hashing is one-way."
+    },
+    {
+     "q": "Why salt passwords?",
+     "a": "A unique salt per user means identical passwords give different hashes and precomputed tables are useless, so an attacker must attack each hash separately."
+    },
+    {
+     "q": "Signature versus MAC?",
+     "a": "A MAC uses a shared secret, so either party could have made it. A signature uses a private key, so only the signer could, and anyone can verify, which gives non-repudiation."
+    },
+    {
+     "q": "What is forward secrecy?",
+     "a": "Session keys come from ephemeral key exchanges, so compromising the server's long-term key later does not expose past recorded sessions."
+    },
+    {
+     "q": "What is mutual TLS?",
+     "a": "Both sides present certificates, so the server also authenticates the client. Common for service to service traffic inside a mesh."
+    },
+    {
+     "q": "How would you store an API key issued to customers?",
+     "a": "Show it once, store only a hash of it (a fast hash is fine for high-entropy random keys), and compare hashes on use. Support rotation and revocation."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "Which cipher mode would you pick for AES?",
+     "back": "GCM, which also authenticates, with a unique nonce for every message."
+    },
+    {
+     "front": "How should passwords be stored?",
+     "back": "Argon2id, scrypt or bcrypt with a unique salt per user."
+    },
+    {
+     "front": "What does a certificate bind?",
+     "back": "A public key to a domain name, vouched for by a CA signature."
+    },
+    {
+     "front": "What does envelope encryption wrap?",
+     "back": "A per-object data key, encrypted under a master key held in a KMS."
+    },
+    {
+     "front": "Why is asymmetric crypto used only for the handshake?",
+     "back": "It is far slower than symmetric, so it just establishes the key for the fast cipher."
+    }
+   ]
+  }
+ ]
+}

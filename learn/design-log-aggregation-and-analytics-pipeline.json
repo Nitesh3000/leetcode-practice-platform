@@ -1,0 +1,74 @@
+{
+  "title": "Design a log aggregation and search pipeline",
+  "track": "System design",
+  "kind": "design",
+  "level": "Medium",
+  "position": 619,
+  "summary": "Collect logs from thousands of machines, make them searchable within seconds and keep them cheaply for months. A tour of agents, a buffer, indexing, retention tiers and what happens when the pipeline is overloaded.",
+  "blocks": [
+    {"type": "text", "heading": "What the interviewer wants to hear first", "body": "Separate this from metrics. Metrics are small numbers on a schedule. **Logs are high volume, free-form events** that engineers search when something has gone wrong, so the questions are about volume, search speed and cost.\n\nAsk: how many servers and how much log data a day, how fresh must search be (usually under 30 seconds), how long to keep logs, who queries them (engineers, plus alerts), and whether any logs have compliance needs such as audit trails. A sensible set for this lesson: **5,000 hosts producing 1 TB a day**, 7 days of fast search, 90 days of slower search, a year in cold storage."},
+    {"type": "calc", "heading": "Back-of-envelope numbers", "inputs": [
+      {"id": "tb", "label": "Raw log volume per day (GB)", "value": 1000},
+      {"id": "gz", "label": "Compression ratio for stored logs", "value": 8},
+      {"id": "idx", "label": "Index size as a fraction of raw size", "value": 0.5},
+      {"id": "hot", "label": "Days in fast tier", "value": 7},
+      {"id": "cold", "label": "Days in cold tier", "value": 365}
+    ], "outputs": [
+      {"id": "rate", "label": "Average ingest (MB per second)", "formula": "tb * 1000 / 86400", "fmt": "num", "note": "Peaks during incidents can be 5 to 10 times higher, and that is exactly when logs matter, so the buffer must absorb it."},
+      {"id": "hotgb", "label": "Fast tier size (GB), raw plus index, one replica", "formula": "tb * hot * (1 + idx)", "fmt": "num", "note": "On fast disks. Add a replica for availability and double it."},
+      {"label": "Cold tier size (GB), compressed object storage", "formula": "tb * cold / gz", "fmt": "num", "note": "Cheap, but slow to search, which is why it is a separate tier."}
+    ]},
+    {"type": "diagram", "heading": "The pipeline", "caption": "Press Play, or click the numbered dots to jump around.", "alt": "Log aggregation pipeline", "nodes": [
+      {"id": "app", "kind": "service", "label": "Applications", "sub": "write to stdout", "x": 90, "y": 170},
+      {"id": "ag", "kind": "worker", "label": "Log agent", "sub": "one per host", "x": 290, "y": 170},
+      {"id": "kf", "kind": "queue", "label": "Buffer", "sub": "Kafka topics", "x": 490, "y": 170},
+      {"id": "ix", "kind": "worker", "label": "Indexers", "sub": "parse, enrich", "x": 690, "y": 170},
+      {"id": "hot", "kind": "db", "label": "Search index", "sub": "7 days, sharded", "x": 690, "y": 270},
+      {"id": "api", "kind": "service", "label": "Query layer", "sub": "limits, auth", "x": 490, "y": 270},
+      {"id": "usr", "kind": "client", "label": "Engineer", "sub": "search, alerts", "x": 290, "y": 270},
+      {"id": "arc", "kind": "blob", "label": "Archive", "sub": "compressed files", "x": 490, "y": 70}
+    ], "edges": [
+      {"id": "e1", "from": "app", "to": "ag", "label": "files, stdout"},
+      {"id": "e2", "from": "ag", "to": "kf", "label": "batch, compress"},
+      {"id": "e3", "from": "kf", "to": "ix", "label": "consume"},
+      {"id": "e4", "from": "ix", "to": "hot", "label": "bulk write"},
+      {"id": "e5", "from": "kf", "to": "arc", "label": "raw copy"},
+      {"id": "e6", "from": "usr", "to": "api", "label": "query"},
+      {"id": "e7", "from": "api", "to": "hot", "label": "search"}
+    ], "steps": [
+      {"title": "Collect at the source", "text": "Applications write plain lines or JSON to standard output or a file. A small agent on each host tails them, adds host, service and version labels, and keeps a position pointer so a restart resumes where it stopped.", "nodes": ["app", "ag"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Buffer in a durable queue", "text": "Agents ship compressed batches to Kafka. The buffer decouples producers from the index, so a slow or failed index does not lose logs and does not slow the applications.", "nodes": ["kf"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Parse and index", "text": "Indexer workers parse each line into fields (timestamp, level, trace id, message), drop noise, mask secrets and write to the search cluster in bulk. Indexes are split per day so old data can be dropped whole.", "nodes": ["ix", "hot"], "edges": ["e3", "e4"], "flow": ["e3", "e4"]},
+      {"title": "Keep a cheap raw copy", "text": "A second consumer writes the same stream to object storage as compressed files. This is the long term and compliance copy, and the source for rebuilding an index.", "nodes": ["arc"], "edges": ["e5"], "flow": ["e5"]},
+      {"title": "Search through a query layer", "text": "Engineers query through a service that checks permissions, caps the time range and result size, and rejects queries that would scan everything. Alerts run the same queries on a schedule.", "nodes": ["usr", "api"], "edges": ["e6", "e7"], "flow": ["e6", "e7"]}
+    ]},
+    {"type": "table", "heading": "Retention tiers", "columns": ["Tier", "Storage", "Age", "Search speed", "Cost"], "rows": [
+      ["Hot", "Local SSD, replicated shards", "0 to 7 days", "Sub second", "Highest"],
+      ["Warm", "Larger disks, fewer replicas", "7 to 90 days", "A few seconds", "Medium"],
+      ["Cold", "Object storage, compressed", "90 days to 1 year", "Minutes, scan or restore on demand", "Lowest"],
+      ["Delete", "Gone, or legal hold", "After the policy", "None", "None"]
+    ]},
+    {"type": "tradeoff", "heading": "How much to index", "decision": "Index every word of every line, or only some fields?", "pick": "Index fields, keep the message searchable but cheaper", "options": [
+      {"name": "Full text index of everything", "pros": "Any word is searchable. Easiest for users.", "cons": "The index can be as large as the raw logs. Cost and write load are high."},
+      {"name": "Index fields, scan the message", "pros": "Small index on timestamp, service, level and trace id. Narrow first, then grep the message.", "cons": "Free text search on a wide time range is slow."},
+      {"name": "No index, columnar files in object storage", "pros": "Very cheap. Good for large analytical scans.", "cons": "Interactive search is slow, and needle-in-haystack lookups are costly."}
+    ], "why": "Most incident queries filter by service and time first. Index those fields well and keep full text on the recent hot window, where people actually search."},
+    {"type": "callout", "tone": "warn", "title": "Common trap", "body": "Do not let logging take the application down. The agent must use bounded memory, drop or sample when the buffer is full, and never block the application's write. Decide in advance what is dropped first (debug lines) and what is never dropped (audit and error logs)."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "An incident causes ten times the normal log volume. What happens?", "a": "The buffer absorbs it, so size Kafka retention for hours of peak. Indexers fall behind and search lags, which is acceptable. Apply per-service rate limits and sampling of debug and info lines at the agent, so one noisy service cannot starve the rest."},
+      {"q": "How do you search logs for one request across many services?", "a": "Put a trace or request id in every line, indexed as a field. Then one filter returns the whole request, ordered by timestamp. Tracing systems do the same with structured spans."},
+      {"q": "How do you keep ordering when clocks differ between hosts?", "a": "Stamp the event time at the source and also record the ingest time. Sort on event time but expect small skew. Use NTP, and rely on trace structure rather than timestamps to order calls within a request."},
+      {"q": "How do you avoid losing logs when a host dies?", "a": "The agent tracks file offsets on disk and resends after a restart, giving at least once delivery. A short-lived container that dies with unsent logs is the risk, so ship quickly or write to a node-level agent. Duplicates are handled with an event id at the indexer."},
+      {"q": "How do you handle secrets and personal data in logs?", "a": "Mask known patterns (tokens, card numbers, emails) in the agent or indexer, never log request bodies by default, and restrict access by service. Retention for personal data must follow policy, which the per-day index layout makes easy."},
+      {"q": "Why a queue instead of agents writing straight to the index?", "a": "The index cluster is the slowest and most failure-prone part. A durable buffer decouples rates, lets you replay after a bug in parsing, and allows several consumers such as search, archive and alerting."},
+      {"q": "Metrics, logs and traces: how do they differ?", "a": "Metrics are cheap aggregated numbers for alerting and trends, logs are detailed events for explaining one failure, traces link the calls of one request. Good systems link them by shared ids and labels."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Why put a queue between agents and the index?", "back": "It absorbs spikes, survives index outages and allows replay and multiple consumers."},
+      {"front": "Why one index per day?", "back": "Retention is deleting a whole index, and searches by time touch fewer shards."},
+      {"front": "What delivery guarantee do agents give?", "back": "At least once, so the indexer dedupes by event id."},
+      {"front": "What goes first when you must drop logs?", "back": "Debug and info lines from noisy services. Never audit or error logs."},
+      {"front": "Which tier holds a year of logs?", "back": "Compressed files in object storage, searched slowly or restored on demand."}
+    ]}
+  ]
+}

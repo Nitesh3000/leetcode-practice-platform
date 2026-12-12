@@ -1,0 +1,448 @@
+{
+  "title": "Neural networks and backpropagation",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 33,
+  "summary": "A network is layers of weighted sums and nonlinear functions. Backpropagation is the chain rule applied efficiently, and vanishing gradients explain much of the history of activations and initialisation.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "What a network is",
+      "body": "A **neuron** computes a weighted sum of its inputs plus a bias, `z = w . x + b`, then passes it through a nonlinear **activation** `a = f(z)`. A **layer** is many neurons reading the same input, written as one matrix product `z = W x + b`. A network stacks layers, so the output of one feeds the next.\n\nWhy the nonlinearity matters: two linear layers in a row collapse into a single linear layer, so depth would add nothing. With a nonlinearity between them, a wide enough network can approximate any reasonable function (the universal approximation theorem), and deeper networks do it far more compactly.\n\nTraining means choosing weights that make a **loss** small. For regression that is usually squared error, for classification it is cross-entropy on softmax outputs."
+    },
+    {
+      "type": "diagram",
+      "heading": "Forward pass, then backward pass",
+      "caption": "Solid forward edges compute the prediction. The returning edges carry gradients, each one reusing the last.",
+      "alt": "Forward and backward pass through a two layer network",
+      "nodes": [
+        {
+          "id": "x",
+          "kind": "db",
+          "label": "Input x",
+          "x": 90,
+          "y": 170
+        },
+        {
+          "id": "l1",
+          "kind": "ml",
+          "label": "Layer 1",
+          "sub": "z = W x + b",
+          "x": 260,
+          "y": 170
+        },
+        {
+          "id": "a",
+          "kind": "service",
+          "label": "Activation",
+          "sub": "ReLU or tanh",
+          "x": 430,
+          "y": 170
+        },
+        {
+          "id": "l2",
+          "kind": "ml",
+          "label": "Layer 2",
+          "sub": "output scores",
+          "x": 600,
+          "y": 170
+        },
+        {
+          "id": "ls",
+          "kind": "service",
+          "label": "Loss",
+          "sub": "compare with y",
+          "x": 770,
+          "y": 170
+        },
+        {
+          "id": "u",
+          "kind": "worker",
+          "label": "Update",
+          "sub": "w - rate * grad",
+          "x": 430,
+          "y": 300
+        }
+      ],
+      "edges": [
+        {
+          "id": "f1",
+          "from": "x",
+          "to": "l1"
+        },
+        {
+          "id": "f2",
+          "from": "l1",
+          "to": "a"
+        },
+        {
+          "id": "f3",
+          "from": "a",
+          "to": "l2"
+        },
+        {
+          "id": "f4",
+          "from": "l2",
+          "to": "ls",
+          "label": "y hat"
+        },
+        {
+          "id": "b1",
+          "from": "ls",
+          "to": "l2",
+          "label": "dL/dz2"
+        },
+        {
+          "id": "b2",
+          "from": "l2",
+          "to": "a",
+          "label": "dL/da"
+        },
+        {
+          "id": "b3",
+          "from": "a",
+          "to": "l1",
+          "label": "dL/dz1"
+        },
+        {
+          "id": "g1",
+          "from": "l1",
+          "to": "u",
+          "label": "dL/dW1"
+        },
+        {
+          "id": "g2",
+          "from": "l2",
+          "to": "u",
+          "label": "dL/dW2"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Forward: input to first layer",
+          "text": "Multiply the input by the weight matrix and add the bias. Keep the result, because backprop will need it.",
+          "nodes": [
+            "x",
+            "l1"
+          ],
+          "edges": [
+            "f1"
+          ],
+          "flow": [
+            "f1"
+          ]
+        },
+        {
+          "title": "Forward: through the nonlinearity and out",
+          "text": "Apply the activation, feed the next layer, and get the prediction. Every intermediate value is cached in memory, which is why training uses far more memory than inference.",
+          "nodes": [
+            "a",
+            "l2"
+          ],
+          "edges": [
+            "f2",
+            "f3"
+          ],
+          "flow": [
+            "f2",
+            "f3"
+          ]
+        },
+        {
+          "title": "Measure the error",
+          "text": "The loss turns prediction and target into one number. This is the end of the forward pass.",
+          "nodes": [
+            "ls"
+          ],
+          "edges": [
+            "f4"
+          ],
+          "flow": [
+            "f4"
+          ]
+        },
+        {
+          "title": "Backward: start at the loss",
+          "text": "The first gradient is cheap. For softmax with cross-entropy it is simply predicted probability minus the one-hot target.",
+          "nodes": [],
+          "edges": [
+            "b1"
+          ],
+          "flow": [
+            "b1"
+          ]
+        },
+        {
+          "title": "Backward: apply the chain rule layer by layer",
+          "text": "Each layer multiplies the gradient it receives by its own local derivative and passes it down. Nothing is recomputed from scratch, so the backward pass costs about twice the forward pass.",
+          "nodes": [],
+          "edges": [
+            "b2",
+            "b3"
+          ],
+          "flow": [
+            "b2",
+            "b3"
+          ]
+        },
+        {
+          "title": "Use the gradients to update the weights",
+          "text": "Every layer also gets the gradient for its own weights. The optimiser subtracts a small multiple of it. Then the next batch begins.",
+          "nodes": [
+            "u"
+          ],
+          "edges": [
+            "g1",
+            "g2"
+          ],
+          "flow": [
+            "g1",
+            "g2"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "One neuron, one training step, by hand",
+      "inputs": [
+        {
+          "id": "x",
+          "label": "Input x",
+          "value": 2
+        },
+        {
+          "id": "w",
+          "label": "Weight w",
+          "value": 3
+        },
+        {
+          "id": "b",
+          "label": "Bias b",
+          "value": 1
+        },
+        {
+          "id": "y",
+          "label": "Target y",
+          "value": 5
+        },
+        {
+          "id": "lr",
+          "label": "Learning rate",
+          "value": 0.1
+        }
+      ],
+      "outputs": [
+        {
+          "id": "z",
+          "label": "Forward: z = w x + b",
+          "formula": "w * x + b",
+          "fmt": "num"
+        },
+        {
+          "id": "err",
+          "label": "Error (z - y)",
+          "formula": "z - y",
+          "fmt": "num"
+        },
+        {
+          "id": "loss",
+          "label": "Loss = half the squared error",
+          "formula": "err * err / 2",
+          "fmt": "num"
+        },
+        {
+          "id": "gw",
+          "label": "dLoss/dw = error times x",
+          "formula": "err * x",
+          "fmt": "num",
+          "note": "Chain rule: dL/dz is the error, and dz/dw is x."
+        },
+        {
+          "id": "gb",
+          "label": "dLoss/db = error",
+          "formula": "err",
+          "fmt": "num",
+          "note": "dz/db is 1."
+        },
+        {
+          "id": "wn",
+          "label": "New w",
+          "formula": "w - lr * gw",
+          "fmt": "num"
+        },
+        {
+          "id": "bn",
+          "label": "New b",
+          "formula": "b - lr * gb",
+          "fmt": "num"
+        },
+        {
+          "label": "Loss after the step",
+          "formula": "(wn * x + bn - y) * (wn * x + bn - y) / 2",
+          "fmt": "num",
+          "note": "The loss drops. Try a learning rate of 1 and watch it overshoot."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Activation functions",
+      "columns": [
+        "Activation",
+        "Shape",
+        "Good",
+        "Bad"
+      ],
+      "rows": [
+        [
+          "Sigmoid",
+          "Squashes to 0 to 1",
+          "Output for probabilities",
+          "Derivative at most 0.25, saturates, not zero-centred. Gradients vanish in deep stacks."
+        ],
+        [
+          "Tanh",
+          "Squashes to -1 to 1",
+          "Zero-centred, derivative up to 1",
+          "Still saturates at the ends"
+        ],
+        [
+          "ReLU",
+          "max(0, z)",
+          "Cheap, derivative 1 for positive inputs, trains deep nets",
+          "A neuron that always gets negative input outputs 0 and stops learning (dead ReLU)"
+        ],
+        [
+          "Leaky ReLU",
+          "Small slope for negatives",
+          "Avoids dead neurons",
+          "One more setting to choose"
+        ],
+        [
+          "GELU, SiLU",
+          "Smooth ReLU-like curve",
+          "Common in transformers",
+          "Slightly more costly"
+        ],
+        [
+          "Softmax",
+          "Scores to probabilities summing to 1",
+          "Multi-class output layer",
+          "Not used between hidden layers in plain networks"
+        ]
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Vanishing gradients in numbers",
+      "columns": [
+        "Layers of sigmoid",
+        "Largest possible gradient factor (0.25 per layer)",
+        "Effect"
+      ],
+      "rows": [
+        [
+          "5",
+          "0.25 to the 5th, about 0.001",
+          "Early layers learn 1000 times slower"
+        ],
+        [
+          "10",
+          "About 0.000001",
+          "Effectively frozen"
+        ],
+        [
+          "20",
+          "About 0.000000000001",
+          "No signal reaches the first layers"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Why gradients vanish or explode, and the fixes",
+      "body": "The gradient at an early layer is a **product** of one factor per layer above it: a weight matrix times an activation derivative. A product of many numbers below 1 shrinks towards zero, and a product of many numbers above 1 blows up.\n\nFixes you should name:\n\n- **ReLU family:** the derivative is exactly 1 for active units, so the product does not shrink.\n- **Careful initialisation:** Xavier (Glorot) keeps variance steady for tanh, He initialisation uses variance 2 divided by the number of inputs and suits ReLU. Starting all weights at zero is wrong: every neuron in a layer would learn the same thing.\n- **Normalisation layers** (batch or layer norm) keep activations in a healthy range.\n- **Residual connections** add a shortcut `x + f(x)`, so gradients have a direct path through the addition.\n- **Gradient clipping** caps the gradient norm, which tames exploding gradients."
+    },
+    {
+      "type": "text",
+      "heading": "Backprop in matrix form",
+      "body": "For a layer `z = W x + b` with output `a = f(z)`, suppose `g` is the gradient of the loss with respect to `a`. Then the gradient with respect to `z` is `delta = g * f'(z)` (elementwise), the gradient for the weights is the outer product `delta x^T`, the gradient for the bias is `delta`, and the gradient passed to the layer below is `W^T delta`. Shapes check out: with 4 inputs and 3 outputs, `W` is 3 by 4, `delta` has 3 entries, `delta x^T` is 3 by 4 like `W`, and `W^T delta` has 4 entries like `x`. Over a batch the same formulas hold with matrices, so the gradient is a sum over examples."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "Saying backprop is an optimiser: it only computes gradients, and gradient descent or Adam then uses them. Forgetting that softmax and cross-entropy are combined in practice for numerical stability. Putting a sigmoid on hidden layers of a deep network and wondering why it will not train."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Explain backpropagation in one minute.",
+          "a": "Run the input forward and store each layer's values. Compute the loss. Then walk backwards: at each layer, multiply the incoming gradient by that layer's local derivative to get the gradient for its input and its weights. It is the chain rule with shared work cached, giving all gradients for a small multiple of one forward pass (the backward pass costs roughly twice the forward pass)."
+        },
+        {
+          "q": "Why not compute gradients numerically?",
+          "a": "Finite differences need one extra forward pass per weight, which is millions of passes for one step. It is only used to check a backprop implementation on tiny models."
+        },
+        {
+          "q": "What are exploding gradients and what do you do?",
+          "a": "Gradients grow multiplicatively and make weights jump to huge or infinite values, common in deep or recurrent nets. Clip the gradient norm, lower the learning rate, use better initialisation and normalisation."
+        },
+        {
+          "q": "Why must the initial weights be random?",
+          "a": "If all weights in a layer start equal, all neurons get identical gradients and stay identical forever. Random values break the symmetry."
+        },
+        {
+          "q": "How do you prevent overfitting in a network?",
+          "a": "More data or augmentation, weight decay (L2), dropout, early stopping on a validation set, a smaller model, and batch norm to a lesser degree."
+        },
+        {
+          "q": "What does dropout do at training versus test time?",
+          "a": "In training each unit is zeroed with probability p, and the rest are scaled by 1/(1-p), so the expected value is unchanged. At test time all units are used. It acts like averaging many thinned networks."
+        },
+        {
+          "q": "Why is the cross-entropy gradient so clean with softmax?",
+          "a": "The derivative of the loss with respect to the logits is predicted probability minus the true label. No saturation term, so learning does not stall on confident wrong answers the way squared error with sigmoid does."
+        },
+        {
+          "q": "Is a bigger network always more prone to overfit?",
+          "a": "Not simply. Large networks trained with good regularisation and lots of data often generalise well, but with little data they memorise. Capacity must be judged against data size."
+        },
+        {
+          "q": "Why does training need much more memory than inference?",
+          "a": "Backprop needs each layer's forward values, so they are stored until the backward pass uses them. Training also keeps gradients and optimizer state (Adam holds two extra numbers per weight). Activation checkpointing trades compute for memory by recomputing some activations instead of storing them."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Why do we need nonlinear activations?",
+          "back": "Without them, stacked layers collapse into a single linear map."
+        },
+        {
+          "front": "Max derivative of sigmoid?",
+          "back": "0.25, at z = 0."
+        },
+        {
+          "front": "Gradient of softmax plus cross-entropy w.r.t. logits?",
+          "back": "Predicted probabilities minus the one-hot target."
+        },
+        {
+          "front": "He initialisation suits which activation?",
+          "back": "ReLU. Weight variance is 2 divided by the number of inputs."
+        },
+        {
+          "front": "What makes residual connections help depth?",
+          "back": "The shortcut lets gradients flow directly through the addition, bypassing the layer."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,357 @@
+{
+  "title": "Regularization: L1, L2, dropout, early stopping",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 17,
+  "summary": "The tools that stop a flexible model from memorising noise. How L1 and L2 penalties shrink weights differently, what dropout really does, and when to stop training.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "The goal",
+      "body": "**Regularisation** is any change that reduces overfitting (variance) at the cost of a bit of extra bias. You are telling the model to prefer simpler explanations unless the data clearly demands otherwise. Each technique below constrains the model in a different place."
+    },
+    {
+      "type": "diagram",
+      "heading": "Where each technique acts",
+      "alt": "Places in the training pipeline where regularisation applies",
+      "caption": "Regularisation is not one trick. It can sit on the data, the model, the loss or the training schedule.",
+      "nodes": [
+        {
+          "id": "d",
+          "kind": "db",
+          "label": "Data",
+          "sub": "augmentation",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "m",
+          "kind": "ml",
+          "label": "Model",
+          "sub": "dropout, size",
+          "x": 270,
+          "y": 150
+        },
+        {
+          "id": "l",
+          "kind": "service",
+          "label": "Loss + penalty",
+          "sub": "L1 or L2",
+          "x": 470,
+          "y": 150
+        },
+        {
+          "id": "o",
+          "kind": "worker",
+          "label": "Optimizer",
+          "sub": "weight decay",
+          "x": 670,
+          "y": 150
+        },
+        {
+          "id": "v",
+          "kind": "service",
+          "label": "Validation",
+          "sub": "early stopping",
+          "x": 470,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "d",
+          "to": "m"
+        },
+        {
+          "id": "e2",
+          "from": "m",
+          "to": "l"
+        },
+        {
+          "id": "e3",
+          "from": "l",
+          "to": "o"
+        },
+        {
+          "id": "e4",
+          "from": "o",
+          "to": "v",
+          "label": "each epoch"
+        },
+        {
+          "id": "e5",
+          "from": "v",
+          "to": "o",
+          "label": "stop?"
+        }
+      ],
+      "steps": [
+        {
+          "title": "On the data",
+          "text": "More data is the best regulariser. Augmentation (flips, crops, noise, word dropout) creates more varied examples from the ones you have.",
+          "nodes": [
+            "d",
+            "m"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "On the model",
+          "text": "Fewer parameters, shallower trees, or dropout, which randomly switches off units during training.",
+          "nodes": [],
+          "edges": [],
+          "flow": [],
+          "focus": "m"
+        },
+        {
+          "title": "On the loss",
+          "text": "Add a penalty on the size of the weights: L2 (sum of squares) or L1 (sum of absolute values), scaled by a strength lambda.",
+          "nodes": [
+            "l"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "On the optimizer",
+          "text": "Weight decay shrinks every weight a little at each step. For plain SGD it is the same as L2. With Adam, use AdamW, which decouples it from the adaptive scaling.",
+          "nodes": [
+            "o"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "On the schedule",
+          "text": "Watch validation loss each epoch and stop when it stops improving. Keep the weights from the best epoch.",
+          "nodes": [
+            "v"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "L1 versus L2",
+      "columns": [
+        "Aspect",
+        "L2 (ridge, weight decay)",
+        "L1 (lasso)"
+      ],
+      "rows": [
+        [
+          "**Penalty**",
+          "lambda times the sum of squared weights",
+          "lambda times the sum of absolute weights"
+        ],
+        [
+          "**Gradient of the penalty**",
+          "Proportional to the weight: big weights shrink more",
+          "A constant size, pointing toward 0"
+        ],
+        [
+          "**Effect**",
+          "Shrinks all weights smoothly. Rarely exactly 0",
+          "Pushes many weights to exactly 0: **sparse**, a built-in feature selector"
+        ],
+        [
+          "**Correlated features**",
+          "Spreads weight among them",
+          "Tends to pick one and drop the rest, unstably"
+        ],
+        [
+          "**Bayesian reading**",
+          "Gaussian prior on the weights",
+          "Laplace prior on the weights"
+        ],
+        [
+          "**Solution**",
+          "Smooth, closed form for linear models",
+          "Needs special solvers, non-smooth at 0"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Why L1 gives zeros and L2 does not: a worked example",
+      "body": "Two weights, `w = (3.0, 0.1)`, learning rate 0.1, penalty strength 0.5. Look only at the penalty's effect.\n\n**L2**: each step multiplies a weight by `1 - 2 * 0.1 * 0.5 = 0.9`. So 3.0 becomes 2.7 and 0.1 becomes 0.09. The small weight shrinks by a tiny amount and never reaches 0, because the pull gets weaker as the weight gets smaller.\n\n**L1**: each step subtracts `0.1 * 0.5 = 0.05` toward zero regardless of size. So 3.0 becomes 2.95, but 0.1 becomes 0.05, then 0. The same pull that barely touches the big weight wipes out the small one. A weight survives only if the data gradient on it exceeds the penalty. That is why L1 selects features."
+    },
+    {
+      "type": "text",
+      "heading": "Dropout",
+      "body": "During training each unit is switched off with probability `p` (0.1 to 0.5 is typical) on every step. A network can no longer rely on one unit or a pair of units that co-adapt, so it learns redundant, spread-out features. It acts like training a huge number of thinned networks that share weights and averaging them.\n\nIn **inverted dropout**, the surviving activations are divided by `1 - p` during training, so nothing needs scaling at test time. At inference dropout is switched **off** and the whole network is used. Forgetting to switch it off (or leaving batch statistics in training mode) is a classic bug that makes predictions noisy."
+    },
+    {
+      "type": "text",
+      "heading": "Ridge in one dimension",
+      "body": "For a single weight, with `sum(x*y) = 10` and `sum(x*x) = 5`, ordinary least squares gives `w = 10 / 5 = 2`. Ridge adds lambda to the denominator: `w = 10 / (5 + lambda)`. With lambda 5 the weight is 1, and with lambda 45 it is 0.2. The weight shrinks smoothly towards zero and reaches it only as lambda goes to infinity. Geometrically, the penalty draws a ball around the origin (round for L2, a diamond with corners on the axes for L1), and the best fit is where the loss contours first touch it. A diamond is most likely to be touched at a corner, where some weights are exactly zero."
+    },
+    {
+      "type": "table",
+      "heading": "Other regularisers worth naming",
+      "columns": [
+        "Technique",
+        "How it works",
+        "Typical use"
+      ],
+      "rows": [
+        [
+          "Data augmentation",
+          "Create more varied training examples (crops, flips, noise, back-translation)",
+          "Images, audio, text. Often the strongest regulariser available."
+        ],
+        [
+          "Label smoothing",
+          "Soft targets such as 0.9 and 0.1/(k-1) instead of 1 and 0",
+          "Classification, translation. Reduces overconfidence."
+        ],
+        [
+          "Weight noise or input noise",
+          "Add random noise during training",
+          "Robustness, small data"
+        ],
+        [
+          "Batch or layer norm",
+          "Mild regularisation as a side effect of batch statistics",
+          "Deep networks. Not a substitute for a real regulariser."
+        ],
+        [
+          "Ensembling",
+          "Average several models with different errors",
+          "Competitions, high-stakes accuracy at higher serving cost"
+        ],
+        [
+          "Smaller model or fewer features",
+          "Limit capacity directly",
+          "When data is scarce"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Choosing a regulariser",
+      "decision": "Which tool for which situation?",
+      "pick": "L2 or weight decay as the default, then add what the problem shows",
+      "options": [
+        {
+          "name": "L2 / weight decay",
+          "pros": "Stable, cheap, nearly always helpful. Works for any gradient-trained model.",
+          "cons": "Does not remove features. Strength lambda needs tuning."
+        },
+        {
+          "name": "L1",
+          "pros": "Sparse model, which is smaller and easier to explain. Useful when you have thousands of features and few matter.",
+          "cons": "Unstable among correlated features. Non-smooth."
+        },
+        {
+          "name": "Dropout",
+          "pros": "Strong for large fully connected networks. Simple.",
+          "cons": "Slower training. Less useful with batch normalisation or in convolution layers. Common in transformers at small rates."
+        },
+        {
+          "name": "Early stopping",
+          "pros": "Free, needs no change to the model. Saves compute.",
+          "cons": "Needs a validation set. Couples the stopping point to your other settings."
+        }
+      ],
+      "why": "Combine them. Weight decay, a modest dropout and early stopping together are routine. Tune strengths on validation data, never on test."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Pitfalls",
+      "body": "Penalising weights only makes sense when features are on comparable scales, so standardise first, or the penalty punishes the feature that merely has small units. Do not regularise the bias or intercept term. Too much regularisation causes underfitting: if training error is already high, ease off. Early stopping on the test set is leakage."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Why does L2 regularisation reduce overfitting?",
+          "a": "It keeps weights small, so the fitted function changes slowly with the input and cannot bend sharply to hit noisy points. Big weights are what high-variance fits tend to need."
+        },
+        {
+          "q": "What does lambda control, and how do you choose it?",
+          "a": "It trades data fit for small weights. Lambda 0 means no regularisation, and a huge lambda forces weights near 0 (underfit). Choose it by cross-validation, usually searching on a log scale such as 0.0001 to 100."
+        },
+        {
+          "q": "Why is L2 weight decay not the same as L2 in Adam?",
+          "a": "In Adam, the L2 term enters the gradient and is then rescaled by the adaptive denominator, so weights with large gradient history are decayed less. AdamW applies decay directly to the weights, outside that scaling, which behaves as intended."
+        },
+        {
+          "q": "How does early stopping act as regularisation?",
+          "a": "Weights start small and grow as training proceeds, so stopping early limits how far from the start they travel. For linear models it is closely related to L2."
+        },
+        {
+          "q": "Do you apply dropout at test time?",
+          "a": "No. The full network is used. Inverted dropout already rescaled the activations during training, so the expected values match."
+        },
+        {
+          "q": "When would you choose L1 over L2?",
+          "a": "When you expect only a few features to matter and want a sparse, explainable model, or want automatic feature selection with thousands of features. For correlated features, elastic net (a mix of both) is more stable."
+        },
+        {
+          "q": "How can regularisation be explained from a Bayesian view?",
+          "a": "The penalty is the negative log of a prior on the weights. Gaussian prior gives L2, Laplace prior gives L1. The regularised fit is the most probable weights given data and prior."
+        },
+        {
+          "q": "Training loss is low and validation loss is rising. What do you do, in order?",
+          "a": "Confirm there is no leakage or a split problem. Then add data or augmentation, stop earlier (keep the best validation checkpoint), raise weight decay or dropout, and shrink the model. Only after that consider changing the architecture. If both losses are high instead, the problem is underfitting and you should reduce regularisation or increase capacity."
+        },
+        {
+          "q": "What is elastic net?",
+          "a": "A penalty that mixes L1 and L2, `lambda * (alpha * L1 + (1 - alpha) * L2)`. It keeps sparsity from L1 while the L2 part spreads weight over groups of correlated features, so selection is more stable."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Which of L1 and L2 creates exactly-zero weights?",
+          "back": "L1, because its pull toward 0 has constant size."
+        },
+        {
+          "front": "What does inverted dropout do at inference?",
+          "back": "Nothing. It is switched off, since activations were rescaled by 1 over (1 - p) during training."
+        },
+        {
+          "front": "Prior behind L2 and L1?",
+          "back": "L2 is a Gaussian prior, L1 is a Laplace prior."
+        },
+        {
+          "front": "What is early stopping?",
+          "back": "Stop training when validation loss stops improving and keep the best weights."
+        },
+        {
+          "front": "What happens with too much regularisation?",
+          "back": "Underfitting: high bias, with high training error."
+        }
+      ]
+    }
+  ]
+}

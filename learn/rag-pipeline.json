@@ -1,0 +1,481 @@
+{
+  "title": "The RAG pipeline",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 54,
+  "summary": "Retrieval-augmented generation fetches relevant passages and gives them to the model. Know each stage, chunking, embedding, hybrid search, reranking and grounding, and how it fails.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why retrieval",
+      "body": "A model's weights hold general patterns, not your contracts, tickets or this morning's policy change. **Retrieval-augmented generation (RAG)** looks up relevant passages at question time and puts them in the prompt, so the model answers from evidence you control.\n\nBenefits: fresh knowledge without retraining, citations, per-user access control, and a smaller hallucination rate. The cost is a second system, the retriever, whose mistakes the model cannot see."
+    },
+    {
+      "type": "diagram",
+      "heading": "Indexing, offline",
+      "caption": "Done once per document and again on every change.",
+      "alt": "RAG indexing pipeline",
+      "nodes": [
+        {
+          "id": "docs",
+          "kind": "blob",
+          "label": "Documents",
+          "sub": "pdf, wiki, tickets",
+          "x": 90,
+          "y": 165
+        },
+        {
+          "id": "parse",
+          "kind": "worker",
+          "label": "Parse and clean",
+          "sub": "text, tables",
+          "x": 280,
+          "y": 165
+        },
+        {
+          "id": "chunk",
+          "kind": "worker",
+          "label": "Chunker",
+          "sub": "400 token pieces",
+          "x": 470,
+          "y": 165
+        },
+        {
+          "id": "emb",
+          "kind": "ml",
+          "label": "Embedding model",
+          "sub": "text to vector",
+          "x": 660,
+          "y": 70
+        },
+        {
+          "id": "vdb",
+          "kind": "db",
+          "label": "Vector index",
+          "sub": "plus keyword index",
+          "x": 660,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "docs",
+          "to": "parse"
+        },
+        {
+          "id": "e2",
+          "from": "parse",
+          "to": "chunk"
+        },
+        {
+          "id": "e3",
+          "from": "chunk",
+          "to": "emb"
+        },
+        {
+          "id": "e4",
+          "from": "emb",
+          "to": "vdb",
+          "label": "vectors"
+        },
+        {
+          "id": "e5",
+          "from": "chunk",
+          "to": "vdb",
+          "label": "text, metadata"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Parse the sources",
+          "text": "Extract clean text and keep structure such as headings and tables. Bad parsing, like scrambled PDF columns, ruins everything downstream.",
+          "nodes": [
+            "docs",
+            "parse"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Split into chunks",
+          "text": "A chunk is the unit that gets retrieved. Typical sizes are 200 to 800 tokens with about 10 to 15 percent overlap, split on headings and paragraphs rather than at fixed offsets.",
+          "nodes": [
+            "chunk"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Embed each chunk",
+          "text": "An embedding model turns text into a vector so that similar meaning lands close together.",
+          "nodes": [
+            "emb"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Store vectors with metadata",
+          "text": "Save the vector, the original text, source, section, date and access labels. Metadata powers filters and citations.",
+          "nodes": [
+            "vdb"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Answering, online",
+      "caption": "Every stage can lose the right passage. Measure each one separately.",
+      "alt": "RAG query pipeline",
+      "nodes": [
+        {
+          "id": "q",
+          "kind": "client",
+          "label": "Question",
+          "sub": "plus user identity",
+          "x": 90,
+          "y": 165
+        },
+        {
+          "id": "rw",
+          "kind": "ml",
+          "label": "Query rewrite",
+          "sub": "standalone form",
+          "x": 270,
+          "y": 70
+        },
+        {
+          "id": "ret",
+          "kind": "db",
+          "label": "Hybrid search",
+          "sub": "vector and BM25",
+          "x": 270,
+          "y": 260
+        },
+        {
+          "id": "rr",
+          "kind": "ml",
+          "label": "Reranker",
+          "sub": "top 50 to top 5",
+          "x": 470,
+          "y": 165
+        },
+        {
+          "id": "gen",
+          "kind": "ml",
+          "label": "LLM",
+          "sub": "answers from docs",
+          "x": 660,
+          "y": 70
+        },
+        {
+          "id": "ans",
+          "kind": "service",
+          "label": "Cited answer",
+          "sub": "check grounding",
+          "x": 660,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "id": "f1",
+          "from": "q",
+          "to": "rw"
+        },
+        {
+          "id": "f2",
+          "from": "rw",
+          "to": "ret"
+        },
+        {
+          "id": "f3",
+          "from": "ret",
+          "to": "rr",
+          "label": "50 chunks"
+        },
+        {
+          "id": "f4",
+          "from": "rr",
+          "to": "gen",
+          "label": "5 chunks"
+        },
+        {
+          "id": "f5",
+          "from": "gen",
+          "to": "ans"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Rewrite the question",
+          "text": "In a chat, 'what about the second one?' means nothing alone. A small model turns it into a standalone query using the conversation.",
+          "nodes": [
+            "q",
+            "rw"
+          ],
+          "edges": [
+            "f1"
+          ],
+          "flow": [
+            "f1"
+          ]
+        },
+        {
+          "title": "Retrieve candidates broadly",
+          "text": "Vector search finds meaning matches. Keyword search (BM25) finds exact names, codes and rare terms. Combine both and apply the user's permission filter here, not after.",
+          "nodes": [
+            "ret"
+          ],
+          "edges": [
+            "f2"
+          ],
+          "flow": [
+            "f2"
+          ]
+        },
+        {
+          "title": "Rerank for precision",
+          "text": "A cross-encoder reads the question and each candidate together and scores relevance much more accurately than vectors, but is too slow to run on the whole corpus.",
+          "nodes": [
+            "rr"
+          ],
+          "edges": [
+            "f3"
+          ],
+          "flow": [
+            "f3"
+          ]
+        },
+        {
+          "title": "Generate from the evidence",
+          "text": "The prompt says: answer only from these passages, cite them, and say so if the answer is not there.",
+          "nodes": [
+            "gen"
+          ],
+          "edges": [
+            "f4"
+          ],
+          "flow": [
+            "f4"
+          ]
+        },
+        {
+          "title": "Verify and cite",
+          "text": "Check that quoted spans exist in the sources and that the answer is supported. Return links so the user can verify.",
+          "nodes": [
+            "ans"
+          ],
+          "edges": [
+            "f5"
+          ],
+          "flow": [
+            "f5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "widget",
+      "heading": "How retrieval measures similarity",
+      "name": "embedding-space",
+      "caption": "Cosine similarity compares direction, not length. Nearby points are similar in meaning."
+    },
+    {
+      "type": "table",
+      "heading": "Chunking choices",
+      "columns": [
+        "Strategy",
+        "Strength",
+        "Weakness"
+      ],
+      "rows": [
+        [
+          "**Fixed size with overlap**",
+          "Simple, predictable",
+          "Cuts sentences and tables in half"
+        ],
+        [
+          "**Structure aware** (headings, paragraphs)",
+          "Chunks are coherent and citable",
+          "Uneven sizes, needs good parsing"
+        ],
+        [
+          "**Semantic** (split where topic shifts)",
+          "Meaning-aligned chunks",
+          "Slower to build, tuning needed"
+        ],
+        [
+          "**Small chunk, return parent**",
+          "Precise match, wide context for the model",
+          "More logic and storage"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Reciprocal rank fusion with numbers",
+      "body": "Each ranker returns an ordered list. The fused score of a document is the sum of `1 / (60 + rank)` over the lists that contain it, where 60 is a common constant. Document A is rank 1 in keyword search and rank 3 in vector search: 1/61 + 1/63 = 0.0323. Document C is rank 2 in keyword search only: 1/62 = 0.0161. A wins because both rankers agree, even though C beat it in one list. No score calibration is needed, which is the main reason to prefer rank fusion to adding raw BM25 and cosine scores, since those live on different scales."
+    },
+    {
+      "type": "text",
+      "heading": "Context budget",
+      "body": "Retrieved text competes with everything else in the prompt. Five chunks of 400 tokens is 2,000 tokens of evidence; add 500 for instructions and 300 for the question and the prompt is about 2,800 tokens before the answer. Sending 20 chunks instead costs four times as much per call, and can reduce quality because relevant text gets buried. A common pattern is to retrieve 50 candidates, rerank them, and pass the best 5 to 8."
+    },
+    {
+      "type": "tradeoff",
+      "decision": "Chunk size.",
+      "options": [
+        {
+          "name": "Small (100 to 250 tokens)",
+          "pros": "Sharp matches, cheap prompts.",
+          "cons": "Loses surrounding context, answers split across chunks."
+        },
+        {
+          "name": "Large (800 to 1500 tokens)",
+          "pros": "Keeps context together.",
+          "cons": "Diluted embeddings, more irrelevant tokens in the prompt, higher cost."
+        }
+      ],
+      "why": "Start near 300 to 500 tokens, then tune on your own question set. Measure retrieval recall at k, because no size is right for every corpus."
+    },
+    {
+      "type": "table",
+      "heading": "Failure modes and fixes",
+      "columns": [
+        "Symptom",
+        "Likely cause",
+        "Fix"
+      ],
+      "rows": [
+        [
+          "Answer ignores a document that holds it",
+          "Not retrieved: bad chunking, weak embedding, no keyword match",
+          "Hybrid search, better chunks, query rewrite, bigger top-k plus rerank"
+        ],
+        [
+          "Right chunk found but answer wrong",
+          "Model ignored it, or it sat in the middle of a long prompt",
+          "Fewer, better chunks, rerank, put best first, tighten the instruction"
+        ],
+        [
+          "Confident answer with nothing relevant retrieved",
+          "No 'not found' path",
+          "Score threshold, allow refusal, test with unanswerable questions"
+        ],
+        [
+          "Outdated answers",
+          "Stale index",
+          "Incremental re-index on change, store dates, filter by freshness"
+        ],
+        [
+          "User sees documents they should not",
+          "Permission check after retrieval or none",
+          "Filter by access labels inside the search query"
+        ],
+        [
+          "Table or number questions fail",
+          "Parsing flattened the table",
+          "Table-aware parsing, store tables as structured text"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistake",
+      "body": "Judging the system only by the final answer. When quality is poor you will not know whether retrieval or generation failed. Evaluate retrieval alone (did the right chunk appear in the top k?) and generation alone (given the right chunk, is the answer correct and faithful?)."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Why hybrid search instead of vectors alone?",
+          "a": "Embeddings capture meaning but blur exact tokens such as error codes, product names and ids. Keyword search nails those. Fusing the two rankings, for example with reciprocal rank fusion, usually beats either alone."
+        },
+        {
+          "q": "What does a reranker add, and what does it cost?",
+          "a": "It reads query and passage together, so it judges relevance far better than comparing two independent vectors. It costs tens to hundreds of milliseconds, so apply it only to the top 20 to 100 candidates."
+        },
+        {
+          "q": "How do you evaluate a RAG system?",
+          "a": "Build a set of questions with known source passages. Track recall at k and ranking quality for retrieval, then faithfulness (is every claim supported by the context) and answer correctness for generation. Add unanswerable questions."
+        },
+        {
+          "q": "How do you handle questions that need several documents or aggregation?",
+          "a": "Single-shot top-k fails on 'compare all 2023 contracts'. Use query decomposition, multiple retrieval rounds in an agent loop, metadata filters, or precomputed summaries and structured tables for aggregation."
+        },
+        {
+          "q": "How do you enforce per-user access?",
+          "a": "Store access control labels as metadata and filter during the search, not afterwards. Post-filtering leaks existence through counts and can return too few results."
+        },
+        {
+          "q": "When would you not use RAG?",
+          "a": "When the corpus is small enough to fit in the context window, when the task is about style rather than facts, or when questions are structured and a SQL query answers them exactly."
+        },
+        {
+          "q": "How do you keep the index fresh?",
+          "a": "Use change events or periodic crawls, hash document content to skip unchanged files, delete removed chunks, and re-embed everything when you change the embedding model, since vectors from different models are not comparable."
+        },
+        {
+          "q": "Retrieval looks fine but answers are still unfaithful. What do you try?",
+          "a": "Check whether the right chunk is actually in the prompt and where. Reduce the number of chunks, put the best first, instruct the model to answer only from the context and to quote the supporting sentence, then verify the quote exists in the retrieved text. Compare against a run with the gold chunk only, to separate generation from retrieval faults."
+        },
+        {
+          "q": "What is query rewriting, and what is HyDE?",
+          "a": "Rewriting turns a chatty or context-dependent question ('and what about 2022?') into a standalone search query. HyDE asks the model to write a hypothetical answer first and embeds that, because an answer looks more like a passage than a question does. Both add a model call and can drift from the user's intent."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Two retrieval stages and why?",
+          "back": "Fast broad retrieval for recall, then a slower reranker for precision."
+        },
+        {
+          "front": "Why combine BM25 and vectors?",
+          "back": "Vectors capture meaning, keywords capture exact rare terms. Together they cover both."
+        },
+        {
+          "front": "Typical chunk size and overlap?",
+          "back": "About 300 to 500 tokens with 10 to 15 percent overlap, then tune."
+        },
+        {
+          "front": "What must change if you switch embedding models?",
+          "back": "Re-embed the whole corpus. Vectors are not comparable across models."
+        },
+        {
+          "front": "What are the two halves to evaluate separately?",
+          "back": "Retrieval (did the right chunk appear) and generation (is the answer faithful to it)."
+        }
+      ]
+    }
+  ]
+}

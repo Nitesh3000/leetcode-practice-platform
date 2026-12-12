@@ -1,0 +1,73 @@
+{
+  "title": "SVMs, kernels, k-nearest neighbours and naive Bayes",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 652,
+  "summary": "Three classic classifiers and how to choose between them: the maximum-margin idea and kernel trick of SVMs, the lazy distance-based approach of KNN and the curse of dimensionality, and naive Bayes with its independence assumption.",
+  "blocks": [
+    {"type": "text", "heading": "Why these still come up", "body": "Interviewers like compare-the-algorithms questions because the answer exposes how you think: what each model assumes, how it fails, how it scales. These three are fast to describe and have clear failure modes. A good answer ends with a recommendation for a concrete dataset, not a list of facts."},
+    {"type": "diagram", "heading": "How an SVM with a kernel separates data", "caption": "Press Play to see the maximum-margin idea and the kernel trick.", "alt": "SVM pipeline from raw points through kernel to margin and support vectors", "nodes": [
+      {"id": "raw", "kind": "client", "label": "Raw points", "sub": "not separable", "x": 100, "y": 170},
+      {"id": "ker", "kind": "ml", "label": "Kernel", "sub": "implicit lift", "x": 290, "y": 170},
+      {"id": "sep", "kind": "ml", "label": "Max margin", "sub": "widest gap", "x": 480, "y": 170},
+      {"id": "sv", "kind": "db", "label": "Support vectors", "sub": "points on edge", "x": 670, "y": 70},
+      {"id": "pr", "kind": "service", "label": "Prediction", "sub": "sign of score", "x": 670, "y": 270}
+    ], "edges": [
+      {"id": "e1", "from": "raw", "to": "ker", "label": "map"},
+      {"id": "e2", "from": "ker", "to": "sep", "label": "fit"},
+      {"id": "e3", "from": "sep", "to": "sv", "label": "defined by"},
+      {"id": "e4", "from": "sep", "to": "pr", "label": "classify"}
+    ], "steps": [
+      {"title": "Start with a plain linear picture", "text": "In two dimensions many lines separate two classes. The SVM picks the one with the widest gap, or margin, between them, because a wider margin tends to generalise better.", "nodes": ["raw"], "edges": [], "flow": []},
+      {"title": "Lift the data with a kernel", "text": "If no straight line works, map points into a space where one does. A kernel computes the similarity in that space without building the coordinates.", "nodes": ["ker"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Find the widest margin", "text": "Training solves a convex problem, so there is one global answer. A soft margin with parameter C lets a few points break the rules to cope with noise.", "nodes": ["sep"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Only the edge points matter", "text": "The boundary depends only on the support vectors, the points on or inside the margin. Moving any other point changes nothing.", "nodes": ["sv"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Predict by the side of the boundary", "text": "A new point is scored by its kernel similarity to the support vectors. The sign gives the class.", "nodes": ["pr"], "edges": ["e4"], "flow": ["e4"]}
+    ]},
+    {"type": "table", "heading": "Kernels and the two knobs", "columns": ["Choice", "Effect", "Guidance"], "rows": [
+      ["Linear kernel", "Straight boundary, fast, scales to many features", "Default for text and high-dimensional sparse data"],
+      ["RBF (Gaussian) kernel", "Smooth, flexible local boundaries", "Default for non-linear problems with moderate data"],
+      ["Polynomial kernel", "Feature interactions up to a degree", "Useful when interactions are known to matter"],
+      ["C large", "Penalises errors heavily, narrow margin, risk of overfit", "Tune on validation data"],
+      ["C small", "Wider margin, more errors tolerated, risk of underfit", "Good when data is noisy"],
+      ["Gamma large (RBF)", "Each point has a small area of influence, wiggly boundary, overfit", "Tune together with C on a log grid"],
+      ["Gamma small (RBF)", "Smooth, closer to linear", "Raise it if the fit is too stiff"]
+    ]},
+    {"type": "callout", "tone": "tip", "title": "Always scale features for SVM and KNN", "body": "Both depend on distances or dot products, so a feature measured in thousands drowns one measured in fractions. Standardise to zero mean and unit variance, fitting the scaler on training data only. Tree models do not need this, naive Bayes does not either."},
+    {"type": "text", "heading": "K-nearest neighbours and the curse of dimensionality", "body": "KNN stores the training set. To classify a point it finds the k closest examples and takes a majority vote, or averages their values for regression. There is no training step, which is why it is called lazy, and all the cost moves to prediction: comparing against every stored point is O(n times d) per query unless you use a spatial index or approximate search.\n\nSmall k gives a jagged boundary with low bias and high variance, large k smooths it. Choose k by cross validation, and prefer an odd k for two classes to avoid ties.\n\nThe curse of dimensionality hurts KNN badly. As the number of dimensions grows, volume increases so fast that data becomes sparse, and distances between points concentrate: the nearest and farthest neighbour become almost equally far. Nearness then carries little information. The fixes are fewer and better features, dimensionality reduction, learned embeddings, or a different model."},
+    {"type": "tradeoff", "heading": "Choosing among the three", "decision": "A labelled dataset and a need for a quick, reasonable baseline.", "pick": "Depends on size and dimension", "options": [
+      {"name": "SVM", "pros": "Strong on medium-sized, high-dimensional data. Convex training, a good margin-based guarantee, works with a small sample.", "cons": "Training is roughly quadratic to cubic in samples, so slow beyond about hundreds of thousands. Needs scaling and tuning, and outputs scores, not probabilities."},
+      {"name": "KNN", "pros": "Trivial to implement, no training, handles any boundary shape, naturally multi-class.", "cons": "Slow and memory heavy at prediction, hurt by irrelevant features and high dimensions, sensitive to scaling."},
+      {"name": "Naive Bayes", "pros": "Very fast, tiny memory, works with little data and many features, supports incremental updates.", "cons": "Independence assumption limits accuracy and poorly calibrated probabilities. Cannot represent feature interactions."}
+    ], "why": "Naive Bayes is the quickest sanity-check baseline for text. A linear SVM is the usual stronger next step for sparse features. KNN suits small, low-dimensional data or as a similarity lookup over good embeddings."},
+    {"type": "table", "heading": "Side by side", "columns": ["Aspect", "SVM", "KNN", "Naive Bayes"], "rows": [
+      ["Type", "Discriminative, margin based", "Instance based", "Generative, probabilistic"],
+      ["Training cost", "High for large n", "None", "One pass of counting"],
+      ["Prediction cost", "Number of support vectors", "Scans or indexes all data", "Very low"],
+      ["Handles non-linear", "With a kernel", "Yes", "Not interactions"],
+      ["Needs scaling", "Yes", "Yes", "No"],
+      ["Main hyperparameters", "C, kernel, gamma", "k, distance", "Smoothing"],
+      ["Typical weakness", "Large datasets, no probabilities", "High dimensions, slow queries", "Correlated features"]
+    ]},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "What is the kernel trick?", "a": "The SVM training and prediction use only dot products between points. A kernel function returns the dot product in a higher-dimensional space directly, so you get a non-linear boundary without computing or storing the lifted coordinates."},
+      {"q": "What is a support vector?", "a": "A training point on or inside the margin, with a nonzero weight in the solution. The boundary is determined only by these points, so the model is sparse in data."},
+      {"q": "Why does a wider margin help generalisation?", "a": "A boundary far from all training points is less sensitive to small shifts in the data, which gives a smaller capacity and a tighter generalisation bound."},
+      {"q": "What does C control?", "a": "The penalty for margin violations. A large C fits training data closely and risks overfitting, a small C accepts more mistakes for a wider margin."},
+      {"q": "Why does KNN fail in high dimensions?", "a": "Distances concentrate, so the nearest and farthest points are similar in distance and neighbours stop being meaningfully close. Irrelevant features also add noise to every distance."},
+      {"q": "How would you speed up KNN?", "a": "Use a KD tree or ball tree in low dimensions, approximate nearest neighbour indexes (HNSW, inverted file with product quantisation) in high dimensions, and reduce dimensions first."},
+      {"q": "Why is naive Bayes called naive, and when does it still work?", "a": "It assumes features are independent given the class. It still ranks classes well on text and other sparse data, and its low variance helps when data is scarce."},
+      {"q": "Can an SVM give probabilities?", "a": "Not directly. Platt scaling fits a sigmoid to the scores on held-out data to produce calibrated probabilities."},
+      {"q": "How do you handle an imbalanced dataset with an SVM?", "a": "Use class weights to penalise errors on the rare class more, resample, and judge with precision, recall and PR curves instead of accuracy."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "What does an SVM maximise?", "back": "The margin between the classes."},
+      {"front": "What is the kernel trick?", "back": "Computing similarity in a lifted space without building the coordinates."},
+      {"front": "Why does KNN suffer in high dimensions?", "back": "Distances concentrate and neighbours lose meaning."},
+      {"front": "Which of the three needs no scaling?", "back": "Naive Bayes."},
+      {"front": "What does a large gamma in an RBF kernel do?", "back": "Makes the boundary very local and prone to overfitting."},
+      {"front": "What is the cost profile of KNN?", "back": "No training, but slow and memory heavy at prediction time."}
+    ]}
+  ]
+}

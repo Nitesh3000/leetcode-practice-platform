@@ -1,0 +1,67 @@
+{
+  "title": "Incident response and on-call debugging",
+  "track": "Software engineering",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 646,
+  "summary": "What to do in the first minutes of an outage: restore service before finding the cause, keep people informed, then learn from it without blame.",
+  "blocks": [
+    {"type": "text", "heading": "What the interviewer wants to hear", "body": "The question is usually phrased as: production is down, walk me through it. The strong answer has an order. First stop the damage, then understand it. Mitigation (roll back, disable a flag, fail over, shed load) comes before root cause, because users are hurting while you investigate.\n\nThe second thing they listen for is communication. An incident is run by people, so say who leads, where the discussion happens, and who tells customers."},
+    {"type": "diagram", "heading": "The lifecycle of an incident", "caption": "Press Play to walk through one incident from alert to learning.", "alt": "Incident flow from alert through triage, mitigation, communication and postmortem", "nodes": [
+      {"id": "mon", "kind": "external", "label": "Alerting", "sub": "symptom based", "x": 100, "y": 170},
+      {"id": "oc", "kind": "client", "label": "On-call", "sub": "incident lead", "x": 290, "y": 170},
+      {"id": "dep", "kind": "service", "label": "Deploy system", "sub": "rollback, flags", "x": 480, "y": 70},
+      {"id": "obs", "kind": "service", "label": "Logs and traces", "sub": "find the cause", "x": 480, "y": 270},
+      {"id": "com", "kind": "service", "label": "Status page", "sub": "customer updates", "x": 670, "y": 70},
+      {"id": "pm", "kind": "db", "label": "Postmortem", "sub": "actions, owners", "x": 670, "y": 270}
+    ], "edges": [
+      {"id": "e1", "from": "mon", "to": "oc", "label": "page"},
+      {"id": "e2", "from": "oc", "to": "dep", "label": "mitigate"},
+      {"id": "e3", "from": "dep", "to": "com", "label": "announce"},
+      {"id": "e4", "from": "oc", "to": "obs", "label": "investigate"},
+      {"id": "e5", "from": "obs", "to": "pm", "label": "timeline"}
+    ], "steps": [
+      {"title": "Detect from symptoms", "text": "An alert fires on what users feel (error rate, latency, failed checkouts) rather than on every machine metric. The on-call engineer acknowledges and becomes incident lead.", "nodes": ["mon", "oc"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Mitigate first", "text": "Ask what changed. If a deploy or flag lines up with the start, roll it back or switch it off. That is faster and safer than debugging live.", "nodes": ["dep"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Tell people early", "text": "Post a short status within minutes, even if it says only that you are investigating. Update on a fixed rhythm, for example every 30 minutes, so nobody has to ask.", "nodes": ["com"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Find the cause with evidence", "text": "Once users are safe, read dashboards, logs and traces. Form one hypothesis at a time and test it. Write findings in the incident channel as you go.", "nodes": ["obs"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Learn without blame", "text": "The recorded timeline feeds a postmortem that lists causes, what went well, and actions with owners and dates.", "nodes": ["pm"], "edges": ["e5"], "flow": ["e5"]}
+    ]},
+    {"type": "list", "heading": "A triage checklist for the first ten minutes", "items": [
+      "How bad is it? Who is affected, how many, is data at risk? Set a severity so the response matches.",
+      "Is there an incident lead and a single channel? One person decides, others investigate.",
+      "What changed recently? Deploys, config, flags, traffic, a dependency, a certificate or a quota.",
+      "Is it getting worse? Look at the trend before you pick a fix.",
+      "Can we mitigate now? Roll back, disable a feature, fail over, scale out, shed or rate limit load.",
+      "Who needs to know? Support, leadership, affected customers."
+    ]},
+    {"type": "table", "heading": "Mitigation options and their risk", "columns": ["Action", "Best when", "Watch out for"], "rows": [
+      ["Roll back the deploy", "Problem began with a release", "Database migrations that cannot be undone, clients already using new data"],
+      ["Turn off a feature flag", "A new feature is the suspect", "Flag state differing across regions or caches"],
+      ["Fail over to another region", "A zone or dependency is unhealthy", "Replication lag, cold caches, capacity of the target"],
+      ["Shed load or rate limit", "Overload, retry storms", "Protect critical traffic and drop the optional kind"],
+      ["Scale out", "Capacity shortfall", "Does not help if the bottleneck is a shared database or a bug"]
+    ]},
+    {"type": "tradeoff", "heading": "Fix forward or roll back", "decision": "A bad release is live and customers see errors.", "pick": "Roll back", "options": [
+      {"name": "Roll back", "pros": "Known good state, quick, needs little understanding of the bug.", "cons": "May be blocked by schema changes. Throws away unrelated fixes shipped in the same release."},
+      {"name": "Fix forward", "pros": "Keeps the release, right when the fix is a one-line change that is already clear.", "cons": "Needs a correct diagnosis under pressure, and a new change adds new risk."}
+    ], "why": "Default to rollback. Fix forward only when rollback is impossible or the fix is trivial, tested and obvious."},
+    {"type": "callout", "tone": "tip", "title": "Postmortem tone", "body": "Ask how the system allowed a reasonable person to make that mistake, not who made it. Good actions change the system: a guardrail, a test, an alert, a safer default. An action that says be more careful is not an action."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Latency has doubled and nothing was deployed. How do you investigate?", "a": "Check the user-facing signals first, then split by endpoint, region and dependency. Look for traffic changes, a slow downstream, saturated resources (CPU, connections, queue depth), garbage collection and recent config or data changes. Compare against the same time last week."},
+      {"q": "What are the four golden signals?", "a": "Latency, traffic, errors and saturation. Alert on symptoms in these terms, and use cause-level metrics for diagnosis, not for paging."},
+      {"q": "How do you avoid alert fatigue?", "a": "Page only on conditions that need a human now and have a clear action. Route the rest to tickets. Review noisy alerts every week and delete or tune them. Tie paging to error budget burn."},
+      {"q": "What makes a good incident commander?", "a": "Calm, delegates, keeps one thread of control, asks for status in a fixed format, and does not debug personally. Hand over explicitly on long incidents."},
+      {"q": "How do you debug a problem you cannot reproduce?", "a": "Use what production already recorded: traces for a failing request id, logs around the time, metrics for correlation. Add targeted logging or a feature-flagged probe, form a hypothesis and test it on a small slice of traffic."},
+      {"q": "How do you decide when the incident is over?", "a": "Customer-facing metrics are back to baseline and stable, the mitigation is understood, and follow-up work is ticketed. Announce resolution and schedule the review within a few days while memory is fresh."},
+      {"q": "Tell me about an incident you handled.", "a": "Use a real one: impact in numbers, your role, the first mitigation, the cause, what changed afterwards. Own your mistakes. This is also a behavioural question, so keep it to two minutes."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "What comes first in an incident, mitigation or root cause?", "back": "Mitigation. Restore service, then investigate."},
+      {"front": "What is the first question when something breaks?", "back": "What changed recently?"},
+      {"front": "Name the four golden signals.", "back": "Latency, traffic, errors, saturation."},
+      {"front": "What does a blameless postmortem focus on?", "back": "System conditions and concrete actions, not individuals."},
+      {"front": "Why update the status page on a fixed schedule?", "back": "It stops interruptions and builds trust even when there is no news."}
+    ]}
+  ]
+}

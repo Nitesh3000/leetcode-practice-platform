@@ -1,0 +1,77 @@
+{
+  "title": "Database internals: WAL, buffer pool and query execution",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 631,
+  "summary": "How a relational database stays fast and survives a crash: the buffer pool, the write-ahead log, checkpoints, recovery, and how a query becomes a tree of operators.",
+  "blocks": [
+    {"type": "text", "heading": "The two promises", "body": "A database must be **fast** and **durable**. These pull in opposite directions. Durable means a committed transaction survives power loss. Fast means not waiting for the disk on every change.\n\nThe design that reconciles them is the same in Postgres, MySQL InnoDB, SQL Server and Oracle: keep working data in memory in a **buffer pool**, write every change first to a sequential **write-ahead log** (WAL), and flush the actual data pages lazily. Sequential log appends are cheap. Random page writes can wait."},
+    {"type": "diagram", "heading": "A write, a checkpoint and a crash", "caption": "Press Play to follow one update from the client to a recovery after a crash.", "alt": "Executor, buffer pool, WAL, data files and crash recovery", "nodes": [
+      {"id": "cl", "kind": "client", "label": "Client", "sub": "UPDATE ...", "x": 70, "y": 150},
+      {"id": "ex", "kind": "service", "label": "Query executor", "sub": "operators", "x": 250, "y": 150},
+      {"id": "bp", "kind": "cache", "label": "Buffer pool", "sub": "pages in RAM", "x": 430, "y": 150},
+      {"id": "wal", "kind": "blob", "label": "Write-ahead log", "sub": "sequential", "x": 430, "y": 250},
+      {"id": "df", "kind": "db", "label": "Data files", "sub": "pages on disk", "x": 610, "y": 150},
+      {"id": "rc", "kind": "worker", "label": "Crash recovery", "sub": "replay log", "x": 610, "y": 250}
+    ], "edges": [
+      {"id": "e1", "from": "cl", "to": "ex", "label": "SQL"},
+      {"id": "e2", "from": "ex", "to": "bp", "label": "get page"},
+      {"id": "e3", "from": "ex", "to": "wal", "label": "log record"},
+      {"id": "e4", "from": "bp", "to": "df", "label": "checkpoint"},
+      {"id": "e5", "from": "wal", "to": "rc", "label": "read log"},
+      {"id": "e6", "from": "rc", "to": "df", "label": "redo"}
+    ], "steps": [
+      {"title": "The executor runs the plan", "text": "The statement is parsed and planned, then the executor walks the plan, asking lower operators for rows. It never talks to the disk directly.", "nodes": ["cl", "ex"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Pages are fetched through the buffer pool", "text": "Data lives in fixed size pages (8 KB in Postgres, 16 KB in InnoDB). The buffer pool holds the hot ones in memory. A hit costs nanoseconds, a miss reads the page from disk and may evict another, writing it out first if it is dirty.", "nodes": ["bp"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "The log record is written first", "text": "Before the changed page may reach disk, a record describing the change is appended to the WAL. At commit the log is flushed (fsync). The commit is durable as soon as that one sequential write finishes, even though the data page is still only in memory.", "nodes": ["wal"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Dirty pages are flushed lazily", "text": "A background writer and periodic **checkpoints** write dirty pages to the data files and record how far the log is now safe to forget. This bounds how much log a restart has to read.", "nodes": ["df"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "After a crash the log is replayed", "text": "On restart, recovery reads the log from the last checkpoint, redoes changes whose pages never reached disk and undoes changes of transactions that never committed. The database returns to a consistent state with every committed write present.", "nodes": ["rc"], "edges": ["e5", "e6"], "flow": ["e5", "e6"]}
+    ]},
+    {"type": "calc", "heading": "Why group commit matters", "inputs": [
+      {"id": "fsync", "label": "Time for one log flush", "value": 1, "unit": "ms"},
+      {"id": "batch", "label": "Commits sharing one flush", "value": 20}
+    ], "outputs": [
+      {"id": "single", "label": "Commits per second with one flush each", "formula": "1000 / fsync", "fmt": "num", "note": "One thread of serial commits cannot beat the disk's flush rate."},
+      {"label": "Commits per second with group commit", "formula": "single * batch", "fmt": "num", "note": "Concurrent transactions wait briefly and share a single flush, trading a little latency for far more throughput."}
+    ]},
+    {"type": "columns", "heading": "Rules that make recovery work", "columns": [
+      {"title": "Write-ahead rule", "items": ["A log record must reach disk before the data page it describes", "A transaction is committed once its commit record is on disk", "That is why logs are sequential and flushed on commit"]},
+      {"title": "Steal and no-force", "items": ["Steal: the pool may evict a dirty page of an uncommitted transaction. Recovery needs **undo** for that", "No-force: commit does not require data pages on disk. Recovery needs **redo**", "Together they give the best performance and are what ARIES style recovery handles"]}
+    ]},
+    {"type": "table", "heading": "Recovery in three passes (ARIES idea)", "columns": ["Pass", "What it does"], "rows": [
+      ["Analysis", "Scan the log from the last checkpoint to find which transactions were active and which pages were dirty"],
+      ["Redo", "Repeat history: reapply every logged change not already on the page, judged by each page's log sequence number"],
+      ["Undo", "Roll back transactions that did not commit, writing compensation records so a crash during undo is also safe"]
+    ]},
+    {"type": "widget", "heading": "Finding a page through an index", "name": "btree-index", "caption": "Each tree level is a page the buffer pool may already hold, so the top levels are almost always in memory."},
+    {"type": "table", "heading": "How a query becomes work", "columns": ["Stage", "Job", "Detail worth knowing"], "rows": [
+      ["Parse", "Check syntax and names, build a tree", "Errors for unknown tables or columns appear here"],
+      ["Plan and optimise", "Choose among many equivalent plans", "A cost based optimiser estimates rows from table statistics. Stale statistics produce bad plans"],
+      ["Execute", "Run a tree of operators", "Typically an iterator model where each operator returns one row per `next()` call"]
+    ]},
+    {"type": "table", "heading": "Join operators", "columns": ["Operator", "Idea", "Best when"], "rows": [
+      ["Nested loop", "For each outer row, look up matches in the inner side", "Outer side is small and the inner side has an index"],
+      ["Hash join", "Build a hash table on the smaller input, probe with the other", "Large unsorted inputs and equality conditions"],
+      ["Merge join", "Walk two sorted inputs together", "Both inputs already sorted, or large range joins"]
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Torn pages and full page writes", "body": "A database page of 8 KB spans several disk sectors, so power loss can leave a half written page that the log cannot repair by itself. Postgres logs a full copy of a page the first time it changes after a checkpoint (full page writes), and InnoDB uses a doublewrite buffer. Mentioning this shows you know the log is not the whole story."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Why write to a log instead of writing the page straight away?", "a": "A page write is random and large, and a transaction may touch several pages. A log append is sequential and small, one flush makes the whole transaction durable, and the log gives recovery a precise history to replay."},
+      {"q": "What does a checkpoint do and why not checkpoint constantly?", "a": "It flushes dirty pages and records a point from which recovery can start, so older log can be recycled and restart is quick. Checkpointing too often causes bursts of disk writes, too rarely means long recovery and large logs."},
+      {"q": "What does the buffer pool do when it is full?", "a": "It evicts a page chosen by a policy such as clock or LRU variants. A dirty page must be written first. Scans of huge tables can flush hot pages, so databases use scan resistant policies or ring buffers for big sequential reads."},
+      {"q": "How does a database tune durability against speed?", "a": "By how often the log is flushed. Flushing on every commit is safest. Flushing every second, such as `innodb_flush_log_at_trx_commit=2` or Postgres `synchronous_commit=off`, risks losing the last moments of commits on a crash but never corrupts the database in the Postgres case."},
+      {"q": "How is the log used for replication?", "a": "A replica receives the same log records, physical in Postgres streaming replication, and applies them in order. Logical decoding of the log is also the basis of change data capture."},
+      {"q": "Why does the optimiser sometimes pick a sequential scan over an index?", "a": "If the query returns a large share of the table, reading pages in order is cheaper than many random index lookups. The estimate depends on statistics, so run `ANALYZE` when data changes a lot."},
+      {"q": "What is the difference between redo and undo logging?", "a": "Redo records let recovery reapply committed work missing from data pages. Undo records let it reverse changes from transactions that never committed, or that are rolled back."},
+      {"q": "How do you read an EXPLAIN plan?", "a": "Read it from the innermost operators outwards. Compare estimated rows with actual rows (`EXPLAIN ANALYZE`). Big gaps point to stale statistics. Look for sequential scans on big tables, sorts that spill to disk and nested loops over large inputs."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "State the write-ahead rule.", "back": "A log record must be on disk before the data page it changes, and commit means the commit record is flushed."},
+      {"front": "What does steal require at recovery time?", "back": "Undo, because uncommitted changes may already be on disk."},
+      {"front": "What does no-force require at recovery time?", "back": "Redo, because committed changes may not yet be in data pages."},
+      {"front": "What is group commit?", "back": "Several transactions share one log flush to raise commit throughput."},
+      {"front": "Why do checkpoints exist?", "back": "To limit how much log must be replayed after a crash and let old log be reused."}
+    ]}
+  ]
+}

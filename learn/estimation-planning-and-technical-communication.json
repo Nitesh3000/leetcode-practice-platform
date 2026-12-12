@@ -1,0 +1,79 @@
+{
+  "title": "Estimation, planning and technical communication",
+  "track": "Software engineering",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 649,
+  "summary": "How to size work honestly, cut scope instead of quality, write a design doc people can review, and explain technical choices to people who do not write code.",
+  "blocks": [
+    {"type": "text", "heading": "What interviewers look for", "body": "Communication rounds ask: how would you estimate this project, what do you do when the estimate slips, how do you explain a technical trade-off to a product manager. They are checking that you can reduce uncertainty, say what you do not know, and bring other people along.\n\nA good estimate is a range with stated assumptions, not a single number. A good explanation starts from what the listener cares about, not from how it works."},
+    {"type": "diagram", "heading": "From a vague request to a shared plan", "caption": "Press Play to follow one project from scope to communication.", "alt": "Flow from scope through breakdown, estimate, design doc, review and stakeholder update", "nodes": [
+      {"id": "scope", "kind": "client", "label": "Scope", "sub": "goal and limits", "x": 100, "y": 170},
+      {"id": "brk", "kind": "service", "label": "Break down", "sub": "small pieces", "x": 290, "y": 170},
+      {"id": "est", "kind": "worker", "label": "Estimate", "sub": "range, risks", "x": 480, "y": 170},
+      {"id": "doc", "kind": "db", "label": "Design doc", "sub": "options, choice", "x": 670, "y": 170},
+      {"id": "rev", "kind": "external", "label": "Peer review", "sub": "find gaps", "x": 670, "y": 70},
+      {"id": "stk", "kind": "client", "label": "Stakeholders", "sub": "plain language", "x": 670, "y": 270}
+    ], "edges": [
+      {"id": "e1", "from": "scope", "to": "brk"},
+      {"id": "e2", "from": "brk", "to": "est"},
+      {"id": "e3", "from": "est", "to": "doc"},
+      {"id": "e4", "from": "doc", "to": "rev", "label": "review"},
+      {"id": "e5", "from": "doc", "to": "stk", "label": "summary"}
+    ], "steps": [
+      {"title": "Agree the scope", "text": "Write the goal in one sentence, list what is in and out, and name the user-visible outcome. Most late projects were never clearly scoped.", "nodes": ["scope"], "edges": [], "flow": []},
+      {"title": "Break it into small pieces", "text": "Split until each piece is a day or two of work. Small pieces are easier to estimate, and the act of splitting uncovers the unknowns.", "nodes": ["brk"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Estimate as a range", "text": "Give best, likely and worst case for each piece, and list the risks behind the worst case. Add time for review, testing, rollout and meetings, not only coding.", "nodes": ["est"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Write the decision down", "text": "The design doc states the problem, the options considered, the choice and why, and what could go wrong. It is thinking that others can challenge.", "nodes": ["doc"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Get it reviewed early", "text": "Share while the design is still cheap to change. Reviewers find missing cases and dependencies that you cannot see from inside.", "nodes": ["rev"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Tell stakeholders what they need", "text": "Give them the outcome, the date range, the risks and the decisions you need from them, in their words. Update when the picture changes, not at the deadline.", "nodes": ["stk"], "edges": ["e5"], "flow": ["e5"]}
+    ]},
+    {"type": "calc", "heading": "Three-point estimate", "inputs": [
+      {"id": "best", "label": "Best case", "value": 3, "unit": "days"},
+      {"id": "likely", "label": "Most likely", "value": 5, "unit": "days"},
+      {"id": "worst", "label": "Worst case", "value": 14, "unit": "days"}
+    ], "outputs": [
+      {"id": "exp", "label": "Expected duration", "formula": "(best + 4 * likely + worst) / 6", "fmt": "num", "unit": "days", "note": "A weighted average that leans on the most likely value but respects the tail."},
+      {"id": "sd", "label": "Rough spread (standard deviation)", "formula": "(worst - best) / 6", "fmt": "num", "unit": "days", "note": "Wide spread means high uncertainty. Reduce it with a spike or prototype."},
+      {"label": "A commitment with about 95 percent confidence", "formula": "exp + 2 * sd", "fmt": "num", "unit": "days", "note": "Commit to something near this, and plan around the expected value."}
+    ]},
+    {"type": "table", "heading": "Why estimates go wrong, and the fix", "columns": ["Cause", "What happens", "Fix"], "rows": [
+      ["Optimism about the happy path", "Edge cases, errors and migration appear late", "List non-happy paths when breaking down"],
+      ["Hidden work", "Review, tests, deployment, docs and on-call take time", "Add them as explicit tasks"],
+      ["Unknowns treated as known", "A new system or dependency behaves differently", "Time-boxed spike first, then estimate"],
+      ["Scope growth", "Requests are added without moving the date", "Trade: add one, remove one, or move the date"],
+      ["Interruptions", "A person is not 100 percent available", "Plan for about 60 to 70 percent focused time"],
+      ["Anchoring", "The first number heard becomes the plan", "Estimate independently, then compare"]
+    ]},
+    {"type": "tradeoff", "heading": "When the deadline is fixed", "decision": "The date cannot move and the work does not fit.", "pick": "Cut scope", "options": [
+      {"name": "Cut scope", "pros": "Date and quality hold. Users get the most valuable part first.", "cons": "Needs a clear priority order and agreement from the product owner."},
+      {"name": "Add people", "pros": "Can help when work is parallel and the team is already familiar.", "cons": "New people slow the team at first, and communication cost grows. Late additions often delay further."},
+      {"name": "Cut quality", "pros": "Looks like the date is met.", "cons": "Debt and defects return as unplanned work, and trust erodes. Use only knowingly and on purpose."}
+    ], "why": "Scope is the only lever that reliably works late in a project. Name the cut list early and ship in thin slices so something usable always exists."},
+    {"type": "list", "heading": "What a design doc contains", "items": [
+      "Context and goal: the problem, who it affects, how success is measured.",
+      "Non-goals: what this design deliberately does not do.",
+      "Proposed design with a diagram, data model and key flows.",
+      "Alternatives considered, with the reasons each was not chosen.",
+      "Risks, open questions, rollout and rollback plan, and how you will test it.",
+      "Keep it short enough to be read, usually two to six pages, and written for a reader who was not in the room."
+    ]},
+    {"type": "callout", "tone": "tip", "title": "Explaining to a non-technical person", "body": "Lead with the decision or impact, then one reason, then the cost. Use an analogy that matches their world, and avoid jargon rather than defining it. Instead of saying the database migration needs a lock, say the site will be read-only for ten minutes, and ask if early Sunday is acceptable. Check understanding by asking what they would do with the information."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Your project is going to be two weeks late. What do you do?", "a": "Tell stakeholders as soon as you know, with the cause, the new range and the options: cut scope, move the date, add support. Bring a recommendation. Late news is the worst kind of surprise."},
+      {"q": "How do you estimate something you have never built?", "a": "Time-box a spike to learn the main unknowns, compare with a similar past project, estimate pieces as ranges, and state the confidence. Re-estimate after the spike."},
+      {"q": "What is the cone of uncertainty?", "a": "Early in a project estimates can be off by a large factor. They narrow as decisions are made and work is done. So give wide ranges early and tighten with evidence."},
+      {"q": "How do you push back on an unrealistic request?", "a": "Show the breakdown and the assumptions behind your number, and offer options that fit the constraint, such as a smaller first release. Disagree with the plan, not the person."},
+      {"q": "How do you write a design doc that people actually read?", "a": "Start with a short summary and the decision you need, use diagrams, keep alternatives honest, and ask specific reviewers specific questions with a deadline."},
+      {"q": "What do you do when reviewers disagree on the design?", "a": "Separate facts from preference, state the criteria that matter for this problem, and use a small prototype or measurement if the dispute is about performance. If still stuck, the owner decides and records the reasoning."},
+      {"q": "How do you report progress without false precision?", "a": "Report finished slices and remaining risks rather than percent complete, and show the range for the finish date."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "What is the three-point estimate formula?", "back": "(best + 4 times likely + worst) divided by 6."},
+      {"front": "What is the most reliable lever when a date is fixed?", "back": "Scope."},
+      {"front": "What should a design doc always include besides the chosen design?", "back": "Goals, non-goals, alternatives considered and risks."},
+      {"front": "How do you reduce an uncertain estimate?", "back": "Run a time-boxed spike on the unknowns, then re-estimate."},
+      {"front": "How should you open an explanation for a non-technical audience?", "back": "With the impact or decision, not the mechanism."}
+    ]}
+  ]
+}

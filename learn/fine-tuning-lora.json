@@ -1,0 +1,552 @@
+{
+  "title": "Fine-tuning, LoRA and when not to fine-tune",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 51,
+  "summary": "Fine-tuning changes a model's weights; prompting and retrieval change its input. Interviewers want a clear rule for choosing between them, and an understanding of how LoRA makes tuning cheap.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "The decision comes before the technique",
+      "body": "A common weak answer is 'we will fine-tune the model on our data'. A strong answer first asks what is actually wrong. Is the model missing **knowledge** (it does not know your documents), missing **behaviour** (wrong tone, format or policy), or missing **skill** (it cannot do the task even with the right facts in front of it)?\n\nKnowledge gaps are best fixed with retrieval. Behaviour gaps are fixed by prompting first, then fine-tuning if the prompt becomes long or brittle. Skill gaps may need a stronger model, better decomposition, or fine-tuning on many good examples."
+    },
+    {
+      "type": "diagram",
+      "heading": "Escalation ladder",
+      "caption": "Move right only when the cheaper step has been measured and found short.",
+      "alt": "Prompt, RAG, fine-tune ladder",
+      "nodes": [
+        {
+          "id": "q",
+          "kind": "client",
+          "label": "Quality gap",
+          "sub": "measured on evals",
+          "x": 90,
+          "y": 165
+        },
+        {
+          "id": "pr",
+          "kind": "service",
+          "label": "Better prompt",
+          "sub": "few-shot, format",
+          "x": 290,
+          "y": 70
+        },
+        {
+          "id": "rag",
+          "kind": "db",
+          "label": "Add retrieval",
+          "sub": "private, fresh",
+          "x": 290,
+          "y": 260
+        },
+        {
+          "id": "ft",
+          "kind": "ml",
+          "label": "Fine-tune",
+          "sub": "style, format",
+          "x": 500,
+          "y": 165
+        },
+        {
+          "id": "big",
+          "kind": "external",
+          "label": "Stronger model",
+          "sub": "skill is short",
+          "x": 700,
+          "y": 70
+        },
+        {
+          "id": "ev",
+          "kind": "service",
+          "label": "Re-run evals",
+          "sub": "vs baseline",
+          "x": 700,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "q",
+          "to": "pr",
+          "label": "behaviour"
+        },
+        {
+          "id": "e2",
+          "from": "q",
+          "to": "rag",
+          "label": "knowledge"
+        },
+        {
+          "id": "e3",
+          "from": "pr",
+          "to": "ft",
+          "label": "still short"
+        },
+        {
+          "id": "e4",
+          "from": "rag",
+          "to": "ft",
+          "label": "still short"
+        },
+        {
+          "id": "e5",
+          "from": "ft",
+          "to": "big"
+        },
+        {
+          "id": "e6",
+          "from": "ft",
+          "to": "ev"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Measure the gap first",
+          "text": "Write an eval set before changing anything. Without it you cannot tell whether a tuned model is better or only different.",
+          "nodes": [
+            "q"
+          ],
+          "edges": [],
+          "focus": [
+            "q"
+          ]
+        },
+        {
+          "title": "Wrong behaviour: improve the prompt",
+          "text": "Clear instructions, examples and an output schema fix a surprising number of problems for almost no cost, and changes ship in minutes.",
+          "nodes": [
+            "pr"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Missing knowledge: retrieve it",
+          "text": "Private, changing or very specific facts belong in an index that you update, not in weights. Retrieval also gives you citations and access control.",
+          "nodes": [
+            "rag"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Still short: fine-tune",
+          "text": "Tune for a stable style, a strict output format, a narrow classification task, or to make a small cheap model match a large one on one job.",
+          "nodes": [
+            "ft"
+          ],
+          "edges": [
+            "e3",
+            "e4"
+          ],
+          "flow": [
+            "e3",
+            "e4"
+          ]
+        },
+        {
+          "title": "Or the model is simply too weak",
+          "text": "If even perfect context does not help, the base model lacks the skill. A bigger model may be cheaper than a tuning project.",
+          "nodes": [
+            "big"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        },
+        {
+          "title": "Always close the loop",
+          "text": "Tuned models are evaluated on the same held-out set, including checks that general ability did not regress.",
+          "nodes": [
+            "ev"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Prompting, RAG and fine-tuning side by side",
+      "columns": [
+        "Aspect",
+        "Prompting",
+        "RAG",
+        "Fine-tuning"
+      ],
+      "rows": [
+        [
+          "**Changes**",
+          "The instructions",
+          "The facts supplied at run time",
+          "The model weights"
+        ],
+        [
+          "**Best for**",
+          "Format, tone, simple tasks",
+          "Private or fast-changing knowledge",
+          "Consistent style, narrow skill, cost reduction"
+        ],
+        [
+          "**Time to try**",
+          "Minutes",
+          "Days",
+          "Days to weeks"
+        ],
+        [
+          "**Updating**",
+          "Edit text",
+          "Re-index a document",
+          "Retrain and re-evaluate"
+        ],
+        [
+          "**Citations**",
+          "No",
+          "Yes",
+          "No"
+        ],
+        [
+          "**Main risk**",
+          "Brittle, long prompts",
+          "Retrieval misses",
+          "Overfitting, forgetting, stale knowledge"
+        ]
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "How LoRA works",
+      "caption": "Low-rank adaptation trains two small matrices beside a frozen big one.",
+      "alt": "LoRA adapter",
+      "nodes": [
+        {
+          "id": "x",
+          "kind": "client",
+          "label": "Input x",
+          "x": 90,
+          "y": 165
+        },
+        {
+          "id": "w",
+          "kind": "ml",
+          "label": "Frozen W",
+          "sub": "d by d, fixed",
+          "x": 330,
+          "y": 70
+        },
+        {
+          "id": "a",
+          "kind": "ml",
+          "label": "Matrix A",
+          "sub": "d by r, trained",
+          "x": 330,
+          "y": 200
+        },
+        {
+          "id": "b",
+          "kind": "ml",
+          "label": "Matrix B",
+          "sub": "r by d, trained",
+          "x": 330,
+          "y": 290
+        },
+        {
+          "id": "sum",
+          "kind": "service",
+          "label": "Add outputs",
+          "sub": "Wx + scale*BAx",
+          "x": 560,
+          "y": 165
+        },
+        {
+          "id": "o",
+          "kind": "client",
+          "label": "Output",
+          "x": 740,
+          "y": 165
+        }
+      ],
+      "edges": [
+        {
+          "id": "g1",
+          "from": "x",
+          "to": "w"
+        },
+        {
+          "id": "g2",
+          "from": "x",
+          "to": "a"
+        },
+        {
+          "id": "g3",
+          "from": "a",
+          "to": "b",
+          "label": "rank r"
+        },
+        {
+          "id": "g4",
+          "from": "w",
+          "to": "sum"
+        },
+        {
+          "id": "g5",
+          "from": "b",
+          "to": "sum"
+        },
+        {
+          "id": "g6",
+          "from": "sum",
+          "to": "o"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Freeze the pretrained layer",
+          "text": "A weight matrix W with d by d entries stays untouched. Full fine-tuning would update every one of them, with optimizer state on top.",
+          "nodes": [
+            "x",
+            "w"
+          ],
+          "edges": [
+            "g1"
+          ],
+          "flow": [
+            "g1"
+          ]
+        },
+        {
+          "title": "Add a small side path",
+          "text": "The same input also goes through A (d by r) and then B (r by d), where the rank r is tiny, often 8 to 64. Only A and B are trained.",
+          "nodes": [
+            "a",
+            "b"
+          ],
+          "edges": [
+            "g2",
+            "g3"
+          ],
+          "flow": [
+            "g2",
+            "g3"
+          ]
+        },
+        {
+          "title": "Sum the two paths",
+          "text": "The adapter output is scaled and added to the frozen output. B starts at zero, so training begins exactly at the original model.",
+          "nodes": [
+            "sum"
+          ],
+          "edges": [
+            "g4",
+            "g5"
+          ],
+          "flow": [
+            "g4",
+            "g5"
+          ]
+        },
+        {
+          "title": "Same shape out",
+          "text": "Nothing downstream changes. At serving time the adapter can be merged into W for zero extra latency, or kept separate so one base model serves many adapters.",
+          "nodes": [
+            "o"
+          ],
+          "edges": [
+            "g6"
+          ],
+          "flow": [
+            "g6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "LoRA mechanics",
+      "body": "A layer normally computes `y = W x`, where W is a d by d matrix. LoRA freezes W and learns a correction `(alpha / r) * B * A * x`, where A is r by d and B is d by r, and r is small. B starts at zero and A at small random values, so at step zero the adapted model is exactly the base model and training starts from a safe place.\n\nThe bet is that the change needed for a new task has **low rank**: it lives in a few directions, so it does not need all d times d numbers. Typical ranks are 8 to 64, applied to the attention projections or to every linear layer. After training you can fold the correction into the weights with `W' = W + (alpha / r) * B * A`, which costs nothing at inference, or keep it separate to swap adapters per customer."
+    },
+    {
+      "type": "calc",
+      "heading": "Why LoRA is small",
+      "inputs": [
+        {
+          "id": "d",
+          "label": "Layer width d",
+          "value": 4096
+        },
+        {
+          "id": "r",
+          "label": "LoRA rank r",
+          "value": 16
+        }
+      ],
+      "outputs": [
+        {
+          "id": "full",
+          "label": "Parameters in one full matrix",
+          "formula": "d * d",
+          "fmt": "num"
+        },
+        {
+          "id": "lora",
+          "label": "Parameters in A and B",
+          "formula": "2 * d * r",
+          "fmt": "num"
+        },
+        {
+          "label": "Fraction trained",
+          "formula": "lora / full * 100",
+          "fmt": "num",
+          "unit": "%",
+          "note": "Under 1 percent per matrix, so adapter files are megabytes, not gigabytes."
+        }
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "Memory to tune a 7 billion parameter model",
+      "inputs": [
+        {
+          "id": "p",
+          "label": "Parameters",
+          "value": 7000000000
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Full fine-tuning, mixed precision with Adam (about 16 bytes per parameter)",
+          "formula": "p * 16",
+          "fmt": "bytes",
+          "note": "Two bytes of weights, two of gradients, four for a full-precision master copy and eight for Adam's two running averages. Activations come on top."
+        },
+        {
+          "label": "LoRA on a 16-bit frozen base (2 bytes per parameter)",
+          "formula": "p * 2",
+          "fmt": "bytes",
+          "note": "Only the small adapter needs gradients and optimizer state, so the base weights dominate."
+        },
+        {
+          "label": "QLoRA on a 4-bit frozen base (about 0.5 bytes per parameter)",
+          "formula": "p / 2",
+          "fmt": "bytes",
+          "note": "Rule-of-thumb figures that ignore activations and the adapter, but they show why a single consumer GPU can tune a model that full tuning would need a cluster for."
+        }
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "decision": "Full fine-tuning versus parameter-efficient methods such as LoRA.",
+      "pick": "LoRA",
+      "options": [
+        {
+          "name": "Full fine-tuning",
+          "pros": "Highest capacity to change the model.",
+          "cons": "Needs a full copy of the model per task, more data, and carries bigger risk of forgetting."
+        },
+        {
+          "name": "LoRA",
+          "pros": "Tiny files, many adapters share one base model, cheaper, easy to swap or roll back.",
+          "cons": "Slightly lower ceiling on large behaviour shifts. Rank and target layers need tuning."
+        },
+        {
+          "name": "Prompt or prefix tuning",
+          "pros": "Even fewer trainable values.",
+          "cons": "Usually weaker results and less common in practice."
+        }
+      ],
+      "why": "For most product work LoRA matches full tuning quality at a fraction of the cost, and multi-tenant serving with one adapter per customer becomes possible."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistake",
+      "body": "Fine-tuning to 'teach the model our documents'. The model will learn the tone of those documents and still invent specifics. Use retrieval for facts and tuning for behaviour. Also: tuned knowledge goes stale the day your documents change."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How much data do you need to fine-tune?",
+          "a": "For style or format, a few hundred to a few thousand clean examples can be enough. Quality beats quantity: inconsistent labels teach inconsistency. Hold out a test set before you start."
+        },
+        {
+          "q": "What is catastrophic forgetting and how do you limit it?",
+          "a": "Training on a narrow set can erase general abilities. Reduce it with a low learning rate, fewer epochs, LoRA instead of full tuning, mixing in general data, and testing general benchmarks after training."
+        },
+        {
+          "q": "When would you pick fine-tuning for cost reasons?",
+          "a": "When a small tuned model can match a large prompted one on a single high-volume task. You trade upfront work for lower per-call cost, shorter prompts and lower latency."
+        },
+        {
+          "q": "What is QLoRA?",
+          "a": "LoRA applied on top of a base model stored in 4-bit precision, so the frozen weights take far less memory. It makes tuning large models possible on modest hardware, at a small quality cost."
+        },
+        {
+          "q": "How do you serve many LoRA adapters?",
+          "a": "Keep one base model loaded and load adapters per request or per batch. Merging an adapter gives the fastest single-tenant path, but separate adapters let one deployment serve many customers."
+        },
+        {
+          "q": "How do you evaluate that tuning helped?",
+          "a": "Compare against the best prompted baseline, not the untuned model with a lazy prompt. Use a held-out set, check the failure categories you cared about, and verify no regression on general tasks and safety behaviour."
+        },
+        {
+          "q": "What is supervised fine-tuning data supposed to look like?",
+          "a": "Pairs of input and ideal output in exactly the format used in production, including the system prompt. Train on the answer tokens only, and remove duplicates and test leakage."
+        },
+        {
+          "q": "Where do SFT, RLHF and DPO fit?",
+          "a": "Supervised fine-tuning (SFT) trains on ideal answers and teaches format and skill. Preference tuning uses pairs of better and worse answers to shape judgement and tone: RLHF trains a reward model and optimises against it with reinforcement learning, while DPO optimises directly on the pairs with a simple loss and no reward model or sampling loop. Most product teams stop at SFT, and move to preference tuning when quality is about choosing between acceptable answers."
+        },
+        {
+          "q": "What can go wrong with the training data itself?",
+          "a": "Duplicates and test examples inside the training set inflate scores. Inconsistent labelling teaches inconsistency. Model-generated data inherits the generator's mistakes and narrow style. And any private data in the examples can be reproduced later by the tuned model, so scrub and review before training."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Knowledge gap, behaviour gap: which fix for each?",
+          "back": "Retrieval for knowledge, prompting then fine-tuning for behaviour."
+        },
+        {
+          "front": "What does LoRA train?",
+          "back": "Two small low-rank matrices added beside frozen weights, usually under 1 percent of the parameters."
+        },
+        {
+          "front": "Why can LoRA adapters be merged?",
+          "back": "The side path is a matrix product that can be added into W, so inference cost is unchanged."
+        },
+        {
+          "front": "What is QLoRA?",
+          "back": "LoRA over a 4-bit quantised frozen base model, to save memory."
+        },
+        {
+          "front": "Biggest risk of fine-tuning on narrow data?",
+          "back": "Forgetting general ability and overfitting to the training style."
+        }
+      ]
+    }
+  ]
+}

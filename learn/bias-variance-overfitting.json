@@ -1,0 +1,313 @@
+{
+  "title": "Bias, variance and overfitting",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 16,
+  "summary": "Why a model can be wrong in two different ways, how to tell which one from learning curves, and what to do about each. One of the most asked ML interview topics.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Two ways to be wrong",
+      "body": "**Bias** is error from a model that is too simple to capture the real pattern. A straight line through data that curves will miss no matter how much data you give it. This is **underfitting**.\n\n**Variance** is error from a model that is too sensitive to the particular training sample. A very flexible model fits the noise, so retrained on a different sample it gives a quite different answer. This is **overfitting**.\n\nFor squared error, the expected test error splits cleanly: `error = bias squared + variance + irreducible noise`. Noise is the randomness in the labels that no model can explain. Bias and variance are the two parts you can influence, and they usually trade off against each other as model complexity changes.\n\nA numeric example: model A has bias squared 4, variance 1 and noise 2, so its expected error is 7. Model B is more flexible with bias squared 1, variance 3 and the same noise 2, giving 6. B wins even though its predictions vary more between samples, because the drop in bias was larger than the rise in variance."
+    },
+    {
+      "type": "text",
+      "heading": "A worked picture with numbers",
+      "body": "You fit polynomials to 20 noisy points from a smooth curve.\n\n- Degree 1: train error 9.0, validation error 9.5. Both high and close: **high bias**.\n- Degree 3: train 2.1, validation 2.4. Both low and close: about right.\n- Degree 15: train 0.3, validation 14.0. Tiny train error, huge gap: **high variance**.\n\nTraining error always falls as complexity rises. Validation error falls, bottoms out, then climbs. You choose complexity near that bottom. The size of the gap between the two curves is your variance signal, and the level of the training error is your bias signal."
+    },
+    {
+      "type": "widget",
+      "name": "bias-variance",
+      "heading": "Try it: complexity against error",
+      "caption": "Raise the model complexity. Training error keeps falling while validation error bottoms out and then climbs."
+    },
+    {
+      "type": "diagram",
+      "heading": "Diagnosing a model",
+      "alt": "Diagnosis flow for bias and variance",
+      "caption": "Compare training error, validation error and the error you would be happy with.",
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "db",
+          "label": "Error numbers",
+          "sub": "train and val",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "g",
+          "kind": "service",
+          "label": "Compare",
+          "sub": "to a target",
+          "x": 270,
+          "y": 150
+        },
+        {
+          "id": "u",
+          "kind": "ml",
+          "label": "Underfitting",
+          "sub": "train error high",
+          "x": 490,
+          "y": 70
+        },
+        {
+          "id": "o",
+          "kind": "ml",
+          "label": "Overfitting",
+          "sub": "big val gap",
+          "x": 490,
+          "y": 230
+        },
+        {
+          "id": "fu",
+          "kind": "worker",
+          "label": "More capacity",
+          "sub": "features, depth",
+          "x": 690,
+          "y": 70
+        },
+        {
+          "id": "fo",
+          "kind": "worker",
+          "label": "Less variance",
+          "sub": "data, regularise",
+          "x": 690,
+          "y": 230
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "c",
+          "to": "g"
+        },
+        {
+          "id": "e2",
+          "from": "g",
+          "to": "u",
+          "label": "both high"
+        },
+        {
+          "id": "e3",
+          "from": "g",
+          "to": "o",
+          "label": "gap large"
+        },
+        {
+          "id": "e4",
+          "from": "u",
+          "to": "fu"
+        },
+        {
+          "id": "e5",
+          "from": "o",
+          "to": "fo"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Measure both errors",
+          "text": "Compute the training error and the validation error. Also decide a target, such as human level error or a business threshold.",
+          "nodes": [
+            "c",
+            "g"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Training error is far above the target",
+          "text": "The model cannot even fit the data it has seen. That is high bias, or underfitting.",
+          "nodes": [
+            "u"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Fix bias with capacity",
+          "text": "Use a richer model, add informative features, reduce regularisation, train longer. More data alone will not help much here.",
+          "nodes": [
+            "fu"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Validation error is far above training error",
+          "text": "The model fits the training set but does not generalise. That is high variance, or overfitting.",
+          "nodes": [
+            "o"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Fix variance with constraint or data",
+          "text": "Get more data, simplify, regularise, use dropout, early stopping, augmentation, or average several models. Fewer features helps too.",
+          "nodes": [
+            "fo"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Reading the symptoms",
+      "columns": [
+        "Train error",
+        "Validation error",
+        "Diagnosis",
+        "Try first"
+      ],
+      "rows": [
+        [
+          "High",
+          "High, close to train",
+          "High bias",
+          "Bigger model, better features, less regularisation"
+        ],
+        [
+          "Low",
+          "High, far above train",
+          "High variance",
+          "More data, regularisation, simpler model"
+        ],
+        [
+          "High",
+          "Much higher",
+          "Both problems",
+          "Fix bias first, then variance"
+        ],
+        [
+          "Low",
+          "Low",
+          "Good fit",
+          "Check on a fresh test set, then ship and monitor"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Model complexity",
+      "decision": "Where on the simple-to-flexible scale should the model sit?",
+      "pick": "Start simple, add capacity while validation improves",
+      "options": [
+        {
+          "name": "Simple (linear, shallow tree)",
+          "pros": "Low variance, stable, interpretable, cheap.",
+          "cons": "Higher bias. May miss interactions and curves."
+        },
+        {
+          "name": "Flexible (deep tree, big network)",
+          "pros": "Low bias. Can model complex patterns.",
+          "cons": "High variance on small data. Needs more data, regularisation and tuning."
+        }
+      ],
+      "why": "The right amount depends on how much data you have. More data lets you afford a more flexible model, because variance falls as the training set grows."
+    },
+    {
+      "type": "text",
+      "heading": "Learning curves",
+      "body": "Plot training and validation error against the number of training examples. If the two curves converge to a **high** error, you have bias: more data will not help, change the model. If there is a persistent **gap** that narrows as data grows, you have variance: more data will help. This one plot tells you whether to spend money on data collection or on model changes.\n\nWith numbers: at 100 examples a model shows training error 1.0 and validation error 6.0. At 1,000 examples it shows 2.0 and 4.0, and at 10,000 it shows 2.6 and 3.0. The curves are converging, so the gap was variance and data helped. If instead they had flattened together at 5.0 and 5.4, the model itself is too weak, and collecting more data would be money wasted."
+    },
+    {
+      "type": "callout",
+      "tone": "idea",
+      "title": "Modern twist worth knowing",
+      "body": "Very large neural networks can have more parameters than examples, reach zero training error, and still generalise. The test error curve can fall, rise near the point where the model just fits the data, then fall again as size grows further. This is called double descent. The classic U shaped curve is a good guide for small models, not a law for huge ones."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Explain the bias variance trade-off in one minute.",
+          "a": "Simple models are consistently wrong in the same way (bias). Flexible models fit this particular sample including its noise, so they change a lot between samples (variance). Test error is bias squared plus variance plus noise. Increasing complexity lowers bias and raises variance, so you look for the sweet spot, and more data or regularisation moves it in your favour."
+        },
+        {
+          "q": "How do ensembles relate to bias and variance?",
+          "a": "Bagging and random forests average many high-variance models trained on resampled data, which cuts variance without raising bias much. Boosting builds models in sequence, each fixing the errors of the last, which mainly cuts bias."
+        },
+        {
+          "q": "How does k in k-nearest neighbours move bias and variance?",
+          "a": "k = 1 has low bias and high variance: it copies the nearest point, noise included. Large k averages many neighbours, giving lower variance but higher bias because it smooths over real structure."
+        },
+        {
+          "q": "Can you have high training error and still overfit?",
+          "a": "Yes, if the training labels are noisy or the training and validation distributions differ. A gap can come from distribution shift, not just from capacity. Check how the splits were made."
+        },
+        {
+          "q": "What is irreducible error?",
+          "a": "Randomness in the target given the inputs: measurement noise, missing information, true randomness. It sets a floor. Human level performance is often used as a proxy for it."
+        },
+        {
+          "q": "How does overfitting show in a decision tree?",
+          "a": "A tree grown until every leaf is pure memorises the training set. Limit depth, require a minimum leaf size, prune, or use an ensemble."
+        },
+        {
+          "q": "Why does more data reduce variance but not bias?",
+          "a": "A larger sample pins down the fitted parameters more tightly, so the model is less swayed by noise. But a model that is structurally too simple stays too simple however much data it sees."
+        },
+        {
+          "q": "How does regularisation strength move bias and variance?",
+          "a": "A stronger penalty (larger lambda in ridge or lasso, more dropout, earlier stopping, a smaller tree depth) shrinks the model's effective flexibility. Variance falls and bias rises. Choose the strength by cross-validation: the best value sits where validation error is lowest, and setting it to zero returns the unconstrained model."
+        },
+        {
+          "q": "Where does the decomposition come from?",
+          "a": "Write y = f(x) + noise, with noise of mean zero and variance sigma squared, independent of the model. Expected squared error splits into (average prediction minus f) squared, plus the variance of the prediction across training sets, plus sigma squared. The cross terms vanish because the noise is independent and has mean zero. It is exact for squared error; other losses have no equally clean split."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Decomposition of expected squared error?",
+          "back": "Bias squared plus variance plus irreducible noise."
+        },
+        {
+          "front": "Signature of overfitting?",
+          "back": "Low training error, much higher validation error."
+        },
+        {
+          "front": "Signature of underfitting?",
+          "back": "High training error, with validation error close to it."
+        },
+        {
+          "front": "Would more data fix high bias?",
+          "back": "No, the model is too simple. Add capacity or features."
+        },
+        {
+          "front": "What does bagging reduce?",
+          "back": "Variance, by averaging many models trained on resamples."
+        }
+      ]
+    }
+  ]
+}

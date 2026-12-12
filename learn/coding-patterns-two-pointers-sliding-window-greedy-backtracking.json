@@ -1,0 +1,299 @@
+{
+ "title": "Coding patterns: two pointers, sliding window, greedy, backtracking",
+ "track": "Software engineering",
+ "kind": "concept",
+ "level": "Medium",
+ "position": 638,
+ "summary": "A recognition guide for the patterns behind most coding-round problems: what signal in the statement points to which technique, with templates and the usual pitfalls.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "Recognise the pattern before writing code",
+   "body": "Most coding questions are variations on a small set of ideas. Strong candidates spend the first minutes reading the statement for **signals**: is the input sorted, is the answer a contiguous range, do I need the next larger element, am I asked for all solutions or just one, can a local choice be proven safe?\n\nSay the signal out loud, name the pattern, state the complexity you expect, then code. This lesson maps signals to patterns; the problem set on this site gives practice for each."
+  },
+  {
+   "type": "diagram",
+   "heading": "From signal to pattern",
+   "caption": "Four patterns, each with the clue that points to it.",
+   "alt": "Recognition guide for coding patterns",
+   "nodes": [
+    {
+     "id": "q",
+     "kind": "client",
+     "label": "Read statement",
+     "sub": "find the signal",
+     "x": 150,
+     "y": 190
+    },
+    {
+     "id": "tp",
+     "kind": "service",
+     "label": "Two pointers",
+     "sub": "sorted or pairs",
+     "x": 560,
+     "y": 50
+    },
+    {
+     "id": "sw",
+     "kind": "service",
+     "label": "Sliding window",
+     "sub": "contiguous range",
+     "x": 560,
+     "y": 130
+    },
+    {
+     "id": "ms",
+     "kind": "service",
+     "label": "Monotonic stack",
+     "sub": "next greater",
+     "x": 560,
+     "y": 210
+    },
+    {
+     "id": "bt",
+     "kind": "service",
+     "label": "Backtracking",
+     "sub": "all combinations",
+     "x": 560,
+     "y": 290
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "q",
+     "to": "tp"
+    },
+    {
+     "id": "e2",
+     "from": "q",
+     "to": "sw"
+    },
+    {
+     "id": "e3",
+     "from": "q",
+     "to": "ms"
+    },
+    {
+     "id": "e4",
+     "from": "q",
+     "to": "bt"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Start from the signal",
+     "text": "The wording of the problem usually gives the pattern away. Read for sortedness, contiguity, ordering relations and whether every solution must be listed.",
+     "nodes": [
+      "q"
+     ],
+     "edges": []
+    },
+    {
+     "title": "Two pointers",
+     "text": "Sorted input, or a pair or triple that must meet a condition, or in-place compaction. Move a left and right pointer toward each other, or a slow and fast pointer in one direction. O(n) after sorting.",
+     "nodes": [
+      "tp"
+     ],
+     "edges": [
+      "e1"
+     ],
+     "flow": [
+      "e1"
+     ]
+    },
+    {
+     "title": "Sliding window",
+     "text": "Longest or shortest contiguous subarray or substring with a property. Grow the right edge, shrink the left edge while the window is invalid. Each index enters and leaves once, O(n).",
+     "nodes": [
+      "sw"
+     ],
+     "edges": [
+      "e2"
+     ],
+     "flow": [
+      "e2"
+     ]
+    },
+    {
+     "title": "Monotonic stack",
+     "text": "Next greater or smaller element, spans, largest rectangle, trapping water. Keep a stack in sorted order and pop while the new item breaks it. O(n) because each item is pushed and popped once.",
+     "nodes": [
+      "ms"
+     ],
+     "edges": [
+      "e3"
+     ],
+     "flow": [
+      "e3"
+     ]
+    },
+    {
+     "title": "Backtracking",
+     "text": "Generate all subsets, permutations, combinations or placements that satisfy constraints. Choose, recurse, undo, and prune early when a partial answer cannot work.",
+     "nodes": [
+      "bt"
+     ],
+     "edges": [
+      "e4"
+     ],
+     "flow": [
+      "e4"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "heading": "Signal to pattern cheat sheet",
+   "columns": [
+    "Signal in the statement",
+    "Pattern",
+    "Typical cost"
+   ],
+   "rows": [
+    [
+     "Sorted array, find pair or triple with a sum",
+     "Two pointers",
+     "O(n) or O(n^2) for triples"
+    ],
+    [
+     "Longest substring without repeats, at most k distinct",
+     "Sliding window with a hash map",
+     "O(n)"
+    ],
+    [
+     "Subarray sum equals k with negatives",
+     "Prefix sums and a hash map (a window fails here)",
+     "O(n)"
+    ],
+    [
+     "Next warmer day, largest rectangle in histogram",
+     "Monotonic stack",
+     "O(n)"
+    ],
+    [
+     "Min or max over each window of size k",
+     "Monotonic deque",
+     "O(n)"
+    ],
+    [
+     "Maximise count of non-overlapping intervals, schedule jobs",
+     "Greedy by end time",
+     "O(n log n)"
+    ],
+    [
+     "Return all subsets, permutations, N-Queens, sudoku",
+     "Backtracking with pruning",
+     "Exponential"
+    ],
+    [
+     "Minimum or count with overlapping subproblems",
+     "Dynamic programming",
+     "Polynomial"
+    ],
+    [
+     "Find the single or missing number, powers of two",
+     "Bit tricks with XOR and masks",
+     "O(n) or O(1)"
+    ]
+   ]
+  },
+  {
+   "type": "code",
+   "heading": "Two templates worth memorising",
+   "caption": "Sliding window (variable size) and backtracking.",
+   "code": "def longest_no_repeat(s):                 # sliding window\n    seen, left, best = {}, 0, 0\n    for right, ch in enumerate(s):\n        if ch in seen and seen[ch] >= left:\n            left = seen[ch] + 1           # shrink past the previous copy\n        seen[ch] = right\n        best = max(best, right - left + 1)\n    return best\n\ndef subsets(nums):                        # backtracking\n    res, path = [], []\n    def go(i):\n        if i == len(nums):\n            res.append(path[:])           # copy, the list keeps changing\n            return\n        go(i + 1)                         # skip nums[i]\n        path.append(nums[i])              # choose\n        go(i + 1)                         # explore\n        path.pop()                        # undo\n    go(0)\n    return res"
+  },
+  {
+   "type": "columns",
+   "heading": "Greedy and bit tricks",
+   "columns": [
+    {
+     "title": "Greedy: when is it safe?",
+     "items": [
+      "Take the locally best choice and never revisit",
+      "Needs a proof: exchange argument (swap an optimal choice for the greedy one without making it worse) or 'greedy stays ahead'",
+      "Classic wins: interval scheduling, jump game, Huffman coding, fractional knapsack",
+      "If a counterexample exists (coin change with coins 1, 3, 4 and target 6) use dynamic programming"
+     ]
+    },
+    {
+     "title": "Bit tricks",
+     "items": [
+      "x & (x - 1) clears the lowest set bit, so x & (x - 1) == 0 tests a power of two",
+      "x & -x isolates the lowest set bit",
+      "a ^ a = 0 and a ^ 0 = a, so XOR of all items finds the one that appears once",
+      "1 << k builds a mask, so subsets of n items are the numbers 0 to 2^n - 1"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Common mistake",
+   "body": "Using a sliding window when values can be negative. The window logic assumes that growing the range makes the sum larger and shrinking it makes the sum smaller. With negatives that is false, so use prefix sums with a hash map instead."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-ups interviewers ask",
+   "items": [
+    {
+     "q": "How do you tell greedy from dynamic programming?",
+     "a": "Try to find a counterexample for the greedy rule on small inputs. If you can prove that a local choice is always part of some optimal answer, greedy works. Otherwise the subproblems overlap and you need DP."
+    },
+    {
+     "q": "How do you avoid duplicates in combinations or permutations?",
+     "a": "Sort the input first, then skip an element at the same depth if it equals the previous one and the previous was not chosen."
+    },
+    {
+     "q": "What is the time complexity of backtracking?",
+     "a": "It is the size of the search tree: 2^n for subsets, n! for permutations. Pruning cuts branches but does not change the worst case. Say that plainly."
+    },
+    {
+     "q": "Fixed window versus variable window?",
+     "a": "Fixed size k: add the new item, drop the one leaving, update the answer. Variable size: expand on every step, shrink in a while loop while the condition is broken."
+    },
+    {
+     "q": "How do you find the middle of a linked list or detect a cycle?",
+     "a": "Slow and fast pointers. Fast moves two steps, slow one. If fast reaches the end, slow is at the middle. If they meet, there is a cycle."
+    },
+    {
+     "q": "Why does the two-pointer pair-sum scan work on a sorted array?",
+     "a": "If the sum is too small, only moving the left pointer up can increase it, and if too large, only moving the right pointer down can decrease it. Each move discards an index that cannot be part of an answer."
+    },
+    {
+     "q": "Monotonic stack versus monotonic deque?",
+     "a": "A stack answers per-element next greater queries. A deque also removes from the front when items leave the window, which gives sliding window maximum."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "Signal for a sliding window?",
+     "back": "Longest or shortest contiguous range with a property, and growing the range moves the property in one direction."
+    },
+    {
+     "front": "Signal for a monotonic stack?",
+     "back": "Next greater or smaller element, or span problems."
+    },
+    {
+     "front": "Backtracking in three words?",
+     "back": "Choose, explore, undo."
+    },
+    {
+     "front": "How to test a power of two?",
+     "back": "x > 0 and x & (x - 1) == 0."
+    },
+    {
+     "front": "How to justify a greedy algorithm?",
+     "back": "An exchange argument or a proof that greedy stays ahead of any other solution."
+    }
+   ]
+  }
+ ]
+}

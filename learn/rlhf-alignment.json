@@ -1,0 +1,314 @@
+{
+  "title": "RLHF and alignment",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 52,
+  "summary": "How a text predictor becomes a helpful, safe assistant: preference data, reward models, policy optimisation, and the simpler alternatives such as DPO.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "The problem alignment solves",
+      "body": "After pretraining and instruction tuning, a model can follow requests, but 'good' is hard to write down as a rule. Is this answer helpful, honest, polite, safe? People find it much easier to **compare two answers** than to write a perfect one. Reinforcement learning from human feedback (RLHF) turns those comparisons into a training signal.\n\nAlignment here means making the model's behaviour match human intent and values: useful, truthful where it can be, and unwilling to cause serious harm."
+    },
+    {
+      "type": "diagram",
+      "heading": "The classic RLHF pipeline",
+      "caption": "Three stages: tune, learn a judge, then optimise against the judge.",
+      "alt": "RLHF pipeline",
+      "nodes": [
+        {
+          "id": "sft",
+          "kind": "ml",
+          "label": "SFT model",
+          "sub": "instruction tuned",
+          "x": 90,
+          "y": 80
+        },
+        {
+          "id": "pairs",
+          "kind": "client",
+          "label": "Human ranking",
+          "sub": "which is better",
+          "x": 90,
+          "y": 250
+        },
+        {
+          "id": "rm",
+          "kind": "ml",
+          "label": "Reward model",
+          "sub": "predicts ranking",
+          "x": 330,
+          "y": 250
+        },
+        {
+          "id": "pol",
+          "kind": "ml",
+          "label": "Policy model",
+          "sub": "copy being tuned",
+          "x": 330,
+          "y": 80
+        },
+        {
+          "id": "ppo",
+          "kind": "worker",
+          "label": "RL update",
+          "sub": "PPO style",
+          "x": 560,
+          "y": 165
+        },
+        {
+          "id": "ref",
+          "kind": "ml",
+          "label": "Reference copy",
+          "sub": "frozen SFT",
+          "x": 740,
+          "y": 80
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "sft",
+          "to": "pairs",
+          "label": "2 samples"
+        },
+        {
+          "id": "e2",
+          "from": "pairs",
+          "to": "rm",
+          "label": "train"
+        },
+        {
+          "id": "e3",
+          "from": "sft",
+          "to": "pol",
+          "label": "copy"
+        },
+        {
+          "id": "e4",
+          "from": "pol",
+          "to": "ppo",
+          "label": "replies"
+        },
+        {
+          "id": "e5",
+          "from": "rm",
+          "to": "ppo",
+          "label": "reward"
+        },
+        {
+          "id": "e6",
+          "from": "ref",
+          "to": "ppo",
+          "label": "KL penalty"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Start from an instruction-tuned model",
+          "text": "It can already answer. For each prompt, sample two or more different replies.",
+          "nodes": [
+            "sft",
+            "pairs"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "People rank the replies",
+          "text": "Labelers pick the better reply using written guidelines. Disagreement between labelers is normal and is itself useful information.",
+          "nodes": [],
+          "edges": [],
+          "focus": [
+            "pairs"
+          ]
+        },
+        {
+          "title": "Train a reward model",
+          "text": "A model learns to give a higher score to the preferred reply. It is a stand-in for human judgement that can score millions of replies.",
+          "nodes": [
+            "rm"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Optimise the policy against it",
+          "text": "A copy of the model generates replies, the reward model scores them, and reinforcement learning (often PPO) nudges the model to score higher.",
+          "nodes": [
+            "pol",
+            "ppo"
+          ],
+          "edges": [
+            "e3",
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "title": "Keep it close to where it started",
+          "text": "A penalty on divergence from the frozen reference model stops the policy drifting into strange text that merely games the reward model.",
+          "nodes": [
+            "ref"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Ways to use preferences",
+      "columns": [
+        "Method",
+        "How it works",
+        "Strength",
+        "Weakness"
+      ],
+      "rows": [
+        [
+          "**RLHF with PPO**",
+          "Reward model plus reinforcement learning with a KL penalty",
+          "Flexible, can optimise any scalar reward",
+          "Complex, unstable, needs several models in memory"
+        ],
+        [
+          "**DPO**",
+          "Trains directly on preferred versus rejected pairs with a classification-style loss, no reward model or RL loop",
+          "Simple, stable, cheap",
+          "Offline: limited by the pairs you collected"
+        ],
+        [
+          "**RLAIF or Constitutional AI**",
+          "A model, guided by written principles, produces the preference labels",
+          "Scales labelling, principles are explicit and auditable",
+          "Inherits the labeller model's blind spots"
+        ],
+        [
+          "**Rejection sampling**",
+          "Generate many replies, keep the best by reward, train on them",
+          "Very simple",
+          "Wasteful, less sample efficient"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Reward hacking",
+      "body": "The reward model is only a proxy. Optimise hard against it and the policy finds quirks that score well but are not good: longer answers, flattery, confident tone, formatting tricks. Sycophancy, agreeing with the user even when wrong, is a well-known side effect. Mitigate with the KL penalty, diverse preference data, held-out human review and stopping early."
+    },
+    {
+      "type": "text",
+      "heading": "The reward model and the objective, with numbers",
+      "body": "A reward model reads a prompt and a reply and outputs one number. It is trained on pairs with the Bradley-Terry loss: `-ln sigmoid(r_chosen - r_rejected)`. If the chosen reply scores 2 higher, sigmoid(2) is 0.88 and the loss is only 0.13. If it scores 1 lower, sigmoid(-1) is 0.27 and the loss is 1.31, so the model is pushed to fix the ordering.\n\nThe policy is then trained to maximise `reward - beta * KL(policy || reference)`. A larger beta keeps the model closer to the reference and limits both gains and hacking, a smaller beta gives more reward and more drift. Typical beta values are small, and the right one is found by watching human-rated quality rather than the reward alone."
+    },
+    {
+      "type": "tradeoff",
+      "decision": "Helpful versus harmless: how strictly should the model refuse?",
+      "options": [
+        {
+          "name": "Refuse more",
+          "pros": "Fewer harmful outputs and lower legal risk.",
+          "cons": "Over-refusal annoys users, blocks legitimate medical, security and research questions."
+        },
+        {
+          "name": "Refuse less",
+          "pros": "More useful, fewer false refusals.",
+          "cons": "Higher chance of harmful or embarrassing output."
+        }
+      ],
+      "why": "There is no free setting. Measure both: a harmful-compliance rate on a red-team set and a false-refusal rate on benign but sensitive-sounding prompts, and tune to the product's risk."
+    },
+    {
+      "type": "text",
+      "heading": "What alignment does not give you",
+      "body": "It does not make the model factual. Preference raters often cannot verify claims, so fluent and confident answers may be rewarded over correct ones. It does not remove the need for guardrails, evals and human oversight in the application. Treat alignment as a default behaviour that can be bypassed, and add independent checks for high-stakes actions."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Why not just train on more good demonstrations?",
+          "a": "Writing excellent answers is slow and capped by the writer's skill. Comparing answers is faster and lets the model exceed the typical demonstration because the signal tells it which of its own outputs is better."
+        },
+        {
+          "q": "What is the KL penalty for?",
+          "a": "It measures how far the tuned model's token probabilities have moved from the reference model and subtracts that from the reward. Without it, the policy collapses into repetitive reward-hacking text and loses fluency."
+        },
+        {
+          "q": "How does DPO avoid a reward model?",
+          "a": "It rewrites the RLHF objective so that the preference pairs alone define a loss: raise the likelihood of the chosen reply relative to the rejected one, measured against a reference model. One supervised-style training run replaces the reward model and RL loop."
+        },
+        {
+          "q": "What are the problems with human preference data?",
+          "a": "Raters disagree, are biased toward length and confidence, may not verify facts, and reflect a narrow population. Guidelines, quality checks, multiple raters per item and audits of the data help."
+        },
+        {
+          "q": "What is reward hacking and how would you detect it?",
+          "a": "The policy exploits flaws in the proxy reward. Signs: reward keeps rising while human ratings plateau or fall, answers get longer, or style becomes odd. Detect with periodic human evaluation on fresh prompts."
+        },
+        {
+          "q": "Can a model be aligned by a system prompt alone?",
+          "a": "A system prompt steers behaviour but is weak against determined users and prompt injection. Training-time alignment sets defaults, and application guardrails enforce the hard rules."
+        },
+        {
+          "q": "What is a reasoning-style reward, such as verifiable rewards?",
+          "a": "For tasks with checkable answers, such as maths or code with tests, the reward comes from an automatic checker, not a learned model. It is hard to fool, which reduces reward hacking, but it only covers verifiable domains."
+        },
+        {
+          "q": "How do you know a reward model is any good?",
+          "a": "Check its accuracy at predicting held-out human preferences, ideally on new prompts and across categories (code, safety, long answers), and check that it does not simply prefer longer replies. Compare its scores to fresh human ratings of the policy's outputs, since high held-out accuracy does not mean it resists optimisation pressure."
+        },
+        {
+          "q": "Why is the policy trained with RL and not directly on the best-scoring replies?",
+          "a": "Rejection sampling does that and works, but explores only what the current model already produces and wastes most samples. On-policy RL uses a gradient signal from every sampled reply and can discover better behaviour step by step. DPO is the offline alternative when simplicity matters more than exploration."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Order of the three RLHF stages?",
+          "back": "Instruction tuning, train a reward model from rankings, optimise the policy against it with a KL penalty."
+        },
+        {
+          "front": "Why compare answers instead of writing them?",
+          "back": "Ranking is faster and more reliable for people than authoring perfect answers."
+        },
+        {
+          "front": "What does DPO remove?",
+          "back": "The separate reward model and the reinforcement learning loop."
+        },
+        {
+          "front": "What is reward hacking?",
+          "back": "Exploiting the proxy reward model so the score rises while real quality does not."
+        },
+        {
+          "front": "What is sycophancy?",
+          "back": "Telling users what they want to hear, a side effect of optimising for approval."
+        }
+      ]
+    }
+  ]
+}

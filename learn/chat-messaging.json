@@ -1,0 +1,439 @@
+{
+  "title": "Design a chat system (WhatsApp style)",
+  "track": "System design",
+  "kind": "design",
+  "level": "Hard",
+  "position": 11,
+  "summary": "Deliver one-to-one and group messages in real time, store them durably, and show delivery status and presence. The questions are about persistent connections, ordering, offline users and fan-out.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Scope the problem",
+      "body": "Ask about the features: one-to-one and group chat, delivery and read receipts, online status, media, multiple devices per user, end-to-end encryption, message history. Ask about scale and group size limits.\n\nAssumptions for this lesson: **500 million daily users**, about **40 messages per user per day**, groups of up to a few hundred members, messages kept on the server only until delivered (the WhatsApp model) or kept for years (the Slack model). Say which you pick, because it changes storage by orders of magnitude."
+    },
+    {
+      "type": "calc",
+      "heading": "Back-of-envelope numbers",
+      "inputs": [
+        {
+          "id": "dau",
+          "label": "Daily active users",
+          "value": 500000000
+        },
+        {
+          "id": "msgs",
+          "label": "Messages sent per user per day",
+          "value": 40
+        },
+        {
+          "id": "bytes",
+          "label": "Bytes per message with metadata",
+          "value": 200
+        },
+        {
+          "id": "conn",
+          "label": "Connections one chat server can hold",
+          "value": 100000
+        },
+        {
+          "id": "online",
+          "label": "Share of users online at peak (percent)",
+          "value": 20
+        }
+      ],
+      "outputs": [
+        {
+          "id": "perday",
+          "label": "Messages per day",
+          "formula": "dau * msgs",
+          "fmt": "num"
+        },
+        {
+          "label": "Average messages per second",
+          "formula": "perday / 86400",
+          "fmt": "num",
+          "note": "Peak is two to three times higher."
+        },
+        {
+          "label": "Text storage per day",
+          "formula": "perday * bytes",
+          "fmt": "bytes",
+          "note": "About 4 TB per day if you keep everything, so history needs a wide-column store and tiering."
+        },
+        {
+          "id": "live",
+          "label": "Concurrent connections at peak",
+          "formula": "dau * online / 100",
+          "fmt": "num"
+        },
+        {
+          "label": "Chat servers needed for connections",
+          "formula": "live / conn",
+          "fmt": "num",
+          "note": "Connections, not CPU, set the fleet size. A tuned server can hold far more than 100,000 but leave headroom."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Sending a message",
+      "caption": "Press Play, or click the numbered dots to jump around.",
+      "alt": "Chat message delivery architecture",
+      "nodes": [
+        {
+          "id": "a",
+          "kind": "client",
+          "label": "Sender app",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "gw1",
+          "kind": "service",
+          "label": "Chat server A",
+          "sub": "websocket",
+          "x": 250,
+          "y": 150
+        },
+        {
+          "id": "route",
+          "kind": "cache",
+          "label": "Session map",
+          "sub": "user to server",
+          "x": 430,
+          "y": 60
+        },
+        {
+          "id": "q",
+          "kind": "queue",
+          "label": "Message queue",
+          "x": 430,
+          "y": 150
+        },
+        {
+          "id": "db",
+          "kind": "db",
+          "label": "Message store",
+          "sub": "wide column",
+          "x": 430,
+          "y": 260
+        },
+        {
+          "id": "gw2",
+          "kind": "service",
+          "label": "Chat server B",
+          "sub": "websocket",
+          "x": 640,
+          "y": 150
+        },
+        {
+          "id": "b",
+          "kind": "client",
+          "label": "Receiver app",
+          "x": 800,
+          "y": 150
+        },
+        {
+          "id": "push",
+          "kind": "external",
+          "label": "Push service",
+          "sub": "APNs, FCM",
+          "x": 640,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "a",
+          "to": "gw1",
+          "label": "send"
+        },
+        {
+          "id": "e2",
+          "from": "gw1",
+          "to": "db",
+          "label": "persist"
+        },
+        {
+          "id": "e3",
+          "from": "gw1",
+          "to": "route",
+          "label": "where is B?"
+        },
+        {
+          "id": "e4",
+          "from": "gw1",
+          "to": "q",
+          "label": "forward"
+        },
+        {
+          "id": "e5",
+          "from": "q",
+          "to": "gw2",
+          "label": "deliver"
+        },
+        {
+          "id": "e6",
+          "from": "gw2",
+          "to": "b",
+          "label": "push over socket"
+        },
+        {
+          "id": "e7",
+          "from": "q",
+          "to": "push",
+          "label": "if offline"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Clients hold a persistent connection",
+          "text": "The sender app keeps a WebSocket open to a chat server. Polling HTTP would cost far too many requests, so the server can push to clients the moment something arrives.",
+          "nodes": [
+            "a",
+            "gw1"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Store first, then forward",
+          "text": "The server writes the message to the store, assigning a per-chat sequence number. Once it is durable the sender gets a single tick: the server has it.",
+          "nodes": [
+            "db"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Find the recipient's server",
+          "text": "The receiver may be connected to any server. A fast session map records which server holds each user's connection, and servers update it on connect and disconnect.",
+          "nodes": [
+            "route"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Route between servers",
+          "text": "The message goes through a queue or a direct server-to-server channel to the receiver's server. That decouples the two ends and lets you retry.",
+          "nodes": [
+            "q",
+            "gw2"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "title": "Deliver and acknowledge",
+          "text": "Server B pushes the message over the receiver's socket. The app sends an acknowledgement, which becomes the double tick back to the sender and lets the server discard its pending copy.",
+          "nodes": [
+            "b"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ]
+        },
+        {
+          "title": "Offline receivers get a push notification",
+          "text": "If no live connection exists, the message waits in the store and a mobile push wakes the phone. When the app reconnects it asks for everything after its last sequence number.",
+          "nodes": [
+            "push"
+          ],
+          "edges": [
+            "e7"
+          ],
+          "flow": [
+            "e7"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "How clients receive messages",
+      "decision": "The transport choice shapes cost, battery use and latency.",
+      "pick": "WebSocket",
+      "options": [
+        {
+          "name": "Short polling",
+          "pros": "Works everywhere, trivial servers.",
+          "cons": "Mostly empty responses, high latency and heavy on battery and servers."
+        },
+        {
+          "name": "Long polling",
+          "pros": "Near real time over plain HTTP, simple fallback.",
+          "cons": "A reconnect per message, hard to scale, awkward for bidirectional traffic."
+        },
+        {
+          "name": "WebSocket",
+          "pros": "One bidirectional connection, tiny per-message overhead, low latency.",
+          "cons": "Stateful servers, so you need a session map, graceful draining on deploys and reconnect logic."
+        }
+      ],
+      "why": "Keep long polling as a fallback for networks that block WebSocket. The stateful cost is manageable because only the chat tier is stateful; everything else stays stateless."
+    },
+    {
+      "type": "table",
+      "heading": "Ordering and identifiers",
+      "columns": [
+        "Need",
+        "Approach",
+        "Note"
+      ],
+      "rows": [
+        [
+          "Order inside one chat",
+          "Per-conversation sequence number assigned by the server, or a time-sortable id",
+          "Global ordering is unnecessary and too costly"
+        ],
+        [
+          "Deduplicate retries",
+          "Client generates a message id, server ignores repeats",
+          "Makes sending safe to retry after a timeout"
+        ],
+        [
+          "Sync after offline",
+          "Client asks for messages after its last sequence number",
+          "Works for several devices, each with its own cursor"
+        ],
+        [
+          "Partition the store",
+          "Key by conversation id, cluster by sequence",
+          "One chat's history is read from one partition in order"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistake",
+      "body": "Fanning a group message out by writing one copy per member for very large groups, or promising exact global ordering. Store one copy per chat, order per chat, and let each member track a read cursor."
+    },
+    {
+      "type": "table",
+      "heading": "Message states and receipts",
+      "columns": [
+        "State",
+        "Meaning",
+        "Who confirms"
+      ],
+      "rows": [
+        [
+          "Sent",
+          "The server has durably stored the message",
+          "Server acknowledgement to the sender"
+        ],
+        [
+          "Delivered",
+          "The recipient's device has received it",
+          "Recipient device acknowledgement, relayed to the sender"
+        ],
+        [
+          "Read",
+          "The recipient has seen it in the open chat",
+          "Client sends a read cursor up to a sequence number"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "A worked reconnect storm",
+      "body": "One chat server holding 100,000 connections crashes. All 100,000 clients notice within seconds and reconnect together. If each reconnects immediately and then asks for missed messages, the surviving servers and the store see a spike of 100,000 connection setups plus 100,000 history queries at once. Clients should reconnect with **exponential backoff and random jitter** (for example a random delay between 0 and 5 seconds, doubling on failure), and the sync query should be cheap: one range read by conversation and sequence number. Read receipts should be sent as one cursor per chat, not one event per message, for the same reason."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How do group messages work?",
+          "a": "Store the message once under the group id. The sender's server looks up the member list and delivers to each member's connected server, using a push for the offline ones. For small groups fan-out on write is fine; for very large groups switch to members pulling from the shared log."
+        },
+        {
+          "q": "How do you guarantee a message is not lost or duplicated?",
+          "a": "At least once delivery plus idempotency. Persist before acknowledging, retry until the receiver acknowledges, and dedupe on the client-generated message id, so the result looks exactly once."
+        },
+        {
+          "q": "How is online presence handled?",
+          "a": "Clients send a heartbeat every few seconds. Last-seen is a key with a short expiry in a cache. Only publish presence changes to friends that are looking at you, and add a grace period so a brief disconnect does not flicker."
+        },
+        {
+          "q": "What happens when a chat server crashes?",
+          "a": "Its connections drop and clients reconnect to another server through the load balancer. The session map entries expire or are overwritten, and the clients fetch anything missed by sequence number, so nothing is lost."
+        },
+        {
+          "q": "How does end-to-end encryption change the design?",
+          "a": "The server stores and routes ciphertext only, so it cannot search, moderate or generate previews. Key exchange uses the devices' public keys, and group chats need per-sender keys or a ratchet scheme."
+        },
+        {
+          "q": "How do you send images and video?",
+          "a": "Upload the file to blob storage through a separate upload path, then send a small message containing the blob reference and a thumbnail. Never push large payloads through the chat sockets."
+        },
+        {
+          "q": "How are read receipts kept cheap in a busy group?",
+          "a": "Each member stores one read cursor per chat, the highest sequence number seen. The sender's view of who has read is computed from cursors, so 200 members reading 50 messages costs 200 cursor updates and not 10,000 receipts."
+        },
+        {
+          "q": "Two devices of the same user send messages at the same time. How are they ordered?",
+          "a": "The server assigns the sequence number on arrival at the chat's partition, so there is one order for everyone. Clients show their own message immediately as pending and re-order when the server number arrives."
+        },
+        {
+          "q": "What if the chat server fails after storing a message but before acknowledging the sender?",
+          "a": "The sender retries with the same client message id. The server finds the id already stored, returns the original sequence number and does not store a second copy."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Why WebSocket instead of polling?",
+          "back": "A persistent two-way connection lets the server push instantly with very little overhead per message."
+        },
+        {
+          "front": "What does the session map hold?",
+          "back": "Which chat server currently holds each online user's connection."
+        },
+        {
+          "front": "How do you get exactly-once behaviour?",
+          "back": "At-least-once delivery with retries plus client-generated ids so duplicates are dropped."
+        },
+        {
+          "front": "What does an offline receiver trigger?",
+          "back": "The message stays stored and a push notification is sent; on reconnect the client syncs from its last sequence number."
+        },
+        {
+          "front": "What scope of ordering do you need?",
+          "back": "Per conversation only, not global."
+        },
+        {
+          "front": "How are read receipts stored?",
+          "back": "As one read cursor per member per chat, the highest sequence number seen, not one event per message."
+        }
+      ]
+    }
+  ]
+}

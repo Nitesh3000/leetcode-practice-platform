@@ -1,0 +1,387 @@
+{
+  "title": "Optimisers: SGD, momentum and Adam",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 34,
+  "summary": "Gradient descent walks downhill on the loss. Momentum smooths the walk, adaptive methods such as Adam give each weight its own step size, and the learning rate schedule often matters more than the choice of optimiser.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Plain gradient descent and why we use mini-batches",
+      "body": "The update rule is `w = w - lr * gradient`. The gradient says which way the loss rises fastest, so we step the other way. The **learning rate** `lr` sets the step length.\n\nFull-batch descent uses the whole dataset per step, which is exact but slow. **Stochastic** gradient descent (SGD) uses one example, and **mini-batch** SGD uses a small batch such as 32 to 512. The gradient is a noisy estimate of the true one, which is cheap and has a useful side effect: noise helps escape sharp spots and saddle points. Batch size trades noise for hardware efficiency."
+    },
+    {
+      "type": "widget",
+      "name": "gradient-descent",
+      "heading": "Try it: learning rate and momentum",
+      "caption": "Raise the learning rate until it overshoots and bounces, then lower it until progress crawls. Add momentum and watch how the path through a narrow valley changes."
+    },
+    {
+      "type": "calc",
+      "heading": "How many steps is an epoch?",
+      "inputs": [
+        {
+          "id": "n",
+          "label": "Training examples",
+          "value": 1000000
+        },
+        {
+          "id": "bs",
+          "label": "Batch size",
+          "value": 256
+        },
+        {
+          "id": "ep",
+          "label": "Epochs",
+          "value": 10
+        }
+      ],
+      "outputs": [
+        {
+          "id": "spe",
+          "label": "Steps per epoch",
+          "formula": "n / bs",
+          "fmt": "num",
+          "note": "Round up in practice."
+        },
+        {
+          "label": "Total optimiser steps",
+          "formula": "spe * ep",
+          "fmt": "num",
+          "note": "Doubling the batch size halves the steps per epoch. A common rule is to scale the learning rate with the batch size and add warmup."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "What Adam keeps for every weight",
+      "caption": "Two running averages per weight, one for direction and one for scale.",
+      "alt": "Adam state",
+      "nodes": [
+        {
+          "id": "g",
+          "kind": "db",
+          "label": "Gradient g",
+          "sub": "from backprop",
+          "x": 90,
+          "y": 170
+        },
+        {
+          "id": "m",
+          "kind": "ml",
+          "label": "Momentum m",
+          "sub": "average of g",
+          "x": 290,
+          "y": 70
+        },
+        {
+          "id": "v",
+          "kind": "ml",
+          "label": "Scale v",
+          "sub": "average of g^2",
+          "x": 290,
+          "y": 270
+        },
+        {
+          "id": "bc",
+          "kind": "service",
+          "label": "Bias correct",
+          "sub": "fix early zeros",
+          "x": 490,
+          "y": 170
+        },
+        {
+          "id": "s",
+          "kind": "service",
+          "label": "Step",
+          "sub": "lr * m / root v",
+          "x": 680,
+          "y": 170
+        },
+        {
+          "id": "w",
+          "kind": "db",
+          "label": "Weights",
+          "sub": "updated",
+          "x": 680,
+          "y": 290
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "g",
+          "to": "m",
+          "label": "beta1 = 0.9"
+        },
+        {
+          "id": "e2",
+          "from": "g",
+          "to": "v",
+          "label": "beta2 = 0.999"
+        },
+        {
+          "id": "e3",
+          "from": "m",
+          "to": "bc"
+        },
+        {
+          "id": "e4",
+          "from": "v",
+          "to": "bc"
+        },
+        {
+          "id": "e5",
+          "from": "bc",
+          "to": "s"
+        },
+        {
+          "id": "e6",
+          "from": "s",
+          "to": "w"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Start from the gradient",
+          "text": "Backprop produces one gradient number per weight. Plain SGD would subtract lr times it directly.",
+          "nodes": [
+            "g"
+          ],
+          "edges": [],
+          "flow": []
+        },
+        {
+          "title": "Keep a running average of the gradient",
+          "text": "This is momentum. Consistent directions add up and noisy directions cancel, so steps get smoother and faster along valleys.",
+          "nodes": [
+            "m"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Keep a running average of the squared gradient",
+          "text": "This tracks how large the gradient for this weight usually is. A weight with big, spiky gradients has a large v.",
+          "nodes": [
+            "v"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Correct the early bias",
+          "text": "Both averages start at zero, so early values are too small. Dividing by (1 minus beta to the power t) fixes that in the first steps.",
+          "nodes": [
+            "bc"
+          ],
+          "edges": [
+            "e3",
+            "e4"
+          ],
+          "flow": [
+            "e3",
+            "e4"
+          ]
+        },
+        {
+          "title": "Take a scaled step",
+          "text": "The step is lr times m divided by the square root of v (plus a tiny epsilon). Weights with large gradients take smaller steps, and rarely updated weights take bigger ones.",
+          "nodes": [
+            "s",
+            "w"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Optimisers in the order they were invented",
+      "columns": [
+        "Method",
+        "Idea",
+        "Weakness it fixes or has"
+      ],
+      "rows": [
+        [
+          "SGD",
+          "Step against the mini-batch gradient",
+          "Slow in narrow valleys, one learning rate for all weights"
+        ],
+        [
+          "Momentum",
+          "Add a fraction (often 0.9) of the previous step. Nesterov looks ahead first.",
+          "Dampens oscillation, can overshoot"
+        ],
+        [
+          "AdaGrad",
+          "Divide by the root of all past squared gradients",
+          "Good for sparse features, but the rate shrinks forever and training stalls"
+        ],
+        [
+          "RMSProp",
+          "Same, with an exponential average so old gradients fade",
+          "Fixes the dying rate, no momentum term"
+        ],
+        [
+          "Adam",
+          "Momentum plus RMSProp plus bias correction. Defaults: beta1 0.9, beta2 0.999, epsilon 1e-8",
+          "Needs 2 extra values per weight. Can generalise slightly worse than tuned SGD on some vision tasks"
+        ],
+        [
+          "AdamW",
+          "Adam with weight decay applied directly to weights, not through the gradient",
+          "The usual choice for transformers"
+        ]
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Adam's scale-free first step",
+      "columns": [
+        "Gradient on first step",
+        "m after correction",
+        "Root of v after correction",
+        "Step size"
+      ],
+      "rows": [
+        [
+          "0.5",
+          "0.5",
+          "0.5",
+          "about lr (0.001)"
+        ],
+        [
+          "50",
+          "50",
+          "50",
+          "about lr (0.001)"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "The learning rate is the most important knob",
+      "body": "Too high: the loss bounces or diverges to NaN. Too low: training crawls and may stall in a poor region. Practical recipe:\n\n- **Warmup:** start tiny and ramp up over the first few hundred or thousand steps, because early Adam estimates are noisy and early updates can be destructive. This is standard for transformers.\n- **Decay:** lower the rate later, by steps, cosine curve, or linear fall to near zero. Large rates explore early, small rates settle into a minimum at the end.\n- **Find it empirically:** a quick sweep on a log scale (1e-5, 1e-4, 1e-3, 1e-2) beats guessing.\n- **Clip gradients** (for example, norm at 1.0) when training is unstable, especially with recurrent nets and transformers.\n\nIn very high dimensions the usual obstacle is not local minima but **saddle points** and flat plateaus, where gradients are tiny. Momentum and noise help to move across them."
+    },
+    {
+      "type": "text",
+      "heading": "Gradient accumulation and effective batch size",
+      "body": "When the batch you want does not fit in memory, run several small micro-batches, add up their gradients and apply one update. With a micro-batch of 8 and 32 accumulation steps the effective batch is 256, and the update is the same as one big batch, apart from layers such as batch norm that look at the batch. Remember to divide the summed loss by the number of steps. Large batches also need the learning rate raised: the linear rule (double the batch, double the rate) works well up to a point, and a square-root rule is a safer first guess for Adam-type optimisers."
+    },
+    {
+      "type": "tradeoff",
+      "decision": "Which optimiser do you start with for a new model?",
+      "pick": "AdamW",
+      "options": [
+        {
+          "name": "SGD with momentum",
+          "pros": "Little memory, often the best final accuracy on image models when tuned, well understood.",
+          "cons": "Needs careful rate and schedule tuning, slow to start on poorly scaled problems."
+        },
+        {
+          "name": "Adam or AdamW",
+          "pros": "Works with defaults on most problems, handles different gradient scales per weight, fast early progress.",
+          "cons": "Memory for two extra states per weight, a little sensitive to epsilon and to weight decay handling."
+        },
+        {
+          "name": "Second-order methods",
+          "pros": "Use curvature, can need fewer steps on small convex problems.",
+          "cons": "The Hessian is far too large for deep nets. Approximations exist but are rarely worth it."
+        }
+      ],
+      "why": "Default to AdamW with warmup and cosine decay. If you have a vision model and time to tune, test SGD with momentum as well."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "Using Adam with L2 regularisation added to the loss: the penalty then gets rescaled by the adaptive step, so it no longer acts as true weight decay. Use AdamW. Also comparing optimisers without tuning the learning rate for each: results often just reflect who got the better rate."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Why does momentum help?",
+          "a": "It averages recent gradients. Along a valley floor the consistent component adds up and speeds you along, while the side-to-side zigzag components cancel out."
+        },
+        {
+          "q": "How does Adam adapt the step per weight?",
+          "a": "It divides the momentum term by the root of the running average of squared gradients. Weights that regularly see big gradients take small steps, and ones with small gradients take large steps."
+        },
+        {
+          "q": "Why bias correction in Adam?",
+          "a": "m and v start at zero, so in early steps they underestimate the true averages. Dividing by 1 minus beta^t rescales them, which matters most during the first hundreds of steps for beta2 = 0.999."
+        },
+        {
+          "q": "What is the effect of batch size?",
+          "a": "Larger batches give less noisy gradients and better hardware use, but fewer updates per epoch and, beyond a point, sometimes worse generalisation unless you scale the learning rate and warm up. Small batches add noise that can act as regularisation."
+        },
+        {
+          "q": "Your loss goes to NaN after a few steps. What do you check?",
+          "a": "Learning rate too high, missing gradient clipping, bad data (inf or NaN values), log of zero in the loss, or an unstable mixed-precision setup. Lower the rate by 10 times first."
+        },
+        {
+          "q": "What is memory use of Adam compared with SGD?",
+          "a": "SGD needs the weights and gradients. Adam adds m and v, each the size of the weights, so optimiser state is double the parameter count."
+        },
+        {
+          "q": "Why do large models use warmup?",
+          "a": "Early in training, adaptive statistics are unreliable and gradients can be huge and noisy, so a full-size rate can wreck the weights. A gradual ramp lets estimates settle."
+        },
+        {
+          "q": "Local minima: a real problem?",
+          "a": "In deep nets, most critical points in high dimensions are saddle points, and many local minima are about as good as the global one. The practical problems are plateaus, poor conditioning and bad learning rates."
+        },
+        {
+          "q": "What is the cost of a bigger batch beyond a point?",
+          "a": "Each step gets more accurate but you pay the same compute per example, so past the critical batch size extra examples add little information and training takes about as many steps as before. Time per step rises, so you spend more hardware for little speed-up. Very large batches also tend to need longer warmup and careful tuning to match the generalisation of smaller ones."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "SGD update rule?",
+          "back": "w = w minus learning rate times the mini-batch gradient."
+        },
+        {
+          "front": "Adam default betas and epsilon?",
+          "back": "beta1 = 0.9, beta2 = 0.999, epsilon = 1e-8."
+        },
+        {
+          "front": "AdamW versus Adam with L2?",
+          "back": "AdamW decays weights directly, so the penalty is not distorted by the adaptive scaling."
+        },
+        {
+          "front": "Why did AdaGrad stall?",
+          "back": "It sums all past squared gradients, so the step shrinks towards zero. RMSProp uses a decaying average instead."
+        },
+        {
+          "front": "What does warmup do?",
+          "back": "Ramps the rate up from near zero over early steps so noisy early updates cannot do damage."
+        }
+      ]
+    }
+  ]
+}

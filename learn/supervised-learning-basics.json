@@ -1,0 +1,362 @@
+{
+  "title": "Supervised learning: the whole workflow",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Starter",
+  "position": 14,
+  "summary": "Labelled examples in, a predictor out. The train, validation and test split, what each is for, and the end-to-end workflow interviewers expect you to describe.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "What supervised learning is",
+      "body": "You have inputs `x` and known answers `y` (labels). You want a function `f` such that `f(x)` is close to `y` on **new** inputs it has never seen. If `y` is a category (spam or not) the task is **classification**. If `y` is a number (price) it is **regression**.\n\nThe key word is *new*. Memorising the training set is easy and worthless. Everything in the workflow exists to estimate honestly how the model will do on future data."
+    },
+    {
+      "type": "diagram",
+      "heading": "The end-to-end workflow",
+      "alt": "Supervised learning workflow",
+      "caption": "The loop between validation and training is where most of the work happens. The test set is touched once.",
+      "nodes": [
+        {
+          "id": "p",
+          "kind": "client",
+          "label": "Problem",
+          "sub": "target and metric",
+          "x": 70,
+          "y": 110
+        },
+        {
+          "id": "d",
+          "kind": "db",
+          "label": "Labelled data",
+          "sub": "clean, split",
+          "x": 270,
+          "y": 110
+        },
+        {
+          "id": "b",
+          "kind": "ml",
+          "label": "Baseline",
+          "sub": "simple model",
+          "x": 470,
+          "y": 110
+        },
+        {
+          "id": "t",
+          "kind": "worker",
+          "label": "Train",
+          "sub": "train split",
+          "x": 470,
+          "y": 250
+        },
+        {
+          "id": "v",
+          "kind": "service",
+          "label": "Validate",
+          "sub": "tune choices",
+          "x": 270,
+          "y": 250
+        },
+        {
+          "id": "x",
+          "kind": "external",
+          "label": "Final test",
+          "sub": "once, at the end",
+          "x": 70,
+          "y": 250
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "p",
+          "to": "d"
+        },
+        {
+          "id": "e2",
+          "from": "d",
+          "to": "b"
+        },
+        {
+          "id": "e3",
+          "from": "b",
+          "to": "t"
+        },
+        {
+          "id": "e4",
+          "from": "t",
+          "to": "v",
+          "label": "score"
+        },
+        {
+          "id": "e5",
+          "from": "v",
+          "to": "t",
+          "label": "adjust"
+        },
+        {
+          "id": "e6",
+          "from": "v",
+          "to": "x",
+          "label": "pick one"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Define the problem and the metric first",
+          "text": "What is the prediction, when is it used, and what number tells you it is good enough? Choose the metric before looking at results, so you cannot bend it to fit.",
+          "nodes": [
+            "p"
+          ],
+          "edges": [],
+          "flow": []
+        },
+        {
+          "title": "Collect and split the data",
+          "text": "Clean the data, then split it before any fitting or looking for patterns. Typical split: 70 to 80 percent train, 10 to 15 validation, 10 to 15 test.",
+          "nodes": [
+            "d"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Start with a baseline",
+          "text": "A majority-class guess, the mean, or a simple linear model. Any complex model must beat it, and the gap tells you whether complexity is worth it.",
+          "nodes": [
+            "b"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Train, then judge on validation data",
+          "text": "Fit on the train split only. Score on the validation split. Use that score to choose features, model type and hyperparameters, then train again.",
+          "nodes": [
+            "t",
+            "v"
+          ],
+          "edges": [
+            "e3",
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e3",
+            "e4"
+          ]
+        },
+        {
+          "title": "Touch the test set once",
+          "text": "After all choices are made, score one final time on the untouched test set. That number is your honest estimate. If you tune against it, it stops being honest.",
+          "nodes": [
+            "x"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "What each split is for",
+      "columns": [
+        "Split",
+        "Used for",
+        "Seen by the model's weights?",
+        "Seen by your decisions?"
+      ],
+      "rows": [
+        [
+          "**Train**",
+          "Fitting the parameters",
+          "Yes",
+          "Yes"
+        ],
+        [
+          "**Validation**",
+          "Choosing model type, features, hyperparameters, early stopping point",
+          "No",
+          "Yes, many times"
+        ],
+        [
+          "**Test**",
+          "One final unbiased estimate of real performance",
+          "No",
+          "No, once at the end"
+        ]
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "How many examples land where",
+      "inputs": [
+        {
+          "id": "n",
+          "label": "Total labelled examples",
+          "value": 100000
+        },
+        {
+          "id": "tr",
+          "label": "Train share",
+          "value": 0.8
+        },
+        {
+          "id": "va",
+          "label": "Validation share",
+          "value": 0.1
+        },
+        {
+          "id": "prev",
+          "label": "Share of positives (rarity)",
+          "value": 0.01
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Train examples",
+          "formula": "n * tr",
+          "fmt": "num"
+        },
+        {
+          "id": "nv",
+          "label": "Validation examples",
+          "formula": "n * va",
+          "fmt": "num"
+        },
+        {
+          "id": "nt",
+          "label": "Test examples",
+          "formula": "n * (1 - tr - va)",
+          "fmt": "num"
+        },
+        {
+          "label": "Positives in the test set",
+          "formula": "nt * prev",
+          "fmt": "num",
+          "note": "With only 100 positives, a metric on them is noisy. Rare classes may need a larger test set or stratified splitting."
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "How sure is a test score?",
+      "body": "A test score is an estimate, not a fact. For accuracy `p` on `n` independent examples, the standard error is `sqrt(p * (1 - p) / n)`. With 90 percent accuracy on 1,000 examples that is about 0.95 points, so a 95 percent interval is roughly 90 plus or minus 1.9. Two models at 90.0 and 90.8 on that test set are **not** reliably different.\n\nQuadrupling the test set halves the error. That is why a tiny gain on a tiny test set is not worth announcing."
+    },
+    {
+      "type": "text",
+      "heading": "Why accuracy lies on rare classes",
+      "body": "Take 1,000 transactions of which 10 are fraud. A model flags 20 and catches 8 of the frauds: 8 true positives, 12 false positives, 2 false negatives and 978 true negatives. Accuracy is `986 / 1000 = 98.6` percent, **lower** than a model that flags nothing, which scores 99 percent and is useless. Precision is `8 / 20 = 0.40` (of the flags, how many are real) and recall is `8 / 10 = 0.80` (of the frauds, how many are caught). Which one to push up depends on what a false alarm costs compared with a missed case."
+    },
+    {
+      "type": "tradeoff",
+      "heading": "How to split the data",
+      "decision": "A random split is not always the right split.",
+      "pick": "Match how the model will be used",
+      "options": [
+        {
+          "name": "Random split",
+          "pros": "Simple. Fine when examples are independent and the future looks like the past.",
+          "cons": "Leaks information when rows are related (the same user, patient or document in both sides)."
+        },
+        {
+          "name": "Group split",
+          "pros": "Keeps every row of one user or patient on one side only.",
+          "cons": "Needs a group id. Smaller or unbalanced folds."
+        },
+        {
+          "name": "Time-based split",
+          "pros": "Train on the past, test on the future, exactly like production.",
+          "cons": "Fewer samples per period. Performance may drop because the world drifted, which is the honest answer."
+        }
+      ],
+      "why": "Ask: when the model is deployed, what will it have seen and what will be new? Build the split to mimic that."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "Peeking at the test set to tune anything. Fitting a scaler or imputer on all the data before splitting. Skipping the baseline. Using accuracy on a 99 to 1 imbalanced problem. Not looking at the errors: reading 50 wrong predictions often reveals a labelling bug or a missing feature faster than any tuning."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Why do we need a validation set when we have a test set?",
+          "a": "Every choice made using a score slightly overfits to that data. If you tune on the test set, its score becomes optimistic and you have no clean data left to confirm the result. The validation set absorbs the tuning, and the test set stays clean."
+        },
+        {
+          "q": "Training accuracy is 99 percent and validation is 80. What now?",
+          "a": "Large gap means overfitting (high variance). Try more data, regularisation, a simpler model, fewer features, augmentation or early stopping. First rule out leakage in the other direction and a distribution mismatch between the splits."
+        },
+        {
+          "q": "Both training and validation accuracy are poor. What now?",
+          "a": "Underfitting (high bias) or noisy labels or missing signal. Try a richer model, better features or longer training. Check that a model can overfit a tiny subset, which confirms the pipeline works."
+        },
+        {
+          "q": "What do you do when the dataset is small?",
+          "a": "Use cross-validation instead of one fixed validation split, keep a small held-out test set, and prefer simpler models. Regularise more, and consider transfer learning from a model trained on a larger related dataset."
+        },
+        {
+          "q": "What do you do after you pick the final model?",
+          "a": "Often retrain it on train plus validation with the chosen settings, then evaluate once on test. Then monitor in production, because live data drifts and a good test score does not last."
+        },
+        {
+          "q": "What is the difference between a parameter and a hyperparameter?",
+          "a": "Parameters (weights) are learned from the training data by the optimizer. Hyperparameters (learning rate, tree depth, regularisation strength) are set by you and chosen by validation performance."
+        },
+        {
+          "q": "How do you pick a metric?",
+          "a": "From the cost of each kind of error in the business. Missing fraud is worse than a false alarm, so recall matters. Use a loss for training and a business-aligned metric for model selection, and the two can differ."
+        },
+        {
+          "q": "How does k-fold cross-validation work and when do you use it?",
+          "a": "Split the training data into k parts (often 5). Train on k-1, validate on the remaining one, repeat so each part is the validation set once, and average the scores. It uses small data efficiently and gives an error bar from the spread across folds, at k times the training cost. Use stratified folds for imbalanced classes, grouped folds for related rows and forward-chaining folds for time data."
+        },
+        {
+          "q": "Name some ways data leaks, and how you would catch them.",
+          "a": "A feature that encodes the label (a field filled in only after the outcome), duplicates across splits, group members on both sides, preprocessing fitted on all data and future information in time-based features. Warning signs are a score that is too good to be true, one feature with outsized importance, and a large drop in production. Look at top features and at the split construction."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Train, validation, test: which one tunes hyperparameters?",
+          "back": "Validation. Test is used once at the end for the final estimate."
+        },
+        {
+          "front": "Why start with a baseline?",
+          "back": "It sets the bar. A complex model that barely beats a simple one is not worth its cost."
+        },
+        {
+          "front": "Classification versus regression?",
+          "back": "Classification predicts a category, regression predicts a number."
+        },
+        {
+          "front": "When should you split by time?",
+          "back": "When the model predicts the future from the past, so that the test period lies after the training period."
+        },
+        {
+          "front": "Standard error of an accuracy estimate?",
+          "back": "sqrt(p * (1 - p) / n). Four times the data halves it."
+        }
+      ]
+    }
+  ]
+}

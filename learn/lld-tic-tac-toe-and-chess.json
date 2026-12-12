@@ -1,0 +1,332 @@
+{
+ "title": "Design tic-tac-toe and chess",
+ "track": "Software engineering",
+ "kind": "design",
+ "level": "Medium",
+ "position": 606,
+ "summary": "Board game design: separate board, pieces, rules and game flow, detect wins in constant time, validate moves polymorphically and support undo and bots.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "What the interviewer wants",
+   "body": "Board games are the standard warm-up for LLD because the problem is familiar and the design choices are visible: where do the rules live, how does a piece know its moves, how do you detect a win quickly, how do you undo. Strong answers keep three concerns apart: state (board and pieces), rules (what is legal, who won) and flow (turns, players, history).\n\nClarify first: board size, two players or more, human versus bot, do we need undo and replay, which chess rules are in scope (castling, en passant, promotion, check and checkmate)."
+  },
+  {
+   "type": "diagram",
+   "heading": "Board game object model",
+   "caption": "The same skeleton fits tic-tac-toe, chess, checkers and connect four.",
+   "alt": "Board game class relationships",
+   "nodes": [
+    {
+     "id": "gm",
+     "kind": "service",
+     "label": "Game",
+     "x": 90,
+     "y": 170,
+     "sub": "turn and status"
+    },
+    {
+     "id": "bd",
+     "kind": "service",
+     "label": "Board",
+     "x": 300,
+     "y": 80,
+     "sub": "grid of cells"
+    },
+    {
+     "id": "pl",
+     "kind": "service",
+     "label": "Player",
+     "x": 300,
+     "y": 260,
+     "sub": "human or bot"
+    },
+    {
+     "id": "pc",
+     "kind": "service",
+     "label": "Piece",
+     "x": 510,
+     "y": 80,
+     "sub": "type and colour"
+    },
+    {
+     "id": "mv",
+     "kind": "service",
+     "label": "Move",
+     "x": 510,
+     "y": 260,
+     "sub": "from, to, undo"
+    },
+    {
+     "id": "rl",
+     "kind": "service",
+     "label": "Rules",
+     "x": 720,
+     "y": 170,
+     "sub": "validate, win"
+    }
+   ],
+   "edges": [
+    {
+     "id": "g1",
+     "from": "gm",
+     "to": "bd",
+     "label": "owns"
+    },
+    {
+     "id": "g2",
+     "from": "gm",
+     "to": "pl",
+     "label": "alternates"
+    },
+    {
+     "id": "g3",
+     "from": "bd",
+     "to": "pc",
+     "label": "holds"
+    },
+    {
+     "id": "g4",
+     "from": "pl",
+     "to": "mv",
+     "label": "chooses"
+    },
+    {
+     "id": "g5",
+     "from": "pc",
+     "to": "rl",
+     "label": "legal moves"
+    },
+    {
+     "id": "g6",
+     "from": "mv",
+     "to": "rl",
+     "label": "checked by"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Game owns the flow",
+     "text": "Game keeps the board, the players, whose turn it is and the status (in progress, won, draw). It is the only class that changes turn.",
+     "nodes": [
+      "gm",
+      "bd",
+      "pl"
+     ],
+     "edges": [
+      "g1",
+      "g2"
+     ],
+     "flow": [
+      "g1",
+      "g2"
+     ]
+    },
+    {
+     "title": "The board holds pieces",
+     "text": "In tic-tac-toe a cell holds X, O or empty. In chess each cell holds a Piece. The board only stores and moves things; it does not know the rules.",
+     "nodes": [
+      "pc"
+     ],
+     "edges": [
+      "g3"
+     ],
+     "flow": [
+      "g3"
+     ]
+    },
+    {
+     "title": "A player proposes a move",
+     "text": "Player is an interface: a human reads input, a bot searches. Both return a Move (from, to, or a cell).",
+     "nodes": [
+      "mv"
+     ],
+     "edges": [
+      "g4"
+     ],
+     "flow": [
+      "g4"
+     ]
+    },
+    {
+     "title": "Rules validate the move",
+     "text": "Rules check the move is legal for that piece, does not leave the own king in check, and then decide if the game ended.",
+     "nodes": [
+      "rl"
+     ],
+     "edges": [
+      "g5",
+      "g6"
+     ],
+     "flow": [
+      "g5",
+      "g6"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "heading": "Tic-tac-toe with O(1) win detection",
+   "caption": "Keep a running sum per row, column and both diagonals. A line is won when its sum reaches n or minus n.",
+   "code": "class TicTacToe:\n    def __init__(self, n=3):\n        self.n = n\n        self.rows, self.cols = [0] * n, [0] * n\n        self.diag = self.anti = 0\n        self.cells, self.moves = {}, 0\n\n    def move(self, r, c, player):                 # player is +1 or -1\n        if (r, c) in self.cells: raise IllegalMove(\"occupied\")\n        self.cells[(r, c)] = player\n        self.rows[r] += player; self.cols[c] += player\n        if r == c: self.diag += player\n        if r + c == self.n - 1: self.anti += player\n        self.moves += 1\n        n = self.n\n        if n in (abs(self.rows[r]), abs(self.cols[c]), abs(self.diag), abs(self.anti)):\n            return \"WIN\"\n        return \"DRAW\" if self.moves == n * n else \"CONTINUE\"      # O(1) per move"
+  },
+  {
+   "type": "code",
+   "heading": "Chess: polymorphic pieces and move validation",
+   "caption": "Each piece answers one question: where could I go? The game filters out moves that expose the own king.",
+   "code": "class Piece(ABC):\n    def __init__(self, colour): self.colour = colour\n    @abstractmethod\n    def targets(self, board, pos): ...            # pseudo-legal destinations\n\nclass Rook(Piece):\n    def targets(self, board, pos):\n        return board.slide(pos, [(1,0),(-1,0),(0,1),(0,-1)], self.colour)\n\nclass Knight(Piece):\n    def targets(self, board, pos):\n        return board.jump(pos, [(1,2),(2,1),(-1,2),(-2,1),(1,-2),(2,-1),(-1,-2),(-2,-1)], self.colour)\n\nclass Game:\n    def play(self, move):\n        piece = self.board.at(move.src)\n        if piece is None or piece.colour != self.turn: raise IllegalMove(\"not your piece\")\n        if move.dst not in piece.targets(self.board, move.src): raise IllegalMove(\"illegal for piece\")\n        self.board.apply(move)                    # remembers captured piece for undo\n        if self.board.in_check(self.turn):        # cannot leave own king attacked\n            self.board.undo(move); raise IllegalMove(\"king in check\")\n        self.history.append(move)\n        self.turn = self.turn.other()"
+  },
+  {
+   "type": "table",
+   "heading": "Win and end checks",
+   "columns": [
+    "Game",
+    "Naive check",
+    "Better"
+   ],
+   "rows": [
+    [
+     "Tic-tac-toe NxN",
+     "Scan all lines after each move, O(n squared)",
+     "Row, column and diagonal counters, O(1)"
+    ],
+    [
+     "Connect four",
+     "Scan the board",
+     "Scan only four directions from the last disc, constant work"
+    ],
+    [
+     "Chess check",
+     "Re-scan all enemy pieces",
+     "Test only whether the king square is attacked; stop at first attacker"
+    ],
+    [
+     "Chess checkmate",
+     "Search everything",
+     "King is in check and no legal move exists for any piece"
+    ]
+   ]
+  },
+  {
+   "type": "tradeoff",
+   "heading": "Where do move rules live",
+   "decision": "Who knows how a knight moves?",
+   "pick": "In the Piece subclasses, with the Game applying global rules",
+   "options": [
+    {
+     "name": "Piece subclasses",
+     "pros": "Each piece owns its movement. A new piece (fairy chess) is a new class.",
+     "cons": "Global rules such as check and castling cross pieces, so they need a coordinator."
+    },
+    {
+     "name": "One Rules class with a switch on piece type",
+     "pros": "All rules in one file, easy to read at first.",
+     "cons": "A growing switch that every new piece edits. Violates open-closed."
+    },
+    {
+     "name": "Move generator by data (direction tables)",
+     "pros": "Compact and fast. Pieces are data: directions and a slide flag.",
+     "cons": "Special moves like en passant and castling need exceptions anyway."
+    }
+   ],
+   "why": "Polymorphic pieces answer the OOP question; mention that engines use bitboards for speed but that is not the interview."
+  },
+  {
+   "type": "columns",
+   "heading": "Extensions and how the design absorbs them",
+   "columns": [
+    {
+     "title": "Undo and redo",
+     "items": [
+      "Store each Move with captured piece, previous castling rights and previous turn.",
+      "Undo pops the stack and reverses it; redo keeps a second stack.",
+      "This is the Command pattern."
+     ]
+    },
+    {
+     "title": "Bots",
+     "items": [
+      "Player interface with `next_move(board)`.",
+      "Random bot, then minimax with alpha-beta pruning.",
+      "The Game never knows which kind it talks to."
+     ]
+    },
+    {
+     "title": "Larger boards and other games",
+     "items": [
+      "Board takes width and height as parameters.",
+      "Win rule becomes a strategy: line of k, checkmate, capture all.",
+      "Use a Factory to build the standard start position."
+     ]
+    }
+   ]
+  },
+  {
+   "type": "callout",
+   "tone": "tip",
+   "title": "Order to code in",
+   "body": "Start with Board, Cell, Move and Game for two players with no special rules. Get a full game of tic-tac-toe working. Only then add the Piece hierarchy. If time is short, say which chess rules you would add (castling, en passant, promotion) and where, instead of rushing them."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-up questions you should expect",
+   "items": [
+    {
+     "q": "How do you detect check efficiently?",
+     "a": "Find the king square and ask whether any enemy piece attacks it: from the king, look outward along rays and knight jumps, and see if the first piece met is an enemy that moves that way. This is cheaper than generating all enemy moves."
+    },
+    {
+     "q": "How do you validate that a move does not leave the king in check?",
+     "a": "Apply it, test whether the own king is attacked, and undo if so. Pseudo-legal move generation followed by this filter keeps each piece simple."
+    },
+    {
+     "q": "How do you represent the board?",
+     "a": "A 2D array of piece-or-null is clear and fast enough. A map from position to piece suits sparse boards. Bitboards (64-bit integers per piece type) are the engine choice."
+    },
+    {
+     "q": "How do you handle special moves such as castling and en passant?",
+     "a": "They need game state beyond the piece: castling needs rights flags and attacked squares, en passant needs the last move. Keep those in Game or Board state, and generate them in a method on the King or Pawn that receives that context."
+    },
+    {
+     "q": "How do you make it multiplayer over a network?",
+     "a": "The server holds the Game as the authority and validates every move. Clients send move requests and receive state. Use a version number so stale or duplicate moves are rejected."
+    },
+    {
+     "q": "How would you detect a draw by threefold repetition?",
+     "a": "Hash each position (pieces, turn, castling rights, en passant) and count occurrences in a map. Add the fifty move counter for the other draw rule."
+    },
+    {
+     "q": "How would you make tic-tac-toe unbeatable?",
+     "a": "Minimax over the game tree, at most 9 factorial leaf states, with memoisation on board state. Alpha-beta pruning cuts it further."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "O(1) win check in tic-tac-toe NxN",
+     "back": "Counters for each row, column and two diagonals; a line wins at n or minus n."
+    },
+    {
+     "front": "Which pattern gives undo?",
+     "back": "Command: store each move with enough data to reverse it."
+    },
+    {
+     "front": "Who knows how a piece moves?",
+     "back": "The Piece subclass, via a targets method."
+    },
+    {
+     "front": "How do you ensure a move is legal in chess?",
+     "back": "Piece-legal, then apply and verify the own king is not in check."
+    },
+    {
+     "front": "Which structure for threefold repetition?",
+     "back": "A map from position hash to count."
+    }
+   ]
+  }
+ ]
+}

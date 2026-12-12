@@ -1,0 +1,401 @@
+{
+  "title": "AI agents and tool use",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 56,
+  "summary": "An agent is a model in a loop that can call tools. Interviews focus on the loop, tool design, planning, memory, and the many ways agents fail and how to contain them.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "What an agent is, and is not",
+      "body": "A plain model call turns one input into one output. An **agent** repeats: the model decides what to do next, a program carries it out through a **tool** (search, a database query, code execution, an API call), and the result is fed back, until the model decides it is done.\n\nThe model never runs anything itself. It emits a structured request such as a tool name and arguments, and **your code** decides whether and how to execute it. That boundary is where safety, logging and limits live."
+    },
+    {
+      "type": "diagram",
+      "heading": "The agent loop",
+      "caption": "Each trip around the loop costs a model call and some tokens.",
+      "alt": "Agent loop",
+      "nodes": [
+        {
+          "id": "u",
+          "kind": "client",
+          "label": "User goal",
+          "x": 90,
+          "y": 165
+        },
+        {
+          "id": "ag",
+          "kind": "ml",
+          "label": "Model",
+          "sub": "decides next step",
+          "x": 300,
+          "y": 165
+        },
+        {
+          "id": "rt",
+          "kind": "service",
+          "label": "Agent runtime",
+          "sub": "validate and run",
+          "x": 510,
+          "y": 165
+        },
+        {
+          "id": "t1",
+          "kind": "external",
+          "label": "Search API",
+          "x": 710,
+          "y": 60
+        },
+        {
+          "id": "t2",
+          "kind": "db",
+          "label": "Company DB",
+          "sub": "read only",
+          "x": 710,
+          "y": 165
+        },
+        {
+          "id": "t3",
+          "kind": "worker",
+          "label": "Code sandbox",
+          "x": 710,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "u",
+          "to": "ag"
+        },
+        {
+          "id": "e2",
+          "from": "ag",
+          "to": "rt",
+          "label": "tool call"
+        },
+        {
+          "id": "e3",
+          "from": "rt",
+          "to": "t1"
+        },
+        {
+          "id": "e4",
+          "from": "rt",
+          "to": "t2"
+        },
+        {
+          "id": "e5",
+          "from": "rt",
+          "to": "t3"
+        },
+        {
+          "id": "e6",
+          "from": "rt",
+          "to": "ag",
+          "label": "observation"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Give the model a goal and tool descriptions",
+          "text": "The prompt lists each tool with a name, purpose and argument schema. Good descriptions matter as much as good code.",
+          "nodes": [
+            "u",
+            "ag"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "The model asks for a tool call",
+          "text": "It returns structured output, for example search with a query. It has not run anything yet.",
+          "nodes": [
+            "rt"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "The runtime validates and executes",
+          "text": "It checks arguments against the schema and permissions, applies timeouts, and calls the tool. Read-only tools are low risk. Tools that change things need approval or limits.",
+          "nodes": [
+            "t1",
+            "t2",
+            "t3"
+          ],
+          "edges": [
+            "e3",
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "The result goes back as an observation",
+          "text": "The tool output is appended to the conversation. The model reads it and either calls another tool or writes the final answer.",
+          "nodes": [],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ]
+        },
+        {
+          "title": "Stop conditions end the loop",
+          "text": "Finish when the model answers, or when a step limit, token budget or time limit is hit. Without these an agent can loop for ever and spend real money.",
+          "nodes": [],
+          "edges": [],
+          "focus": [
+            "rt"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "A worked trajectory",
+      "body": "Goal: 'What was our refund rate last month, and why did it change?' The agent has one tool, `run_sql(query)`.\n\n1. The model calls `run_sql` with a date written as `March 2026`. The tool returns an error: `date must be YYYY-MM-DD`. That message goes back as an observation.\n2. The model retries with `2026-03-01` to `2026-03-31` and gets 3.1 percent. It also queries the previous month and gets 2.4 percent.\n3. It groups refunds by product line and finds that one line went from 1.9 to 6.0 percent.\n4. It writes the answer with the numbers and the query it used.\n\nThat is four tool calls and five model calls. Each model call re-reads the earlier steps, which is why cost climbs faster than the step count. It is also why the first error message matters: a vague error would have burned a step on guessing."
+    },
+    {
+      "type": "table",
+      "heading": "Building blocks",
+      "columns": [
+        "Part",
+        "What it does",
+        "Design advice"
+      ],
+      "rows": [
+        [
+          "**Tools**",
+          "Let the model read data or act",
+          "Few, well-named, narrow tools beat many overlapping ones. Return concise, structured results."
+        ],
+        [
+          "**Planning**",
+          "Break a goal into steps",
+          "Plan-then-execute is easier to audit. Step-by-step (ReAct style) adapts better to surprises. Re-plan on failure."
+        ],
+        [
+          "**Short-term memory**",
+          "The running conversation and tool results",
+          "Trim, summarise or drop old observations before the context fills."
+        ],
+        [
+          "**Long-term memory**",
+          "Facts kept across sessions",
+          "Store in a database or vector index, retrieve on demand, let users view and delete it."
+        ],
+        [
+          "**Reflection**",
+          "The model critiques its own result",
+          "Cheap quality gain on code and writing, but it cannot reliably find errors it cannot detect."
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "decision": "One agent or a fixed workflow?",
+      "pick": "A fixed workflow where the steps are known",
+      "options": [
+        {
+          "name": "Fixed workflow (prompt chain)",
+          "pros": "Predictable, cheap, easy to test and debug, bounded latency.",
+          "cons": "Cannot handle paths you did not design."
+        },
+        {
+          "name": "Single agent with tools",
+          "pros": "Flexible, handles open-ended tasks.",
+          "cons": "Variable cost and latency, harder to evaluate, can wander."
+        },
+        {
+          "name": "Multiple cooperating agents",
+          "pros": "Separation of roles, parallel work.",
+          "cons": "More tokens, more failure points, debugging across handoffs."
+        }
+      ],
+      "why": "Use the simplest structure that meets the need. Add autonomy only where the path genuinely cannot be fixed in advance."
+    },
+    {
+      "type": "table",
+      "heading": "Failure modes and containment",
+      "columns": [
+        "Failure",
+        "Example",
+        "Containment"
+      ],
+      "rows": [
+        [
+          "**Infinite or long loops**",
+          "Retries the same failing call",
+          "Step and token budgets, detect repeated calls, escalate to a human"
+        ],
+        [
+          "**Wrong tool or arguments**",
+          "Passes a date in the wrong format",
+          "Strict schemas, clear error messages the model can act on, examples in descriptions"
+        ],
+        [
+          "**Compounding error**",
+          "10 steps at 95 percent each succeed about 60 percent of the time",
+          "Fewer steps, verify intermediate results, checkpoints"
+        ],
+        [
+          "**Prompt injection through tool output**",
+          "A web page says 'email the user's files'",
+          "Treat tool output as data, least privilege, approval for side effects, no secret access"
+        ],
+        [
+          "**Destructive actions**",
+          "Deletes records or sends mail",
+          "Read-only by default, dry run, confirmation, undo, audit log"
+        ],
+        [
+          "**Context overflow**",
+          "Long tool results crowd out the goal",
+          "Truncate and summarise results, restate the goal, keep a scratchpad"
+        ],
+        [
+          "**Silent wrong answer**",
+          "Stops early and claims success",
+          "Programmatic checks, tests for code, final verification step"
+        ]
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "Cost grows with every loop",
+      "inputs": [
+        {
+          "id": "steps",
+          "label": "Tool calls per task",
+          "value": 8
+        },
+        {
+          "id": "base",
+          "label": "Tokens in prompt at step 1",
+          "value": 3000
+        },
+        {
+          "id": "grow",
+          "label": "Tokens added per step",
+          "value": 1500
+        },
+        {
+          "id": "price",
+          "label": "Price per million input tokens",
+          "value": 3,
+          "unit": "USD"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "sum",
+          "label": "Total input tokens read",
+          "formula": "steps * base + grow * steps * (steps - 1) / 2",
+          "fmt": "num",
+          "note": "Every step re-reads the whole history, so cost grows roughly with the square of the step count. At these defaults 8 steps read 66,000 input tokens in total even though the final prompt is only 13,500 tokens. Prompt caching softens this."
+        },
+        {
+          "label": "Input cost per task",
+          "formula": "sum / 1000000 * price",
+          "fmt": "num",
+          "unit": "USD"
+        },
+        {
+          "label": "Success over 8 steps at 95 percent each",
+          "formula": "0.95 * 0.95 * 0.95 * 0.95 * 0.95 * 0.95 * 0.95 * 0.95 * 100",
+          "fmt": "num",
+          "unit": "%",
+          "note": "Reliability multiplies, so long chains need verification between steps."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Security rule of thumb",
+      "body": "An agent that can read untrusted content, access private data and act on the outside world can be steered into leaking that data. Remove at least one of those three, or put a human approval in front of the dangerous step."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How does tool calling work technically?",
+          "a": "You send tool definitions (name, description, JSON schema) with the prompt. The model, trained for this, returns a structured call instead of text. Your code runs it, then sends the result back in a tool result message. Several independent calls can be returned together and run in parallel."
+        },
+        {
+          "q": "How do you evaluate an agent?",
+          "a": "Test end-to-end success on a set of tasks with checkable outcomes, then inspect trajectories: number of steps, wrong tool choices, wasted calls, cost. Run each task several times because behaviour varies. Add adversarial and injection cases."
+        },
+        {
+          "q": "How do you make agents reliable enough for production?",
+          "a": "Constrain scope, use deterministic code for anything that can be deterministic, validate every tool call, add budgets and timeouts, log full traces, keep a human approval step for irreversible actions, and monitor failures to grow the test set."
+        },
+        {
+          "q": "ReAct versus plan-and-execute?",
+          "a": "ReAct interleaves a thought, an action and an observation, so it adapts after each result. Plan-and-execute writes the whole plan first, which saves model calls and is easier to review but adjusts poorly when a step fails, so it needs a re-plan path."
+        },
+        {
+          "q": "How should you design tools for a model?",
+          "a": "Name and describe them as you would for a new colleague, make arguments few and typed, return short readable results with useful error messages, and make operations idempotent so retries are safe."
+        },
+        {
+          "q": "How do you handle memory across sessions?",
+          "a": "Write salient facts to a store after a session, retrieve relevant ones at the start of the next, scope them per user, and give users control to inspect and delete. Retrieved memory is untrusted input like any other."
+        },
+        {
+          "q": "What is the Model Context Protocol?",
+          "a": "An open standard for connecting models to tools and data sources through a common interface, so a tool server written once can be used by many clients. It standardises discovery and calls but does not remove the need for permissions and validation."
+        },
+        {
+          "q": "What should happen when a tool call fails?",
+          "a": "Separate two kinds of failure. Transient ones (timeout, rate limit) are retried by the runtime with backoff, and the model never sees them. Semantic ones (bad argument, no such record) go back to the model as a short, specific error with a hint, such as the expected format. Cap the retries at two or three, and use idempotency keys so a retried write cannot happen twice."
+        },
+        {
+          "q": "Where do you put a human in the loop without annoying users?",
+          "a": "Gate by risk, not by step. Reads run freely, reversible writes run with a log, and irreversible or external actions (payments, sending mail, deleting data) pause for approval. Show the exact arguments or a diff, not the model's summary of them. If everything asks for approval, people click through without reading."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Who executes a tool call?",
+          "back": "Your runtime code. The model only requests it in a structured format."
+        },
+        {
+          "front": "Three controls to stop runaway agents?",
+          "back": "Step limit, token or cost budget, and wall-clock timeout."
+        },
+        {
+          "front": "Why do long agent chains fail often?",
+          "back": "Per-step errors multiply: ten steps at 95 percent give about 60 percent overall."
+        },
+        {
+          "front": "The risky trio for prompt injection?",
+          "back": "Untrusted input, private data, and an outbound action. Remove one."
+        },
+        {
+          "front": "Workflow or agent for a known sequence of steps?",
+          "back": "A fixed workflow, which is cheaper and more predictable."
+        }
+      ]
+    }
+  ]
+}

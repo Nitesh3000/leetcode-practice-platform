@@ -1,0 +1,67 @@
+{
+  "title": "SQL versus NoSQL",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Starter",
+  "position": 107,
+  "summary": "How to choose a database by access pattern and guarantees, not by fashion: what relational stores give you, the four NoSQL families, and why real systems mix them.",
+  "blocks": [
+    {"type": "text", "heading": "Ask about the workload, not the label", "body": "\"SQL or NoSQL?\" is the wrong question. The right ones: what does the data look like, how is it queried, how much consistency do the writes need, and how big and how fast will it grow? Each answer pulls toward a different store.\n\n**Relational (SQL)** databases give you a schema, joins, ad hoc queries and multi-row transactions. **NoSQL** is a loose label for stores that gave up some of that to gain a particular strength: simple scaling, flexible shape, or a specialised data model. Many modern relational databases also scale well and store JSON, so the gap is smaller than the slogans suggest."},
+    {"type": "diagram", "heading": "A realistic system uses several stores", "caption": "Each store is chosen for one access pattern. Press Play.", "alt": "Polyglot persistence", "nodes": [
+      {"id": "c", "kind": "client", "label": "App users", "x": 70, "y": 150},
+      {"id": "svc", "kind": "service", "label": "Backend", "sub": "services", "x": 280, "y": 150},
+      {"id": "sql", "kind": "db", "label": "Relational DB", "sub": "orders, payments", "x": 520, "y": 50},
+      {"id": "kv", "kind": "cache", "label": "Key-value store", "sub": "sessions, carts", "x": 520, "y": 140},
+      {"id": "doc", "kind": "db", "label": "Document store", "sub": "product catalogue", "x": 520, "y": 230},
+      {"id": "q", "kind": "queue", "label": "Change stream", "sub": "from the SQL log", "x": 280, "y": 50},
+      {"id": "se", "kind": "external", "label": "Search index", "sub": "full text", "x": 70, "y": 50}
+    ], "edges": [
+      {"id": "e1", "from": "c", "to": "svc"},
+      {"id": "e2", "from": "svc", "to": "sql", "label": "ACID writes"},
+      {"id": "e3", "from": "svc", "to": "kv", "label": "fast lookups"},
+      {"id": "e4", "from": "svc", "to": "doc", "label": "flexible shape"},
+      {"id": "e5", "from": "sql", "to": "q", "label": "change events"},
+      {"id": "e6", "from": "q", "to": "se", "label": "index"}
+    ], "steps": [
+      {"title": "Money and orders go in a relational database", "text": "Orders and payments need transactions, constraints and joins. A relational database is the default home for data where correctness matters most.", "nodes": ["c", "svc", "sql"], "edges": ["e1", "e2"], "flow": ["e1", "e2"]},
+      {"title": "Hot, simple lookups go in a key-value store", "text": "Sessions and carts are read and written by key, many times a second, with no joins. A key-value store is fast and scales by key.", "nodes": ["kv"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Variable shapes go in a document store", "text": "Products differ a lot (a shirt has sizes, a laptop has specs). A document store holds each product as one self-contained record, with no migration for every new attribute.", "nodes": ["doc"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Search is fed from the source of truth", "text": "The relational log emits change events to a queue, and a search index consumes them. The index can always be rebuilt, because the relational database owns the truth.", "nodes": ["q", "se"], "edges": ["e5", "e6"], "flow": ["e5", "e6"]}
+    ]},
+    {"type": "table", "heading": "The NoSQL families", "columns": ["Family", "Model", "Strong at", "Weak at", "Examples"], "rows": [
+      ["Key-value", "Key to opaque value", "Very fast lookups, simple scaling, caching, sessions", "Queries on the value, relationships", "Redis, DynamoDB, Riak"],
+      ["Document", "Key to nested JSON document", "Flexible schema, one read gets a whole aggregate", "Many-to-many relations, multi-document joins", "MongoDB, Couchbase, Firestore"],
+      ["Wide-column", "Row key, column families, sorted", "Huge write volume, time series, known access patterns", "Ad hoc queries, joins", "Cassandra, HBase, Bigtable"],
+      ["Graph", "Nodes and edges", "Multi-hop relationship queries, recommendations", "Bulk analytics, simple scaling out", "Neo4j, Neptune"]
+    ]},
+    {"type": "tradeoff", "heading": "Default choice for a new product", "decision": "Relational or a NoSQL store as the primary database?", "pick": "Relational", "options": [
+      {"name": "Relational", "pros": "Flexible queries you did not plan for, transactions, constraints, mature tools. Scales much further than people assume on one primary with replicas.", "cons": "Schema changes need care, writes scale only by sharding, which you do yourself."},
+      {"name": "NoSQL", "pros": "Built to scale out, flexible shape, great for a known, narrow access pattern.", "cons": "You design tables around queries up front, join in application code, and often accept weaker transactions."}
+    ], "why": "Start relational for most systems. Move a specific workload to NoSQL when you can name the access pattern or scale that justifies it, such as a high-volume event store or a session cache."},
+    {"type": "columns", "heading": "Signals that point each way", "columns": [
+      {"title": "Lean relational when", "items": ["Data is highly connected", "You need multi-row transactions", "Queries are varied or unknown", "Reporting and joins matter", "Integrity rules belong in the database"]},
+      {"title": "Lean NoSQL when", "items": ["Access is by key with a known pattern", "Write volume exceeds one primary", "Records vary in shape", "You need multi-region active writes", "Latency at scale beats query flexibility"]}
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Common mistakes", "body": "Saying NoSQL \"scales and SQL does not\". Modelling relational data in a document store, then reimplementing joins in code. Or the opposite: forcing a time-series firehose into one relational primary. Also, NoSQL does not mean no schema; the schema moves into your application."},
+    {"type": "text", "heading": "One question, two models: orders for a user", "body": "The page needs a user's 20 most recent orders with their lines. In a **relational** model, `orders` and `order_lines` are separate tables and one query joins them with an index on `(user_id, created_at)`. You did not have to know this question in advance, and a new report is just another query.\n\nIn a **DynamoDB-style** model you decide the access pattern first: partition key `user_id`, sort key `created_at`, and each order item embeds its lines. The same question becomes one key lookup that returns 20 items in a single round trip at any scale. The cost is that a question you did not plan for, such as all orders containing product 9 last week, needs another index, a scan or a copy of the data. Relational optimises for questions you have not asked yet, key-based stores optimise for the ones you have."},
+    {"type": "table", "heading": "ACID and BASE in practice", "columns": ["Property", "What it gives you", "Where it matters"], "rows": [["**Atomicity**", "A transaction commits fully or not at all", "Moving money between two accounts"], ["**Consistency**", "Constraints (keys, uniqueness, checks) hold after every commit", "Preventing two users with one email"], ["**Isolation**", "Concurrent transactions do not see each other's partial work", "Inventory counts under load"], ["**Durability**", "Committed data survives a crash", "Everything"], ["**BASE (basically available, soft state, eventually consistent)**", "Accepts writes during failures and converges later", "Likes counters, feeds, shopping carts"]]},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "How do you model one-to-many in a document store?", "a": "Embed the child when it is read with the parent and bounded in size (order lines inside an order). Reference by id when it is large, shared or unbounded, then accept an extra read."},
+      {"q": "How do you query by something other than the key in a key-value or wide-column store?", "a": "You cannot cheaply, so design a table per query pattern, duplicating data, or add a secondary index with its own cost. In Cassandra you model tables from the queries backwards."},
+      {"q": "Can a relational database scale to large traffic?", "a": "Yes, a long way: indexes, caching, read replicas, then partitioning and sharding. Distributed SQL systems also exist. Many large products ran on sharded MySQL or Postgres."},
+      {"q": "Do NoSQL databases support transactions?", "a": "Some do, within limits: single-document atomicity is common, and several now offer multi-document or multi-item transactions with performance costs. Check the exact guarantee."},
+      {"q": "What is polyglot persistence and its cost?", "a": "Using the right store per workload. The cost is operational: more systems to run and secure, and data that must be kept in sync, usually via change streams with one source of truth."},
+      {"q": "How would you store user sessions? Chat messages? A social graph?", "a": "Sessions: key-value with a TTL. Chat: a wide-column or sharded store keyed by conversation and time. Social graph: relational or a graph database depending on how deep the traversals go."},
+      {"q": "Postgres with JSONB or a document database?", "a": "If the data is mostly structured with a few flexible attributes, JSONB in Postgres gives flexibility, indexes on JSON fields and transactions in one system. A document store wins when documents are the main model, you need horizontal write scaling by document key, or the team already runs it."},
+      {"q": "What is NewSQL or distributed SQL?", "a": "Databases such as Spanner, CockroachDB and YugabyteDB keep the SQL interface and ACID transactions while partitioning and replicating data across nodes by consensus. They remove manual sharding at the price of higher write latency from cross-node coordination."},
+      {"q": "How do you migrate a workload from relational to NoSQL without a big bang?", "a": "Keep the relational database as source of truth, stream its changes (CDC) into the new store, move reads for one access pattern to it, compare results, and only then move writes if still needed. Rollback stays easy because the original is intact."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Four NoSQL families?", "back": "Key-value, document, wide-column, graph."},
+      {"front": "A sensible default primary store?", "back": "A relational database, until a specific workload needs something else."},
+      {"front": "When embed, when reference in a document store?", "back": "Embed bounded data read with its parent; reference large, shared or unbounded data."},
+      {"front": "How is a secondary system like search kept in sync?", "back": "From the source-of-truth database's change stream, so it can be rebuilt."},
+      {"front": "Relational versus key-based model optimises for what?", "back": "Relational: questions you have not asked yet. Key-based: a known access pattern at large scale."}
+    ]}
+  ]
+}

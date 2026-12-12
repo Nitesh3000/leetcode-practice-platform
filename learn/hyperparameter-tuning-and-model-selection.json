@@ -1,0 +1,64 @@
+{
+  "title": "Hyperparameter tuning and model selection",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 654,
+  "summary": "How to search settings without fooling yourself: grid, random and Bayesian search, nested cross validation, early stopping, learning curves and probability calibration.",
+  "blocks": [
+    {"type": "text", "heading": "Parameters, hyperparameters and the real danger", "body": "**Parameters** are learned from data, such as weights and split thresholds. **Hyperparameters** are set before training: learning rate, tree depth, regularisation strength, number of layers.\n\nThe search itself is easy. The hard part is honesty. Every configuration you try is another chance to find one that looks good on the validation data by luck. Try enough of them and the best score is biased upward. The interviewer is usually probing whether you know how to keep a clean estimate of performance on unseen data."},
+    {"type": "diagram", "heading": "Nested cross validation", "caption": "The inner loop picks settings. The outer loop scores the whole procedure on data the search never saw.", "alt": "Nested cross validation flow", "nodes": [
+      {"id": "d", "kind": "db", "label": "Labelled data", "x": 90, "y": 70},
+      {"id": "o", "kind": "service", "label": "Outer split", "sub": "K folds", "x": 280, "y": 70},
+      {"id": "tr", "kind": "db", "label": "Outer train", "sub": "K-1 folds", "x": 470, "y": 70},
+      {"id": "in", "kind": "worker", "label": "Inner search", "sub": "CV on train only", "x": 660, "y": 70},
+      {"id": "bp", "kind": "service", "label": "Best settings", "x": 660, "y": 180},
+      {"id": "rf", "kind": "ml", "label": "Refit model", "x": 470, "y": 180},
+      {"id": "te", "kind": "db", "label": "Outer test", "sub": "untouched fold", "x": 280, "y": 180}
+    ], "edges": [
+      {"id": "e1", "from": "d", "to": "o"},
+      {"id": "e2", "from": "o", "to": "tr"},
+      {"id": "e3", "from": "tr", "to": "in"},
+      {"id": "e4", "from": "in", "to": "bp"},
+      {"id": "e5", "from": "bp", "to": "rf"},
+      {"id": "e6", "from": "o", "to": "te", "label": "held out"},
+      {"id": "e7", "from": "rf", "to": "te", "label": "score"}
+    ], "steps": [
+      {"title": "Split off an outer test fold", "text": "Divide the data into K folds. One fold is held back completely. It plays no part in choosing anything.", "nodes": ["d", "o", "tr", "te"], "edges": ["e1", "e2", "e6"], "flow": ["e1", "e2", "e6"]},
+      {"title": "Run the search on the rest", "text": "Inside the outer training folds, run a second cross validation to compare candidate settings.", "nodes": ["in"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Pick the best settings", "text": "The inner loop returns the configuration with the best average inner score.", "nodes": ["bp"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Refit on the full outer training set", "text": "Train once more with those settings on all the outer training folds.", "nodes": ["rf"], "edges": ["e5"], "flow": ["e5"]},
+      {"title": "Score on the untouched fold", "text": "Evaluate on the held out fold. Repeat for every outer fold and average. That average estimates how well the entire tuning procedure generalises.", "nodes": [], "edges": ["e7"], "flow": ["e7"]}
+    ]},
+    {"type": "tradeoff", "heading": "Search strategy", "decision": "How to choose which configurations to try within a fixed budget.", "pick": "Random search", "options": [
+      {"name": "Grid search", "pros": "Exhaustive and reproducible. Fine for one or two discrete settings.", "cons": "Cost grows exponentially with the number of settings. Wastes trials because only a few settings really matter, and a grid tests the same few values of each."},
+      {"name": "Random search", "pros": "With the same budget it tries many more distinct values of the important settings. Easy to parallelise and to extend or stop at any time.", "cons": "No learning from earlier trials."},
+      {"name": "Bayesian optimisation", "pros": "Builds a model of score versus settings and picks the next trial by balancing exploration and promise. Efficient when each trial is expensive.", "cons": "Harder to parallelise, sequential by nature, and gains shrink in high dimensions."}
+    ], "why": "Random search is the dependable default. Move to Bayesian search or successive halving, which stops poor trials early, when one training run takes minutes or hours. Sample rates and regularisation strengths on a log scale."},
+    {"type": "text", "heading": "Early stopping and learning curves", "body": "**Early stopping** treats the number of epochs or trees as a hyperparameter you do not have to search. Watch a validation metric and stop when it has not improved for a set patience, then keep the best checkpoint.\n\nA **learning curve** plots training and validation score against training set size. If both curves are low and close, the model is underfitting: add capacity or features. If training is high and validation is far lower, it is overfitting. If the validation curve is still rising at the right edge, more data will help. If it has flattened, more data will not."},
+    {"type": "table", "heading": "Reading the curves", "columns": ["What you see", "Diagnosis", "What to try"], "rows": [
+      ["Train and validation both poor, gap small", "High bias, underfitting", "Bigger model, better features, less regularisation"],
+      ["Train excellent, validation much worse", "High variance, overfitting", "More data, stronger regularisation, simpler model, dropout, early stopping"],
+      ["Validation worse than train and varies a lot between folds", "Small or unrepresentative data, or leakage elsewhere", "More folds, repeated CV, check the split"],
+      ["Validation score still climbing with more data", "Data limited", "Collect or augment data"]
+    ]},
+    {"type": "text", "heading": "Calibration", "body": "A model is **calibrated** when, among the cases it scores at 0.8, about 80 percent are positive. Many models rank well but are badly calibrated: boosted trees and SVMs push probabilities away from the extremes, and deep networks tend to be overconfident.\n\nCheck with a reliability diagram or the **expected calibration error**. Fix it on a separate calibration set with **Platt scaling** (a logistic curve on the score, good with little data) or **isotonic regression** (a monotone step function, more flexible, needs more data). Calibration matters whenever the probability itself is used: pricing, risk thresholds, expected value, combining models. It does not change AUC, because both fixes are monotone."},
+    {"type": "callout", "tone": "warn", "title": "Common mistake", "body": "Fitting preprocessing such as scaling, imputation or feature selection on all the data before cross validation. Information from the validation folds leaks into training. Put every data dependent step inside a pipeline that is refitted within each fold. For time ordered data use forward chaining splits, never random folds."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Why is the best cross validation score from a search an optimistic estimate?", "a": "It is the maximum over many noisy scores, and the maximum of noisy values is biased upward. Nested cross validation or a final untouched test set gives an unbiased figure."},
+      {"q": "Do you need nested CV every time?", "a": "No. With plenty of data a simple train, validation and test split is enough. Nested CV is worth its cost with small datasets, where the variance of the estimate is large, or when comparing different tuning procedures."},
+      {"q": "How many trials does random search need?", "a": "If a good region covers 5 percent of the space, about 60 random trials give a 95 percent chance of landing in it at least once, since 1 - 0.95^60 is about 0.95. That is why tens of trials often beat a large grid."},
+      {"q": "What is successive halving or Hyperband?", "a": "Start many configurations on a small budget, keep the best fraction, give the survivors more budget, and repeat. It spends compute on promising settings instead of finishing every run."},
+      {"q": "How do you choose K in K-fold?", "a": "Five or ten is standard. Larger K gives less biased estimates with more compute. Use stratified folds for imbalanced classes and grouped folds when rows from one user or entity must not appear on both sides."},
+      {"q": "Your model has good AUC but bad probabilities. What now?", "a": "Calibrate on held out data with Platt scaling or isotonic regression, and report the Brier score or log loss alongside AUC."},
+      {"q": "Validation score is great but production is poor. Causes?", "a": "Leakage in features or splits, distribution shift between the training period and live data, a mismatch between the offline metric and the real objective, or train and serve feature differences."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Why does random search beat grid search?", "back": "Only a few hyperparameters matter, and random trials test many distinct values of each, while a grid repeats the same few."},
+      {"front": "What does the outer loop of nested CV estimate?", "back": "The generalisation of the whole procedure, including the tuning, on data the search never saw."},
+      {"front": "What does a large train and validation gap signal?", "back": "Overfitting, high variance."},
+      {"front": "Platt scaling versus isotonic regression", "back": "Platt fits a sigmoid and suits small data. Isotonic fits a monotone step function and needs more data."},
+      {"front": "Does calibration change AUC?", "back": "No. It is a monotone transform of the scores, so ranking is unchanged."}
+    ]}
+  ]
+}

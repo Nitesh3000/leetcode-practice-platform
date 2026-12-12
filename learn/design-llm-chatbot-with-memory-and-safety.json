@@ -1,0 +1,87 @@
+{
+  "title": "Design an LLM chatbot with memory and safety",
+  "track": "System design",
+  "kind": "design",
+  "level": "Hard",
+  "position": 664,
+  "summary": "A chat product on top of a language model. The hard parts are everything around the model: storing conversations, fitting history into a limited context, streaming tokens, moderating both directions, surviving model outages and controlling cost.",
+  "blocks": [
+    {"type": "text", "heading": "Clarify the problem", "body": "Ask about audience (consumers or staff), expected volume, whether answers need company knowledge, how long conversations run, which topics are off limits, and what latency feels right.\n\nAssumptions: **1 million daily users**, 10 turns each per day, a hosted model API with a **context window of about 128,000 tokens**, first token under 1 second, and a hard requirement that unsafe content is blocked. Retrieval over documents is covered in the RAG lesson. This one is about chat state, safety and reliability."},
+    {"type": "calc", "heading": "Traffic and cost", "inputs": [
+      {"id": "users", "label": "Daily active users", "value": 1000000},
+      {"id": "turns", "label": "Turns per user per day", "value": 10},
+      {"id": "ctx", "label": "Prompt tokens per turn after memory trimming", "value": 3000},
+      {"id": "out", "label": "Output tokens per turn", "value": 400},
+      {"id": "pin", "label": "Price per million input tokens (dollars)", "value": 1},
+      {"id": "pout", "label": "Price per million output tokens (dollars)", "value": 4}
+    ], "outputs": [
+      {"id": "turnsday", "label": "Turns per day", "formula": "users * turns", "fmt": "num"},
+      {"label": "Average turns per second", "formula": "turnsday / 86400", "fmt": "num", "note": "Peak is a few times higher, and each turn holds a connection open for seconds while it streams."},
+      {"id": "cin", "label": "Input cost per day (dollars)", "formula": "turnsday * ctx / 1000000 * pin", "fmt": "num"},
+      {"id": "cout", "label": "Output cost per day (dollars)", "formula": "turnsday * out / 1000000 * pout", "fmt": "num"},
+      {"label": "Total model cost per day (dollars)", "formula": "cin + cout", "fmt": "num", "note": "Prices here are illustrative. Input dominates because every turn resends history, which is why memory design saves money."}
+    ]},
+    {"type": "diagram", "heading": "One chat turn", "alt": "Chat request path with memory store, moderation, model router and fallback", "caption": "The chat service owns state. The model is a stateless function of the prompt it is given.", "nodes": [
+      {"id": "c", "kind": "client", "label": "Chat app", "x": 90, "y": 160},
+      {"id": "gw", "kind": "service", "label": "Chat service", "sub": "builds the prompt", "x": 290, "y": 160},
+      {"id": "mem", "kind": "db", "label": "Memory store", "sub": "history, summary", "x": 290, "y": 270},
+      {"id": "mod", "kind": "service", "label": "Moderation", "sub": "input and output", "x": 490, "y": 60},
+      {"id": "rt", "kind": "service", "label": "Model router", "x": 490, "y": 160},
+      {"id": "llm", "kind": "ml", "label": "Primary model", "x": 690, "y": 70},
+      {"id": "fb", "kind": "ml", "label": "Fallback model", "sub": "smaller model", "x": 690, "y": 250}
+    ], "edges": [
+      {"id": "e1", "from": "c", "to": "gw", "label": "message"},
+      {"id": "e2", "from": "gw", "to": "mem", "label": "load, save"},
+      {"id": "e3", "from": "gw", "to": "mod", "label": "check"},
+      {"id": "e4", "from": "gw", "to": "rt", "label": "prompt"},
+      {"id": "e5", "from": "rt", "to": "llm", "label": "stream"},
+      {"id": "e6", "from": "rt", "to": "fb", "label": "on failure"}
+    ], "steps": [
+      {"title": "The user sends a message", "text": "The app opens a streaming connection (server-sent events or a websocket) to the chat service with a conversation id.", "nodes": ["c", "gw"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Load the conversation state", "text": "The service reads recent messages plus a rolling summary and any saved user facts, and writes the new message. The model itself remembers nothing between calls.", "nodes": ["mem"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Moderate the input", "text": "A fast classifier screens the message for self-harm, abuse, injection attempts and disallowed topics. A blocked message gets a fixed safe reply and never reaches the model.", "nodes": ["mod"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Route to a model", "text": "The router picks a model by task and budget: a small one for simple turns, a larger one for hard ones. It applies per-user quotas and timeouts.", "nodes": ["rt"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Stream the answer back", "text": "Tokens are forwarded as they arrive, so the user sees text within a second. The output moderator checks the stream in small windows and can cut it off.", "nodes": ["llm"], "edges": ["e5"], "flow": ["e5"]},
+      {"title": "Fail over gracefully", "text": "If the primary errors, times out or is rate limited, the router retries once on a fallback model, often smaller and hosted elsewhere, and tells the user if quality may be reduced.", "nodes": ["fb"], "edges": ["e6"], "flow": ["e6"]}
+    ]},
+    {"type": "table", "heading": "Conversation memory layers", "columns": ["Layer", "Holds", "Lifetime", "Used how"], "rows": [
+      ["Recent window", "Last several turns verbatim", "The current session", "Always included in the prompt"],
+      ["Rolling summary", "A model-written digest of older turns", "The conversation", "Regenerated every few turns, replaces old messages in the prompt"],
+      ["Long-term facts", "Preferences and facts the user shared, such as name or language", "Across conversations, until deleted", "Retrieved by relevance and shown to the user for edit and delete"],
+      ["Full transcript", "Every message, for history and audit", "By retention policy", "Not sent to the model, kept in the database"]
+    ]},
+    {"type": "tradeoff", "heading": "How to fit history into the context window", "decision": "Sending the full transcript each turn grows cost and eventually overflows the window.", "pick": "Window plus summary", "options": [
+      {"name": "Full history", "pros": "No loss of detail. Simplest to build.", "cons": "Cost and latency grow every turn, and long chats overflow."},
+      {"name": "Sliding window", "pros": "Fixed cost and easy.", "cons": "Forgets early goals and facts abruptly."},
+      {"name": "Window plus summary", "pros": "Bounded cost and keeps the gist of earlier turns.", "cons": "Summaries lose detail and can drift or invent. Needs periodic regeneration."},
+      {"name": "Retrieved memory", "pros": "Pulls only relevant old snippets by embedding search, scales to months of history.", "cons": "Retrieval can miss, and stored text raises privacy duties."}
+    ], "why": "Most products combine a recent window, a rolling summary and a small store of retrieved facts. A stable prefix also lets the provider's prompt cache cut input cost and time."},
+    {"type": "list", "heading": "Safety design", "items": [
+      "**Input moderation** before the model, **output moderation** on the stream. Use a fast classifier first and a slower reviewer for borderline cases.",
+      "**System prompt** states the role, tone and boundaries, but is not the security boundary. See the prompt injection lesson.",
+      "**Streaming moderation**: check text in chunks. If a chunk fails, stop the stream, replace what was shown with a short refusal, and log it.",
+      "**Sensitive topics**: route self-harm or crisis messages to a fixed, reviewed response with resources instead of free generation.",
+      "**Abuse limits**: per-user rate limits, token budgets and anomaly alerts on scripted usage.",
+      "**Privacy**: mask personal data in logs, set retention, honour deletion requests across messages, summaries and long-term facts."
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Summaries are a new attack and error surface", "body": "A summary that stores an injected instruction or a false claim will repeat it for weeks. Summarise with a prompt that treats the text as data, keep it short and factual, and let users view and clear their saved memory."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Where do you store conversations, and how do you shard?", "a": "A key-value or wide-column store keyed by conversation id with messages ordered by time, since access is always load one conversation. Shard by user or conversation id. Keep a small recent cache in memory for active sessions."},
+      {"q": "Streaming over what, and how do you handle reconnects?", "a": "Server-sent events are enough for one-way token streams, websockets if the client also sends mid-stream. Give each turn an id and sequence numbers so a reconnect resumes from the last token or fetches the finished message from the store."},
+      {"q": "How do you keep time to first token low?", "a": "Start streaming as soon as the first tokens arrive, run input moderation in parallel with prompt assembly, keep the prompt prefix stable for provider caching, and pick a smaller model for easy turns."},
+      {"q": "What if the provider is down or rate limiting?", "a": "Circuit breaker on the primary, retry once with backoff, then fall back to a second provider or smaller model, and finally a clear apology message. Queue background tasks and shed free-tier traffic first."},
+      {"q": "How do you control cost?", "a": "Trim and summarise history, cap output length, route easy turns to cheaper models, use prompt caching for the stable prefix, cache answers to identical FAQ-style questions, and set per-user token budgets."},
+      {"q": "How do you evaluate the chatbot?", "a": "Offline test conversations with rubric-based or model-graded scoring, safety red-team suites, then online signals such as thumbs, retries and conversation abandonment. Track refusal rate both ways: too many blocks and too few."},
+      {"q": "How do you make the bot answer from company documents?", "a": "Add a retrieval step before the model call and inject cited passages, as in the RAG lesson. Keep the chat service the owner of state, and apply per-user document permissions at retrieval."},
+      {"q": "Should the user be told when the fallback model answers?", "a": "Yes when quality or capabilities differ, with a brief note. Silent quality drops erode trust and make feedback data harder to read, so tag the model used on every message."},
+      {"q": "How do you delete a user's data?", "a": "Delete messages, summaries, long-term facts and derived embeddings by user id, expire backups on schedule, and confirm the provider does not retain prompts beyond the agreed window."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Who holds conversation state?", "back": "The chat service and its store. The model is stateless and sees only the prompt you build."},
+      {"front": "Why does memory design cut cost?", "back": "Every turn resends history as input tokens, so summaries and trimming reduce the dominant cost."},
+      {"front": "How do you moderate a streamed answer?", "back": "Check output in small chunks and stop the stream if one fails."},
+      {"front": "What happens when the primary model fails?", "back": "A circuit breaker and one retry, then a fallback model, then a clear error."},
+      {"front": "What are the four memory layers?", "back": "Recent window, rolling summary, long-term facts and the full transcript."}
+    ]}
+  ]
+}

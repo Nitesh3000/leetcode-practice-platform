@@ -1,0 +1,570 @@
+{
+  "title": "How large language models work",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Starter",
+  "position": 50,
+  "summary": "A language model predicts the next token, over and over. Context windows, sampling and the stages of training follow from that one fact, and interviewers probe all of them.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "The one idea everything else rests on",
+      "body": "A large language model (LLM) is a function that takes a sequence of **tokens** and returns a probability for every possible next token. To produce text, you pick one token, append it to the input, and ask again. That loop is called **autoregressive generation**.\n\nMost 'strange' LLM behaviour is a direct result of this: it has no hidden plan, it cannot look things up unless you give it a tool, and each token costs one pass through the network."
+    },
+    {
+      "type": "diagram",
+      "heading": "One generation step, then the loop",
+      "caption": "Press Play. The loop repeats until a stop token or a length limit.",
+      "alt": "Autoregressive generation",
+      "nodes": [
+        {
+          "id": "p",
+          "kind": "client",
+          "label": "Prompt text",
+          "x": 90,
+          "y": 160
+        },
+        {
+          "id": "tok",
+          "kind": "service",
+          "label": "Tokenizer",
+          "sub": "text to ids",
+          "x": 280,
+          "y": 160
+        },
+        {
+          "id": "m",
+          "kind": "ml",
+          "label": "Transformer",
+          "sub": "reads all context",
+          "x": 470,
+          "y": 160
+        },
+        {
+          "id": "d",
+          "kind": "service",
+          "label": "Next-token odds",
+          "sub": "softmax",
+          "x": 660,
+          "y": 70
+        },
+        {
+          "id": "s",
+          "kind": "service",
+          "label": "Sampler",
+          "sub": "temp, top-p",
+          "x": 660,
+          "y": 250
+        },
+        {
+          "id": "kv",
+          "kind": "cache",
+          "label": "KV cache",
+          "sub": "past keys, values",
+          "x": 470,
+          "y": 290
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "p",
+          "to": "tok"
+        },
+        {
+          "id": "e2",
+          "from": "tok",
+          "to": "m",
+          "label": "token ids"
+        },
+        {
+          "id": "e3",
+          "from": "m",
+          "to": "d",
+          "label": "logits"
+        },
+        {
+          "id": "e4",
+          "from": "d",
+          "to": "s"
+        },
+        {
+          "id": "e5",
+          "from": "s",
+          "to": "m",
+          "label": "append token"
+        },
+        {
+          "id": "e6",
+          "from": "m",
+          "to": "kv",
+          "label": "reuse"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Text becomes token ids",
+          "text": "The tokenizer splits text into sub-word pieces and maps each to an integer. 'unbelievable' might be three tokens. The model never sees letters, which is why counting letters in a word is hard for it.",
+          "nodes": [
+            "p",
+            "tok"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "The transformer reads the whole context",
+          "text": "Attention lets every position look at earlier positions and decide which ones matter. The output at the last position summarises what the model thinks comes next.",
+          "nodes": [
+            "m"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Scores become probabilities",
+          "text": "The last layer gives one score (logit) per vocabulary entry, often 30,000 to 250,000 of them. Softmax turns the scores into a probability distribution.",
+          "nodes": [
+            "d"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "A sampler picks one token",
+          "text": "Greedy picks the top token. Temperature, top-k and top-p reshape or trim the distribution before a random draw. This is the only place randomness enters.",
+          "nodes": [
+            "s"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Append and repeat",
+          "text": "The chosen token is added to the input and the model runs again for the next one. A 500 token answer is 500 sequential passes.",
+          "nodes": [],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        },
+        {
+          "title": "The KV cache avoids recomputing the past",
+          "text": "Keys and values for earlier tokens do not change, so they are stored. Each new step only computes the new token. The cache is why long contexts cost memory.",
+          "nodes": [
+            "kv"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Inside one forward pass",
+      "body": "Each token id is looked up in an embedding table to give a vector, with position information added or rotated in. That vector then passes through a stack of identical layers. Each layer has two parts. **Attention** lets a token look at earlier tokens: it forms a query, compares it with every earlier token's key, turns the scores into weights with softmax, and takes a weighted mix of their values. A **causal mask** hides later tokens, so a token can only see the past. A **feed-forward network** then transforms each token's vector on its own and holds much of the stored knowledge. Both parts add their result back to their input (a residual connection) and are normalised.\n\nThe last layer's output for the final position is turned into one score per vocabulary entry, and softmax makes those scores into probabilities. During training all positions are scored in parallel against the true next token. During generation only the last position is new, which is what the KV cache exploits."
+    },
+    {
+      "type": "widget",
+      "name": "attention-heatmap",
+      "heading": "Look at attention weights",
+      "caption": "Each row shows how much one token draws from the others. Brighter cells mean larger weights."
+    },
+    {
+      "type": "calc",
+      "heading": "Where the parameters are",
+      "inputs": [
+        {
+          "id": "layers",
+          "label": "Layers",
+          "value": 32
+        },
+        {
+          "id": "dm",
+          "label": "Model width d",
+          "value": 4096
+        },
+        {
+          "id": "v",
+          "label": "Vocabulary size",
+          "value": 32000
+        }
+      ],
+      "outputs": [
+        {
+          "id": "core",
+          "label": "Layer parameters (about 12 * layers * d squared)",
+          "formula": "12 * layers * dm * dm",
+          "fmt": "num",
+          "note": "Per layer, attention has about 4 d squared weights and the feed-forward block about 8 d squared. Gated feed-forward blocks and grouped-query attention change the constant a little."
+        },
+        {
+          "id": "emb",
+          "label": "Embedding table (vocabulary * d)",
+          "formula": "v * dm",
+          "fmt": "num"
+        },
+        {
+          "label": "Total with separate input and output tables",
+          "formula": "core + 2 * emb",
+          "fmt": "num",
+          "note": "About 6.7 billion, which is why a model of this shape is called a 7 billion parameter model."
+        }
+      ]
+    },
+    {
+      "type": "widget",
+      "heading": "Play with sampling",
+      "name": "softmax-temp",
+      "caption": "Low temperature sharpens the distribution, high temperature flattens it. Top-k and top-p cut the tail."
+    },
+    {
+      "type": "widget",
+      "heading": "How text becomes tokens",
+      "name": "bpe-merge",
+      "caption": "Byte pair encoding merges frequent pairs into one token. Common words become one token, rare words are split."
+    },
+    {
+      "type": "diagram",
+      "heading": "From raw model to assistant",
+      "caption": "Three training stages, each with a different data source and goal.",
+      "alt": "Training stages",
+      "nodes": [
+        {
+          "id": "web",
+          "kind": "blob",
+          "label": "Web text, code",
+          "sub": "trillions tokens",
+          "x": 90,
+          "y": 80
+        },
+        {
+          "id": "pre",
+          "kind": "ml",
+          "label": "Pretraining",
+          "sub": "predict next token",
+          "x": 290,
+          "y": 80
+        },
+        {
+          "id": "base",
+          "kind": "ml",
+          "label": "Base model",
+          "sub": "completes text",
+          "x": 490,
+          "y": 80
+        },
+        {
+          "id": "demo",
+          "kind": "db",
+          "label": "Demonstrations",
+          "sub": "prompt, good reply",
+          "x": 290,
+          "y": 250
+        },
+        {
+          "id": "sft",
+          "kind": "ml",
+          "label": "Instruct tuning",
+          "sub": "supervised",
+          "x": 490,
+          "y": 250
+        },
+        {
+          "id": "chat",
+          "kind": "service",
+          "label": "Chat model",
+          "sub": "follows requests",
+          "x": 690,
+          "y": 165
+        }
+      ],
+      "edges": [
+        {
+          "id": "f1",
+          "from": "web",
+          "to": "pre"
+        },
+        {
+          "id": "f2",
+          "from": "pre",
+          "to": "base"
+        },
+        {
+          "id": "f3",
+          "from": "demo",
+          "to": "sft"
+        },
+        {
+          "id": "f4",
+          "from": "base",
+          "to": "sft",
+          "label": "start from"
+        },
+        {
+          "id": "f5",
+          "from": "sft",
+          "to": "chat",
+          "label": "then preference tuning"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Pretraining learns language and facts",
+          "text": "The model reads a huge text corpus and is scored on predicting each next token. No labels are needed. This stage is where nearly all knowledge and ability come from, and it is by far the most expensive.",
+          "nodes": [
+            "web",
+            "pre"
+          ],
+          "edges": [
+            "f1"
+          ],
+          "flow": [
+            "f1"
+          ]
+        },
+        {
+          "title": "The result is a base model",
+          "text": "A base model continues text. Ask it a question and it may reply with more questions, because that is what such text often looks like on the web.",
+          "nodes": [
+            "base"
+          ],
+          "edges": [
+            "f2"
+          ],
+          "flow": [
+            "f2"
+          ]
+        },
+        {
+          "title": "Instruction tuning teaches the format",
+          "text": "Thousands to millions of example prompts with good replies are used to continue training. The model learns to answer, follow a system prompt, and refuse. It adds little new knowledge.",
+          "nodes": [
+            "demo",
+            "sft"
+          ],
+          "edges": [
+            "f3",
+            "f4"
+          ],
+          "flow": [
+            "f3",
+            "f4"
+          ]
+        },
+        {
+          "title": "Preference tuning shapes behaviour",
+          "text": "A last step uses human or AI comparisons of answers to make replies more helpful and safe. See the RLHF lesson.",
+          "nodes": [
+            "chat"
+          ],
+          "edges": [
+            "f5"
+          ],
+          "flow": [
+            "f5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Base, instruction-tuned and reasoning models",
+      "columns": [
+        "Kind",
+        "Trained on",
+        "Good for",
+        "Watch out for"
+      ],
+      "rows": [
+        [
+          "**Base model**",
+          "Raw text, next-token loss",
+          "Research, further fine-tuning, few-shot completion",
+          "Does not follow instructions reliably"
+        ],
+        [
+          "**Instruction-tuned**",
+          "Prompt and answer pairs, then preferences",
+          "Chat, extraction, summarising, tool use",
+          "Can sound confident when wrong"
+        ],
+        [
+          "**Reasoning model**",
+          "Extra training to produce long thinking before answering",
+          "Maths, code, multi-step planning",
+          "More output tokens, so higher latency and cost"
+        ]
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "What the context window costs",
+      "inputs": [
+        {
+          "id": "words",
+          "label": "Words in prompt",
+          "value": 3000
+        },
+        {
+          "id": "tpw",
+          "label": "Tokens per English word",
+          "value": 1.3
+        },
+        {
+          "id": "out",
+          "label": "Output tokens",
+          "value": 500
+        },
+        {
+          "id": "pin",
+          "label": "Price per million input tokens",
+          "value": 3,
+          "unit": "USD"
+        },
+        {
+          "id": "pout",
+          "label": "Price per million output tokens",
+          "value": 15,
+          "unit": "USD"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "tin",
+          "label": "Input tokens",
+          "formula": "words * tpw",
+          "fmt": "num",
+          "note": "A rule of thumb: 100 tokens are about 75 English words. Code and other languages use more."
+        },
+        {
+          "label": "Cost of one call",
+          "formula": "tin / 1000000 * pin + out / 1000000 * pout",
+          "fmt": "num",
+          "unit": "USD"
+        },
+        {
+          "label": "Cost of 100,000 calls",
+          "formula": "(tin / 1000000 * pin + out / 1000000 * pout) * 100000",
+          "fmt": "num",
+          "unit": "USD",
+          "note": "Prices here are illustrative. Output tokens usually cost several times more than input tokens."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistake",
+      "body": "Saying 'the model knows X' as if it were a database. Weights store statistical patterns, not retrievable records. Facts that are rare, recent, or private are unreliable or missing, which is exactly why retrieval and tools exist."
+    },
+    {
+      "type": "tradeoff",
+      "decision": "Your task needs facts the model was not trained on. Where do they go?",
+      "pick": "Put them in the context window",
+      "options": [
+        {
+          "name": "Put them in the context window",
+          "pros": "Immediate, no training, easy to update and cite.",
+          "cons": "Costs tokens on every call. Long contexts are slower, and models use the middle of long inputs less reliably."
+        },
+        {
+          "name": "Train them into the weights",
+          "pros": "Shorter prompts at run time.",
+          "cons": "Slow to update, poor at precise facts, hard to remove, needs data and evaluation."
+        }
+      ],
+      "why": "Context is the cheaper and safer default for facts. Weights are better for style, format and behaviour."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Why are LLMs non-deterministic, and how do you make them repeatable?",
+          "a": "The sampler draws randomly from the distribution. Temperature 0 (greedy) removes that, but results can still differ slightly across runs because of floating point ordering in batched hardware. Use a seed where the API offers one, and never rely on exact string equality in tests."
+        },
+        {
+          "q": "What happens when the prompt exceeds the context window?",
+          "a": "The API rejects it or the oldest content is dropped, depending on the client. You must trim, summarise earlier turns, or retrieve only relevant pieces. Even within the limit, accuracy often drops for facts buried in the middle of long inputs."
+        },
+        {
+          "q": "Why does attention make long contexts expensive?",
+          "a": "Each token compares with every earlier token, so compute grows roughly with the square of length during prompt processing. The KV cache grows linearly with length and with batch size, and often limits how many users one machine can serve."
+        },
+        {
+          "q": "Pretraining versus instruction tuning: what does each add?",
+          "a": "Pretraining adds knowledge and language skill. Instruction tuning adds the interface: following requests, formats and refusals. That is why a small amount of tuning data can change behaviour sharply but cannot teach new facts reliably."
+        },
+        {
+          "q": "Why can a model not count letters or do long arithmetic reliably?",
+          "a": "It sees tokens, not characters, and it computes each token in a fixed amount of work. Give it a tool such as code execution, or let it reason step by step."
+        },
+        {
+          "q": "What do temperature, top-k and top-p do?",
+          "a": "Temperature rescales scores before softmax. Top-k keeps only the k most likely tokens. Top-p keeps the smallest set whose probabilities add to p. All three trade diversity against reliability. Use low values for extraction and code, higher for brainstorming."
+        },
+        {
+          "q": "What is a knowledge cutoff, and how do you handle it?",
+          "a": "Training data ends at some date, so later events are unknown. Provide current information in the prompt, through search or retrieval, and tell the model today's date."
+        },
+        {
+          "q": "Is training the same loop as generation?",
+          "a": "No. In training the whole text is fed in at once and the model predicts the next token at every position in parallel, with the causal mask preventing peeking and the true text used as the input at every step (teacher forcing). Generation is sequential because each new token depends on the one just chosen. That is why training is parallel and fast per token, while generation is one step at a time."
+        },
+        {
+          "q": "What do scaling laws say?",
+          "a": "Loss falls smoothly, roughly as a power law, as parameters, training tokens and compute grow. For a fixed compute budget there is a best split between model size and data, commonly summarised as about 20 training tokens per parameter. Training compute is about 6 times parameters times tokens in floating-point operations. Many recent models train on far more tokens than that rule, because a smaller model trained longer is cheaper to serve."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What does an LLM output at each step?",
+          "back": "A probability distribution over the next token, from which one token is sampled."
+        },
+        {
+          "front": "Where does randomness come from?",
+          "back": "Only from the sampler (temperature, top-k, top-p), plus minor hardware effects."
+        },
+        {
+          "front": "What does the KV cache store?",
+          "back": "Attention keys and values for earlier tokens, so they are not recomputed each step."
+        },
+        {
+          "front": "What does instruction tuning add that pretraining does not?",
+          "back": "The ability to follow requests and formats. It adds little new knowledge."
+        },
+        {
+          "front": "Rough tokens-to-words ratio for English?",
+          "back": "About 4 tokens for 3 words, so 100 tokens is about 75 words."
+        }
+      ]
+    }
+  ]
+}

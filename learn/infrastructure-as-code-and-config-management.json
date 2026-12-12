@@ -1,0 +1,307 @@
+{
+ "title": "Infrastructure as code and configuration management",
+ "track": "Design fundamentals",
+ "kind": "concept",
+ "level": "Medium",
+ "position": 642,
+ "summary": "Describe infrastructure in versioned files and let a tool make reality match: plan and apply, state, drift, immutable servers, environments and secrets.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "Why infrastructure goes into code",
+   "body": "Clicking through a console produces servers nobody can reproduce. **Infrastructure as code** (IaC) writes networks, machines, databases and permissions as files in version control. You get review, history, repeatable environments and a way to rebuild after a disaster.\n\nTwo styles. **Declarative** tools (Terraform, OpenTofu, CloudFormation, Pulumi in its default use) state the desired end result and compute the steps. **Imperative** scripts list the steps. Declarative is preferred for infrastructure because running it twice is safe: the second run finds nothing to change (that property is **idempotence**)."
+  },
+  {
+   "type": "diagram",
+   "heading": "Plan, review, apply",
+   "caption": "The loop used by Terraform-style tools. The state records what the tool believes exists.",
+   "alt": "Infrastructure as code workflow",
+   "nodes": [
+    {
+     "id": "g",
+     "kind": "external",
+     "label": "Code in Git",
+     "sub": "desired state",
+     "x": 100,
+     "y": 150
+    },
+    {
+     "id": "ci",
+     "kind": "worker",
+     "label": "Plan in CI",
+     "sub": "diff only",
+     "x": 290,
+     "y": 150
+    },
+    {
+     "id": "st",
+     "kind": "db",
+     "label": "State file",
+     "sub": "remote, locked",
+     "x": 480,
+     "y": 60
+    },
+    {
+     "id": "rv",
+     "kind": "client",
+     "label": "Human review",
+     "sub": "read the plan",
+     "x": 480,
+     "y": 240
+    },
+    {
+     "id": "cl",
+     "kind": "external",
+     "label": "Cloud API",
+     "sub": "real resources",
+     "x": 670,
+     "y": 150
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "g",
+     "to": "ci",
+     "label": "pull request"
+    },
+    {
+     "id": "e2",
+     "from": "ci",
+     "to": "st",
+     "label": "read state"
+    },
+    {
+     "id": "e3",
+     "from": "ci",
+     "to": "rv",
+     "label": "plan output"
+    },
+    {
+     "id": "e4",
+     "from": "rv",
+     "to": "cl",
+     "label": "apply"
+    },
+    {
+     "id": "e5",
+     "from": "cl",
+     "to": "st",
+     "label": "update state"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Change the code, not the console",
+     "text": "An engineer edits the files and opens a pull request. The files describe what should exist, for example a database of a given size inside a given network.",
+     "nodes": [
+      "g",
+      "ci"
+     ],
+     "edges": [
+      "e1"
+     ],
+     "flow": [
+      "e1"
+     ]
+    },
+    {
+     "title": "Compare with the state",
+     "text": "The tool reads the state file (its record of what it created) and the live resources, then computes a diff.",
+     "nodes": [
+      "st"
+     ],
+     "edges": [
+      "e2"
+     ],
+     "flow": [
+      "e2"
+     ]
+    },
+    {
+     "title": "Review the plan",
+     "text": "The plan lists what will be created, changed or destroyed. Reviewers look for surprises, especially destroy and replace lines for stateful resources.",
+     "nodes": [
+      "rv"
+     ],
+     "edges": [
+      "e3"
+     ],
+     "flow": [
+      "e3"
+     ]
+    },
+    {
+     "title": "Apply",
+     "text": "After approval and merge, the tool calls the cloud API and makes only the needed changes. Dependencies decide the order.",
+     "nodes": [
+      "cl"
+     ],
+     "edges": [
+      "e4"
+     ],
+     "flow": [
+      "e4"
+     ]
+    },
+    {
+     "title": "Record the result",
+     "text": "The new state is written back to a remote, versioned, locked store. The lock stops two people applying at once.",
+     "nodes": [],
+     "edges": [
+      "e5"
+     ],
+     "flow": [
+      "e5"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "heading": "What declarative code looks like",
+   "caption": "Terraform-style sketch. Names are illustrative.",
+   "code": "resource \"aws_db_instance\" \"orders\" {\n  identifier            = \"orders-${var.env}\"\n  engine                = \"postgres\"\n  instance_class        = var.env == \"prod\" ? \"db.r6g.xlarge\" : \"db.t4g.small\"\n  allocated_storage     = 100\n  multi_az              = var.env == \"prod\"\n  storage_encrypted     = true\n  username              = \"app\"\n  manage_master_user_password = true   # secret lives in a secrets manager, not in code\n  lifecycle { prevent_destroy = true } # a plan that deletes this fails\n}"
+  },
+  {
+   "type": "table",
+   "heading": "IaC versus configuration management",
+   "columns": [
+    "Aspect",
+    "Provisioning (IaC)",
+    "Configuration management"
+   ],
+   "rows": [
+    [
+     "Question answered",
+     "What resources exist?",
+     "What is installed and configured on a machine?"
+    ],
+    [
+     "Tools",
+     "Terraform, OpenTofu, CloudFormation, Pulumi",
+     "Ansible, Chef, Puppet, Salt"
+    ],
+    [
+     "Works on",
+     "Networks, machines, databases, queues, IAM",
+     "Packages, files, services, users inside a machine"
+    ],
+    [
+     "Modern trend",
+     "Standard",
+     "Less needed when you bake images or run containers"
+    ]
+   ]
+  },
+  {
+   "type": "tradeoff",
+   "heading": "Mutable or immutable servers",
+   "decision": "How do you roll out a change to running machines?",
+   "pick": "Immutable",
+   "options": [
+    {
+     "name": "Mutable (patch in place)",
+     "pros": "Quick small changes, no rebuild",
+     "cons": "Servers drift apart over time, hard to reproduce, hard to roll back"
+    },
+    {
+     "name": "Immutable (replace)",
+     "pros": "Every machine comes from the same tested image, rollback means redeploying the old image",
+     "cons": "Needs an image pipeline and fast startup, data must live outside the machine"
+    }
+   ],
+   "why": "Build an image or container once, test it, and replace instances rather than editing them. Treat servers as cattle, not pets."
+  },
+  {
+   "type": "columns",
+   "heading": "Environments and secrets",
+   "columns": [
+    {
+     "title": "Environments",
+     "items": [
+      "Same code, different variables for dev, staging and prod",
+      "Use modules so an environment is a small file calling shared code",
+      "Separate state and separate cloud accounts per environment limit blast radius",
+      "Promote the same artifact through environments, never rebuild per environment"
+     ]
+    },
+    {
+     "title": "Secrets",
+     "items": [
+      "Never commit passwords or keys, even in a private repo. History keeps them",
+      "Store in a secrets manager (Vault, AWS Secrets Manager, GCP Secret Manager, Azure Key Vault)",
+      "Prefer short-lived credentials from workload identity over long-lived keys",
+      "Rotate on a schedule and on any suspected leak. Remember that the state file can contain secrets, so encrypt and restrict it"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Common mistakes",
+   "body": "Editing resources by hand in the console, which creates drift the next apply may undo. Local state files that one person holds. Applying without reading the plan. Renaming a resource in code, which the tool reads as destroy and create, so a database could be lost; use a move or import instead."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-ups interviewers ask",
+   "items": [
+    {
+     "q": "What is drift and how do you handle it?",
+     "a": "Drift is a difference between the declared infrastructure and what actually exists, caused by manual changes. Run the plan on a schedule to detect it, then either import the change into code or re-apply to remove it, and restrict console write access to stop it recurring."
+    },
+    {
+     "q": "Why store state remotely with locking?",
+     "a": "State must be shared by the team and CI. A remote backend (object storage with a lock table, or a managed service) gives one source of truth, versioning for recovery and a lock to prevent concurrent applies."
+    },
+    {
+     "q": "How do you apply a risky change safely?",
+     "a": "Review the plan, apply first in a lower environment, use prevent_destroy on stateful resources, apply in small steps, and keep the ability to revert the commit."
+    },
+    {
+     "q": "How do you manage many similar environments?",
+     "a": "Write reusable modules, pass environment variables, and keep one directory or workspace per environment with its own state. Avoid copy-pasting whole stacks."
+    },
+    {
+     "q": "How do you test infrastructure code?",
+     "a": "Static checks (format, validate, linters, policy as code such as Open Policy Agent), plan review in CI, and apply into a throwaway account for integration tests."
+    },
+    {
+     "q": "Terraform versus CloudFormation?",
+     "a": "Terraform is multi-cloud with a large provider ecosystem and a separate state you manage. CloudFormation is AWS only, integrated, with state held by AWS. Pick on how many clouds you use and team skills."
+    },
+    {
+     "q": "What is GitOps?",
+     "a": "Git is the single source of truth, and an agent in the environment continuously reconciles the live system to match it. Changes are pull requests and rollback is a revert."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "What does idempotent mean for IaC?",
+     "back": "Applying the same code again changes nothing when the infrastructure already matches."
+    },
+    {
+     "front": "What does the state file record?",
+     "back": "The tool's mapping from code resources to real resources and their last known attributes."
+    },
+    {
+     "front": "What is an immutable server?",
+     "back": "One never changed after deployment. Updates replace it with a new instance from a new image."
+    },
+    {
+     "front": "Where do secrets belong?",
+     "back": "In a secrets manager with access control, fetched at runtime, never in the repository."
+    },
+    {
+     "front": "Why read the plan before apply?",
+     "back": "To catch unintended destroys and replacements before they happen."
+    }
+   ]
+  }
+ ]
+}

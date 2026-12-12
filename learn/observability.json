@@ -1,0 +1,77 @@
+{
+  "title": "Observability: logs, metrics, traces and alerting",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 300,
+  "summary": "How you find out that a distributed system is unhealthy and why. Three signals (logs, metrics, traces), one correlation key, and alerts that wake people up only when users hurt.",
+  "blocks": [
+    {"type": "text", "heading": "Monitoring asks known questions, observability asks new ones", "body": "Monitoring checks things you predicted could break: CPU above 90 percent, disk full. **Observability** is the property that lets you ask a question you did not predict, such as why do requests from one customer on one app version time out only on Tuesdays, using data the system already emits.\n\nIn an interview, name the three signals and say what each is good at. Then explain how you move between them during an incident."},
+    {"type": "columns", "heading": "The three signals", "columns": [
+      {"title": "Logs", "items": ["Discrete events with detail: an error, a request line, an audit entry", "Best for the why of one specific failure", "Cost grows with traffic, so structure them (JSON) and sample the noisy ones"]},
+      {"title": "Metrics", "items": ["Numbers aggregated over time: rate, errors, latency percentiles", "Cheap, fast to query, ideal for dashboards and alerts", "Cost grows with the number of label combinations, not with traffic"]},
+      {"title": "Traces", "items": ["One request followed across services as a tree of timed spans", "Best for where the time went across a call chain", "Usually sampled, since keeping every trace is expensive"]}
+    ]},
+    {"type": "diagram", "heading": "From one request to one page of evidence", "caption": "A shared trace id ties the three signals together.", "alt": "Observability pipeline", "nodes": [
+      {"id": "svc", "kind": "service", "label": "Your services", "sub": "emit telemetry", "x": 70, "y": 170},
+      {"id": "col", "kind": "worker", "label": "Collector", "sub": "batch, sample", "x": 250, "y": 170},
+      {"id": "log", "kind": "db", "label": "Log store", "sub": "search by id", "x": 460, "y": 70},
+      {"id": "met", "kind": "db", "label": "Metric store", "sub": "time series", "x": 460, "y": 170},
+      {"id": "trc", "kind": "db", "label": "Trace store", "sub": "span trees", "x": 460, "y": 270},
+      {"id": "alr", "kind": "service", "label": "Alert rules", "sub": "burn rate", "x": 660, "y": 170},
+      {"id": "pg", "kind": "external", "label": "On-call", "sub": "page", "x": 660, "y": 270}
+    ], "edges": [
+      {"id": "e1", "from": "svc", "to": "col"},
+      {"id": "e2", "from": "col", "to": "log", "label": "logs"},
+      {"id": "e3", "from": "col", "to": "met", "label": "metrics"},
+      {"id": "e4", "from": "col", "to": "trc", "label": "spans"},
+      {"id": "e5", "from": "met", "to": "alr"},
+      {"id": "e6", "from": "alr", "to": "pg"}
+    ], "steps": [
+      {"title": "Every request gets a trace id", "text": "The edge service creates a trace id and passes it in a header to each downstream call. Every log line and span carries it.", "nodes": ["svc", "col"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Logs for the detail", "text": "Structured log lines go to a searchable store. Given a trace id you can pull every line the request produced on every machine.", "nodes": ["log"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Metrics for the trend", "text": "Counters and histograms are aggregated by the collector and stored as time series. They answer: is it getting worse, and since when?", "nodes": ["met"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Traces for the path", "text": "Spans show that a 2 second request spent 1.7 seconds waiting on one database call two hops away.", "nodes": ["trc"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Alerts watch the metrics", "text": "Rules evaluate metrics continuously, ideally on user-facing symptoms, and page a human only when action is needed.", "nodes": ["alr", "pg"], "edges": ["e5", "e6"], "flow": ["e5", "e6"]}
+    ]},
+    {"type": "table", "heading": "Metrics you should name without thinking", "columns": ["Method", "Signals", "Use it for"], "rows": [
+      ["**RED**", "Rate, Errors, Duration", "Request-driven services: APIs, web tiers"],
+      ["**USE**", "Utilisation, Saturation, Errors", "Resources: CPU, disks, queues, connection pools"],
+      ["**Four golden signals**", "Latency, traffic, errors, saturation", "A single checklist for any user-facing system"]
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Averages hide the pain", "body": "Report latency as percentiles (p50, p95, p99) from histograms. A mean of 120 ms can sit on top of a p99 of 4 seconds. You also cannot average percentiles across servers: merge the histogram buckets, then compute the percentile."},
+    {"type": "tradeoff", "heading": "Alert on causes or on symptoms?", "decision": "Which conditions should page a human at 3 a.m.?", "pick": "Symptoms, with causes as dashboards", "options": [
+      {"name": "Cause-based alerts", "pros": "Point at a fixable thing: disk 90 percent full, replica lag high.", "cons": "Many fire with no user impact, and new failure modes are missed. Leads to alert fatigue."},
+      {"name": "Symptom-based alerts", "pros": "Fire only when users see errors or slow responses. Few, high-value pages.", "cons": "Tell you that something is wrong, not what. You need good dashboards and traces to diagnose."}
+    ], "why": "Page on symptoms such as error ratio or latency against the SLO. Keep cause signals on dashboards, or as low-urgency tickets when they predict a future symptom like a disk filling in 4 hours."},
+    {"type": "calc", "heading": "Why high cardinality bites", "inputs": [
+      {"id": "svc", "label": "Services", "value": 50},
+      {"id": "ep", "label": "Endpoints per service", "value": 20},
+      {"id": "st", "label": "Status codes seen", "value": 6},
+      {"id": "pods", "label": "Pods per service", "value": 20}
+    ], "outputs": [
+      {"id": "series", "label": "Time series for one counter", "formula": "svc * ep * st * pods", "fmt": "num", "note": "Adding a user_id label with 1 million values would multiply this by a million. Never label by unbounded values."},
+      {"label": "Samples per minute at 15 s scrape", "formula": "series * 4", "fmt": "num"}
+    ]},
+    {"type": "text", "heading": "Percentiles from histograms, with numbers", "body": "A latency histogram counts requests in buckets, for example up to 50 ms, 100 ms, 250 ms, 500 ms, 1 s and above. Say server A handled 900 requests with 880 under 100 ms, and server B handled 100 with 40 under 100 ms. Merged, that is 920 of 1000 under 100 ms. Averaging each server's own p95 would ignore the fact that B is slower and handles fewer requests. Merge the bucket counts, then read the percentile off the combined distribution. The result is only as precise as the buckets, so place bucket edges around your SLO threshold, for example one at exactly 300 ms if the target is 300 ms."},
+    {"type": "text", "heading": "Structured events and cost control", "body": "Prefer one **wide, structured event** per request with many fields (route, status, customer id, build version, duration, cache hit) over many scattered text lines. You can then slice by any field after the fact. High-cardinality fields such as user id belong in logs and traces, where they are searchable but do not create a time series each, and not in metric labels. Control cost with log levels, sampling of successful requests (keep all errors), short retention for debug data and longer for aggregates."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "An alert fires: p99 latency doubled. Walk me through it.", "a": "Check the metric dashboard to see which service and endpoint changed and when. Compare with deploy and config events at that time. Open a slow trace to find the span that grew. Pull the logs for that trace id for the cause. Roll back if a deploy lines up."},
+      {"q": "How do you keep tracing costs under control?", "a": "Sample. Head sampling decides at the start (for example 1 percent) and is cheap but may drop the interesting ones. Tail sampling decides after the trace finishes and keeps all errors and slow traces, at the price of buffering spans in the collector."},
+      {"q": "How do you propagate a trace across an async queue?", "a": "Put the trace context in the message headers and have the consumer start a span linked to it. Standards such as W3C Trace Context define the header format."},
+      {"q": "Push or pull for metrics?", "a": "Pull (Prometheus style) makes it easy to know a target is down and to control load, but needs service discovery and struggles with short-lived jobs. Push suits batch jobs and firewalled sources. Many setups use both."},
+      {"q": "What makes a good alert?", "a": "It is actionable, tied to user impact, has a runbook link, and has a threshold over a window to avoid flapping. If an alert is routinely ignored, delete or downgrade it."},
+      {"q": "What do you never put in logs?", "a": "Passwords, tokens, full card numbers and personal data. Redact at the source, set retention limits, and restrict access."},
+      {"q": "How do you move from a metric spike to the exact request?", "a": "Use exemplars: a histogram bucket stores a sample trace id for a request that landed in it, so you click from the slow bucket on a graph straight to a real trace. Without exemplars you filter traces by time, service and latency."},
+      {"q": "How do you stop alerts flapping?", "a": "Require the condition to hold over a window (a `for` duration), alert on a rate over several minutes rather than a single sample, use multi-window burn rate alerts for SLOs, and add hysteresis so recovery has a lower threshold than firing."},
+      {"q": "What is the difference between a log and a trace span?", "a": "A log line is an event at a point in time. A span is a timed operation with a start, a duration, a parent and attributes, so spans compose into a tree that shows causality and time. Logs carry free-form detail, spans carry structure."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "What do RED metrics stand for?", "back": "Rate, Errors, Duration, for request-driven services."},
+      {"front": "Which signal is best for locating where time was spent across services?", "back": "Distributed traces."},
+      {"front": "Why can you not average p99 across servers?", "back": "Percentiles are not additive. Merge histograms, then compute."},
+      {"front": "What is cardinality and why care?", "back": "The number of distinct label combinations. Each makes a time series, so unbounded labels blow up cost."},
+      {"front": "What is an exemplar?", "back": "A sample trace id attached to a metric bucket, linking a graph point to a concrete trace."}
+    ]}
+  ]
+}

@@ -1,0 +1,438 @@
+{
+ "title": "Union-find, segment trees and Fenwick trees",
+ "track": "Software engineering",
+ "kind": "concept",
+ "level": "Hard",
+ "position": 636,
+ "summary": "Three structures that turn slow repeated queries into near-constant or logarithmic ones: disjoint sets for connectivity, segment trees for range queries with updates, Fenwick trees for compact prefix sums.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "The problem each one solves",
+   "body": "**Union-find** (disjoint set union) answers 'are these two items in the same group?' while groups merge over time. **Segment trees** and **Fenwick trees** (binary indexed trees) answer range questions such as sum or minimum over positions l to r while individual values change.\n\nThe naive answers are a graph search per query for connectivity, and an O(n) scan per range query. With q queries on n items that is O(n q), too slow at 10^5 or more. These structures bring each operation to O(log n) or better."
+  },
+  {
+   "type": "diagram",
+   "heading": "Union-find with path compression",
+   "caption": "Each node points to a parent. The root of a set is its representative.",
+   "alt": "Disjoint set union with path compression",
+   "nodes": [
+    {
+     "id": "a",
+     "kind": "service",
+     "label": "1",
+     "sub": "root of set",
+     "x": 385,
+     "y": 60
+    },
+    {
+     "id": "b",
+     "kind": "service",
+     "label": "2",
+     "x": 195,
+     "y": 150
+    },
+    {
+     "id": "c",
+     "kind": "service",
+     "label": "3",
+     "x": 575,
+     "y": 150
+    },
+    {
+     "id": "d",
+     "kind": "service",
+     "label": "4",
+     "x": 385,
+     "y": 240
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "b",
+     "to": "a",
+     "label": "parent"
+    },
+    {
+     "id": "e2",
+     "from": "c",
+     "to": "a",
+     "label": "parent"
+    },
+    {
+     "id": "e3",
+     "from": "d",
+     "to": "c",
+     "label": "parent"
+    },
+    {
+     "id": "e4",
+     "from": "d",
+     "to": "a",
+     "label": "compressed"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Start: every item is its own set",
+     "text": "Initially parent[i] = i. Node 1 is a root, so it names its own set.",
+     "nodes": [
+      "a"
+     ],
+     "edges": []
+    },
+    {
+     "title": "union(1, 2)",
+     "text": "Find the root of each side and point one at the other. Node 2 now has parent 1, so {1, 2} is one set.",
+     "nodes": [
+      "b"
+     ],
+     "edges": [
+      "e1"
+     ],
+     "flow": [
+      "e1"
+     ]
+    },
+    {
+     "title": "union(3, 1) and union(4, 3)",
+     "text": "Joining 3 under 1 and then 4 under 3 builds a chain of length 2 from 4 up to the root. Left alone, chains can grow long.",
+     "nodes": [
+      "c",
+      "d"
+     ],
+     "edges": [
+      "e2",
+      "e3"
+     ],
+     "flow": [
+      "e2",
+      "e3"
+     ]
+    },
+    {
+     "title": "find(4) walks to the root",
+     "text": "The walk goes 4, 3, 1. It returns 1 as the representative, at a cost equal to the path length.",
+     "nodes": [
+      "d",
+      "c",
+      "a"
+     ],
+     "edges": [
+      "e3",
+      "e2"
+     ],
+     "flow": [
+      "e3",
+      "e2"
+     ]
+    },
+    {
+     "title": "Path compression shortens it",
+     "text": "While walking, point every visited node straight at the root. The next find(4) is one hop. Together with union by size or rank, the amortised cost is O(alpha(n)), effectively constant.",
+     "nodes": [
+      "d"
+     ],
+     "edges": [
+      "e4"
+     ],
+     "flow": [
+      "e4"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "heading": "Union-find in full",
+   "caption": "Iterative find with path halving, union by size, and a component counter.",
+   "code": "class DSU:\n    def __init__(self, n):\n        self.p = list(range(n))\n        self.size = [1] * n\n        self.count = n                  # number of components\n\n    def find(self, x):\n        while self.p[x] != x:\n            self.p[x] = self.p[self.p[x]]   # path halving\n            x = self.p[x]\n        return x\n\n    def union(self, a, b):\n        ra, rb = self.find(a), self.find(b)\n        if ra == rb:\n            return False                 # already connected: this edge forms a cycle\n        if self.size[ra] < self.size[rb]:\n            ra, rb = rb, ra\n        self.p[rb] = ra                  # attach smaller under larger\n        self.size[ra] += self.size[rb]\n        self.count -= 1\n        return True"
+  },
+  {
+   "type": "diagram",
+   "heading": "Segment tree: sum over a range",
+   "caption": "Array [3, 1, 4, 2]. Each node stores the sum of its segment.",
+   "alt": "Segment tree range sum",
+   "nodes": [
+    {
+     "id": "r",
+     "kind": "service",
+     "label": "sum 0..3 = 10",
+     "x": 385,
+     "y": 60
+    },
+    {
+     "id": "l",
+     "kind": "service",
+     "label": "sum 0..1 = 4",
+     "x": 195,
+     "y": 150
+    },
+    {
+     "id": "rr",
+     "kind": "service",
+     "label": "sum 2..3 = 6",
+     "x": 575,
+     "y": 150
+    },
+    {
+     "id": "l0",
+     "kind": "service",
+     "label": "a[0] = 3",
+     "x": 100,
+     "y": 240
+    },
+    {
+     "id": "l1",
+     "kind": "service",
+     "label": "a[1] = 1",
+     "x": 290,
+     "y": 240
+    },
+    {
+     "id": "l2",
+     "kind": "service",
+     "label": "a[2] = 4",
+     "x": 480,
+     "y": 240
+    },
+    {
+     "id": "l3",
+     "kind": "service",
+     "label": "a[3] = 2",
+     "x": 670,
+     "y": 240
+    }
+   ],
+   "edges": [
+    {
+     "id": "s1",
+     "from": "r",
+     "to": "l"
+    },
+    {
+     "id": "s2",
+     "from": "r",
+     "to": "rr"
+    },
+    {
+     "id": "s3",
+     "from": "l",
+     "to": "l0"
+    },
+    {
+     "id": "s4",
+     "from": "l",
+     "to": "l1"
+    },
+    {
+     "id": "s5",
+     "from": "rr",
+     "to": "l2"
+    },
+    {
+     "id": "s6",
+     "from": "rr",
+     "to": "l3"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Leaves hold the array",
+     "text": "The bottom row is the data. A tree over n items has about 2n nodes and height log2 n.",
+     "nodes": [
+      "l0",
+      "l1",
+      "l2",
+      "l3"
+     ],
+     "edges": []
+    },
+    {
+     "title": "Parents combine children",
+     "text": "Each parent stores the sum of its two children. The combine step can be sum, min, max, gcd or any associative operation.",
+     "nodes": [
+      "l",
+      "rr"
+     ],
+     "edges": [
+      "s3",
+      "s4",
+      "s5",
+      "s6"
+     ]
+    },
+    {
+     "title": "The root covers everything",
+     "text": "Building bottom up takes O(n).",
+     "nodes": [
+      "r"
+     ],
+     "edges": [
+      "s1",
+      "s2"
+     ]
+    },
+    {
+     "title": "Query sum of 1..2",
+     "text": "Descend and take whole nodes that fit inside the range: a[1] and a[2]. At most about 2 log n nodes are touched, so the answer 1 + 4 = 5 costs O(log n).",
+     "nodes": [
+      "r",
+      "l1",
+      "l2"
+     ],
+     "edges": [
+      "s1",
+      "s2",
+      "s4",
+      "s5"
+     ],
+     "flow": [
+      "s1",
+      "s4",
+      "s2",
+      "s5"
+     ]
+    },
+    {
+     "title": "Point update",
+     "text": "Change a[2] to 9: rewrite that leaf and recompute its ancestors, 6 becomes 11 and 10 becomes 15. One root-to-leaf path, O(log n).",
+     "nodes": [
+      "l2",
+      "rr",
+      "r"
+     ],
+     "edges": [
+      "s5",
+      "s2"
+     ],
+     "flow": [
+      "s5",
+      "s2"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "heading": "Choosing between them",
+   "columns": [
+    "Structure",
+    "Operations",
+    "Cost",
+    "Memory",
+    "Reach for it when"
+   ],
+   "rows": [
+    [
+     "Union-find",
+     "union, connected",
+     "near O(1) amortised",
+     "n",
+     "Connectivity as edges arrive, Kruskal's MST, cycle detection, grouping accounts or islands"
+    ],
+    [
+     "Fenwick tree",
+     "prefix sum, point update",
+     "O(log n) each",
+     "n",
+     "Counting inversions, running totals with updates. Range sum is prefix(r) minus prefix(l-1)"
+    ],
+    [
+     "Segment tree",
+     "any range query, point update",
+     "O(log n) each",
+     "2n to 4n",
+     "Range min, max, gcd, or sum when you need more than prefix sums"
+    ],
+    [
+     "Segment tree with lazy propagation",
+     "range update, range query",
+     "O(log n) each",
+     "4n",
+     "Add a value to a whole range and still query it"
+    ],
+    [
+     "Prefix sums",
+     "range sum, no updates",
+     "O(1) per query",
+     "n",
+     "Data never changes"
+    ]
+   ]
+  },
+  {
+   "type": "code",
+   "heading": "Fenwick tree in a few lines",
+   "caption": "Indexing starts at 1. The lowest set bit of an index decides how many items a cell covers.",
+   "code": "class Fenwick:\n    def __init__(self, n):\n        self.t = [0] * (n + 1)\n\n    def add(self, i, delta):            # a[i] += delta\n        while i < len(self.t):\n            self.t[i] += delta\n            i += i & -i                 # jump to next cell that covers i\n\n    def prefix(self, i):                # sum of a[1..i]\n        s = 0\n        while i > 0:\n            s += self.t[i]\n            i -= i & -i                 # drop the lowest set bit\n        return s"
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Common mistake",
+   "body": "Union-find tells you whether two items are connected, but it cannot split a set. If the problem deletes edges, process the operations offline in reverse (turning deletions into unions), or use a different structure such as link-cut trees."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-ups interviewers ask",
+   "items": [
+    {
+     "q": "Why do you need both path compression and union by size?",
+     "a": "Either alone gives O(log n) amortised. Together they give O(alpha(n)), the inverse Ackermann function, which is at most 4 for any input you will ever see."
+    },
+    {
+     "q": "How would you detect a cycle in an undirected graph with union-find?",
+     "a": "For each edge, if both endpoints already have the same root, the edge closes a cycle. Otherwise union them. Kruskal's algorithm uses the same test to skip edges."
+    },
+    {
+     "q": "When do you prefer a Fenwick tree over a segment tree?",
+     "a": "When the operation is invertible, such as sum, and you only need point updates and prefix queries. It uses less memory and has a smaller constant. Min and max are not invertible, so those need a segment tree."
+    },
+    {
+     "q": "What is lazy propagation?",
+     "a": "Pending range updates are stored on a node and not pushed to its children until a later query or update needs to go below it. That makes range add and range sum both O(log n)."
+    },
+    {
+     "q": "How large an array do you allocate for a segment tree?",
+     "a": "4n is a safe bound for the recursive layout with arbitrary n. A bottom-up version with size rounded to a power of two needs 2n."
+    },
+    {
+     "q": "How would you count inversions in an array?",
+     "a": "Coordinate-compress the values, scan left to right, and for each value query how many earlier values are larger using a Fenwick tree, then add the value. O(n log n)."
+    },
+    {
+     "q": "How do you track the size of the largest component?",
+     "a": "Keep a size array at each root, update it on union, and keep a running maximum."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "Two optimisations for union-find?",
+     "back": "Path compression in find, and union by size or rank."
+    },
+    {
+     "front": "Cost of a segment tree query?",
+     "back": "O(log n), touching at most about 2 log n nodes."
+    },
+    {
+     "front": "What does i & -i give in a Fenwick tree?",
+     "back": "The lowest set bit of i, which sets how far to move up or down."
+    },
+    {
+     "front": "Why can a Fenwick tree not do range minimum directly?",
+     "back": "Min cannot be subtracted, so prefix(r) minus prefix(l-1) does not work."
+    },
+    {
+     "front": "What does union-find return when union is called on connected items?",
+     "back": "No change. A common use is to report that the edge forms a cycle."
+    }
+   ]
+  }
+ ]
+}

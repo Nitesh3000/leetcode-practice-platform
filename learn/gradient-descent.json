@@ -1,0 +1,355 @@
+{
+  "title": "Gradient descent",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Starter",
+  "position": 10,
+  "summary": "The loop that trains almost every model: measure the error, find which way makes it smaller, take a small step. Learning rate, momentum, Adam and the failure modes interviewers probe.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "The idea in one paragraph",
+      "body": "A model has parameters (weights) and a **loss** that scores how wrong it is on the data. The **gradient** of the loss with respect to the weights is a vector that points in the direction where the loss grows fastest. So we move the weights a small step the opposite way: `w = w - lr * gradient`. Repeat until the loss stops falling.\n\nThink of walking downhill in fog. You cannot see the valley, but you can feel the slope under your feet. The learning rate is the length of your stride."
+    },
+    {
+      "type": "widget",
+      "name": "gradient-descent",
+      "heading": "Try it: learning rate and momentum",
+      "caption": "Raise the learning rate until the path starts to bounce, then until it blows up. Add momentum and watch the path smooth out."
+    },
+    {
+      "type": "diagram",
+      "heading": "The training loop",
+      "alt": "Training loop for gradient descent",
+      "caption": "Every framework, however large, is running this same loop.",
+      "nodes": [
+        {
+          "id": "d",
+          "kind": "db",
+          "label": "Batch of data",
+          "sub": "x and labels y",
+          "x": 70,
+          "y": 110
+        },
+        {
+          "id": "m",
+          "kind": "ml",
+          "label": "Model",
+          "sub": "weights w",
+          "x": 270,
+          "y": 110
+        },
+        {
+          "id": "l",
+          "kind": "service",
+          "label": "Loss",
+          "sub": "how wrong",
+          "x": 470,
+          "y": 110
+        },
+        {
+          "id": "g",
+          "kind": "worker",
+          "label": "Gradient",
+          "sub": "backprop",
+          "x": 470,
+          "y": 240
+        },
+        {
+          "id": "o",
+          "kind": "service",
+          "label": "Optimizer",
+          "sub": "picks the step",
+          "x": 270,
+          "y": 240
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "d",
+          "to": "m"
+        },
+        {
+          "id": "e2",
+          "from": "m",
+          "to": "l",
+          "label": "predictions"
+        },
+        {
+          "id": "e3",
+          "from": "l",
+          "to": "g",
+          "label": "dLoss/dw"
+        },
+        {
+          "id": "e4",
+          "from": "g",
+          "to": "o"
+        },
+        {
+          "id": "e5",
+          "from": "o",
+          "to": "m",
+          "label": "update w"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Feed a batch forward",
+          "text": "A batch of examples goes through the model and produces predictions with the current weights.",
+          "nodes": [
+            "d",
+            "m"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Score the error",
+          "text": "The loss turns predictions and true labels into one number. Lower is better.",
+          "nodes": [
+            "l"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Work out the slope",
+          "text": "Backpropagation applies the chain rule to get the gradient of the loss for every weight in one backward pass.",
+          "nodes": [
+            "g"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Choose the step",
+          "text": "The optimizer turns the gradient into an update. Plain gradient descent just scales it by the learning rate. Momentum and Adam add memory of past gradients.",
+          "nodes": [
+            "o"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Move the weights and repeat",
+          "text": "The new weights go back into the model, and the next batch starts the loop again.",
+          "nodes": [],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "A worked example you can do in your head",
+      "body": "Take the loss `L(w) = w^2`. Its gradient is `2w`. Start at `w = 4` with learning rate `0.1`.\n\nStep 1: gradient = 8, so `w = 4 - 0.1 * 8 = 3.2`. Step 2: gradient = 6.4, so `w = 3.2 - 0.64 = 2.56`. Every step multiplies `w` by `1 - 2 * lr = 0.8`, so it shrinks smoothly toward the minimum at 0.\n\nNow change the learning rate. At `lr = 0.5` the factor is 0, so one step lands exactly on 0. At `lr = 1.0` the factor is -1, so `w` jumps between 4 and -4 forever. At `lr = 1.2` the factor is -1.4, so the weight grows each step and training **diverges**. Too small is safe but slow, too large is wrong. That is the whole learning rate story in one line."
+    },
+    {
+      "type": "calc",
+      "heading": "Steps by hand",
+      "inputs": [
+        {
+          "id": "w0",
+          "label": "Starting weight",
+          "value": 4
+        },
+        {
+          "id": "lr",
+          "label": "Learning rate",
+          "value": 0.1
+        },
+        {
+          "id": "k",
+          "label": "Curvature constant (2 for the loss w squared)",
+          "value": 2
+        }
+      ],
+      "outputs": [
+        {
+          "id": "f",
+          "label": "Factor per step (1 - 2 * lr)",
+          "formula": "1 - k * lr",
+          "fmt": "num"
+        },
+        {
+          "id": "w1",
+          "label": "Weight after 1 step",
+          "formula": "w0 * f",
+          "fmt": "num"
+        },
+        {
+          "id": "w2",
+          "label": "Weight after 2 steps",
+          "formula": "w1 * f",
+          "fmt": "num"
+        },
+        {
+          "label": "Weight after 3 steps",
+          "formula": "w2 * f",
+          "fmt": "num",
+          "note": "Set the learning rate to 1 or 1.2 and watch it stop shrinking."
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Why feature scale changes everything, with numbers",
+      "body": "Take the loss `0.5 * (100 * x^2 + y^2)`. Its gradient is `(100 * x, y)`. The largest safe learning rate is 2 / 100 = 0.02, because above that the x direction diverges. Use 0.019: x is multiplied by 1 - 1.9 = -0.9 each step (a slow zig-zag) while y is multiplied by 1 - 0.019 = 0.981. Shrinking y by a factor of 100 takes about 240 steps.\n\nThe ratio of the steepest to the flattest curvature (here 100) is the **condition number**. Standardising features makes the curvatures similar, so one learning rate suits every direction and training needs far fewer steps."
+    },
+    {
+      "type": "table",
+      "heading": "Batch, stochastic and mini-batch",
+      "columns": [
+        "Variant",
+        "Gradient computed on",
+        "Behaviour"
+      ],
+      "rows": [
+        [
+          "**Batch**",
+          "The whole dataset",
+          "Exact, smooth path. One step per full pass, so slow and memory hungry."
+        ],
+        [
+          "**Stochastic (SGD)**",
+          "One example",
+          "Very noisy, cheap steps. The noise can help escape poor spots, but it never settles."
+        ],
+        [
+          "**Mini-batch**",
+          "32 to a few thousand examples",
+          "The practical default. Averages out noise and fits hardware well."
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Which optimizer",
+      "decision": "Plain SGD, SGD with momentum, or an adaptive method such as Adam?",
+      "pick": "Adam",
+      "options": [
+        {
+          "name": "SGD with momentum",
+          "pros": "Few moving parts. Often generalises best on vision models when tuned well.",
+          "cons": "Needs careful learning rate and schedule. Sensitive to feature scale."
+        },
+        {
+          "name": "Adam",
+          "pros": "Keeps a running average of the gradient and of its square, so each weight gets its own step size. Works well with defaults (lr 0.001, beta 0.9 and 0.999).",
+          "cons": "Extra memory for two values per weight. Can generalise slightly worse than tuned SGD on some tasks."
+        },
+        {
+          "name": "Plain SGD",
+          "pros": "Simplest. Easy to reason about.",
+          "cons": "Zig-zags in narrow valleys and crawls on flat regions."
+        }
+      ],
+      "why": "Adam is the safe default for transformers and most new problems. Use AdamW, which applies weight decay separately from the adaptive scaling."
+    },
+    {
+      "type": "list",
+      "heading": "How momentum and Adam work, in words",
+      "items": [
+        "**Momentum** keeps a velocity: `v = 0.9 * v + gradient`, then `w = w - lr * v`. Consistent directions add up and speed you along. Directions that flip sign cancel, which damps the zig-zag.",
+        "**Adam** keeps a running mean of gradients (the direction) and a running mean of squared gradients (the size). It divides the first by the square root of the second, so weights with huge gradients take smaller steps and weights with tiny gradients take larger ones.",
+        "**Learning rate schedules** lower the rate over time (step decay, cosine decay) and often start with a short warm-up, because early gradients are noisy and Adam's estimates are poor at the start."
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "A loss that goes to NaN or infinity almost always means the learning rate is too high or inputs are unscaled. A loss that barely moves means too low a rate, a bug (forgot to zero gradients, labels mismatched) or dead activations. Always check that the model can overfit 10 examples before blaming the data."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Why does gradient descent work on non-convex losses such as neural networks?",
+          "a": "It only promises to reach a point where the gradient is near zero. In very high dimensions, true bad local minima are rare. Most flat points are saddle points, and noise from mini-batches plus momentum helps get past them. Good solutions are plentiful, and they generalise adequately."
+        },
+        {
+          "q": "What is a saddle point and why does it matter?",
+          "a": "A point where the gradient is zero but the surface curves up in some directions and down in others. Plain gradient descent slows to a crawl near one. SGD noise and momentum help leave it."
+        },
+        {
+          "q": "What are vanishing and exploding gradients?",
+          "a": "The chain rule multiplies many factors across layers. If they are mostly below 1 the gradient shrinks toward 0 in early layers, and if above 1 it blows up. Fixes: ReLU-type activations, careful initialisation, normalisation layers, residual connections, and gradient clipping for the exploding case."
+        },
+        {
+          "q": "Why scale features before using gradient descent?",
+          "a": "If one feature ranges over 0 to 1 and another over 0 to 100000, the loss surface is a long thin valley. One learning rate cannot suit both directions, so the path zig-zags. Standardising makes the surface closer to round and training much faster."
+        },
+        {
+          "q": "How do you pick the batch size?",
+          "a": "Larger batches give a less noisy gradient and better hardware use, but each step costs more and very large batches can generalise worse unless you raise the learning rate and use warm-up. Smaller batches are noisier but update more often. 32 to 256 is a common starting range."
+        },
+        {
+          "q": "What does gradient clipping do?",
+          "a": "If the gradient norm exceeds a threshold, it is scaled down to that threshold. The direction is kept and only the size is limited, which stops one bad batch from wrecking the weights. Common in recurrent networks and transformers."
+        },
+        {
+          "q": "Does gradient descent find the global minimum for linear regression?",
+          "a": "Yes, because the squared error loss is convex, so any local minimum is global. With a suitable learning rate it converges to the same answer as the closed form solution."
+        },
+        {
+          "q": "Why not use Newton's method or another second-order method?",
+          "a": "Newton's method divides the gradient by the Hessian and converges in very few steps on smooth problems. But a model with a billion weights has a Hessian with a billion squared entries, so storing and inverting it is impossible. Adam's per-weight scaling is a cheap diagonal approximation of that idea. Quasi-Newton methods such as L-BFGS do work well for small and convex problems like logistic regression."
+        },
+        {
+          "q": "How do you choose a learning rate in practice?",
+          "a": "Run a short sweep on a log scale (for example 1e-5 to 1e-1) and watch the first few hundred steps. Pick the largest value where the loss still falls smoothly, then add warm-up and a decay schedule. For Adam on transformers a value near 1e-4 to 3e-4 is a common start, and larger batches usually allow larger rates."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Update rule of gradient descent?",
+          "back": "w = w - lr * gradient of the loss at w."
+        },
+        {
+          "front": "What happens when the learning rate is too high?",
+          "back": "The loss oscillates or diverges. On w squared, any lr above 1 makes the weight grow every step."
+        },
+        {
+          "front": "What does momentum add?",
+          "back": "A running velocity of past gradients, so consistent directions speed up and oscillations cancel."
+        },
+        {
+          "front": "What does Adam divide by?",
+          "back": "The square root of a running average of squared gradients, giving each weight its own step size."
+        },
+        {
+          "front": "Why mini-batches?",
+          "back": "They average out noise, use hardware efficiently, and update far more often than full-batch passes."
+        }
+      ]
+    }
+  ]
+}

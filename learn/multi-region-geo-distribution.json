@@ -1,0 +1,74 @@
+{
+  "title": "Multi-region and geo-distribution",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 312,
+  "summary": "Running a system in more than one region for latency, resilience and data residency: active-passive versus active-active, routing users, replicating data, handling conflicts and failing over safely.",
+  "blocks": [
+    {"type": "text", "heading": "Why go beyond one region", "body": "Three reasons, each leading to a different design. **Latency**: light in fibre needs about 28 ms one way between New York and London in a straight line, and real round trips measure around 70 ms, so serving users from a nearby region matters. **Resilience**: a whole region can fail (power, network, a bad config push), and zones inside one region share control planes. **Law and policy**: some data must stay in a country or bloc.\n\nThe cost is real: more money, more complexity, and a hard collision with the speed of light and the CAP trade-off. State which of the three reasons you are solving before proposing anything."},
+    {"type": "table", "heading": "Deployment models", "columns": ["Model", "How it runs", "Failover", "Cost", "Main difficulty"], "rows": [
+      ["**Single region, multi-zone**", "Spread across 2 to 3 zones", "Automatic for zone loss", "Lowest", "A whole region outage takes you down"],
+      ["**Active-passive**", "One region serves, another is a warm or cold standby", "Minutes, often a manual or semi-automatic switch", "Moderate", "Untested failover that fails when needed"],
+      ["**Active-active**", "Several regions serve live traffic", "Fast, traffic shifts", "Highest", "Data conflicts and consistency across regions"],
+      ["**Geo-partitioned**", "Each user's data lives in a home region", "Per-region recovery plus replicas", "High", "Cross-region operations and user relocation"]
+    ]},
+    {"type": "diagram", "heading": "Active-active with a home region per user", "caption": "Routing sends each user to the nearest healthy region, and writes go to wherever that data's owner lives.", "alt": "Multi-region architecture", "nodes": [
+      {"id": "usr", "kind": "client", "label": "Users", "sub": "worldwide", "x": 70, "y": 170},
+      {"id": "dns", "kind": "lb", "label": "Global routing", "sub": "geo DNS, anycast", "x": 270, "y": 170},
+      {"id": "us", "kind": "service", "label": "Region US", "sub": "app and cache", "x": 490, "y": 70},
+      {"id": "eu", "kind": "service", "label": "Region EU", "sub": "app and cache", "x": 490, "y": 280},
+      {"id": "dbu", "kind": "db", "label": "US database", "x": 690, "y": 70},
+      {"id": "dbe", "kind": "db", "label": "EU database", "x": 690, "y": 280}
+    ], "edges": [
+      {"id": "e1", "from": "usr", "to": "dns"},
+      {"id": "e2", "from": "dns", "to": "us", "label": "nearest"},
+      {"id": "e3", "from": "dns", "to": "eu", "label": "nearest"},
+      {"id": "e4", "from": "us", "to": "dbu"},
+      {"id": "e5", "from": "eu", "to": "dbe"},
+      {"id": "e6", "from": "dbu", "to": "dbe", "label": "async replication"}
+    ], "steps": [
+      {"title": "Route to the nearest region", "text": "Geo DNS or anycast sends each user to a close, healthy region. Health checks remove a failed region from answers.", "nodes": ["usr", "dns"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Regions serve independently", "text": "Each region runs the full stack, so a request is handled locally without cross-ocean calls on the hot path.", "nodes": ["us", "eu"], "edges": ["e2", "e3"], "flow": ["e2", "e3"]},
+      {"title": "Each region has its own data", "text": "Users have a home region that owns their writes, which avoids conflicts. Reads of that user's data from elsewhere use a replica.", "nodes": ["dbu", "dbe"], "edges": ["e4", "e5"], "flow": ["e4", "e5"]},
+      {"title": "Replicate between regions", "text": "Data is copied asynchronously, so writes return fast but the other region lags by tens to hundreds of milliseconds, and a region loss can lose the last few writes.", "nodes": [], "edges": ["e6"], "flow": ["e6"]},
+      {"title": "Region lost: shift traffic", "text": "Routing moves users to the surviving region, which promotes its replica for the lost region's users. Recovery point depends on replication lag.", "nodes": [], "edges": [], "focus": ["dns", "eu"]}
+    ]},
+    {"type": "calc", "heading": "The latency floor", "inputs": [
+      {"id": "km", "label": "Distance between regions", "value": 9000, "unit": "km"},
+      {"id": "speed", "label": "Signal speed in fibre", "value": 200000, "unit": "km/s"},
+      {"id": "writes", "label": "Sequential cross-region round trips per request", "value": 3}
+    ], "outputs": [
+      {"id": "oneway", "label": "One-way propagation", "formula": "km / speed * 1000", "fmt": "num", "unit": "ms", "note": "Real paths are longer than the straight line and add routing delay, so measured times are higher."},
+      {"id": "rtt", "label": "Round trip floor", "formula": "oneway * 2", "fmt": "num", "unit": "ms"},
+      {"label": "Cost of synchronous cross-region steps", "formula": "rtt * writes", "fmt": "num", "unit": "ms", "note": "This is why synchronous replication across oceans is rarely used on the user-facing path."}
+    ]},
+    {"type": "tradeoff", "heading": "Cross-region replication mode", "decision": "How should a write reach the second region?", "pick": "Asynchronous, with a bounded loss target", "options": [
+      {"name": "Asynchronous", "pros": "Fast writes, a remote outage does not block you.", "cons": "Replication lag. Region loss can lose recent writes (nonzero RPO). Conflicts if both sides accept writes."},
+      {"name": "Synchronous", "pros": "No loss on region failure, a single consistent order.", "cons": "Every write pays the long round trip, and an unreachable region can stall or fail writes."},
+      {"name": "Consensus across regions", "pros": "Strongly consistent and survives a region loss without data loss.", "cons": "Commit latency of at least one cross-region round trip to a quorum. Needs at least 3 regions so a majority survives one loss."}
+    ], "why": "Most products use asynchronous replication with a home region per user. Use cross-region consensus only for small, critical data such as money balances or global configuration."},
+    {"type": "list", "heading": "Handling write conflicts in active-active", "items": ["**Avoid them**: give each record one home region and route writes there.", "**Last write wins** by timestamp: simple but silently loses an update, and clocks drift.", "**Merge with CRDTs**: counters, sets and registers designed to converge without coordination.", "**Application merge**: keep both versions and resolve in business logic, such as a shopping cart union.", "Always decide per data type: a profile photo can be last write wins, an account balance cannot."]},
+    {"type": "callout", "tone": "warn", "title": "An untested failover is not a plan", "body": "Standby regions rot: stale configuration, missing capacity, expired certificates, quotas never raised. Run regular game days that really shift traffic. Also remove hidden shared dependencies, such as a single global control plane or one region holding the only copy of a secret store, since those turn a regional failure into a global one."},
+    {"type": "text", "heading": "Worked example: what a failover loses", "body": "Replication to the second region lags by 200 ms and the primary region takes 500 writes per second. If the region dies, roughly `500 * 0.2 = 100` acknowledged writes exist only in the dead region. That is your RPO in practice, and it is nonzero. If detection plus promotion plus DNS or routing takes 3 minutes, your RTO is about 3 minutes. To cut RTO you pay for a hot standby and automatic failover. To cut RPO to zero you pay a cross-region round trip on every write. Say these numbers out loud in an interview."},
+    {"type": "text", "heading": "Consistency choices users notice", "body": "The PACELC view says: during a partition choose availability or consistency, and **else**, even when healthy, choose latency or consistency. Cross-region systems live in the else branch every day. Common patterns are **read your writes** (after a write, keep that user's reads on the writing region for a short window or until the replica reaches a version token) and **sticky home region** (one user always writes in one place). Globally unique ids should not need coordination: use time-ordered ids with a region or node component rather than one global counter."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Define RPO and RTO.", "a": "RPO (recovery point objective) is how much recent data you can afford to lose, set by replication lag. RTO (recovery time objective) is how long recovery may take, set by detection and failover time. State both before choosing a model."},
+      {"q": "How do you route users?", "a": "Geo or latency-based DNS, or anycast IPs with a global load balancer. DNS caching slows failover, so use short TTLs and health checks, or anycast which reroutes at the network layer."},
+      {"q": "How do you avoid a split brain between regions?", "a": "Do not let two regions both believe they own the same data. Use a quorum or a third arbiter location to decide, fence the old primary before promoting a replica, and prefer partition by home region."},
+      {"q": "What do you replicate and what do you rebuild?", "a": "Replicate source-of-truth data. Treat caches, search indexes and derived views as rebuildable per region. Object storage can use built-in cross-region replication."},
+      {"q": "How does a user in Europe use data homed in the US?", "a": "Read from a local replica when slightly stale data is acceptable, or pay the cross-region round trip for strong reads. Pin related data together so one user action touches one region."},
+      {"q": "How do you fail back after recovery?", "a": "Resynchronise the recovered region from the survivor, verify, then shift traffic back gradually. Treat failback as seriously as failover, since it is another risky migration."},
+      {"q": "What about data residency rules?", "a": "Keep personal data of covered users only in permitted regions. Avoid replicating it elsewhere, including logs and backups, and make the home region a first-class field in the data model."},
+      {"q": "How do you give a user read-your-writes across regions?", "a": "Route the user's reads to the region that took the write for a short window, or return a version or log position with the write and make a replica wait until it has applied that position before serving. Without this a user can save a change and then not see it."},
+      {"q": "What do Spanner or CockroachDB do differently?", "a": "They run consensus per data range across regions, so writes are strongly consistent and survive a region loss, at the cost of a cross-region quorum round trip on commit. Spanner also uses synchronised clocks (TrueTime) to order transactions globally. You choose where each range's replicas and leader live to control latency."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Why is cross-ocean synchronous replication costly?", "back": "Each write waits at least one long round trip, often over 100 ms."},
+      {"front": "RPO versus RTO?", "back": "RPO is data you may lose. RTO is time to recover."},
+      {"front": "Simplest way to avoid active-active conflicts?", "back": "Give each record a single home region that handles its writes."},
+      {"front": "Active-passive biggest risk?", "back": "A standby that was never tested and does not work when needed."},
+      {"front": "What does PACELC add to CAP?", "back": "Even without a partition you trade latency against consistency, which is the everyday cost of replicating across regions."}
+    ]}
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "title": "File systems and I/O models",
+  "track": "Software engineering",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 627,
+  "summary": "How a file read travels from your program through the page cache to disk, how journaling survives crashes, and why epoll, mmap and zero copy make servers like Nginx and Kafka fast.",
+  "blocks": [
+    {"type": "text", "heading": "Why this comes up", "body": "Senior backend and OS interviews use files and sockets to test whether you know what a system call really costs. The questions sound like: what is an inode, why does `fsync` exist, what is the difference between blocking and non-blocking I/O, why is epoll better than select, and how can a server send a file without copying it through user space.\n\nThe common thread is that the kernel sits between your program and the device, keeps a cache in the middle, and offers several ways to wait for data."},
+    {"type": "diagram", "heading": "Life of a read call", "caption": "Press Play to follow a file read and a file send.", "alt": "Process, page cache, file system, disk and network card", "nodes": [
+      {"id": "app", "kind": "client", "label": "Process", "sub": "calls read()", "x": 70, "y": 150},
+      {"id": "ep", "kind": "service", "label": "epoll", "sub": "ready list", "x": 70, "y": 60},
+      {"id": "pc", "kind": "cache", "label": "Page cache", "sub": "RAM copy", "x": 250, "y": 150},
+      {"id": "fs", "kind": "service", "label": "File system", "sub": "inodes, journal", "x": 430, "y": 150},
+      {"id": "disk", "kind": "blob", "label": "Disk", "sub": "blocks", "x": 610, "y": 150},
+      {"id": "nic", "kind": "external", "label": "Network card", "sub": "sends bytes", "x": 430, "y": 60}
+    ], "edges": [
+      {"id": "e1", "from": "app", "to": "pc", "label": "read()"},
+      {"id": "e2", "from": "pc", "to": "fs", "label": "miss"},
+      {"id": "e3", "from": "fs", "to": "disk", "label": "block I/O"},
+      {"id": "e4", "from": "pc", "to": "nic", "label": "sendfile"},
+      {"id": "e5", "from": "ep", "to": "app", "label": "fd ready"}
+    ], "steps": [
+      {"title": "A read goes to the page cache first", "text": "The kernel keeps recently used file data in memory as pages. If the page is there, `read` copies it to your buffer and returns. No disk is touched.", "nodes": ["app", "pc"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "A miss asks the file system", "text": "The file system looks up the inode, which holds size, permissions and where the data blocks are (as a list of extents or block pointers), and works out which blocks to fetch.", "nodes": ["fs"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Blocks come off the device", "text": "The block layer reads the blocks, often with read-ahead for sequential access, and the pages are stored in the cache for next time. A random read from a spinning disk costs milliseconds, an SSD about a tenth of a millisecond.", "nodes": ["disk"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Zero copy sends the file to a socket", "text": "With `sendfile`, the kernel hands cached pages straight to the network card. The data is never copied into user space and back, which saves CPU and memory bandwidth. Kafka and Nginx rely on this.", "nodes": ["nic"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "epoll tells you when to read", "text": "Instead of one thread blocked per connection, a single thread registers many file descriptors with epoll and is woken only for those that are ready.", "nodes": ["ep"], "edges": ["e5"], "flow": ["e5"], "focus": ["ep"]}
+    ]},
+    {"type": "columns", "heading": "Inodes and directories", "columns": [
+      {"title": "What an inode stores", "items": ["Owner, permissions, timestamps", "Size and link count", "Where the data blocks are (extents in ext4)", "It does not store the file name"]},
+      {"title": "What follows from that", "items": ["A directory is a file mapping names to inode numbers", "A hard link is a second name for the same inode", "Deleting a name drops the link count, data is freed at zero and when no process still has it open", "A file system can run out of inodes while having free space"]}
+    ]},
+    {"type": "text", "heading": "Journaling in one paragraph", "body": "Creating a file touches several structures: the directory, the inode and the free-space map. A crash in the middle would leave them disagreeing. A **journaling** file system first writes a description of the change to a log, then applies it in place. After a crash it replays or discards the log instead of scanning the whole disk. ext4 by default journals metadata only (ordered mode), so file contents can still be lost or partly written unless the application calls `fsync`. The same write-ahead idea powers database logs."},
+    {"type": "table", "heading": "I/O models compared", "columns": ["Model", "How it works", "Good for", "Catch"], "rows": [
+      ["Blocking", "The call waits until data arrives", "Simple code, few connections", "One thread per connection does not scale to tens of thousands"],
+      ["Non-blocking + polling", "Call returns immediately with 'not ready'", "Rarely useful alone", "Busy loop wastes CPU"],
+      ["select / poll", "One call waits on many descriptors", "Portable, small sets", "Kernel and you scan every descriptor each time, select caps at 1024"],
+      ["epoll (Linux)", "Register once, receive only ready descriptors", "Many mostly idle connections", "Linux only, edge-triggered mode needs reading until it would block"],
+      ["io_uring", "Shared submission and completion rings, batched", "Very high I/O rates, files and sockets", "Newer API, larger attack surface, more complex"]
+    ]},
+    {"type": "tradeoff", "heading": "Reading a large file", "decision": "You need to process a 20 GB file. Which access method?", "pick": "read() with large sequential buffers", "options": [
+      {"name": "read() with large sequential buffers", "pros": "Predictable memory, kernel read-ahead works well, easy to reason about.", "cons": "One copy from page cache to your buffer."},
+      {"name": "mmap", "pros": "File appears as memory, no explicit copy, good for random access and shared read-only data.", "cons": "Page faults are hidden stalls, errors arrive as signals, and truncation by another process can crash you."},
+      {"name": "Direct I/O (O_DIRECT)", "pros": "Skips the page cache, so a database can manage its own buffer pool without double caching.", "cons": "Needs aligned buffers and sizes, and you lose the kernel's read-ahead and caching."}
+    ], "why": "Default to plain buffered reads. Reach for mmap for random access to a stable file, and direct I/O only when you run your own cache."},
+    {"type": "callout", "tone": "warn", "title": "A successful write is not a durable write", "body": "`write` returns once data is in the page cache. Power loss can still erase it. Call `fsync` to force the file to stable storage, and fsync the containing directory after creating or renaming a file. Databases pay for this on every commit, which is why group commit exists."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Why is epoll faster than select?", "a": "select and poll pass the full descriptor set on every call and the kernel scans all of it, so cost grows with connections. epoll keeps the interest list inside the kernel and returns only ready descriptors, so cost grows with activity, not with connection count."},
+      {"q": "Edge-triggered or level-triggered?", "a": "Level-triggered reports a descriptor as long as it is ready, which is forgiving. Edge-triggered reports only on a change, so you must read until `EAGAIN` or you will miss data. Edge-triggered has fewer wake-ups but is easier to get wrong."},
+      {"q": "What is the difference between non-blocking and asynchronous I/O?", "a": "Non-blocking returns at once and you retry or wait for readiness (epoll). True asynchronous I/O, such as io_uring or Windows IOCP, lets you submit the operation and be told when it has completed."},
+      {"q": "How does sendfile avoid copies?", "a": "A plain read then write copies disk to page cache, to a user buffer, to a socket buffer. `sendfile` moves data from the page cache to the socket inside the kernel, skipping the user-space round trip and two context switches."},
+      {"q": "What does fsync guarantee and what does it cost?", "a": "That the file's data and metadata have reached stable storage. It forces a device flush, so it takes from about a tenth of a millisecond on a good SSD to several milliseconds on a disk. Batch many writes before one fsync when you can."},
+      {"q": "Why do databases often bypass the page cache?", "a": "They already keep a buffer pool and know their access pattern better than the kernel. Going through the page cache would store each page twice and let the kernel evict pages the database wants."},
+      {"q": "What happens if you delete a file that a process still has open?", "a": "The name is removed but the inode and data stay until the last descriptor closes. This is why a deleted log file can keep consuming disk space until the process is restarted."},
+      {"q": "Why does Kafka read from disk and still go fast?", "a": "It writes and reads sequentially, which disks and the page cache handle very well, lets the operating system cache recent data, and uses `sendfile` to serve consumers without copying through the JVM."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "What does an inode not contain?", "back": "The file name. Names live in directory entries that point to the inode."},
+      {"front": "What does a journal protect against?", "back": "Inconsistent file system structures after a crash, by logging changes before applying them."},
+      {"front": "Why is epoll scalable?", "back": "The kernel remembers the watched set and returns only ready descriptors."},
+      {"front": "What does sendfile save?", "back": "Copying file data into user space and back into a socket buffer."},
+      {"front": "Does write guarantee data is on disk?", "back": "No. It reaches the page cache. Use fsync for durability."}
+    ]}
+  ]
+}

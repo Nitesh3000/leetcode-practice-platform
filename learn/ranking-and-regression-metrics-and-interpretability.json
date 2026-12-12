@@ -1,0 +1,84 @@
+{
+  "title": "Ranking and regression metrics, and interpretability",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 658,
+  "summary": "The metrics for numeric predictions and ranked lists (MAE, RMSE, R2, NDCG, MAP, MRR) and the tools that explain a model: permutation importance, SHAP and LIME.",
+  "blocks": [
+    {"type": "text", "heading": "Pick the metric that matches the decision", "body": "Accuracy and AUC suit classification. Two other settings need their own measures. In **regression** the output is a number and the cost of an error depends on its size. In **ranking** only the order of the top results matters, and a wrong item at position 1 costs far more than one at position 50.\n\nA good interview answer names the metric and the reason: what error is expensive, who looks at the output, and whether the metric can be compared across datasets."},
+    {"type": "table", "heading": "Regression metrics", "columns": ["Metric", "Definition", "Behaviour", "Use it when"], "rows": [
+      ["**MAE**", "Mean of |error|", "Same units as the target, robust to outliers, minimised by the median", "Errors cost in proportion to size"],
+      ["**MSE, RMSE**", "Mean of error squared, and its square root", "Punishes large errors heavily, minimised by the mean, RMSE is in target units", "Large misses are disproportionately bad"],
+      ["**R2**", "1 - SSE / SST", "Fraction of variance explained, 1 is perfect, 0 equals predicting the mean, can be negative", "Comparing models on the same data"],
+      ["**MAPE**", "Mean of |error| / |actual|", "Percentage, easy to explain", "Targets are well away from zero; it explodes near zero and favours under-prediction"],
+      ["**RMSLE**", "RMSE on log(1 + y)", "Relative error, penalises under-prediction more", "Targets span orders of magnitude"],
+      ["**Pinball loss**", "Asymmetric absolute error at quantile q", "Trains and scores quantile predictions", "You need prediction intervals or a cost-asymmetric forecast"]
+    ]},
+    {"type": "calc", "heading": "Reading R2 and RMSE", "inputs": [
+      {"id": "n", "label": "Examples", "value": 1000},
+      {"id": "sse", "label": "Sum of squared errors of the model", "value": 2500},
+      {"id": "sst", "label": "Sum of squares around the mean", "value": 10000}
+    ], "outputs": [
+      {"id": "mse", "label": "Mean squared error", "formula": "sse / n", "fmt": "num", "note": "Take the square root for RMSE, here about 1.58 in target units."},
+      {"label": "R2", "formula": "1 - sse / sst", "fmt": "num", "note": "The model explains 75 percent of the variance. A value below 0 means it does worse than always predicting the mean."}
+    ]},
+    {"type": "diagram", "heading": "How NDCG scores a ranked list", "caption": "Gains reward relevance, a log discount rewards putting it high, and the ideal order sets the scale.", "alt": "NDCG computation", "nodes": [
+      {"id": "q", "kind": "client", "label": "Query", "x": 90, "y": 70},
+      {"id": "rk", "kind": "ml", "label": "Ranker", "x": 280, "y": 70},
+      {"id": "ls", "kind": "queue", "label": "Ranked list", "sub": "top K results", "x": 470, "y": 70},
+      {"id": "gn", "kind": "service", "label": "Gain, discount", "sub": "(2^rel - 1)/log", "x": 660, "y": 70},
+      {"id": "dcg", "kind": "worker", "label": "DCG", "sub": "sum over ranks", "x": 660, "y": 180},
+      {"id": "id", "kind": "worker", "label": "Ideal DCG", "sub": "best possible", "x": 280, "y": 180},
+      {"id": "nd", "kind": "service", "label": "NDCG", "sub": "DCG / ideal", "x": 470, "y": 270}
+    ], "edges": [
+      {"id": "e1", "from": "q", "to": "rk"},
+      {"id": "e2", "from": "rk", "to": "ls"},
+      {"id": "e3", "from": "ls", "to": "gn", "label": "with labels"},
+      {"id": "e4", "from": "gn", "to": "dcg"},
+      {"id": "e5", "from": "ls", "to": "id", "label": "re-sort"},
+      {"id": "e6", "from": "dcg", "to": "nd"},
+      {"id": "e7", "from": "id", "to": "nd"}
+    ], "steps": [
+      {"title": "The ranker returns an ordered list", "text": "For a query the model returns the top K items. Human or click-derived relevance grades exist for them.", "nodes": ["q", "rk", "ls"], "edges": ["e1", "e2"], "flow": ["e1", "e2"]},
+      {"title": "Convert grades to gains and discount by rank", "text": "Gain is 2^rel - 1, so a grade 3 item is worth 7 and a grade 1 item is worth 1. Dividing by log2(rank + 1) shrinks the value of results lower down.", "nodes": ["gn"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Sum to get DCG", "text": "Discounted cumulative gain adds the discounted gains over the list.", "nodes": ["dcg"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Compute the best possible score", "text": "Re-sort the same items by true relevance and compute DCG again. That is the highest DCG any ranking could reach.", "nodes": ["id"], "edges": ["e5"], "flow": ["e5"]},
+      {"title": "Divide to normalise", "text": "NDCG is DCG over ideal DCG, between 0 and 1, so queries with different numbers of relevant items can be averaged fairly.", "nodes": ["nd"], "edges": ["e6", "e7"], "flow": ["e6", "e7"]}
+    ]},
+    {"type": "text", "heading": "A worked NDCG example", "body": "A list of five results has relevance grades 3, 2, 3, 0, 1. Gains `2^rel - 1` are 7, 3, 7, 0, 1. Discounts `1 / log2(rank + 1)` are 1, 0.631, 0.5, 0.431, 0.387.\n\nDCG is 7 + 1.893 + 3.5 + 0 + 0.387, about **12.78**. The ideal order is 3, 3, 2, 1, 0, giving 7 + 4.417 + 1.5 + 0.431 + 0, about **13.35**. NDCG is 12.78 / 13.35, about **0.957**."},
+    {"type": "table", "heading": "Ranking metrics", "columns": ["Metric", "Measures", "Handles graded relevance", "Typical use"], "rows": [
+      ["**Precision@K, Recall@K**", "Share of the top K that is relevant, or share of all relevant items found in the top K", "No, binary", "Simple dashboards, when order inside K does not matter"],
+      ["**MRR**", "Mean of 1 / rank of the first relevant result", "No", "Question answering, navigational search: one right answer"],
+      ["**MAP**", "Mean over queries of average precision across relevant items", "No", "Several relevant items per query, full order matters"],
+      ["**NDCG@K**", "Gain with a rank discount, normalised", "Yes", "Search and recommendation with graded relevance"],
+      ["**Hit rate@K**", "Whether any relevant item appears in the top K", "No", "Recommenders with one held out item per user"]
+    ]},
+    {"type": "table", "heading": "Interpretability tools", "columns": ["Tool", "Scope", "How it works", "Watch out for"], "rows": [
+      ["**Permutation importance**", "Global", "Shuffle one feature on held out data and measure the drop in score", "Correlated features share importance and both look weak"],
+      ["**Impurity importance** (tree models)", "Global", "Total split gain credited to each feature", "Biased toward high cardinality features, computed on training data"],
+      ["**SHAP**", "Local and global", "Shapley values: each feature gets its average marginal contribution over feature orderings, and values add up to the prediction minus the baseline", "Exact for trees via TreeSHAP, expensive for other models, correlation affects attribution"],
+      ["**LIME**", "Local", "Fit a simple linear model to the black box around one point", "Unstable between runs, depends on the sampling and kernel width"],
+      ["**Partial dependence, ICE**", "Global or per row", "Average or individual prediction as one feature is varied", "Misleading when features are correlated"]
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Explanations are not causes", "body": "Feature importance describes what the model uses, not what changes the outcome in the world. A feature that proxies for another can carry the attribution. Do not read an importance score as a recommendation to intervene."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "MAE or RMSE, and why?", "a": "RMSE if large errors are especially costly, because squaring weights them. MAE if outliers are noise you do not want to dominate. Training with squared error targets the mean, with absolute error the median, so the choice also shapes the model."},
+      {"q": "Can R2 be negative?", "a": "Yes, when the model fits worse than a constant equal to the mean of the target. On held out data this signals a poor or overfitted model."},
+      {"q": "Why does NDCG use a logarithmic discount?", "a": "It models a user's falling attention down a list: the drop from rank 1 to 2 is large, from 20 to 21 negligible. The log shape is a convention that works well, not a law."},
+      {"q": "When would you use MRR instead of NDCG?", "a": "When there is essentially one correct answer and the question is how soon the user sees it, as in factual lookup or autocomplete."},
+      {"q": "Offline NDCG improved but online clicks did not. Why?", "a": "Labels may not reflect real intent, position bias in click data, a different traffic mix, latency effects, or the metric may not capture what users value, such as diversity. Confirm with an A/B test and interleaving."},
+      {"q": "Why is permutation importance computed on validation data?", "a": "On training data an overfit model appears to rely on noisy features. Shuffling a feature on held out data shows how much the model really depends on it to generalise."},
+      {"q": "What property makes SHAP attractive?", "a": "Local accuracy: attributions sum exactly to the difference between the prediction and the baseline. It also has consistency, so a feature that matters more never receives a smaller value."},
+      {"q": "How do you evaluate a forecast that must not under-predict?", "a": "Use an asymmetric loss such as pinball loss at a high quantile, and report coverage of the prediction intervals."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "R2 formula", "back": "1 - SSE / SST. Zero means no better than predicting the mean."},
+      {"front": "Which regression metric is minimised by the median?", "back": "MAE."},
+      {"front": "NDCG gain and discount", "back": "Gain 2^rel - 1, discount 1 / log2(rank + 1), divided by the ideal DCG."},
+      {"front": "MRR in one line", "back": "Average over queries of 1 divided by the rank of the first relevant result."},
+      {"front": "Main flaw of impurity importance", "back": "It favours high cardinality features and is computed on training data."},
+      {"front": "SHAP additivity", "back": "Feature attributions sum to the prediction minus the average prediction."}
+    ]}
+  ]
+}

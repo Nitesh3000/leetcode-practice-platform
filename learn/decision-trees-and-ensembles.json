@@ -1,0 +1,478 @@
+{
+  "title": "Decision trees, random forests and boosting",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 30,
+  "summary": "A single tree is easy to read but unstable. Averaging many trees (bagging) cuts variance, and adding small trees that fix earlier mistakes (boosting) cuts bias. Know both, and know when each wins.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "What a tree actually does",
+      "body": "A decision tree asks a chain of yes or no questions about features (`age < 30?`, `income > 50k?`) and ends in a leaf that holds a prediction: the majority class, or the mean target value for regression.\n\nTraining is greedy. At each node the algorithm tries every feature and every cut point, and keeps the split that makes the child nodes **purer** than the parent. It then repeats on each child until a stopping rule fires (maximum depth, minimum samples in a leaf, or no useful split left).\n\nWhy interviewers like trees: no feature scaling needed, mixed numeric and categorical data, handles missing values in some libraries, captures interactions without you writing them, and the model can be read aloud."
+    },
+    {
+      "type": "calc",
+      "heading": "Worked example: is this split any good?",
+      "inputs": [
+        {
+          "id": "lp",
+          "label": "Left child: positives",
+          "value": 5
+        },
+        {
+          "id": "lneg",
+          "label": "Left child: negatives",
+          "value": 1
+        },
+        {
+          "id": "rp",
+          "label": "Right child: positives",
+          "value": 1
+        },
+        {
+          "id": "rneg",
+          "label": "Right child: negatives",
+          "value": 3
+        }
+      ],
+      "outputs": [
+        {
+          "id": "nl",
+          "label": "Samples going left",
+          "formula": "lp + lneg",
+          "fmt": "num"
+        },
+        {
+          "id": "nr",
+          "label": "Samples going right",
+          "formula": "rp + rneg",
+          "fmt": "num"
+        },
+        {
+          "id": "n",
+          "label": "Samples in the parent",
+          "formula": "nl + nr",
+          "fmt": "num"
+        },
+        {
+          "id": "gp",
+          "label": "Gini impurity of parent",
+          "formula": "1 - ((lp + rp) / n) * ((lp + rp) / n) - ((lneg + rneg) / n) * ((lneg + rneg) / n)",
+          "fmt": "num",
+          "note": "Gini = 1 minus the sum of squared class shares. 0 means a pure node, 0.5 is the worst case for two classes."
+        },
+        {
+          "id": "gl",
+          "label": "Gini of left child",
+          "formula": "1 - (lp / nl) * (lp / nl) - (lneg / nl) * (lneg / nl)",
+          "fmt": "num"
+        },
+        {
+          "id": "gr",
+          "label": "Gini of right child",
+          "formula": "1 - (rp / nr) * (rp / nr) - (rneg / nr) * (rneg / nr)",
+          "fmt": "num"
+        },
+        {
+          "id": "gw",
+          "label": "Weighted child impurity",
+          "formula": "(nl * gl + nr * gr) / n",
+          "fmt": "num",
+          "note": "Children are weighted by how many samples they hold."
+        },
+        {
+          "label": "Impurity decrease (gain)",
+          "formula": "gp - gw",
+          "fmt": "num",
+          "note": "The split with the largest gain wins. With the default counts the parent Gini is 0.48 and the weighted child impurity about 0.32, a gain of roughly 0.16. Entropy gives similar trees; Gini is cheaper because it has no logarithm."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Bagging versus boosting, side by side",
+      "caption": "Top row: bagging builds independent deep trees and averages them. Bottom row: boosting builds shallow trees one after another, each aimed at the mistakes left so far.",
+      "alt": "Bagging and boosting pipelines",
+      "nodes": [
+        {
+          "id": "d",
+          "kind": "db",
+          "label": "Training data",
+          "x": 90,
+          "y": 170
+        },
+        {
+          "id": "bs",
+          "kind": "worker",
+          "label": "Bootstrap",
+          "sub": "rows with repeats",
+          "x": 290,
+          "y": 70
+        },
+        {
+          "id": "rf",
+          "kind": "ml",
+          "label": "Deep trees",
+          "sub": "independent",
+          "x": 490,
+          "y": 70
+        },
+        {
+          "id": "avg",
+          "kind": "service",
+          "label": "Vote or mean",
+          "x": 690,
+          "y": 70
+        },
+        {
+          "id": "t1",
+          "kind": "ml",
+          "label": "Shallow tree",
+          "sub": "weak learner",
+          "x": 290,
+          "y": 270
+        },
+        {
+          "id": "res",
+          "kind": "service",
+          "label": "Residuals",
+          "sub": "what is left",
+          "x": 490,
+          "y": 270
+        },
+        {
+          "id": "t2",
+          "kind": "ml",
+          "label": "Next tree",
+          "sub": "fits residuals",
+          "x": 690,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "d",
+          "to": "bs"
+        },
+        {
+          "id": "e2",
+          "from": "bs",
+          "to": "rf",
+          "label": "many copies"
+        },
+        {
+          "id": "e3",
+          "from": "rf",
+          "to": "avg"
+        },
+        {
+          "id": "e4",
+          "from": "d",
+          "to": "t1"
+        },
+        {
+          "id": "e5",
+          "from": "t1",
+          "to": "res",
+          "label": "errors"
+        },
+        {
+          "id": "e6",
+          "from": "res",
+          "to": "t2",
+          "label": "fit"
+        },
+        {
+          "id": "e7",
+          "from": "t2",
+          "to": "res",
+          "label": "add x rate"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Bagging: resample the rows",
+          "text": "Each tree gets a bootstrap sample: n rows drawn with replacement. About 63 percent of distinct rows appear in any one sample, and the rest are left out for that tree.",
+          "nodes": [
+            "d",
+            "bs"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Grow deep, noisy trees",
+          "text": "Each tree is grown deep, so it has low bias but high variance. A random forest also lets each split look at only a random subset of features, which makes the trees less alike.",
+          "nodes": [
+            "rf"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Average away the noise",
+          "text": "Averaging (or voting) keeps the shared signal and cancels the random parts. Variance falls, bias stays about the same.",
+          "nodes": [
+            "avg"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Boosting: start with a weak tree",
+          "text": "Boosting begins with a very small tree, often 3 to 8 leaves. On its own it underfits badly, which is the point: it has high bias and low variance.",
+          "nodes": [
+            "t1"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Measure what is still wrong",
+          "text": "Compute the residuals. For squared error that is target minus prediction. In general it is the negative gradient of the loss, which is why the method is called gradient boosting.",
+          "nodes": [
+            "res"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        },
+        {
+          "title": "Fit the next tree to the mistakes",
+          "text": "A new small tree learns those residuals. Its output is added to the model after multiplying by a learning rate (such as 0.05), then the loop repeats for hundreds of rounds. Bias falls round by round.",
+          "nodes": [
+            "t2"
+          ],
+          "edges": [
+            "e6",
+            "e7"
+          ],
+          "flow": [
+            "e6",
+            "e7"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Bagging and boosting compared",
+      "columns": [
+        "Aspect",
+        "Random forest (bagging)",
+        "Gradient boosting"
+      ],
+      "rows": [
+        [
+          "Trees are built",
+          "In parallel, independently",
+          "One after another, each depends on the last"
+        ],
+        [
+          "Each tree",
+          "Deep, high variance",
+          "Shallow, high bias"
+        ],
+        [
+          "Main effect",
+          "Reduces variance",
+          "Reduces bias (and some variance with a small rate)"
+        ],
+        [
+          "Tuning effort",
+          "Low: works well with defaults",
+          "Higher: rate, depth, rounds, subsampling, regularisation"
+        ],
+        [
+          "Overfits with more trees?",
+          "No, error flattens out",
+          "Yes, so use early stopping on a validation set"
+        ],
+        [
+          "Noisy labels",
+          "Fairly robust",
+          "Can chase the noise, so regularise harder"
+        ],
+        [
+          "Typical accuracy on tables",
+          "Strong baseline",
+          "Often the best result on tabular data"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "The maths in words",
+      "body": "**Why averaging helps.** Suppose each tree has variance sigma squared and any two trees have correlation rho. The variance of the average of B trees is rho times sigma squared, plus (1 minus rho) times sigma squared over B. Adding trees kills the second term, but the first one stays. So the only way to improve further is to make trees **less correlated**, which is exactly what random feature subsets at each split do. Typical defaults are the square root of the feature count for classification and about a third of the features for regression.\n\n**Out-of-bag error.** Each row is left out of about 37 percent of the trees (the chance of never being drawn is about 1 over e). Predict each row using only those trees, and you get a free validation estimate with no separate split.\n\n**Why boosting works.** Think of gradient descent in function space. The current model is a point, the residuals tell you the direction downhill, and each new tree is a step in that direction. The learning rate shrinks every step, so many small steps generalise better than a few big ones. XGBoost adds second-order information (the curvature of the loss) and a penalty on the number of leaves and the size of leaf values. LightGBM grows the tree leaf by leaf and bins features into histograms to go faster."
+    },
+    {
+      "type": "text",
+      "heading": "Regression trees and other loss functions",
+      "body": "For a numeric target a node predicts the mean of its samples, and a split is scored by how much it reduces the **sum of squared errors** (equivalently, the variance) inside the children. With targets 10, 12, 30, 34 a split between 12 and 30 gives two leaves with means 11 and 32, and the squared error drops from 451.0 to 2.0 + 8.0 = 10.0.\n\nFor classification, entropy is `-sum p log p` over the classes. It and Gini both peak at an even mix and are zero for a pure node, so they usually choose the same splits."
+    },
+    {
+      "type": "table",
+      "heading": "Boosting knobs and sensible starting points",
+      "columns": [
+        "Setting",
+        "What it controls",
+        "Typical starting range"
+      ],
+      "rows": [
+        [
+          "Learning rate",
+          "Size of each step. Lower needs more rounds",
+          "0.03 to 0.1"
+        ],
+        [
+          "Number of rounds",
+          "How many trees. Pick by early stopping, not by hand",
+          "Hundreds to a few thousand"
+        ],
+        [
+          "Max depth or leaves",
+          "Interaction order each tree can capture",
+          "Depth 3 to 8"
+        ],
+        [
+          "Row subsample",
+          "Fraction of rows per tree, adds randomness",
+          "0.5 to 0.9"
+        ],
+        [
+          "Column subsample",
+          "Fraction of features per tree or split",
+          "0.5 to 1.0"
+        ],
+        [
+          "Min child weight or samples",
+          "Smallest leaf allowed, resists noise",
+          "Raise it when noisy"
+        ],
+        [
+          "L1 and L2 on leaf values",
+          "Shrinks leaf outputs",
+          "Small values, tune last"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "decision": "You have a medium-sized table of customer data and need a model by Friday.",
+      "pick": "Gradient boosting",
+      "options": [
+        {
+          "name": "Single decision tree",
+          "pros": "Readable, fast, no preprocessing. Good for explaining a rule to the business.",
+          "cons": "Unstable: small data changes give a different tree. Overfits unless pruned."
+        },
+        {
+          "name": "Random forest",
+          "pros": "Hard to break, few knobs, out-of-bag score for free, parallel to train.",
+          "cons": "Bigger and slower at prediction than one tree, usually a little less accurate than tuned boosting."
+        },
+        {
+          "name": "Gradient boosting",
+          "pros": "Usually the most accurate on tabular data, handles mixed features and interactions.",
+          "cons": "More tuning, sensitive to noisy labels, sequential training, can overfit without early stopping."
+        }
+      ],
+      "why": "Start with a random forest as a baseline in minutes, then move to boosting with early stopping if the metric matters enough to justify tuning."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "Trees cannot extrapolate: a regression tree never predicts above the largest target it saw in training, so it fails on trending data. Impurity-based feature importance favours features with many distinct values; prefer permutation importance on held-out data. And never read a deep tree as a causal explanation."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Why does a single tree overfit, and how do you control it?",
+          "a": "Grown fully, it keeps splitting until every leaf is pure, which memorises noise. Limit depth, require a minimum number of samples per leaf, or grow it fully and prune with a cost-complexity penalty chosen by cross-validation."
+        },
+        {
+          "q": "Why do random forests pick a random subset of features at each split?",
+          "a": "Without it, a few strong features dominate the top splits and all trees look alike, so averaging helps little. Randomising features lowers the correlation between trees, which is the term that limits the variance reduction."
+        },
+        {
+          "q": "Bagging versus boosting: which reduces bias and which variance?",
+          "a": "Bagging mainly reduces variance by averaging independent high-variance models. Boosting mainly reduces bias by adding weak models that correct errors, and a small learning rate and subsampling also trim variance."
+        },
+        {
+          "q": "How is AdaBoost different from gradient boosting?",
+          "a": "AdaBoost reweights the training samples so misclassified ones count more, then weights each learner by its accuracy. Gradient boosting leaves weights alone and fits each new tree to the negative gradient of an arbitrary differentiable loss. AdaBoost is the special case with exponential loss."
+        },
+        {
+          "q": "Your boosted model has perfect training loss and poor validation loss. What do you change?",
+          "a": "Lower the learning rate, reduce tree depth, add row and column subsampling, add L1 or L2 penalties on leaf values, raise the minimum child weight, and stop at the round where validation loss was best."
+        },
+        {
+          "q": "Do tree models need feature scaling?",
+          "a": "No. Splits compare a feature with a threshold, so any monotonic rescaling gives the same tree. That also makes them robust to outliers in the features."
+        },
+        {
+          "q": "How do trees deal with categorical features and missing values?",
+          "a": "One-hot encoding works but gets wide. Some libraries split on category groups directly, or use target encoding computed carefully to avoid leakage. For missing values, libraries such as XGBoost and LightGBM learn a default direction at each split."
+        },
+        {
+          "q": "When would you pick a neural network over boosting?",
+          "a": "For images, audio, text and other raw signals, or when you need one model that learns from very large data and shared embeddings. On small and medium tables, boosting is usually as good or better and far cheaper."
+        },
+        {
+          "q": "Are the probabilities from a forest or boosted model trustworthy?",
+          "a": "Not as they come. Forests average votes, which pulls probabilities away from 0 and 1, and boosted models can be overconfident. Rankings (AUC) are usually good, but if you need real probabilities, calibrate on held-out data with Platt scaling or isotonic regression and check a reliability plot."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Gini impurity of a node?",
+          "back": "1 minus the sum of squared class proportions. Zero when pure."
+        },
+        {
+          "front": "What does bagging reduce, what does boosting reduce?",
+          "back": "Bagging reduces variance. Boosting reduces bias."
+        },
+        {
+          "front": "What is out-of-bag error?",
+          "back": "Each row is predicted only by trees that did not see it, giving a built-in validation score."
+        },
+        {
+          "front": "What does gradient boosting fit at each round?",
+          "back": "The negative gradient of the loss (the residuals for squared error)."
+        },
+        {
+          "front": "Why can a tree not extrapolate?",
+          "back": "Leaves hold averages of training targets, so predictions stay inside the seen range."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,493 @@
+{
+  "title": "Evaluating LLM applications",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 57,
+  "summary": "How to know whether a prompt, model or retriever change made things better: golden sets, metrics, LLM-as-judge and its biases, regression gates and online checks.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why evals are the core skill",
+      "body": "LLM output is open-ended, so a unit test with one expected string does not work, and 'it looked good in my five tries' does not scale. A team without evals cannot change a prompt, swap a model or ship a retriever fix without fear.\n\nThe interviewer's real question is: **how do you know it got better, and how do you know it did not break something else?** The answer is a versioned test set, scoring methods matched to the task, and a gate in your release process."
+    },
+    {
+      "type": "diagram",
+      "heading": "An eval loop that runs on every change",
+      "caption": "Offline evals gate the release. Online signals feed new cases back in.",
+      "alt": "Evaluation loop",
+      "nodes": [
+        {
+          "id": "gold",
+          "kind": "db",
+          "label": "Golden set",
+          "sub": "versioned cases",
+          "x": 90,
+          "y": 80
+        },
+        {
+          "id": "sys",
+          "kind": "ml",
+          "label": "App under test",
+          "sub": "prompt, model",
+          "x": 300,
+          "y": 80
+        },
+        {
+          "id": "out",
+          "kind": "blob",
+          "label": "Outputs",
+          "sub": "plus traces",
+          "x": 510,
+          "y": 80
+        },
+        {
+          "id": "sc",
+          "kind": "service",
+          "label": "Scorers",
+          "sub": "rules and judge",
+          "x": 710,
+          "y": 80
+        },
+        {
+          "id": "rep",
+          "kind": "service",
+          "label": "Report and gate",
+          "sub": "vs last version",
+          "x": 710,
+          "y": 260
+        },
+        {
+          "id": "prod",
+          "kind": "client",
+          "label": "Production",
+          "sub": "real traffic",
+          "x": 300,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "gold",
+          "to": "sys"
+        },
+        {
+          "id": "e2",
+          "from": "sys",
+          "to": "out"
+        },
+        {
+          "id": "e3",
+          "from": "out",
+          "to": "sc"
+        },
+        {
+          "id": "e4",
+          "from": "sc",
+          "to": "rep"
+        },
+        {
+          "id": "e5",
+          "from": "rep",
+          "to": "prod",
+          "label": "ship if pass"
+        },
+        {
+          "id": "e6",
+          "from": "prod",
+          "to": "gold",
+          "label": "new failures"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Start from a golden set",
+          "text": "A few hundred cases drawn from real traffic and known hard spots, each with an expected answer, reference facts or a pass rule. Version it like code and keep a held-out part you never tune against.",
+          "nodes": [
+            "gold",
+            "sys"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Run the system on every case",
+          "text": "Save each output and its full trace, including retrieved chunks and tool calls, so failures can be diagnosed.",
+          "nodes": [
+            "out"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Score with the cheapest reliable method",
+          "text": "Exact match and code checks where possible, then similarity metrics, then an LLM judge for open-ended quality.",
+          "nodes": [
+            "sc"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Compare to the previous version and gate",
+          "text": "Look at the overall score, per-category scores and each regression case. Fail the build when a critical metric drops below a threshold.",
+          "nodes": [
+            "rep"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Release and learn from production",
+          "text": "Real failures, flagged by users or monitors, are labelled and added to the golden set, so the same bug cannot return unnoticed.",
+          "nodes": [
+            "prod"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Scoring methods",
+      "columns": [
+        "Method",
+        "Good for",
+        "Cost and speed",
+        "Weakness"
+      ],
+      "rows": [
+        [
+          "**Exact match, regex, schema check**",
+          "Classification, extraction, format",
+          "Free, instant",
+          "Cannot judge free text"
+        ],
+        [
+          "**Execution or unit tests**",
+          "Code generation, SQL, tool use",
+          "Cheap, objective",
+          "Only covers what tests check"
+        ],
+        [
+          "**Reference similarity** (embeddings, ROUGE-like overlap)",
+          "Summaries and translation, rough signal",
+          "Cheap",
+          "Rewards wording overlap, misses factual errors"
+        ],
+        [
+          "**LLM as judge**",
+          "Helpfulness, tone, faithfulness, comparisons",
+          "Model calls per case",
+          "Biased and noisy, needs calibration"
+        ],
+        [
+          "**Human review**",
+          "Final truth, new criteria, calibrating judges",
+          "Slow and expensive",
+          "Inconsistent without guidelines"
+        ]
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Using a model as the judge",
+      "caption": "Treat the judge as an instrument that itself needs calibration.",
+      "alt": "LLM as judge workflow",
+      "nodes": [
+        {
+          "id": "in",
+          "kind": "client",
+          "label": "Question",
+          "sub": "plus answer",
+          "x": 90,
+          "y": 165
+        },
+        {
+          "id": "rub",
+          "kind": "db",
+          "label": "Rubric",
+          "sub": "clear criteria",
+          "x": 300,
+          "y": 60
+        },
+        {
+          "id": "j",
+          "kind": "ml",
+          "label": "Judge model",
+          "sub": "reason, then score",
+          "x": 300,
+          "y": 270
+        },
+        {
+          "id": "sc",
+          "kind": "service",
+          "label": "Verdict",
+          "sub": "pass, fail, 1 to 5",
+          "x": 520,
+          "y": 165
+        },
+        {
+          "id": "hum",
+          "kind": "client",
+          "label": "Human labels",
+          "sub": "sample of 100",
+          "x": 710,
+          "y": 60
+        },
+        {
+          "id": "agr",
+          "kind": "service",
+          "label": "Agreement check",
+          "sub": "judge vs human",
+          "x": 710,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "id": "g1",
+          "from": "in",
+          "to": "j"
+        },
+        {
+          "id": "g2",
+          "from": "rub",
+          "to": "j"
+        },
+        {
+          "id": "g3",
+          "from": "j",
+          "to": "sc"
+        },
+        {
+          "id": "g4",
+          "from": "sc",
+          "to": "agr"
+        },
+        {
+          "id": "g5",
+          "from": "hum",
+          "to": "agr"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Write a specific rubric",
+          "text": "'Is the answer good' is too vague. Use criteria such as: every claim is supported by the context, the question is fully answered, no unrequested advice.",
+          "nodes": [
+            "in",
+            "rub",
+            "j"
+          ],
+          "edges": [
+            "g1",
+            "g2"
+          ],
+          "flow": [
+            "g1",
+            "g2"
+          ]
+        },
+        {
+          "title": "Judge produces a verdict",
+          "text": "Ask for a short reason first and then a score. Prefer pass or fail or a 3 point scale over 1 to 10, which the model uses inconsistently.",
+          "nodes": [
+            "sc"
+          ],
+          "edges": [
+            "g3"
+          ],
+          "flow": [
+            "g3"
+          ]
+        },
+        {
+          "title": "Calibrate against people",
+          "text": "Have humans label about 100 cases and measure agreement with the judge. If agreement is poor, fix the rubric before trusting any numbers.",
+          "nodes": [
+            "hum",
+            "agr"
+          ],
+          "edges": [
+            "g4",
+            "g5"
+          ],
+          "flow": [
+            "g4",
+            "g5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Known judge biases and the counter",
+      "columns": [
+        "Bias",
+        "What happens",
+        "Counter"
+      ],
+      "rows": [
+        [
+          "**Position**",
+          "Prefers the first or second answer in a pair",
+          "Run both orders, count only consistent wins"
+        ],
+        [
+          "**Verbosity**",
+          "Prefers longer answers",
+          "Include length in the rubric, compare at similar length"
+        ],
+        [
+          "**Self preference**",
+          "Favours text from its own model family",
+          "Use a different model family as judge"
+        ],
+        [
+          "**Leniency**",
+          "Scores most things high",
+          "Pass or fail rubrics, include known bad examples to check it fails them"
+        ],
+        [
+          "**Instability**",
+          "Different scores on repeated runs",
+          "Temperature 0, several runs, report variance"
+        ]
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "How many cases do you need?",
+      "inputs": [
+        {
+          "id": "p",
+          "label": "Expected pass rate (0 to 1)",
+          "value": 0.8
+        },
+        {
+          "id": "m",
+          "label": "Margin you want, plus or minus (0 to 1)",
+          "value": 0.05
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Cases for a 95 percent interval of that width",
+          "formula": "3.8416 * p * (1 - p) / (m * m)",
+          "fmt": "num",
+          "note": "About 246 cases to pin a pass rate near 80 percent to within 5 points. With only 100 cases the interval is about plus or minus 8 points, so a 5 point improvement is indistinguishable from noise. Running both versions on the same cases and comparing per case needs fewer."
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "heading": "Metrics by system type",
+      "items": [
+        "**RAG**: retrieval recall at k, context relevance, **faithfulness** (claims supported by the retrieved text), answer correctness, refusal rate on unanswerable questions.",
+        "**Classification and extraction**: precision, recall, F1 per class, exact field match.",
+        "**Agents**: task success, steps used, cost per task, rate of wrong tool calls, safety violations.",
+        "**Summaries**: coverage of key points, absence of invented facts, length limits.",
+        "**Operational**: latency percentiles, cost per request, refusal and error rates."
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "Tuning prompts on the same cases you report (overfitting to the test set), a golden set of only easy cases, reporting a single average that hides a collapsed category, ignoring run-to-run variance so noise looks like progress, and test data that leaked into training or few-shot examples."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How big should the golden set be?",
+          "a": "Start with 50 to 100 well-chosen cases, grow toward several hundred. What matters is coverage of categories, edge cases and past failures. To detect a 5 point change with confidence you need enough cases per category, so report confidence intervals."
+        },
+        {
+          "q": "How do you build one without existing data?",
+          "a": "Write cases by hand with domain experts, generate synthetic questions from your documents with a model and have a person review them, and turn early user logs into cases. Synthetic data tends to be easier than real data, so weight real cases more."
+        },
+        {
+          "q": "How do you test for regressions when the model provider updates a model?",
+          "a": "Pin a dated model version where possible, run the full eval on a schedule and before adopting a new version, and keep canary checks in production. Silent provider changes are a real source of drift."
+        },
+        {
+          "q": "Offline evals pass but users complain. Why?",
+          "a": "The golden set does not match real traffic, the metric is not what users value, or the environment differs (latency, context length, data freshness). Sample production, label failures, and add online metrics such as thumbs, retries, escalations."
+        },
+        {
+          "q": "How do you evaluate non-deterministic outputs?",
+          "a": "Run each case several times, report the mean and spread, and gate on a threshold with margin. For critical behaviours require all runs to pass."
+        },
+        {
+          "q": "What are online evaluations?",
+          "a": "Checks on live traffic: user feedback, automatic judges on a sampled share of responses, guardrail trigger rates, A/B tests on task completion. They catch what no static set covers, but must be sampled to keep cost down."
+        },
+        {
+          "q": "How do you evaluate safety?",
+          "a": "Keep a red-team set of harmful and injection prompts and measure attack success rate, plus a set of benign borderline prompts to measure false refusals. Run both on every release."
+        },
+        {
+          "q": "How do you know a judge model can be trusted?",
+          "a": "Have people label 100 or so cases, run the judge on the same cases, and measure agreement, ideally with a chance-corrected score such as Cohen's kappa, plus the false pass and false fail rates. Re-check when the judge model or rubric changes, and keep human spot checks running in production."
+        },
+        {
+          "q": "Pairwise comparison or an absolute score?",
+          "a": "Pairwise (is A or B better) is usually more reliable, for people and for judges, because relative judgements are easier than calibrated scales. It does not tell you whether either answer is acceptable, so pair it with pass or fail checks on hard requirements, and randomise the order."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What is faithfulness in RAG evals?",
+          "back": "Whether every claim in the answer is supported by the retrieved context."
+        },
+        {
+          "front": "How do you counter judge position bias?",
+          "back": "Evaluate both orderings and only count consistent preferences."
+        },
+        {
+          "front": "Why keep a held-out test set?",
+          "back": "To avoid overfitting prompts to the cases you report on."
+        },
+        {
+          "front": "How do you trust an LLM judge?",
+          "back": "Measure its agreement with human labels on a sample before relying on it."
+        },
+        {
+          "front": "Where do new golden cases come from?",
+          "back": "Production failures and user reports, labelled and added each cycle."
+        }
+      ]
+    }
+  ]
+}

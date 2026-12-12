@@ -55,6 +55,12 @@ CREATE TABLE IF NOT EXISTS reviews (
 CREATE TABLE IF NOT EXISTS created (
     slug TEXT PRIMARY KEY
 );
+CREATE TABLE IF NOT EXISTS learn_progress (
+    slug TEXT PRIMARY KEY,
+    status TEXT NOT NULL DEFAULT 'todo',
+    notes TEXT NOT NULL DEFAULT '',
+    updated TEXT NOT NULL DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS drafts (
     slug TEXT PRIMARY KEY,
     code TEXT NOT NULL
@@ -127,9 +133,25 @@ def export_all():
     out = {}
     with db() as con:
         for table, order in (("progress", "slug"), ("attempts", "id"), ("custom_tests", "id"), ("reviews", "slug"),
-                             ("review_log", "id"), ("drafts", "slug")):
+                             ("review_log", "id"), ("drafts", "slug"), ("learn_progress", "slug")):
             out[table] = rows(con.execute("SELECT * FROM %s ORDER BY %s" % (table, order)))
     return out
+
+
+def all_learn_progress():
+    with db() as con:
+        return {r["slug"]: dict(r) for r in con.execute("SELECT * FROM learn_progress")}
+
+
+def set_learn_progress(slug, status=None, notes=None):
+    with db() as con:
+        con.execute("INSERT OR IGNORE INTO learn_progress(slug) VALUES(?)", (slug,))
+        if status is not None:
+            con.execute("UPDATE learn_progress SET status=? WHERE slug=?", (status, slug))
+        if notes is not None:
+            con.execute("UPDATE learn_progress SET notes=? WHERE slug=?", (notes, slug))
+        con.execute("UPDATE learn_progress SET updated=? WHERE slug=?", (datetime.now().isoformat(timespec="seconds"), slug))
+        return dict(con.execute("SELECT * FROM learn_progress WHERE slug=?", (slug,)).fetchone())
 
 
 def count_created():

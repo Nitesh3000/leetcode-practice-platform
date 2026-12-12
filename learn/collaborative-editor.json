@@ -1,0 +1,341 @@
+{
+  "title": "Design a collaborative editor",
+  "track": "System design",
+  "kind": "design",
+  "level": "Hard",
+  "position": 26,
+  "summary": "Many people edit one document at once and all end up seeing the same text. Operational transformation and CRDTs are the two ways to merge edits that cross in flight.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "The core problem",
+      "body": "Two people type in the same document at the same moment. Alice inserts `X` at position 0 while Bob deletes the character at position 3. Each applies their own edit instantly (the editor must feel local, with no waiting for the network), then receives the other's edit. If the edits are applied as written, the two copies can **end up different**.\n\nThe design goal is **convergence** (everyone ends with the same text), **intention preservation** (an edit means what its author meant, even after other edits slid the text around) and **low latency** (typing never waits on the server)."
+    },
+    {
+      "type": "table",
+      "heading": "A concrete clash",
+      "columns": [
+        "Step",
+        "Alice's copy",
+        "Bob's copy"
+      ],
+      "rows": [
+        [
+          "Start",
+          "`CAT`",
+          "`CAT`"
+        ],
+        [
+          "Alice inserts `S` at position 0, Bob deletes position 2 (the `T`)",
+          "`SCAT`",
+          "`CA`"
+        ],
+        [
+          "Apply the other's edit with no change",
+          "delete position 2 gives `SCT` (wrong letter gone)",
+          "insert at 0 gives `SCA`"
+        ],
+        [
+          "With transformation: Bob's delete becomes position 3 on Alice's copy",
+          "`SCA`",
+          "`SCA`"
+        ]
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "How an edit travels",
+      "caption": "Press Play, or click the numbered dots to jump around.",
+      "alt": "Collaborative editing architecture",
+      "nodes": [
+        {
+          "id": "a",
+          "kind": "client",
+          "label": "Alice",
+          "sub": "local copy",
+          "x": 70,
+          "y": 80
+        },
+        {
+          "id": "b",
+          "kind": "client",
+          "label": "Bob",
+          "sub": "local copy",
+          "x": 70,
+          "y": 230
+        },
+        {
+          "id": "gw",
+          "kind": "lb",
+          "label": "WebSocket edge",
+          "x": 270,
+          "y": 150
+        },
+        {
+          "id": "ot",
+          "kind": "service",
+          "label": "Document server",
+          "sub": "one per document",
+          "x": 480,
+          "y": 150
+        },
+        {
+          "id": "log",
+          "kind": "db",
+          "label": "Operation log",
+          "x": 700,
+          "y": 150
+        },
+        {
+          "id": "pr",
+          "kind": "cache",
+          "label": "Presence",
+          "sub": "cursors, users",
+          "x": 700,
+          "y": 60
+        },
+        {
+          "id": "sn",
+          "kind": "worker",
+          "label": "Snapshotter",
+          "x": 700,
+          "y": 250
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "a",
+          "to": "gw",
+          "label": "op"
+        },
+        {
+          "id": "e2",
+          "from": "b",
+          "to": "gw",
+          "label": "op"
+        },
+        {
+          "id": "e3",
+          "from": "gw",
+          "to": "ot",
+          "label": "route by doc"
+        },
+        {
+          "id": "e4",
+          "from": "ot",
+          "to": "log",
+          "label": "append"
+        },
+        {
+          "id": "e5",
+          "from": "ot",
+          "to": "pr",
+          "label": "cursors"
+        },
+        {
+          "id": "e6",
+          "from": "sn",
+          "to": "log",
+          "label": "compact"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Apply locally, send the operation",
+          "text": "Alice's editor changes her screen at once and sends a small operation (insert S at 0, based on revision 12) over a WebSocket. The user never waits on the network.",
+          "nodes": [
+            "a",
+            "gw"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Everyone's edits meet at one place",
+          "text": "All connections for a document are routed to the same server process. Bob's operation arrives too, also based on revision 12. The server is the single place that decides the order.",
+          "nodes": [
+            "b",
+            "ot"
+          ],
+          "edges": [
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e2",
+            "e3"
+          ]
+        },
+        {
+          "title": "Transform, order, store",
+          "text": "Bob's operation was made against revision 12, but Alice's is already revision 13. The server transforms Bob's operation against hers so it still means the same thing, gives it revision 14, and appends both to the log.",
+          "nodes": [
+            "log"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Broadcast and acknowledge",
+          "text": "Each client gets the other's transformed operation and an acknowledgement for its own. Clients transform pending local edits against what arrives, so all copies converge. Cursor positions use a lighter, lossy channel.",
+          "nodes": [
+            "pr"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        },
+        {
+          "title": "Keep the log from growing forever",
+          "text": "Opening a document by replaying millions of operations would be slow. A background job writes periodic snapshots, so a new session loads the latest snapshot plus only the operations after it.",
+          "nodes": [
+            "sn"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Operational transformation or CRDT",
+      "decision": "Two families of algorithms keep copies convergent.",
+      "pick": "OT with a central server for a product with a server",
+      "options": [
+        {
+          "name": "Operational transformation (OT)",
+          "pros": "Compact operations, mature in production text editors, and the server gives one clear order which keeps the transform rules manageable.",
+          "cons": "Transform functions are hard to get right and to prove. Needs a central server to sequence operations."
+        },
+        {
+          "name": "CRDT (sequence type)",
+          "pros": "Operations commute, so no central ordering is needed. Works peer to peer and offline with merge on reconnect.",
+          "cons": "Every character carries identity metadata, so memory and document size grow. Deleted characters leave tombstones that need garbage collection."
+        }
+      ],
+      "why": "If you control a server and online use dominates, OT is leaner. If offline editing or peer to peer matters, or you want simpler correctness reasoning, use a CRDT and pay for metadata and compaction. Many newer products use CRDTs with a server only for relay and storage."
+    },
+    {
+      "type": "callout",
+      "tone": "idea",
+      "title": "How a CRDT avoids position numbers",
+      "body": "Positions like 'index 3' shift as others edit. A sequence CRDT gives every character a unique, ordered identifier, for example a pair of a counter and a site id, or a fractional position between its two neighbours. An insert says 'put this between id A and id B', which stays true however the text moves. Deletes mark the identifier as removed (a tombstone)."
+    },
+    {
+      "type": "table",
+      "heading": "Transform rules for plain text",
+      "columns": [
+        "Concurrent pair",
+        "Rule",
+        "Example on CAT"
+      ],
+      "rows": [
+        [
+          "Insert at p and insert at q, p < q",
+          "Shift q right by the inserted length",
+          "Insert S at 0 and X at 2 gives X at 3 for the second"
+        ],
+        [
+          "Insert and insert at the same position",
+          "Break the tie by a fixed rule such as site id, so both sides pick the same order",
+          "Both insert at 1: the lower site id goes first on every copy"
+        ],
+        [
+          "Delete at p and insert at q <= p",
+          "Shift the delete right by one",
+          "The example above"
+        ],
+        [
+          "Delete and delete of the same character",
+          "The second becomes a no-op",
+          "Both delete the T, only one removal happens"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Sizing and storage",
+      "body": "Operations are tiny, around 20 to 100 bytes. A busy hour with 20 editors typing about 5 characters per second each is 100 operations per second for that document, which one process handles easily. Store an append-only log per document and write a snapshot every few hundred operations or every few minutes. Opening a document loads the last snapshot and replays only the tail. Keep the log long enough to support version history and to let a slow client catch up; older entries can be compacted into snapshots."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Why not just lock the document or lock a paragraph?",
+          "a": "Locks make people wait and a lock holder who goes offline blocks everyone. Free typing in a shared place is the whole product, so merge instead of lock. Section locks are acceptable for rare structured cases such as a form."
+        },
+        {
+          "q": "How do you scale to many documents?",
+          "a": "Shard by document id so one document's operations always go to one server, which keeps ordering simple. A document with many editors is limited by one process, which is fine because a single document tops out at a few hundred active editors."
+        },
+        {
+          "q": "What happens when the server holding a document crashes?",
+          "a": "Operations are written to the durable log before they are acknowledged. Another server loads the latest snapshot plus the log tail, clients reconnect and resend any operations that were not acknowledged."
+        },
+        {
+          "q": "How do you support offline editing?",
+          "a": "Keep a queue of local operations and replay on reconnect. With OT the server transforms a long pending queue against what happened meanwhile, which can be heavy. CRDTs merge naturally, which is their strength."
+        },
+        {
+          "q": "How do undo and redo work?",
+          "a": "Undo is per user: generate the inverse of your own last operation and send it as a new operation, transformed against everything since. It must not undo other people's changes."
+        },
+        {
+          "q": "How do you send cursors and selections?",
+          "a": "As small ephemeral messages, not stored in the log. Dropping some is harmless, so use a best effort channel and expire stale cursors."
+        },
+        {
+          "q": "Two users insert at the exact same position. What decides the order?",
+          "a": "A deterministic tie-break that every copy applies identically, usually the site or user id, or the server arrival order in OT. Without one the copies would converge to different orders."
+        },
+        {
+          "q": "How do you handle rich text such as bold and lists?",
+          "a": "Model the document as a tree or as text plus attribute operations such as 'apply bold to range'. Ranges are anchored to character identity or transformed like positions, so formatting follows the text it was applied to."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What three properties must an editing algorithm give?",
+          "back": "Convergence, intention preservation and low latency."
+        },
+        {
+          "front": "What does OT do with a concurrent operation?",
+          "back": "It rewrites the operation against ones that happened first, so its position still means what the author intended."
+        },
+        {
+          "front": "Main cost of a sequence CRDT?",
+          "back": "Per character metadata and tombstones that need compaction."
+        },
+        {
+          "front": "Why does one server own each document?",
+          "back": "It gives a single order for operations, which keeps transformation correct and simple."
+        },
+        {
+          "front": "Why snapshot the log?",
+          "back": "So opening a document does not mean replaying its entire history."
+        }
+      ]
+    }
+  ]
+}

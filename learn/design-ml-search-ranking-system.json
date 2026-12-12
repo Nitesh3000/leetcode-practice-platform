@@ -1,0 +1,82 @@
+{
+  "title": "Design an ML search ranking system",
+  "track": "System design",
+  "kind": "design",
+  "level": "Hard",
+  "position": 663,
+  "summary": "Return the best ten results for a query out of millions of documents in under 200 ms. A funnel of cheap retrieval then expensive ranking, trained from click feedback that you must correct for bias.",
+  "blocks": [
+    {"type": "text", "heading": "Clarify the problem", "body": "Ask what is being searched (products, jobs, web pages), the corpus size, the query rate, the latency budget, whether results are personalised, and how success is measured.\n\nAssumptions for this lesson: **20 million documents**, **5,000 queries per second at peak**, **200 ms** end-to-end budget, text queries, light personalisation. Success is measured offline with NDCG and online with click-through, successful sessions and reformulation rate."},
+    {"type": "calc", "heading": "Sizing the funnel", "inputs": [
+      {"id": "qps", "label": "Peak queries per second", "value": 5000},
+      {"id": "cand", "label": "Candidates sent to the ranker", "value": 500},
+      {"id": "docs", "label": "Documents in index", "value": 20000000},
+      {"id": "dbytes", "label": "Index bytes per document", "value": 2000}
+    ], "outputs": [
+      {"label": "Documents scored per second by the ranker", "formula": "qps * cand", "fmt": "num", "note": "2.5 million model evaluations a second, which is why the ranker only sees a short list."},
+      {"label": "Text index size", "formula": "docs * dbytes", "fmt": "bytes", "note": "Fits in memory across a few shards, and each shard is replicated for load."},
+      {"label": "Evaluations if the ranker scored every document", "formula": "qps * docs", "fmt": "num", "note": "Impossible, so retrieval must narrow the set first."}
+    ]},
+    {"type": "diagram", "heading": "The retrieval and ranking funnel", "alt": "Search funnel from query understanding through retrieval to ranking with click log feedback", "caption": "Each stage is more expensive per document and sees fewer documents.", "nodes": [
+      {"id": "q", "kind": "client", "label": "Query", "x": 90, "y": 160},
+      {"id": "qp", "kind": "service", "label": "Query parser", "sub": "spell, intent", "x": 290, "y": 160},
+      {"id": "ret", "kind": "service", "label": "Retriever", "sub": "top 500", "x": 490, "y": 160},
+      {"id": "idx", "kind": "db", "label": "Text index", "sub": "BM25", "x": 690, "y": 60},
+      {"id": "vec", "kind": "db", "label": "Vector index", "sub": "embeddings", "x": 690, "y": 260},
+      {"id": "rk", "kind": "ml", "label": "Ranker", "sub": "learned model", "x": 490, "y": 270},
+      {"id": "log", "kind": "queue", "label": "Click logs", "x": 290, "y": 270}
+    ], "edges": [
+      {"id": "e1", "from": "q", "to": "qp", "label": "text"},
+      {"id": "e2", "from": "qp", "to": "ret", "label": "rewritten"},
+      {"id": "e3", "from": "ret", "to": "idx", "label": "keywords"},
+      {"id": "e4", "from": "ret", "to": "vec", "label": "meaning"},
+      {"id": "e5", "from": "ret", "to": "rk", "label": "candidates"},
+      {"id": "e6", "from": "rk", "to": "q", "label": "top 10"},
+      {"id": "e7", "from": "q", "to": "log", "label": "clicks"},
+      {"id": "e8", "from": "log", "to": "rk", "label": "training"}
+    ], "steps": [
+      {"title": "Understand the query", "text": "Normalise text, fix spelling, detect language and intent, expand synonyms and pull out entities such as brand or location. Bad parsing cannot be repaired later.", "nodes": ["q", "qp"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Retrieve candidates cheaply", "text": "The retriever must be fast and have high recall. It sends the rewritten query to indexes and merges what comes back.", "nodes": ["ret"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Two retrieval paths", "text": "An inverted index with BM25 finds exact term matches. A vector index finds results by meaning when the words differ. Hybrid retrieval merges both lists.", "nodes": ["idx", "vec"], "edges": ["e3", "e4"], "flow": ["e3", "e4"]},
+      {"title": "Rank the short list", "text": "A learned model scores about 500 candidates using text match, document quality, freshness, popularity and user features. Only here can expensive features and a larger model be afforded.", "nodes": ["rk"], "edges": ["e5"], "flow": ["e5"]},
+      {"title": "Return the top results", "text": "Apply business rules and diversity, then return ten results with snippets within the latency budget.", "edges": ["e6"], "flow": ["e6"]},
+      {"title": "Log what users do", "text": "Impressions, positions and clicks go to a log stream. These events become training labels for the next ranker.", "nodes": ["log"], "edges": ["e7"], "flow": ["e7"]},
+      {"title": "Retrain on feedback", "text": "A batch job builds training examples from the log and trains a new ranker, which is checked offline and then in an online experiment.", "edges": ["e8"], "flow": ["e8"]}
+    ]},
+    {"type": "table", "heading": "Learning to rank approaches", "columns": ["Approach", "Trains on", "Strength", "Weakness"], "rows": [
+      ["Pointwise", "Each document alone, predicting relevance", "Simple, works with any classifier", "Ignores that order and comparison matter"],
+      ["Pairwise", "Pairs where one document should beat another", "Optimises ordering directly", "Many pairs, and it treats all pair errors equally"],
+      ["Listwise", "A whole result list, with a loss tied to NDCG", "Aligns with the metric, favours the top", "More complex and heavier to train"],
+      ["Neural cross-encoder", "Query and document read together", "Highest quality text matching", "Slow, so use it only on the last few dozen"]
+    ]},
+    {"type": "tradeoff", "heading": "Where do labels come from?", "decision": "Ranking needs relevance labels at scale.", "pick": "Clicks with debiasing plus a human gold set", "options": [
+      {"name": "Human raters", "pros": "Clean, consistent labels and a trustworthy test set.", "cons": "Costly and small. Cannot cover the long tail or personal taste."},
+      {"name": "Raw clicks", "pros": "Free and abundant. Reflects real behaviour.", "cons": "Biased by position, by what was shown and by attractive snippets."},
+      {"name": "Clicks with debiasing plus a human gold set", "pros": "Volume from users, correctness checks from raters.", "cons": "Needs propensity estimates, exploration and a rater programme."}
+    ], "why": "Users click the first result far more than the fifth even when the fifth is better. Training on raw clicks teaches the model to reproduce the old order."},
+    {"type": "list", "heading": "Handling click bias", "items": [
+      "**Position bias**: weight each click by the inverse of the chance it was examined at that rank (inverse propensity weighting). Estimate propensities with small randomisation experiments.",
+      "**Selection bias**: documents never shown never get clicks. Add a little exploration so new documents get impressions.",
+      "**Trust bias and snippets**: a clicked result may disappoint. Use dwell time and quick-back signals, not only the click.",
+      "**Feedback loops**: the ranker shapes the data it learns from. Hold out a small unpersonalised traffic slice to measure honestly."
+    ]},
+    {"type": "callout", "tone": "tip", "title": "Metrics to state out loud", "body": "Offline: NDCG at 10 and MRR on the human gold set. Online: successful-session rate, abandonment, reformulations and time to first click. Guard latency percentiles and zero-result rate as well. Ship only after an A/B test."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Why two stages instead of one big model?", "a": "A strong model cannot score 20 million documents per query. Retrieval trades precision for speed and recall, then the ranker spends its budget on a few hundred candidates."},
+      {"q": "How do you handle a query with no keyword overlap?", "a": "Use vector retrieval over embeddings of queries and documents, so a query like cheap flights finds a page titled low cost airfares. Merge with lexical results, for example by reciprocal rank fusion."},
+      {"q": "How do you serve fresh documents?", "a": "Write new documents to a small real-time index segment that is searched along with the large batch index and merged periodically. Include a freshness feature in the ranker."},
+      {"q": "What is NDCG?", "a": "Normalised discounted cumulative gain. It sums relevance of results with a discount for lower positions and divides by the ideal ordering, so top positions matter most and the score lies between 0 and 1."},
+      {"q": "How do you personalise without hurting latency?", "a": "Precompute user features or embeddings offline and fetch them from a fast store at query time as ranker inputs. Keep retrieval mostly shared and personalise at ranking."},
+      {"q": "How do you roll out a new ranker safely?", "a": "Score logged queries offline, run it in shadow mode, then an A/B test on a small traffic share watching quality and latency, with an instant switch back to the old model."},
+      {"q": "How do you shard the index?", "a": "Partition documents across shards, query every shard in parallel, and merge the top results. Replicate each shard for throughput and set a deadline so a slow shard returns partial results rather than stall the request."},
+      {"q": "How do you cut tail latency?", "a": "Cache frequent query results, send hedged requests to a second replica after a short delay, limit candidate count, and quantise or distil the ranking model."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Why retrieve then rank?", "back": "Cheap high-recall retrieval narrows millions to hundreds so an expensive model can score them in time."},
+      {"front": "What is position bias?", "back": "Higher results get more clicks regardless of quality, so raw clicks must be reweighted."},
+      {"front": "Pointwise, pairwise, listwise?", "back": "Score single documents, compare pairs, or optimise the whole list for a metric such as NDCG."},
+      {"front": "Why hybrid retrieval?", "back": "Lexical search finds exact terms, vector search finds meaning. Together they raise recall."},
+      {"front": "How do you stop the ranker only learning its own past output?", "back": "Add exploration and keep a held-out traffic slice for unbiased measurement."}
+    ]}
+  ]
+}

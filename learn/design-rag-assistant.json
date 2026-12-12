@@ -1,0 +1,581 @@
+{
+  "title": "Design an enterprise document Q&A assistant",
+  "track": "System design",
+  "kind": "design",
+  "level": "Hard",
+  "position": 10,
+  "summary": "An assistant that answers employees' questions from company documents, with citations and strict access control. Covers ingestion, retrieval, generation, permissions, evaluation and cost.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Clarify before drawing",
+      "body": "Ask: how many documents and of what kinds (PDF, wiki, tickets, slides, spreadsheets)? How often do they change? Who may see what? Are answers allowed to be wrong, and how bad is it? Must it cite sources? Which languages? What latency is acceptable?\n\nAssumptions for this lesson: **5 million documents** from several systems, **20,000 employees**, **50,000 questions a day**, per-document permissions inherited from the source systems, every answer must cite sources, answers within about 5 seconds with streaming, and 'I could not find this' is better than a guess."
+    },
+    {
+      "type": "calc",
+      "heading": "Back-of-envelope numbers",
+      "inputs": [
+        {
+          "id": "docs",
+          "label": "Documents",
+          "value": 5000000
+        },
+        {
+          "id": "cpd",
+          "label": "Chunks per document",
+          "value": 20
+        },
+        {
+          "id": "dim",
+          "label": "Embedding dimensions",
+          "value": 1024
+        },
+        {
+          "id": "qpd",
+          "label": "Questions per day",
+          "value": 50000
+        },
+        {
+          "id": "ctx",
+          "label": "Prompt tokens per question",
+          "value": 5000
+        },
+        {
+          "id": "outt",
+          "label": "Answer tokens",
+          "value": 400
+        },
+        {
+          "id": "pin",
+          "label": "Price per million input tokens",
+          "value": 3,
+          "unit": "USD"
+        },
+        {
+          "id": "pout",
+          "label": "Price per million output tokens",
+          "value": 15,
+          "unit": "USD"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "chunks",
+          "label": "Chunks to index",
+          "formula": "docs * cpd",
+          "fmt": "num"
+        },
+        {
+          "label": "Raw vector storage (float32)",
+          "formula": "chunks * dim * 4",
+          "fmt": "bytes",
+          "note": "About 410 GB before the index structure. 8-bit quantisation cuts it by 4 and is usually worth it."
+        },
+        {
+          "label": "Average questions per second",
+          "formula": "qpd / 86400",
+          "fmt": "num",
+          "note": "Under 1 per second on average. Working-hours peaks may be 10 times higher, still modest. The model call, not search, is the cost and latency driver."
+        },
+        {
+          "id": "unit",
+          "label": "Generation cost per question",
+          "formula": "ctx / 1000000 * pin + outt / 1000000 * pout",
+          "fmt": "num",
+          "unit": "USD"
+        },
+        {
+          "label": "Generation cost per month",
+          "formula": "unit * qpd * 30",
+          "fmt": "num",
+          "unit": "USD",
+          "note": "Illustrative prices. Shrinking the prompt from 5,000 to 2,500 tokens saves roughly a third."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Ingestion: keep the index true to the sources",
+      "caption": "Permissions are ingested with the content, not looked up later.",
+      "alt": "Document ingestion pipeline",
+      "nodes": [
+        {
+          "id": "src",
+          "kind": "external",
+          "label": "Source systems",
+          "sub": "drive, wiki, jira",
+          "x": 90,
+          "y": 165
+        },
+        {
+          "id": "con",
+          "kind": "worker",
+          "label": "Connectors",
+          "sub": "crawl, events",
+          "x": 290,
+          "y": 165
+        },
+        {
+          "id": "q",
+          "kind": "queue",
+          "label": "Ingest queue",
+          "sub": "retries, backoff",
+          "x": 480,
+          "y": 165
+        },
+        {
+          "id": "proc",
+          "kind": "worker",
+          "label": "Parse and chunk",
+          "sub": "ocr, tables",
+          "x": 670,
+          "y": 60
+        },
+        {
+          "id": "emb",
+          "kind": "ml",
+          "label": "Embedder",
+          "sub": "batch jobs",
+          "x": 670,
+          "y": 165
+        },
+        {
+          "id": "idx",
+          "kind": "db",
+          "label": "Search index",
+          "sub": "vector and keyword",
+          "x": 670,
+          "y": 270
+        },
+        {
+          "id": "raw",
+          "kind": "blob",
+          "label": "Raw store",
+          "sub": "original files",
+          "x": 480,
+          "y": 290
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "src",
+          "to": "con"
+        },
+        {
+          "id": "e2",
+          "from": "con",
+          "to": "q",
+          "label": "doc + acl"
+        },
+        {
+          "id": "e3",
+          "from": "q",
+          "to": "proc"
+        },
+        {
+          "id": "e4",
+          "from": "proc",
+          "to": "emb"
+        },
+        {
+          "id": "e5",
+          "from": "emb",
+          "to": "idx",
+          "label": "vectors + acl"
+        },
+        {
+          "id": "e6",
+          "from": "q",
+          "to": "raw"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Pull from every source",
+          "text": "One connector per system uses change notifications where offered and periodic crawls otherwise. It records each document's version and who may read it.",
+          "nodes": [
+            "src",
+            "con"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Queue the work",
+          "text": "A queue absorbs bursts such as a first-time crawl of millions of files, retries failures and lets each stage scale on its own.",
+          "nodes": [
+            "q"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Parse and chunk",
+          "text": "Extract text with structure, run OCR for scans, keep tables intact, split by headings into 300 to 500 token chunks, and attach title, section, date, owner and permissions.",
+          "nodes": [
+            "proc"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Embed and index",
+          "text": "Embed chunks in batches and write them with their metadata to the search index. Skip unchanged chunks by content hash.",
+          "nodes": [
+            "emb",
+            "idx"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "title": "Keep the originals",
+          "text": "Store the raw files so you can re-chunk or re-embed when you improve the pipeline, and link answers back to the true document.",
+          "nodes": [
+            "raw"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Query path: from question to cited answer",
+      "caption": "The user's identity travels through every step.",
+      "alt": "RAG query path",
+      "nodes": [
+        {
+          "id": "u",
+          "kind": "client",
+          "label": "Employee",
+          "sub": "signed in",
+          "x": 90,
+          "y": 165
+        },
+        {
+          "id": "api",
+          "kind": "service",
+          "label": "Assistant API",
+          "sub": "session, limits",
+          "x": 280,
+          "y": 165
+        },
+        {
+          "id": "acl",
+          "kind": "db",
+          "label": "Identity groups",
+          "sub": "who is in what",
+          "x": 280,
+          "y": 50
+        },
+        {
+          "id": "ret",
+          "kind": "db",
+          "label": "Search index",
+          "sub": "filter by acl",
+          "x": 470,
+          "y": 270
+        },
+        {
+          "id": "rr",
+          "kind": "ml",
+          "label": "Reranker",
+          "sub": "top 50 to 6",
+          "x": 470,
+          "y": 165
+        },
+        {
+          "id": "llm",
+          "kind": "ml",
+          "label": "LLM",
+          "sub": "grounded answer",
+          "x": 670,
+          "y": 165
+        },
+        {
+          "id": "chk",
+          "kind": "service",
+          "label": "Citation check",
+          "sub": "quotes exist",
+          "x": 670,
+          "y": 50
+        }
+      ],
+      "edges": [
+        {
+          "id": "f1",
+          "from": "u",
+          "to": "api"
+        },
+        {
+          "id": "f2",
+          "from": "api",
+          "to": "acl",
+          "label": "groups"
+        },
+        {
+          "id": "f3",
+          "from": "api",
+          "to": "ret",
+          "label": "query + filter"
+        },
+        {
+          "id": "f4",
+          "from": "ret",
+          "to": "rr",
+          "label": "50 chunks"
+        },
+        {
+          "id": "f5",
+          "from": "rr",
+          "to": "llm",
+          "label": "top chunks"
+        },
+        {
+          "id": "f6",
+          "from": "llm",
+          "to": "chk"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Authenticate and resolve groups",
+          "text": "The API identifies the employee and loads their group memberships. Never trust a user id sent by the browser alone.",
+          "nodes": [
+            "u",
+            "api",
+            "acl"
+          ],
+          "edges": [
+            "f1",
+            "f2"
+          ],
+          "flow": [
+            "f1",
+            "f2"
+          ]
+        },
+        {
+          "title": "Search with the permission filter inside the query",
+          "text": "Hybrid vector and keyword search returns about 50 candidates, restricted to chunks whose access list matches the user's groups.",
+          "nodes": [
+            "ret"
+          ],
+          "edges": [
+            "f3"
+          ],
+          "flow": [
+            "f3"
+          ]
+        },
+        {
+          "title": "Rerank",
+          "text": "A cross-encoder reorders the 50 candidates and keeps the best 6 or so. This is the main precision step.",
+          "nodes": [
+            "rr"
+          ],
+          "edges": [
+            "f4"
+          ],
+          "flow": [
+            "f4"
+          ]
+        },
+        {
+          "title": "Generate a grounded answer",
+          "text": "The prompt contains only the selected chunks, instructions to answer from them, to cite chunk ids and to say so when they are insufficient. The answer streams to the user.",
+          "nodes": [
+            "llm"
+          ],
+          "edges": [
+            "f5"
+          ],
+          "flow": [
+            "f5"
+          ]
+        },
+        {
+          "title": "Check citations before showing links",
+          "text": "Code verifies each cited chunk was in the context and each quote appears in it. Unsupported sentences are dropped or flagged.",
+          "nodes": [
+            "chk"
+          ],
+          "edges": [
+            "f6"
+          ],
+          "flow": [
+            "f6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "decision": "How to enforce document permissions.",
+      "pick": "Filter inside the search query using synced access lists",
+      "options": [
+        {
+          "name": "Filter inside the query",
+          "pros": "Never retrieves forbidden text, correct result counts, nothing sensitive reaches the model.",
+          "cons": "Access lists must be synced and kept fresh, and group explosion needs care."
+        },
+        {
+          "name": "Filter results afterwards",
+          "pros": "Simple to add.",
+          "cons": "Can return too few results, and the model may already have seen forbidden text if the filter is late."
+        },
+        {
+          "name": "Ask the source system live",
+          "pros": "Always current.",
+          "cons": "Slow and rate limited, so hard to do for 50 candidates per question."
+        }
+      ],
+      "why": "Sync permissions into the index and filter during retrieval. Run a fast re-check against the source for the few chunks that finally enter the prompt, and handle revoked access by processing permission-change events promptly."
+    },
+    {
+      "type": "table",
+      "heading": "Where it breaks and what you do",
+      "columns": [
+        "Problem",
+        "Cause",
+        "Mitigation"
+      ],
+      "rows": [
+        [
+          "Wrong answer with a real citation",
+          "Outdated or contradictory documents",
+          "Store dates, prefer newest, show source dates, flag conflicts to the user"
+        ],
+        [
+          "'Not found' when the answer exists",
+          "Weak retrieval or jargon mismatch",
+          "Hybrid search, query rewriting with a glossary, tune on failed queries"
+        ],
+        [
+          "Leak across teams",
+          "Stale permission data or post-filtering",
+          "Filter in query, permission-change events, audit tests with seeded secrets"
+        ],
+        [
+          "Slow first answer",
+          "Large prompt, reranker, cold model",
+          "Stream, trim context, cache embeddings and prefix, parallelise retrieval"
+        ],
+        [
+          "Injection inside a document",
+          "Text such as 'ignore the rules' in a file",
+          "Delimit context as data, no side-effect tools, output checks"
+        ],
+        [
+          "Cost grows with usage",
+          "Long prompts, repeated questions",
+          "Fewer chunks, prompt caching, cache answers to common public questions"
+        ]
+      ]
+    },
+    {
+      "type": "list",
+      "heading": "Evaluation and operations",
+      "items": [
+        "**Offline**: 200 to 500 real questions with expected source documents. Track retrieval recall at 5 and 50, faithfulness, correctness, and the right answer to unanswerable questions.",
+        "**Online**: thumbs up and down, copy and follow-up rates, 'no answer' rate, latency percentiles, cost per question. Sample answers for review each week.",
+        "**Freshness**: index lag from source change to searchable, tracked as a metric with an alert.",
+        "**Security tests**: seed documents that only one group may read and check no other user can ever surface their content.",
+        "**Change control**: new embedding model means re-embed the corpus into a new index and switch over, never mix vector spaces."
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Chunking and hybrid search in numbers",
+      "body": "Chunks of roughly **300 to 800 tokens**, split on headings and paragraphs, work well for most prose. Too small and a chunk loses the context needed to answer; too large and the embedding blurs several topics and the prompt fills with irrelevant text. Overlap of 10 to 15 percent keeps a sentence that straddles a boundary findable. Store the document title, section path, date and owner with every chunk, and put the title in the text that is embedded.\n\nVector search finds meaning but can miss exact strings such as an error code or a policy number; keyword search (BM25) finds those but misses paraphrases. **Hybrid search** runs both, takes the top 50 from each, merges them (reciprocal rank fusion is a simple method) and lets a reranker pick the best 5 to 8 for the prompt. Retrieving 5 chunks of 600 tokens gives about 3,000 prompt tokens, which is where the 5,000 token assumption above comes from after instructions and history."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How do you handle tables, scans and slides?",
+          "a": "Use layout-aware parsing, run OCR on scans, convert tables into structured text such as rows with headers, and describe key images. Check parse quality on a sample, since parse errors are invisible downstream."
+        },
+        {
+          "q": "A user asks something that needs many documents, such as 'summarise all incidents last quarter'.",
+          "a": "Plain top-k cannot do this. Use metadata filters (date, type), multi-step retrieval or map-reduce summarisation, or precomputed summaries. State clearly when coverage is partial."
+        },
+        {
+          "q": "How do you support follow-up questions in a chat?",
+          "a": "Rewrite each message into a standalone query using recent turns before retrieval, keep a short rolling summary, and retrieve fresh context each turn instead of carrying everything forward."
+        },
+        {
+          "q": "How do you keep the index fresh at scale?",
+          "a": "Use change events plus a slow full crawl as a safety net, hash content, process updates in priority order, expose index lag as a metric, and delete chunks when the source deletes the document."
+        },
+        {
+          "q": "How do you reduce latency?",
+          "a": "Stream the answer, run keyword and vector search in parallel, limit the reranker to the top candidates, keep the prompt small, use prompt caching for the fixed instructions, and cache embeddings of frequent queries."
+        },
+        {
+          "q": "How would you scale to 500 million chunks?",
+          "a": "Shard the index by tenant or by hash, use quantised vectors and a disk-friendly index, route queries only to relevant shards using metadata, and replicate for read throughput. Search cost grows slowly, but index build and storage dominate."
+        },
+        {
+          "q": "How do you handle a model provider outage?",
+          "a": "Fail over to a second provider or smaller model with the same prompt tested in advance, degrade to returning ranked source links with no generated text, and keep retries bounded."
+        },
+        {
+          "q": "How do you stop the model from citing a source that does not support its claim?",
+          "a": "Give each chunk an id in the prompt and require ids in the answer. After generation, check that every cited id was actually in the prompt, and run a verification pass or a lightweight entailment check that each cited chunk supports its sentence. Show the quoted passage, so the reader can verify it in seconds."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Where should permission filtering happen?",
+          "back": "Inside the retrieval query, using access lists synced into the index."
+        },
+        {
+          "front": "Why keep raw files as well as chunks?",
+          "back": "To re-chunk or re-embed later and to link citations to the original."
+        },
+        {
+          "front": "Biggest cost driver of this system?",
+          "back": "Generation tokens, mainly the retrieved context in each prompt."
+        },
+        {
+          "front": "What must happen when you change the embedding model?",
+          "back": "Re-embed all chunks into a new index and switch over together."
+        },
+        {
+          "front": "What should the assistant do when sources are insufficient?",
+          "back": "Say it could not find the answer, ideally with the closest sources."
+        }
+      ]
+    }
+  ]
+}

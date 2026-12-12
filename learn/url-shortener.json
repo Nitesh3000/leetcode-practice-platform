@@ -1,0 +1,342 @@
+{
+ "title": "Design a URL shortener",
+ "track": "System design",
+ "kind": "design",
+ "level": "Medium",
+ "position": 1,
+ "summary": "Turn long links into short ones and redirect fast. The classic first design question, and a good test of how you reason about reads, writes and keys.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "What the interviewer wants to hear first",
+   "body": "Start by pinning the problem down before drawing anything. Ask: how many new links per day, how many redirects per day, do links expire, can users pick their own alias, do we need click analytics?\n\nA sensible set of answers for this lesson: **100 million new links a month**, reads outnumber writes **100 to 1**, links live for 5 years, aliases are optional, analytics is a nice extra."
+  },
+  {
+   "type": "calc",
+   "heading": "Back-of-envelope numbers",
+   "inputs": [
+    {
+     "id": "newpm",
+     "label": "New links per month",
+     "value": 100000000
+    },
+    {
+     "id": "ratio",
+     "label": "Reads per write",
+     "value": 100
+    },
+    {
+     "id": "years",
+     "label": "Retention in years",
+     "value": 5
+    },
+    {
+     "id": "bytes",
+     "label": "Bytes stored per link",
+     "value": 500
+    }
+   ],
+   "outputs": [
+    {
+     "id": "wps",
+     "label": "Writes per second",
+     "formula": "newpm / 30 / 24 / 3600",
+     "fmt": "num"
+    },
+    {
+     "label": "Redirects per second",
+     "formula": "wps * ratio",
+     "fmt": "num",
+     "note": "Peak is usually 2 to 3 times the average, so size for that."
+    },
+    {
+     "id": "total",
+     "label": "Links stored in total",
+     "formula": "newpm * 12 * years",
+     "fmt": "num"
+    },
+    {
+     "label": "Storage needed",
+     "formula": "total * bytes",
+     "fmt": "bytes",
+     "note": "Small enough for one machine's disk, but not for one machine's traffic."
+    }
+   ]
+  },
+  {
+   "type": "diagram",
+   "heading": "The request path",
+   "caption": "Press Play, or click the numbered dots to jump around.",
+   "alt": "URL shortener architecture",
+   "nodes": [
+    {
+     "id": "c",
+     "kind": "client",
+     "label": "Browser",
+     "x": 70,
+     "y": 150
+    },
+    {
+     "id": "lb",
+     "kind": "lb",
+     "label": "Load balancer",
+     "x": 250,
+     "y": 150
+    },
+    {
+     "id": "api",
+     "kind": "service",
+     "label": "Link service",
+     "sub": "stateless",
+     "x": 430,
+     "y": 150
+    },
+    {
+     "id": "cache",
+     "kind": "cache",
+     "label": "Cache",
+     "sub": "hot links",
+     "x": 640,
+     "y": 60
+    },
+    {
+     "id": "db",
+     "kind": "db",
+     "label": "Link store",
+     "sub": "key to URL",
+     "x": 640,
+     "y": 150
+    },
+    {
+     "id": "idg",
+     "kind": "service",
+     "label": "ID generator",
+     "x": 430,
+     "y": 260
+    },
+    {
+     "id": "an",
+     "kind": "queue",
+     "label": "Click events",
+     "x": 640,
+     "y": 260
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "c",
+     "to": "lb"
+    },
+    {
+     "id": "e2",
+     "from": "lb",
+     "to": "api"
+    },
+    {
+     "id": "e3",
+     "from": "api",
+     "to": "cache",
+     "label": "1. lookup"
+    },
+    {
+     "id": "e4",
+     "from": "api",
+     "to": "db",
+     "label": "2. on miss"
+    },
+    {
+     "id": "e5",
+     "from": "api",
+     "to": "idg",
+     "label": "new id"
+    },
+    {
+     "id": "e6",
+     "from": "api",
+     "to": "an",
+     "label": "async"
+    }
+   ],
+   "steps": [
+    {
+     "title": "A user opens a short link",
+     "text": "The browser asks for `sho.rt/aZ3k9Q`. The request goes to a load balancer so many identical service copies can share the traffic.",
+     "nodes": [
+      "c",
+      "lb",
+      "api"
+     ],
+     "edges": [
+      "e1",
+      "e2"
+     ],
+     "flow": [
+      "e1",
+      "e2"
+     ]
+    },
+    {
+     "title": "Look in the cache first",
+     "text": "Most traffic goes to a small set of popular links, so a cache answers the bulk of redirects without touching the database.",
+     "nodes": [
+      "cache"
+     ],
+     "edges": [
+      "e3"
+     ],
+     "flow": [
+      "e3"
+     ]
+    },
+    {
+     "title": "Fall back to the store",
+     "text": "On a cache miss the service reads the key from the link store, fills the cache, and replies with an HTTP redirect.",
+     "nodes": [
+      "db"
+     ],
+     "edges": [
+      "e4"
+     ],
+     "flow": [
+      "e4"
+     ]
+    },
+    {
+     "title": "Creating a link needs a unique key",
+     "text": "A separate ID generator hands out unique numbers that the service turns into a 7 character base62 string. Nothing has to check for collisions.",
+     "nodes": [
+      "idg"
+     ],
+     "edges": [
+      "e5"
+     ],
+     "flow": [
+      "e5"
+     ]
+    },
+    {
+     "title": "Count clicks off the hot path",
+     "text": "Clicks are pushed to a queue and processed later. The redirect never waits for analytics.",
+     "nodes": [
+      "an"
+     ],
+     "edges": [
+      "e6"
+     ],
+     "flow": [
+      "e6"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "tradeoff",
+   "heading": "How to make the short key",
+   "decision": "Seven base62 characters give 62^7, about 3.5 trillion keys. The question is how to pick one.",
+   "pick": "Counter, then base62",
+   "options": [
+    {
+     "name": "Hash the URL",
+     "pros": "No shared state. The same URL always gives the same key.",
+     "cons": "Collisions need a check and retry. Two users cannot have different aliases for one URL."
+    },
+    {
+     "name": "Counter, then base62",
+     "pros": "No collisions at all. Keys are short and predictable in length.",
+     "cons": "The counter is shared state. Sequential keys are guessable, so scramble the number or add a secret offset."
+    },
+    {
+     "name": "Random string",
+     "pros": "Not guessable, simple to explain.",
+     "cons": "Needs a uniqueness check on every write, which gets slower as the table fills."
+    }
+   ],
+   "why": "Splitting the counter into ranges per service instance (instance A takes 1 to 1,000,000, B takes the next range) removes the single hot counter without bringing collisions back."
+  },
+  {
+   "type": "text",
+   "heading": "Worked example: from counter to key",
+   "body": "Counter value 125 in base62 (digits, then a to z, then A to Z) is `21`, because 125 = 2 x 62 + 1. A counter of 3.5 trillion needs 7 characters. After one year at 100 million links a month the counter is only about 1.2 billion, which is `1jd4OI` in 6 characters, so early keys are shorter unless you pad them to a fixed length.\n\nSequential keys are guessable, so run the counter through a reversible scrambling step (for example multiply by a large odd number modulo 62^7) before encoding. That hides the order without introducing collisions."
+  },
+  {
+   "type": "table",
+   "heading": "301 or 302?",
+   "columns": [
+    "Status",
+    "Browser behaviour",
+    "Use it when"
+   ],
+   "rows": [
+    [
+     "**301** moved permanently",
+     "Browser and search engines cache it forever",
+     "You want the lowest load and never need per-click analytics"
+    ],
+    [
+     "**302** found (temporary)",
+     "Browser asks the server every time",
+     "You count clicks, allow link edits or expiry"
+    ]
+   ]
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Common trap",
+   "body": "Do not say the database is the bottleneck without numbers. At the redirect rate above, one cache node and a few service copies are enough, and the database mostly sees misses."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-up questions you should expect",
+   "items": [
+    {
+     "q": "How do you stop one user from filling the system with links?",
+     "a": "Put a rate limit per account and per IP in front of the create endpoint. A token bucket is the usual choice, see the rate limiter lesson."
+    },
+    {
+     "q": "How would you expire links?",
+     "a": "Store an expiry time with the link. Check it on read and treat an expired link as missing. Delete expired rows in a slow background job, not on the request path."
+    },
+    {
+     "q": "What if the cache goes down?",
+     "a": "Requests fall through to the database, which is slower but correct. Keep a second cache node, and warm the cache gradually so a restart does not send every request to the database at once."
+    },
+    {
+     "q": "How do you scale the link store?",
+     "a": "Shard by the key so each lookup goes to one shard. Add read replicas for hot shards. Since keys never change after creation, replication lag is harmless for reads."
+    },
+    {
+     "q": "How do you prevent abuse such as phishing links?",
+     "a": "Check new URLs against a blocklist, scan asynchronously, and allow users to report a link. A flagged link is disabled in the store and evicted from the cache."
+    },
+    {
+     "q": "A custom alias is already taken. How do you handle it?",
+     "a": "Insert with a unique constraint on the key and return a clear conflict error to the user when the insert fails. Check first only as a convenience, because another request can take the alias between the check and the insert."
+    },
+    {
+     "q": "Why does 7 characters give enough room when 100 million links a month is only 6 billion over 5 years?",
+     "a": "The key space of 3.5 trillion is about 580 times larger than the 6 billion links needed, so there is room to spare. That spare room is what lets you avoid collisions with random or scrambled keys and leaves capacity for growth."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "How many keys do 7 base62 characters give?",
+     "back": "62^7, about 3.5 trillion."
+    },
+    {
+     "front": "Which redirect status lets you count every click?",
+     "back": "302, because browsers do not cache it."
+    },
+    {
+     "front": "Why can the redirect path skip the database most of the time?",
+     "back": "A small set of links gets most traffic, and a cache serves them."
+    }
+   ]
+  }
+ ]
+}

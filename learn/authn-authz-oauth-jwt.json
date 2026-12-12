@@ -1,0 +1,300 @@
+{
+  "title": "Authentication and authorization: sessions, OAuth and JWT",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 301,
+  "summary": "Who are you (authentication) versus what may you do (authorization). Server sessions against signed tokens, the OAuth 2.0 authorization code flow, and the mistakes that make JWTs unsafe.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Two different questions",
+      "body": "**Authentication** (authn) proves who the caller is. **Authorization** (authz) decides what that caller may do. A login form is authn. Checking that user 42 may edit document 7 is authz, and it must run on every request, on the server, never only in the UI.\n\nOAuth 2.0 is an **authorization** framework: it lets an app act on a user's behalf without learning their password. OpenID Connect (OIDC) adds an identity layer on top, so it can also say who the user is."
+    },
+    {
+      "type": "table",
+      "heading": "Server sessions or self-contained tokens",
+      "columns": [
+        "Aspect",
+        "Session id in a cookie",
+        "Signed token (JWT)"
+      ],
+      "rows": [
+        [
+          "What the client holds",
+          "Random opaque id",
+          "Signed claims: subject, expiry, roles"
+        ],
+        [
+          "Server state",
+          "Lookup in a session store such as Redis on every request",
+          "None, only the signing key to verify"
+        ],
+        [
+          "Revoke now",
+          "Delete the session, instant",
+          "Hard. Token is valid until it expires unless you keep a deny list"
+        ],
+        [
+          "Scaling",
+          "Shared store needed, one extra hop",
+          "Any service can verify without a call"
+        ],
+        [
+          "Best for",
+          "Browser apps with one backend",
+          "Service to service calls, short-lived access across many services"
+        ]
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "OAuth 2.0 authorization code flow",
+      "caption": "The password never reaches the app. The app only receives a short code, then swaps it for tokens on a back channel.",
+      "alt": "OAuth authorization code flow",
+      "nodes": [
+        {
+          "id": "usr",
+          "kind": "client",
+          "label": "User browser",
+          "x": 70,
+          "y": 80
+        },
+        {
+          "id": "app",
+          "kind": "service",
+          "label": "Client app",
+          "sub": "wants access",
+          "x": 70,
+          "y": 260
+        },
+        {
+          "id": "as",
+          "kind": "service",
+          "label": "Auth server",
+          "sub": "login, consent",
+          "x": 460,
+          "y": 80
+        },
+        {
+          "id": "tok",
+          "kind": "service",
+          "label": "Token endpoint",
+          "x": 460,
+          "y": 260
+        },
+        {
+          "id": "api",
+          "kind": "external",
+          "label": "Resource API",
+          "sub": "validates token",
+          "x": 700,
+          "y": 170
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "usr",
+          "to": "as",
+          "label": "1. redirect"
+        },
+        {
+          "id": "e2",
+          "from": "as",
+          "to": "app",
+          "label": "2. code"
+        },
+        {
+          "id": "e3",
+          "from": "app",
+          "to": "tok",
+          "label": "3. code + verifier"
+        },
+        {
+          "id": "e4",
+          "from": "tok",
+          "to": "app",
+          "label": "4. tokens"
+        },
+        {
+          "id": "e5",
+          "from": "app",
+          "to": "api",
+          "label": "5. bearer"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Redirect to the auth server",
+          "text": "The app sends the browser to the auth server with its client id, requested scopes, a random `state` value and a PKCE challenge. The user logs in there, not in the app.",
+          "nodes": [
+            "usr",
+            "as"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "User consents, code comes back",
+          "text": "After consent the auth server redirects the browser to the app with a one-time authorization code. The code alone is useless.",
+          "nodes": [
+            "app"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Swap the code for tokens",
+          "text": "The app calls the token endpoint directly, proving it with the PKCE code verifier (and a client secret if it is a confidential server app).",
+          "nodes": [
+            "tok"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Tokens are issued",
+          "text": "The app receives a short-lived access token, often a refresh token, and for OIDC an ID token describing the user.",
+          "nodes": [],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Call the API",
+          "text": "The app sends the access token in an Authorization header. The API checks the signature, expiry, audience and scopes, then serves the request.",
+          "nodes": [
+            "api"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "heading": "Anatomy of a JWT",
+      "items": [
+        "Three base64url parts joined by dots: **header** (algorithm, key id), **payload** (claims) and **signature**.",
+        "Common claims: `iss` issuer, `sub` subject, `aud` audience, `exp` expiry, `iat` issued at, plus scopes or roles.",
+        "A JWT is **signed, not encrypted**. Anyone holding it can read the payload, so never put secrets in it.",
+        "Verification must check the signature, `exp`, `iss` and `aud`, against an algorithm you chose, not the one the token claims."
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "JWT pitfalls interviewers probe",
+      "body": "Accepting `alg: none` or letting the token pick the algorithm (including switching RS256 to HS256 using the public key as the secret). Skipping the audience check. Very long expiry with no revocation path. Storing tokens in localStorage where any XSS can read them. Treating claims as fresh when a user's role changed an hour ago."
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Where a browser app keeps its token",
+      "decision": "The token must survive page loads but should be hard to steal.",
+      "pick": "HttpOnly cookie",
+      "options": [
+        {
+          "name": "HttpOnly, Secure, SameSite cookie",
+          "pros": "JavaScript cannot read it, so XSS cannot exfiltrate it. Sent automatically.",
+          "cons": "Automatic sending invites CSRF, so you need SameSite and a CSRF token for unsafe methods."
+        },
+        {
+          "name": "localStorage plus Authorization header",
+          "pros": "No CSRF risk, easy for single-page apps and APIs on other origins.",
+          "cons": "Any injected script can steal the token and use it elsewhere."
+        }
+      ],
+      "why": "For a first-party web app, an HttpOnly SameSite cookie holding a session id or short token is the safer default. Keep access tokens short (5 to 15 minutes) and rotate refresh tokens."
+    },
+    {
+      "type": "code",
+      "heading": "What a decoded access token looks like",
+      "caption": "Payload of a typical short-lived access token. The signature is a third part and is not shown. Anyone can read these fields, so no secrets belong here.",
+      "code": "{\n  \"iss\": \"https://auth.example.com\",\n  \"sub\": \"user_42\",\n  \"aud\": \"orders-api\",\n  \"scope\": \"orders:read orders:write\",\n  \"iat\": 1760000000,\n  \"exp\": 1760000600\n}"
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How do you revoke a JWT?",
+          "a": "Keep access tokens short, and revoke the refresh token so no new ones are issued. For instant revocation keep a small deny list of token ids checked by services, or use opaque tokens with introspection at the cost of a lookup."
+        },
+        {
+          "q": "What is PKCE and why use it?",
+          "a": "The client creates a random verifier and sends only its hash with the request. When swapping the code, it sends the verifier. A thief who intercepts the code cannot redeem it. It is now recommended for all clients, not only mobile and single-page apps."
+        },
+        {
+          "q": "What is the `state` parameter for?",
+          "a": "It binds the response to the request that started it, so an attacker cannot trick a user into completing a flow the attacker started. It defends against CSRF on the redirect."
+        },
+        {
+          "q": "Authentication versus authorization in OAuth?",
+          "a": "An access token says what the app may do, not who the user is. Use OIDC and its ID token for login. Do not treat possession of an access token as proof of identity."
+        },
+        {
+          "q": "Why store password hashes with bcrypt, scrypt or Argon2?",
+          "a": "They are deliberately slow and salted, which makes offline guessing expensive. A fast hash such as plain SHA-256 can be brute forced at billions per second."
+        },
+        {
+          "q": "RBAC or ABAC?",
+          "a": "Role-based is simple and fits stable job functions. Attribute-based decides on user, resource and context (department, owner, time) and handles fine-grained rules, at the cost of harder reasoning and auditing."
+        },
+        {
+          "q": "How do services trust each other internally?",
+          "a": "Mutual TLS gives each service a verified identity, and short-lived tokens carry the end user's identity and scopes. Check authorization at every service, not only the gateway."
+        },
+        {
+          "q": "What is refresh token rotation?",
+          "a": "Every refresh returns a new refresh token and invalidates the old one. If an old token is presented again, someone has stolen and replayed it, so the server revokes the whole token family and forces a new login."
+        },
+        {
+          "q": "Why is an unvalidated redirect URI dangerous?",
+          "a": "If the auth server accepts any redirect URI, an attacker can receive the authorization code. Register exact redirect URIs and compare them as exact strings."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Is a JWT encrypted?",
+          "back": "No. It is signed. The payload is readable by anyone who has it."
+        },
+        {
+          "front": "What does the authorization code flow protect?",
+          "back": "The user's password and the tokens: the app only sees a code in the browser and exchanges it on a back channel."
+        },
+        {
+          "front": "Main downside of stateless tokens?",
+          "back": "Revocation. They stay valid until expiry unless you add state."
+        },
+        {
+          "front": "Which JWT checks are mandatory?",
+          "back": "Signature with an expected algorithm, exp, iss and aud."
+        }
+      ]
+    }
+  ]
+}

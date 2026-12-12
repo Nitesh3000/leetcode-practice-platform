@@ -1,0 +1,82 @@
+{
+  "title": "Probability and Bayesian thinking for ML",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 651,
+  "summary": "The probability behind classical machine learning: Bayes rule, maximum likelihood versus MAP, naive Bayes, the distributions you meet most, and what expectation and independence really say.",
+  "blocks": [
+    {"type": "text", "heading": "Why this is asked", "body": "Many ML interview questions are probability in disguise. Why does logistic regression use log loss, what does regularisation mean in a Bayesian view, why is naive Bayes called naive. If you can move between a loss function and a probability model, you can answer all of them.\n\nThe central habit: write down what is random, what is observed, and what you want. Then Bayes rule connects them."},
+    {"type": "diagram", "heading": "Bayes rule as an update", "caption": "Press Play to see belief combine with evidence.", "alt": "Bayesian update from prior and data to posterior, MAP estimate and prediction", "nodes": [
+      {"id": "pr", "kind": "db", "label": "Prior", "sub": "belief before", "x": 100, "y": 70},
+      {"id": "da", "kind": "client", "label": "Data", "sub": "what we saw", "x": 100, "y": 270},
+      {"id": "li", "kind": "ml", "label": "Likelihood", "sub": "P(data | theta)", "x": 290, "y": 170},
+      {"id": "po", "kind": "ml", "label": "Posterior", "sub": "belief after", "x": 480, "y": 170},
+      {"id": "mp", "kind": "service", "label": "MAP estimate", "sub": "posterior peak", "x": 670, "y": 70},
+      {"id": "pd", "kind": "service", "label": "Prediction", "sub": "average over theta", "x": 670, "y": 270}
+    ], "edges": [
+      {"id": "e1", "from": "pr", "to": "li", "label": "weight"},
+      {"id": "e2", "from": "da", "to": "li", "label": "evidence"},
+      {"id": "e3", "from": "li", "to": "po", "label": "normalise"},
+      {"id": "e4", "from": "po", "to": "mp"},
+      {"id": "e5", "from": "po", "to": "pd"}
+    ], "steps": [
+      {"title": "Start with a prior", "text": "The prior encodes what you believe about a parameter before seeing data, for example that a coin is probably close to fair.", "nodes": ["pr"], "edges": [], "flow": []},
+      {"title": "Bring in the data", "text": "The data enters through the likelihood: how probable the observed data is for each possible parameter value.", "nodes": ["da", "li"], "edges": ["e1", "e2"], "flow": ["e1", "e2"]},
+      {"title": "Form the posterior", "text": "Posterior is proportional to likelihood times prior. Normalising so it sums to one gives the updated belief.", "nodes": ["po"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Point estimate: MAP", "text": "Taking the single most probable parameter gives the maximum a posteriori estimate. With a flat prior it equals maximum likelihood.", "nodes": ["mp"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Full Bayesian prediction", "text": "Rather than one value, average predictions over the whole posterior. This carries uncertainty into the answer.", "nodes": ["pd"], "edges": ["e5"], "flow": ["e5"]}
+    ]},
+    {"type": "calc", "heading": "The classic base rate question", "inputs": [
+      {"id": "prev", "label": "Prevalence (prior)", "value": 0.01},
+      {"id": "sens", "label": "True positive rate", "value": 0.99},
+      {"id": "fpr", "label": "False positive rate", "value": 0.05}
+    ], "outputs": [
+      {"id": "tp", "label": "P(positive and sick)", "formula": "prev * sens", "fmt": "num"},
+      {"id": "fp", "label": "P(positive and healthy)", "formula": "(1 - prev) * fpr", "fmt": "num"},
+      {"label": "P(sick given positive)", "formula": "tp / (tp + fp)", "fmt": "num", "note": "About 0.167, not 0.99. A rare condition means most positives are false alarms. Ignoring the prior is the base rate fallacy."}
+    ]},
+    {"type": "table", "heading": "MLE and MAP side by side", "columns": ["Aspect", "Maximum likelihood (MLE)", "Maximum a posteriori (MAP)"], "rows": [
+      ["Maximises", "P(data given theta)", "P(data given theta) times P(theta)"],
+      ["Uses a prior", "No", "Yes"],
+      ["Equivalent loss", "Negative log likelihood, for example squared error with Gaussian noise", "Same loss plus a penalty from the prior"],
+      ["Gaussian prior on weights", "Not applicable", "Gives L2 regularisation (ridge)"],
+      ["Laplace prior on weights", "Not applicable", "Gives L1 regularisation (lasso)"],
+      ["Small data", "Can overfit, for example 3 heads in 3 tosses gives p = 1", "Prior pulls the estimate toward reasonable values"],
+      ["Large data", "Good", "Approaches MLE as data swamps the prior"]
+    ]},
+    {"type": "text", "heading": "Naive Bayes in one view", "body": "Naive Bayes classifies by picking the class with the highest posterior, P(class given features), which is proportional to P(class) times the product of P(feature given class). The product is valid only if features are conditionally independent given the class. That is rarely true, which is why it is called naive.\n\nIt still works well for text and other high-dimensional sparse data, because it needs very few parameters, trains in one counting pass and its ranking of classes is often right even when the probabilities are poorly calibrated. Use Laplace smoothing (add a small count to every feature) so one unseen word does not zero the whole product, and add log probabilities instead of multiplying to avoid underflow."},
+    {"type": "table", "heading": "Distributions you should recognise", "columns": ["Distribution", "Models", "Mean and variance", "Where it shows up"], "rows": [
+      ["Bernoulli(p)", "One yes or no trial", "p and p(1-p)", "Binary labels, click or no click"],
+      ["Binomial(n, p)", "Count of successes in n trials", "np and np(1-p)", "Conversions out of visitors"],
+      ["Poisson(lambda)", "Events in a fixed interval", "lambda and lambda", "Requests per second, rare counts"],
+      ["Gaussian(mu, sigma squared)", "Sums of many small effects", "mu and sigma squared", "Noise, weight priors, features after scaling"],
+      ["Uniform(a, b)", "No preference in a range", "(a+b)/2 and (b-a) squared over 12", "Random initialisation, flat priors"],
+      ["Beta(a, b)", "A probability between 0 and 1", "a/(a+b)", "Prior for a rate, conjugate to Bernoulli"],
+      ["Categorical / Multinomial", "One or many draws from k classes", "Per-class counts", "Softmax outputs, word counts"]
+    ]},
+    {"type": "columns", "heading": "Facts that get tested", "columns": [
+      {"title": "Expectation and variance", "items": ["Expectation is linear: E[aX + bY] = aE[X] + bE[Y], even when X and Y are dependent", "Variance of a sum adds only if variables are uncorrelated", "Var(X) = E[X squared] minus E[X] squared", "Averaging n independent samples shrinks variance by n"]},
+      {"title": "Independence", "items": ["Independent: P(A and B) = P(A)P(B)", "Conditionally independent: independent once C is known", "Independent implies uncorrelated, but not the reverse", "Conditional independence can hold when plain independence does not, and vice versa"]}
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Likelihood is not probability of the parameter", "body": "The likelihood P(data given theta) is a function of theta that need not sum to one over theta. Turning it into a statement about theta needs a prior. Confusing P(A given B) with P(B given A) is the single most common error here."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "State Bayes rule and say what each term means.", "a": "P(theta given data) = P(data given theta) times P(theta) divided by P(data). Posterior equals likelihood times prior over the evidence, the evidence being a normalising constant."},
+      {"q": "How does regularisation relate to a prior?", "a": "Minimising loss plus an L2 penalty is MAP estimation with a Gaussian prior on the weights. An L1 penalty corresponds to a Laplace prior, which favours exact zeros."},
+      {"q": "Why does naive Bayes work despite the false independence assumption?", "a": "Classification needs only the correct ranking of classes, not exact probabilities. Correlated features distort the numbers, but often not the winner. It also has low variance with few parameters."},
+      {"q": "What happens when a word never appeared with a class in training?", "a": "Its probability is zero and wipes out the product. Laplace smoothing adds a pseudo-count to every feature so no probability is zero."},
+      {"q": "Why is log loss the loss for logistic regression?", "a": "It is the negative log likelihood of a Bernoulli model with probability given by the sigmoid. Minimising it is maximum likelihood."},
+      {"q": "Why might you prefer a full Bayesian approach, and why is it rarely used at scale?", "a": "It gives calibrated uncertainty and handles small data well. The posterior is usually intractable, needing sampling or approximations that are expensive for large models."},
+      {"q": "What is a conjugate prior?", "a": "A prior whose posterior is in the same family, giving a closed-form update. Beta with Bernoulli data is the standard example: add successes to a and failures to b."},
+      {"q": "The law of large numbers and the central limit theorem: what is the difference?", "a": "The law says the sample mean converges to the true mean. The central limit theorem says the distribution of that mean, scaled by the square root of n, approaches a Gaussian, which underlies confidence intervals."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Write Bayes rule.", "back": "Posterior = likelihood times prior divided by evidence."},
+      {"front": "Which prior on weights gives L2 regularisation?", "back": "A zero-mean Gaussian prior."},
+      {"front": "What is naive about naive Bayes?", "back": "It assumes features are independent given the class."},
+      {"front": "What does Laplace smoothing fix?", "back": "Zero probabilities from features never seen with a class."},
+      {"front": "When are MLE and MAP nearly equal?", "back": "With a lot of data or a flat prior."},
+      {"front": "Which distribution fits counts of events per interval?", "back": "Poisson."}
+    ]}
+  ]
+}

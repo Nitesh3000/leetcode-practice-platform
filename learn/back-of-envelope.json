@@ -1,0 +1,452 @@
+{
+  "title": "Back-of-envelope estimation",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Starter",
+  "position": 101,
+  "summary": "Quick, defensible arithmetic for system design: the latency numbers worth memorising, and a repeatable way to go from users to QPS, storage and bandwidth.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask for numbers",
+      "body": "Estimation is not a maths test. It shows whether you can tell that a design is feasible, and where the pressure will be. \"One server handles this\" and \"we need a thousand shards\" lead to very different designs, and only a rough number tells them apart.\n\nGet within a factor of two or three, state your assumptions out loud, round aggressively, and keep units attached. A wrong assumption that you stated can be corrected in seconds; a silent one cannot."
+    },
+    {
+      "type": "table",
+      "heading": "Latency numbers worth knowing",
+      "columns": [
+        "Operation",
+        "Rough time",
+        "Mental model"
+      ],
+      "rows": [
+        [
+          "Read from CPU cache (L1)",
+          "about 1 ns",
+          "Free"
+        ],
+        [
+          "Read from main memory",
+          "about 100 ns",
+          "Fast, but 100x an L1 hit"
+        ],
+        [
+          "Send 1 KB over a fast network inside a data centre",
+          "a few microseconds",
+          "Network is cheap, round trips are not"
+        ],
+        [
+          "SSD random read",
+          "roughly 100 microseconds",
+          "1000x slower than memory"
+        ],
+        [
+          "Round trip within one data centre",
+          "about 0.5 ms",
+          "Each service hop costs this"
+        ],
+        [
+          "Spinning disk seek",
+          "about 10 ms",
+          "Avoid random I/O on spinning disks"
+        ],
+        [
+          "Round trip across a continent",
+          "about 70 to 150 ms",
+          "Bound by the speed of light in fibre"
+        ],
+        [
+          "Read 1 MB sequentially from memory",
+          "roughly 50 to 100 microseconds",
+          "Sequential beats random by a wide margin"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "tip",
+      "title": "How to use the table",
+      "body": "The ratios matter more than the digits. Memory beats SSD by about 1000x, SSD beats a cross-continent round trip by about 1000x. If a request makes 20 sequential calls to another region, no cache will save it."
+    },
+    {
+      "type": "diagram",
+      "heading": "The estimation pipeline",
+      "caption": "Each step feeds the next. Press Play.",
+      "alt": "From users to capacity estimate",
+      "nodes": [
+        {
+          "id": "u",
+          "kind": "client",
+          "label": "Users",
+          "sub": "DAU",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "r",
+          "kind": "service",
+          "label": "Daily requests",
+          "sub": "DAU x actions",
+          "x": 260,
+          "y": 150
+        },
+        {
+          "id": "q",
+          "kind": "service",
+          "label": "Average QPS",
+          "sub": "per day / 86400",
+          "x": 450,
+          "y": 70
+        },
+        {
+          "id": "p",
+          "kind": "lb",
+          "label": "Peak QPS",
+          "sub": "x 2 to 3",
+          "x": 640,
+          "y": 70
+        },
+        {
+          "id": "s",
+          "kind": "db",
+          "label": "Storage",
+          "sub": "records x size",
+          "x": 640,
+          "y": 230
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "u",
+          "to": "r",
+          "label": "x actions"
+        },
+        {
+          "id": "e2",
+          "from": "r",
+          "to": "q",
+          "label": "/ 86400"
+        },
+        {
+          "id": "e3",
+          "from": "q",
+          "to": "p",
+          "label": "x peak"
+        },
+        {
+          "id": "e4",
+          "from": "r",
+          "to": "s",
+          "label": "x bytes"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Start with users",
+          "text": "Pick daily active users, not total sign-ups. 100 million DAU is a reasonable large-product figure.",
+          "nodes": [
+            "u"
+          ],
+          "edges": [],
+          "focus": [
+            "u"
+          ]
+        },
+        {
+          "title": "Multiply by actions per user",
+          "text": "How many times does each user do the thing being designed? Reads and writes usually have different counts, so keep them separate.",
+          "nodes": [
+            "r"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Divide by seconds in a day",
+          "text": "A day has about 86,400 seconds, call it 100,000 for quick mental maths. That turns a daily total into an average rate.",
+          "nodes": [
+            "q"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Size for the peak, not the average",
+          "text": "Traffic is uneven. A peak of 2 to 3 times the average is a safe default; events and launches can be much higher.",
+          "nodes": [
+            "p"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Storage comes from the same counts",
+          "text": "Records created per day times bytes per record times retention gives disk. Multiply by a replication factor (often 3) for the real footprint.",
+          "nodes": [
+            "s"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "Worked example: a photo-sharing feed",
+      "inputs": [
+        {
+          "id": "dau",
+          "label": "Daily active users",
+          "value": 100000000
+        },
+        {
+          "id": "views",
+          "label": "Feed reads per user per day",
+          "value": 20
+        },
+        {
+          "id": "posts",
+          "label": "Posts created per user per day",
+          "value": 0.1
+        },
+        {
+          "id": "peakx",
+          "label": "Peak to average ratio",
+          "value": 3
+        }
+      ],
+      "outputs": [
+        {
+          "id": "rps",
+          "label": "Average read QPS",
+          "formula": "dau * views / 86400",
+          "fmt": "num"
+        },
+        {
+          "label": "Peak read QPS",
+          "formula": "rps * peakx",
+          "fmt": "num",
+          "note": "This is what the serving tier and cache must handle."
+        },
+        {
+          "id": "wps",
+          "label": "Average write QPS",
+          "formula": "dau * posts / 86400",
+          "fmt": "num",
+          "note": "Writes are tiny next to reads: design the read path first."
+        }
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "Storage and bandwidth",
+      "inputs": [
+        {
+          "id": "newposts",
+          "label": "New posts per day",
+          "value": 10000000
+        },
+        {
+          "id": "size",
+          "label": "Bytes per post (image, after compression)",
+          "value": 500000
+        },
+        {
+          "id": "days",
+          "label": "Retention in days",
+          "value": 1825
+        },
+        {
+          "id": "rf",
+          "label": "Replication factor",
+          "value": 3
+        },
+        {
+          "id": "rpeak",
+          "label": "Peak image reads per second",
+          "value": 70000
+        }
+      ],
+      "outputs": [
+        {
+          "id": "perday",
+          "label": "New data per day",
+          "formula": "newposts * size",
+          "fmt": "bytes"
+        },
+        {
+          "id": "raw",
+          "label": "Raw storage over retention",
+          "formula": "perday * days",
+          "fmt": "bytes"
+        },
+        {
+          "label": "With replication",
+          "formula": "raw * rf",
+          "fmt": "bytes",
+          "note": "Petabyte scale means object storage, not a database."
+        },
+        {
+          "label": "Peak egress in bits per second",
+          "formula": "rpeak * size * 8",
+          "fmt": "num",
+          "unit": "bit/s",
+          "note": "About 280 Gbit/s: more than a handful of 40 Gbit/s hosts can send, which is why a CDN exists."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Handy conversions",
+      "columns": [
+        "Quantity",
+        "Value to remember"
+      ],
+      "rows": [
+        [
+          "Seconds per day",
+          "86,400 (use about 10^5)"
+        ],
+        [
+          "Seconds per month",
+          "about 2.6 million (use 2.5 million)"
+        ],
+        [
+          "1 million requests per day",
+          "about 12 requests per second"
+        ],
+        [
+          "1 KB, 1 MB, 1 GB, 1 TB",
+          "10^3, 10^6, 10^9, 10^12 bytes"
+        ],
+        [
+          "Characters of text",
+          "1 byte each in ASCII, 2 to 4 for general Unicode"
+        ],
+        [
+          "One server, typical order of magnitude",
+          "thousands of simple requests per second; tens of thousands for a tuned cache"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "Mixing bits and bytes (network is quoted in bits). Using total users instead of daily active users. Forgetting replication and indexes in the storage figure. Sizing for the average when the peak is what falls over."
+    },
+    {
+      "type": "table",
+      "heading": "Availability and downtime",
+      "columns": [
+        "Availability",
+        "Downtime per year",
+        "Downtime per month"
+      ],
+      "rows": [
+        [
+          "99 percent (two nines)",
+          "about 3.65 days",
+          "about 7.3 hours"
+        ],
+        [
+          "99.9 percent",
+          "about 8.8 hours",
+          "about 43 minutes"
+        ],
+        [
+          "99.99 percent",
+          "about 53 minutes",
+          "about 4.3 minutes"
+        ],
+        [
+          "99.999 percent",
+          "about 5.3 minutes",
+          "about 26 seconds"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Worked example: chat message storage",
+      "body": "Assume 50 million daily users sending 40 messages a day: 2 billion messages per day, about 23,000 per second on average and about 70,000 at 3x peak. At 100 bytes per message with metadata that is 200 GB per day, about 73 TB per year, and roughly 220 TB with 3 replicas. One year of data fits a sharded cluster, so the question becomes how to shard by conversation, not whether it fits."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How accurate does this need to be?",
+          "a": "Within an order of magnitude is enough to choose an architecture; within 2 to 3x is good. What matters is stating assumptions so the interviewer can adjust them."
+        },
+        {
+          "q": "What read to write ratio should I assume?",
+          "a": "Ask. Social feeds and link redirects are heavily read-biased (10 to 1000 reads per write); chat and logging are closer to balanced or write-heavy."
+        },
+        {
+          "q": "Does 1 million daily requests mean a big system?",
+          "a": "No. That is about 12 requests per second on average. One small server can handle it. Scale concerns start at thousands of requests per second."
+        },
+        {
+          "q": "How do you estimate the memory needed for a cache?",
+          "a": "Pick the hot fraction of data (the 80/20 rule is a common start, 20 percent of items serve 80 percent of traffic), multiply by item size, and add overhead for keys and metadata."
+        },
+        {
+          "q": "How many servers does that QPS need?",
+          "a": "Divide peak QPS by what one server sustains at about 50 to 70 percent utilisation, then add spare for failures. Measure the per-server figure when you can."
+        },
+        {
+          "q": "How do you estimate bandwidth?",
+          "a": "Peak requests per second times bytes per response, times 8 for bits. Compare against NIC limits (10 to 100 Gbit/s per host) and the egress bill."
+        },
+        {
+          "q": "How do availability targets turn into numbers?",
+          "a": "Multiply the unavailable fraction by the period: 99.9 percent allows 0.1 percent of a year, about 8.8 hours. Components in series multiply, so two services at 99.9 percent each give about 99.8 percent together."
+        },
+        {
+          "q": "Where do people usually go wrong in an estimate?",
+          "a": "Using total users instead of daily active users, mixing bits and bytes, forgetting that reads and writes differ by orders of magnitude, and ignoring replication, indexes and growth over the retention period."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "1 million requests per day is how many per second?",
+          "back": "About 12."
+        },
+        {
+          "front": "Memory versus SSD versus cross-continent round trip?",
+          "back": "About 100 ns, 100 microseconds, 100 ms. Each step is roughly 1000x."
+        },
+        {
+          "front": "Which load do you size for?",
+          "back": "Peak, typically 2 to 3 times the average."
+        },
+        {
+          "front": "Why multiply storage by 3?",
+          "back": "Typical replication factor; the disk footprint is larger than the logical data."
+        }
+      ]
+    }
+  ]
+}

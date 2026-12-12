@@ -1,0 +1,392 @@
+{
+ "title": "Design typeahead autocomplete",
+ "track": "System design",
+ "kind": "design",
+ "level": "Medium",
+ "position": 17,
+ "summary": "Suggest completions after every keystroke in a few tens of milliseconds. The design is about a prefix index (trie), precomputed top suggestions, and an offline pipeline that keeps rankings fresh.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "Clarify the scope",
+   "body": "Ask what is being suggested (past queries, products, contacts), how many suggestions to show (usually 5 to 10), whether results are personalised, how fresh trending terms must be, which languages, and the latency budget.\n\nAssumptions: **10 billion searches a day**, a typical query is about 20 characters, every keystroke may trigger a request, and suggestions must return in **under 100 ms**, ideally about 20 ms server side. Ranking is by popularity, with a bonus for recent trends."
+  },
+  {
+   "type": "calc",
+   "heading": "Back-of-envelope numbers",
+   "inputs": [
+    {
+     "id": "searches",
+     "label": "Searches per day",
+     "value": 10000000000
+    },
+    {
+     "id": "keys",
+     "label": "Prefix requests per search after debounce",
+     "value": 5
+    },
+    {
+     "id": "uniq",
+     "label": "Distinct queries to index",
+     "value": 500000000
+    },
+    {
+     "id": "bytes",
+     "label": "Bytes per stored query with its score",
+     "value": 40
+    }
+   ],
+   "outputs": [
+    {
+     "label": "Prefix requests per second",
+     "formula": "searches * keys / 86400",
+     "fmt": "num",
+     "note": "Hundreds of thousands per second at the average. Peak is higher, so most answers must come from caches."
+    },
+    {
+     "label": "Raw size of the query list",
+     "formula": "uniq * bytes",
+     "fmt": "bytes",
+     "note": "Tens of GB raw. With only the top few per prefix stored, a sharded in-memory index is realistic."
+    }
+   ]
+  },
+  {
+   "type": "diagram",
+   "heading": "Serving and updating suggestions",
+   "caption": "Press Play, or click the numbered dots to jump around.",
+   "alt": "Typeahead architecture",
+   "nodes": [
+    {
+     "id": "u",
+     "kind": "client",
+     "label": "Search box",
+     "sub": "debounced",
+     "x": 70,
+     "y": 100
+    },
+    {
+     "id": "cdn",
+     "kind": "cdn",
+     "label": "Edge cache",
+     "x": 270,
+     "y": 100
+    },
+    {
+     "id": "svc",
+     "kind": "service",
+     "label": "Suggest service",
+     "x": 480,
+     "y": 100
+    },
+    {
+     "id": "trie",
+     "kind": "cache",
+     "label": "Trie shards",
+     "sub": "top k per prefix",
+     "x": 690,
+     "y": 100
+    },
+    {
+     "id": "log",
+     "kind": "queue",
+     "label": "Query log",
+     "sub": "stream",
+     "x": 70,
+     "y": 250
+    },
+    {
+     "id": "agg",
+     "kind": "worker",
+     "label": "Aggregator",
+     "sub": "counts, trends",
+     "x": 270,
+     "y": 250
+    },
+    {
+     "id": "build",
+     "kind": "worker",
+     "label": "Index builder",
+     "x": 690,
+     "y": 250
+    },
+    {
+     "id": "store",
+     "kind": "db",
+     "label": "Query counts",
+     "x": 480,
+     "y": 250
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "u",
+     "to": "cdn",
+     "label": "prefix"
+    },
+    {
+     "id": "e2",
+     "from": "cdn",
+     "to": "svc",
+     "label": "on miss"
+    },
+    {
+     "id": "e3",
+     "from": "svc",
+     "to": "trie",
+     "label": "lookup"
+    },
+    {
+     "id": "e4",
+     "from": "u",
+     "to": "log",
+     "label": "submitted query"
+    },
+    {
+     "id": "e5",
+     "from": "log",
+     "to": "agg"
+    },
+    {
+     "id": "e6",
+     "from": "agg",
+     "to": "store",
+     "label": "weekly and hourly"
+    },
+    {
+     "id": "e7",
+     "from": "store",
+     "to": "build"
+    },
+    {
+     "id": "e8",
+     "from": "build",
+     "to": "trie",
+     "label": "swap in"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Each keystroke asks for a prefix",
+     "text": "As the user types `ne`, the browser waits a short moment (debounce, about 100 to 150 ms) and then requests suggestions for that prefix. Skipping requests for every single character cuts traffic a lot.",
+     "nodes": [
+      "u",
+      "cdn"
+     ],
+     "edges": [
+      "e1"
+     ],
+     "flow": [
+      "e1"
+     ]
+    },
+    {
+     "title": "Cache by prefix",
+     "text": "Short prefixes are asked by millions of people, so the answer for `ne` is the same for everyone and can be cached at the edge and in the browser for minutes.",
+     "nodes": [
+      "svc"
+     ],
+     "edges": [
+      "e2"
+     ],
+     "flow": [
+      "e2"
+     ]
+    },
+    {
+     "title": "Look up the trie",
+     "text": "On a miss the service walks the trie to the node for the prefix and returns the top suggestions stored right there. No search through descendants at query time.",
+     "nodes": [
+      "trie"
+     ],
+     "edges": [
+      "e3"
+     ],
+     "flow": [
+      "e3"
+     ]
+    },
+    {
+     "title": "Log what people actually search",
+     "text": "Submitted queries (not every keystroke) stream into a log. They are the raw data that decides what to suggest.",
+     "nodes": [
+      "log"
+     ],
+     "edges": [
+      "e4"
+     ],
+     "flow": [
+      "e4"
+     ]
+    },
+    {
+     "title": "Aggregate offline",
+     "text": "A batch or stream job counts queries over windows, with weight for recent activity, so trends rise quickly while all-time favourites stay.",
+     "nodes": [
+      "agg",
+      "store"
+     ],
+     "edges": [
+      "e5",
+      "e6"
+     ],
+     "flow": [
+      "e5",
+      "e6"
+     ]
+    },
+    {
+     "title": "Rebuild and swap",
+     "text": "A builder creates a new trie with the top suggestions precomputed at each node, then replaces the old one shard by shard. Serving never updates the trie directly.",
+     "nodes": [
+      "build"
+     ],
+     "edges": [
+      "e7",
+      "e8"
+     ],
+     "flow": [
+      "e7",
+      "e8"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "tradeoff",
+   "heading": "Where to compute the top suggestions",
+   "decision": "A trie node for a short prefix has millions of descendants. You cannot rank them per request.",
+   "pick": "Store top k at each node",
+   "options": [
+    {
+     "name": "Rank descendants at query time",
+     "pros": "Always exact and fresh, small index.",
+     "cons": "Far too slow for a short prefix, which is the commonest case."
+    },
+    {
+     "name": "Store top k at each node",
+     "pros": "A lookup is a walk of a few nodes plus a read of a ready list. Constant time.",
+     "cons": "More memory (each node holds k entries), and updates need a rebuild or a bubble-up."
+    },
+    {
+     "name": "Prefix to list in a key-value store",
+     "pros": "Trivial to shard and cache, no tree to keep in memory.",
+     "cons": "Many more keys, and a big rebuild job when counts change."
+    }
+   ],
+   "why": "Memory is cheap compared to latency. Limit the stored prefix length, trim rare queries, and store ids or compressed strings to keep the index small."
+  },
+  {
+   "type": "text",
+   "heading": "Worked example: one node, three counts",
+   "body": "Suppose yesterday's counts for queries starting with `ne` are: `news` 900,000, `netflix` 700,000, `new york` 500,000, `nectar` 40,000, and a long tail below that. With k = 3, the node for `ne` stores just the list `[news, netflix, new york]`. The node for `net` stores `[netflix, network, netgear]`, and so on.\n\nA request for `ne` is a walk of two nodes and a read of one stored list, regardless of how many millions of queries share the prefix. The price is memory: if the trie keeps 300 million nodes and each stores 5 suggestions as 8 byte ids, that is 12 GB of lists on top of the nodes themselves, so trim rare queries and cap the prefix depth."
+  },
+  {
+   "type": "table",
+   "heading": "Ranking signals",
+   "columns": [
+    "Signal",
+    "Effect",
+    "Note"
+   ],
+   "rows": [
+    [
+     "Popularity",
+     "Frequently searched queries first",
+     "The base score"
+    ],
+    [
+     "Recency",
+     "Boost queries trending in the last hour",
+     "Catches breaking news"
+    ],
+    [
+     "Personal history",
+     "Boost what this user searched before",
+     "Adds a per-user lookup, so merge at the end"
+    ],
+    [
+     "Location, language",
+     "Local results first",
+     "Keep separate indexes per region or language"
+    ],
+    [
+     "Safety filter",
+     "Remove offensive or blocked terms",
+     "Applied at build time and again at serve time"
+    ]
+   ]
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Common mistake",
+   "body": "Updating the live trie on every search. That makes hot nodes a write bottleneck and makes rankings jump around. Treat the index as read-only, rebuild it on a schedule, and add a small fast path for brand-new trending terms if freshness matters."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-up questions you should expect",
+   "items": [
+    {
+     "q": "How do you shard the trie?",
+     "a": "By prefix range, for example the first one or two letters, but split hot prefixes further because letters are not evenly used. A shard map routes the prefix to its node, and each shard is replicated."
+    },
+    {
+     "q": "How fresh can the suggestions be?",
+     "a": "Daily or weekly rebuilds cover the stable set. For trends run an hourly job on recent data and merge its few hot terms into results at serve time."
+    },
+    {
+     "q": "How do you cut the load of requests?",
+     "a": "Debounce on the client, cache responses in the browser and at the edge with a short time to live, and start suggesting only after one or two characters."
+    },
+    {
+     "q": "What if the user types fast and old responses arrive late?",
+     "a": "The client keeps a sequence number or aborts the previous request and ignores any response that is not for the current text."
+    },
+    {
+     "q": "How do you handle typos?",
+     "a": "Add fuzzy matching with edit distance on a small candidate set, or a spell-correction step that rewrites the prefix, both only when exact prefix results are few."
+    },
+    {
+     "q": "How do you personalise without slowing down?",
+     "a": "Fetch the shared suggestions from the cache, fetch the user's recent queries from a small per-user store, and merge and re-rank in the service. Personal data is never put in shared caches."
+    },
+    {
+     "q": "How do you remove a suggestion urgently?",
+     "a": "Keep a blocklist that is applied at serve time, which takes effect immediately, and drop the term at the next rebuild."
+    },
+    {
+     "q": "Users want matches in the middle of a phrase, such as typing `york` and getting `new york hotels`. How?",
+     "a": "A plain trie only matches from the start. Index extra entries for each word start (suffixes at word boundaries) pointing to the full query, or use an inverted index of words for the long tail and merge with the prefix result. It enlarges the index, so apply it to the more popular queries."
+    },
+    {
+     "q": "How do you measure whether suggestions are good?",
+     "a": "Track acceptance rate (how often a suggestion is clicked), keystrokes saved per search, the share of searches that end with no results, and latency percentiles. Compare ranking variants in online experiments, and watch for popularity feedback loops where only what is already shown gets clicked."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "What data structure supports prefix lookup?",
+     "back": "A trie, with the top k suggestions precomputed at each node."
+    },
+    {
+     "front": "Why debounce the input?",
+     "back": "To avoid a request per keystroke, which cuts traffic and wasted work."
+    },
+    {
+     "front": "Why is the index rebuilt offline?",
+     "back": "Writing to the serving trie on each search creates hot spots; rebuilding and swapping keeps reads fast and stable."
+    },
+    {
+     "front": "What is the latency target?",
+     "back": "Under about 100 ms end to end, so answers come from memory and caches."
+    }
+   ]
+  }
+ ]
+}

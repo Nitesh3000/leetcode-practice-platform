@@ -1,0 +1,70 @@
+{
+  "title": "Design a hotel reservation system",
+  "track": "System design",
+  "kind": "design",
+  "level": "Hard",
+  "position": 613,
+  "summary": "Search for stays, hold a room for a date range and pay, without ever selling the same room night twice. Date ranges make inventory and double-booking subtler than seat booking.",
+  "blocks": [
+    {"type": "text", "heading": "Scope and assumptions", "body": "Ask whether this is a hotel chain (room types with counts) or a marketplace (each listing is one unit), and whether overbooking is allowed. Cover search, view availability, book, pay, cancel.\n\nAssumptions: **1 million properties**, about 5 room types each, a booking window of 365 days, search traffic about **100 times** booking traffic, and no double booking. Search can be a little stale. The booking step must be exact."},
+    {"type": "calc", "heading": "Back-of-envelope numbers", "inputs": [
+      {"id": "props", "label": "Properties", "value": 1000000},
+      {"id": "types", "label": "Room types per property", "value": 5},
+      {"id": "days", "label": "Days in booking window", "value": 365},
+      {"id": "rowbytes", "label": "Bytes per inventory row", "value": 60},
+      {"id": "bookings", "label": "Bookings per day", "value": 1000000}
+    ], "outputs": [
+      {"id": "rows", "label": "Inventory rows", "formula": "props * types * days", "fmt": "num", "note": "One row per room type per night."},
+      {"label": "Inventory size", "formula": "rows * rowbytes", "fmt": "bytes", "note": "Around 100 GB. Shardable by property and easily held in a database."},
+      {"label": "Bookings per second", "formula": "bookings / 86400", "fmt": "num", "note": "Low. Correctness matters more than throughput."}
+    ]},
+    {"type": "diagram", "heading": "Search is loose, booking is strict", "caption": "Two paths with different consistency needs share one data source.", "alt": "Hotel reservation architecture", "nodes": [
+      {"id": "c", "kind": "client", "label": "Guest app", "x": 70, "y": 160},
+      {"id": "api", "kind": "service", "label": "API service", "x": 250, "y": 160},
+      {"id": "srch", "kind": "service", "label": "Search service", "x": 430, "y": 60},
+      {"id": "idx", "kind": "db", "label": "Search index", "sub": "geo, price, tags", "x": 610, "y": 60},
+      {"id": "bk", "kind": "service", "label": "Booking service", "x": 430, "y": 160},
+      {"id": "inv", "kind": "db", "label": "Inventory DB", "sub": "room-night rows", "x": 610, "y": 160},
+      {"id": "pay", "kind": "external", "label": "Payment gateway", "x": 430, "y": 260},
+      {"id": "q", "kind": "queue", "label": "Change events", "x": 790, "y": 160}
+    ], "edges": [
+      {"id": "e1", "from": "c", "to": "api"},
+      {"id": "e2", "from": "api", "to": "srch", "label": "search"},
+      {"id": "e3", "from": "srch", "to": "idx"},
+      {"id": "e4", "from": "api", "to": "bk", "label": "book"},
+      {"id": "e5", "from": "bk", "to": "inv", "label": "hold"},
+      {"id": "e6", "from": "bk", "to": "pay", "label": "charge"},
+      {"id": "e7", "from": "inv", "to": "q", "label": "changes"},
+      {"id": "e8", "from": "q", "to": "idx", "label": "refresh"}
+    ], "steps": [
+      {"title": "Search reads a separate index", "text": "A search combines place, dates, price and filters. It runs against a search index tuned for that, not the booking database.", "nodes": ["c", "api", "srch", "idx"], "edges": ["e1", "e2", "e3"], "flow": ["e1", "e2", "e3"]},
+      {"title": "Booking starts with a hold", "text": "The booking service creates a short hold on every night of the stay in the inventory database inside one transaction. Either all nights are held or none.", "nodes": ["bk", "inv"], "edges": ["e4", "e5"], "flow": ["e4", "e5"]},
+      {"title": "Pay while the hold is valid", "text": "The guest pays within a few minutes. The charge uses an idempotency key, so a retry never charges twice. If payment fails or time runs out, the hold is released.", "nodes": ["pay"], "edges": ["e6"], "flow": ["e6"]},
+      {"title": "Keep the search index fresh", "text": "Every inventory change emits an event. A consumer updates the search index, which therefore lags by seconds. The final availability check always happens in the booking step.", "nodes": ["q"], "edges": ["e7", "e8"], "flow": ["e7", "e8"]}
+    ]},
+    {"type": "tradeoff", "heading": "Modelling availability", "decision": "How do you represent a room and a date range so overlapping bookings are impossible?", "pick": "Row per room type per night with a count", "options": [
+      {"name": "Row per room type per night", "pros": "A stay of N nights updates N rows. Availability is a count, so room types with many rooms work. Simple to index and shard.", "cons": "Multi-row transaction per booking. Rows must be created for the whole window ahead of time."},
+      {"name": "Booking rows with date ranges", "pros": "Compact. A range exclusion constraint (for example in PostgreSQL) rejects overlaps for a specific room.", "cons": "Fits unit-level listings better than counts of identical rooms. Availability queries scan overlapping ranges."},
+      {"name": "Bitmap per room per year", "pros": "Very fast overlap check.", "cons": "Harder to reason about, query and audit."}
+    ], "why": "For a chain with counted room types use the row per night model: decrement available units for each night with a check that the count stays at or above zero. For single listings use a range exclusion constraint."},
+    {"type": "code", "heading": "The atomic booking step", "caption": "One transaction, all nights or nothing. The check lives in the UPDATE, so two concurrent guests cannot both pass it.", "code": "BEGIN;\nUPDATE inventory\n   SET reserved = reserved + 1\n WHERE property_id = :p AND room_type = :t\n   AND night >= :checkin AND night < :checkout\n   AND reserved < total;\n-- number of rows updated must equal number of nights, else ROLLBACK\nINSERT INTO booking(id, guest, status, expires_at, idem_key)\nVALUES (:id, :g, 'held', now() + interval '10 minutes', :k);\nCOMMIT;"},
+    {"type": "callout", "tone": "warn", "title": "Common mistake", "body": "Reading availability, deciding, then writing is a race. Two guests read one room left and both write. Put the condition inside the write (`reserved < total`) or use row locks, and check how many rows changed."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "How do you prevent double booking under concurrency?", "a": "Make the conditional update atomic as shown, ordered consistently by night to avoid deadlocks. Optimistic version columns or row locks are alternatives. The database enforces the rule, not application code."},
+      {"q": "What happens to an unpaid hold?", "a": "It has an expiry time. A background job releases expired holds by decrementing the reserved counts, and the booking flips to expired. Availability checks may also ignore expired holds."},
+      {"q": "Should you allow overbooking?", "a": "Many hotels sell a small percentage above capacity because of cancellations. Model it as a configurable limit above the physical total, with a policy for who is relocated."},
+      {"q": "How do you make payment and booking consistent?", "a": "Use an idempotency key per attempt, record the payment state, and reconcile with the provider by webhook. A saga with a compensating refund handles a charge that succeeded after the hold expired."},
+      {"q": "How do you shard the inventory?", "a": "By property id, so one booking touches one shard and the multi-night transaction stays local. Hot properties are still a single shard, which is acceptable at this write rate."},
+      {"q": "Why not search the inventory database directly?", "a": "Search spans many properties with geo and filters, which would load the transactional store. A derived index scales independently, at the cost of slight staleness."},
+      {"q": "How do you handle cancellation?", "a": "Mark the booking cancelled, increment availability for each night in one transaction, and refund by policy. Make it idempotent."},
+      {"q": "How do you handle time zones and dates?", "a": "Store nights as local dates of the property, not timestamps, and keep check-in and check-out as date boundaries."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "How do you model inventory for a chain?", "back": "A row per room type per night with total and reserved counts."},
+      {"front": "Where must the availability check be enforced?", "back": "Inside the database write, atomically, not in a prior read."},
+      {"front": "Why separate search from booking?", "back": "Search is read-heavy and can be stale. Booking is low volume and must be exact."},
+      {"front": "What releases a room when payment never happens?", "back": "A hold with an expiry time and a job that releases expired holds."},
+      {"front": "How is a retried payment kept from charging twice?", "back": "An idempotency key sent with each attempt."}
+    ]}
+  ]
+}

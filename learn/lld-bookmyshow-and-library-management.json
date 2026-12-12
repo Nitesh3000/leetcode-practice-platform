@@ -1,0 +1,460 @@
+{
+ "title": "Design BookMyShow and a library system",
+ "track": "Software engineering",
+ "kind": "design",
+ "level": "Hard",
+ "position": 605,
+ "summary": "Seat reservation with holds, expiry and race-free confirmation, plus a library catalogue, loan and fine model. Entity modelling and double-booking correctness in one lesson.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "Two questions in one",
+   "body": "BookMyShow tests correctness under contention: two people click the last seat at the same instant. Library management tests entity modelling: what is a book, what is a copy, what is a loan. Both reward the same habit, put the rule that must never break (one seat, one owner; one copy, one borrower) in exactly one place.\n\nClarify for booking: seat map per show, group of seats in one order, hold time, payments, cancellation and refund. For the library: member limits, loan period, fines, reservations, multiple branches."
+  },
+  {
+   "type": "diagram",
+   "heading": "Booking a seat without double booking",
+   "caption": "The seat store is the single place that decides who wins.",
+   "alt": "Seat hold and booking flow",
+   "nodes": [
+    {
+     "id": "cl",
+     "kind": "client",
+     "label": "User",
+     "x": 90,
+     "y": 170
+    },
+    {
+     "id": "sv",
+     "kind": "service",
+     "label": "Booking service",
+     "x": 300,
+     "y": 170
+    },
+    {
+     "id": "db",
+     "kind": "db",
+     "label": "Seat store",
+     "x": 510,
+     "y": 80,
+     "sub": "status per seat"
+    },
+    {
+     "id": "wk",
+     "kind": "worker",
+     "label": "Hold expiry",
+     "x": 510,
+     "y": 260,
+     "sub": "releases old holds"
+    },
+    {
+     "id": "pay",
+     "kind": "external",
+     "label": "Payment",
+     "x": 720,
+     "y": 170,
+     "sub": "gateway"
+    }
+   ],
+   "edges": [
+    {
+     "id": "b1",
+     "from": "cl",
+     "to": "sv",
+     "label": "pick seats"
+    },
+    {
+     "id": "b2",
+     "from": "sv",
+     "to": "db",
+     "label": "hold if free"
+    },
+    {
+     "id": "b3",
+     "from": "sv",
+     "to": "pay",
+     "label": "charge"
+    },
+    {
+     "id": "b4",
+     "from": "pay",
+     "to": "db",
+     "label": "confirm"
+    },
+    {
+     "id": "b5",
+     "from": "wk",
+     "to": "db",
+     "label": "release"
+    }
+   ],
+   "steps": [
+    {
+     "title": "User picks seats",
+     "text": "The client sends show id and seat ids. Nothing is reserved yet, the page only displayed availability that may already be stale.",
+     "nodes": [
+      "cl",
+      "sv"
+     ],
+     "edges": [
+      "b1"
+     ],
+     "flow": [
+      "b1"
+     ]
+    },
+    {
+     "title": "Hold atomically",
+     "text": "One conditional update: set status HELD, holder and expiry, only where status is AVAILABLE (or the old hold has expired). If any seat fails, roll back all of them.",
+     "nodes": [
+      "db"
+     ],
+     "edges": [
+      "b2"
+     ],
+     "flow": [
+      "b2"
+     ]
+    },
+    {
+     "title": "Pay inside the hold window",
+     "text": "The hold lasts a few minutes. The user pays through a gateway; the hold keeps others from taking the seats meanwhile.",
+     "nodes": [
+      "pay"
+     ],
+     "edges": [
+      "b3"
+     ],
+     "flow": [
+      "b3"
+     ]
+    },
+    {
+     "title": "Confirm the booking",
+     "text": "On payment success, a second conditional update turns HELD into BOOKED, only if the same holder still owns it.",
+     "nodes": [],
+     "edges": [
+      "b4"
+     ],
+     "flow": [
+      "b4"
+     ]
+    },
+    {
+     "title": "Expiry frees abandoned holds",
+     "text": "A background job (or the expiry check inside the hold query) returns unpaid seats to AVAILABLE.",
+     "nodes": [
+      "wk"
+     ],
+     "edges": [
+      "b5"
+     ],
+     "flow": [
+      "b5"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "heading": "Core code: hold and confirm with conditional updates",
+   "caption": "The WHERE clause is the lock. Whoever updates the row first wins; the other sees zero rows changed.",
+   "code": "class Seat:                       # one row per (show, seat) in the database\n    status: str                   # AVAILABLE | HELD | BOOKED\n    holder: str; hold_until: float\n\ndef hold(db, show_id, seat_ids, user, now, ttl=300):\n    with db.transaction():\n        for s in sorted(seat_ids):                       # fixed order avoids deadlock\n            n = db.execute(\n                \"UPDATE show_seat SET status='HELD', holder=?, hold_until=? \"\n                \"WHERE show_id=? AND seat_id=? AND \"\n                \"(status='AVAILABLE' OR (status='HELD' AND hold_until<?))\",\n                (user, now + ttl, show_id, s, now)).rowcount\n            if n == 0: raise SeatTaken(s)            # transaction rolls back all holds\n    return now + ttl\n\ndef confirm(db, show_id, seat_ids, user, now):\n    with db.transaction():\n        for s in seat_ids:\n            n = db.execute(\n                \"UPDATE show_seat SET status='BOOKED' \"\n                \"WHERE show_id=? AND seat_id=? AND status='HELD' AND holder=? AND hold_until>=?\",\n                (show_id, s, user, now)).rowcount\n            if n == 0: raise HoldExpired(s)"
+  },
+  {
+   "type": "tradeoff",
+   "heading": "Preventing double booking",
+   "decision": "How do two concurrent requests for one seat resolve?",
+   "pick": "Conditional update (optimistic) with a hold",
+   "options": [
+    {
+     "name": "Pessimistic row lock",
+     "pros": "Simple to reason about: lock the seat rows, check, write.",
+     "cons": "Holds locks while the user thinks or pays if you are careless. Deadlocks if rows are locked in different orders."
+    },
+    {
+     "name": "Optimistic conditional update",
+     "pros": "No long locks. One statement checks and writes atomically. Losers get a fast, clear failure.",
+     "cons": "Needs a retry or error path in the UI. High contention on a popular seat means many failed attempts."
+    },
+    {
+     "name": "Distributed lock per show",
+     "pros": "Easy across several app servers without database support.",
+     "cons": "A coarse lock serialises the whole show. Lock expiry and fencing add subtle bugs."
+    }
+   ],
+   "why": "Let the database enforce the rule. In memory, the same idea is a lock per show or per seat, with seats taken in sorted order."
+  },
+  {
+   "type": "diagram",
+   "heading": "Library management model",
+   "caption": "Title and physical copy are separate; a loan links a member to a copy.",
+   "alt": "Library class model",
+   "nodes": [
+    {
+     "id": "m",
+     "kind": "service",
+     "label": "Member",
+     "x": 90,
+     "y": 80,
+     "sub": "limits and fines"
+    },
+    {
+     "id": "l",
+     "kind": "service",
+     "label": "Loan",
+     "x": 300,
+     "y": 80,
+     "sub": "due date"
+    },
+    {
+     "id": "c",
+     "kind": "service",
+     "label": "BookCopy",
+     "x": 510,
+     "y": 80,
+     "sub": "barcode"
+    },
+    {
+     "id": "b",
+     "kind": "service",
+     "label": "Book",
+     "x": 720,
+     "y": 80,
+     "sub": "isbn, title"
+    },
+    {
+     "id": "f",
+     "kind": "service",
+     "label": "Fine",
+     "x": 300,
+     "y": 190,
+     "sub": "per day late"
+    },
+    {
+     "id": "r",
+     "kind": "service",
+     "label": "Reservation",
+     "x": 510,
+     "y": 190,
+     "sub": "queue per book"
+    }
+   ],
+   "edges": [
+    {
+     "id": "c1",
+     "from": "m",
+     "to": "l",
+     "label": "borrows"
+    },
+    {
+     "id": "c2",
+     "from": "l",
+     "to": "c",
+     "label": "for a"
+    },
+    {
+     "id": "c3",
+     "from": "c",
+     "to": "b",
+     "label": "copy of"
+    },
+    {
+     "id": "c4",
+     "from": "l",
+     "to": "f",
+     "label": "creates"
+    },
+    {
+     "id": "c5",
+     "from": "r",
+     "to": "c",
+     "label": "waits for"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Member borrows a copy",
+     "text": "Loan stores member, copy, issue date and due date. It is the record that matters for returns and fines.",
+     "nodes": [
+      "m",
+      "l",
+      "c"
+     ],
+     "edges": [
+      "c1",
+      "c2"
+     ],
+     "flow": [
+      "c1",
+      "c2"
+     ]
+    },
+    {
+     "title": "Many copies per title",
+     "text": "Search and reservations work on the Book (isbn). Checkout works on a BookCopy that has a status: available, on loan, lost.",
+     "nodes": [
+      "b"
+     ],
+     "edges": [
+      "c3"
+     ],
+     "flow": [
+      "c3"
+     ]
+    },
+    {
+     "title": "Late returns create fines",
+     "text": "On return, if today is past the due date, compute the fine from a policy and attach it to the loan.",
+     "nodes": [
+      "f"
+     ],
+     "edges": [
+      "c4"
+     ],
+     "flow": [
+      "c4"
+     ]
+    },
+    {
+     "title": "Reservations queue for copies",
+     "text": "If no copy is free, the member joins a first-come queue. A returned copy is held for the first in line.",
+     "nodes": [
+      "r"
+     ],
+     "edges": [
+      "c5"
+     ],
+     "flow": [
+      "c5"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "columns",
+   "heading": "Entities for the two designs",
+   "columns": [
+    {
+     "title": "Cinema",
+     "items": [
+      "Theatre, Screen, Seat (physical).",
+      "Movie, Show (movie plus screen plus time).",
+      "ShowSeat: the seat for a given show, holds the status and price.",
+      "Booking, Payment, Ticket."
+     ]
+    },
+    {
+     "title": "Library",
+     "items": [
+      "Book (title) and BookCopy (barcode, status).",
+      "Member with a loan limit, Librarian role.",
+      "Loan, Fine, Reservation.",
+      "Catalogue search by title, author, isbn."
+     ]
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "heading": "Hold states and what moves between them",
+   "columns": [
+    "From",
+    "To",
+    "Trigger"
+   ],
+   "rows": [
+    [
+     "AVAILABLE",
+     "HELD",
+     "User selects seats and the conditional update succeeds"
+    ],
+    [
+     "HELD",
+     "BOOKED",
+     "Payment confirmed before the hold expires"
+    ],
+    [
+     "HELD",
+     "AVAILABLE",
+     "Hold expires, user cancels, or payment fails"
+    ],
+    [
+     "BOOKED",
+     "AVAILABLE",
+     "Cancellation with refund, if the policy allows"
+    ]
+   ]
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Pitfalls",
+   "body": "Checking availability and then writing in two steps (a race), forgetting that the payment can succeed after the hold expired (then refund automatically), holding seats with no expiry so abandoned carts block a show, and locking seats in different orders across requests so they deadlock. Make the confirm idempotent, because gateways retry callbacks."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-up questions you should expect",
+   "items": [
+    {
+     "q": "What if payment succeeds after the hold expired and someone else took the seat?",
+     "a": "The confirm step fails its condition. Refund the payment automatically and tell the user. To make this rare, set the hold slightly longer than the payment timeout and extend it when payment starts."
+    },
+    {
+     "q": "How do you handle a hot show, such as a big release?",
+     "a": "Shard by show id so contention stays within one show. Put a virtual waiting queue in front so only a limited number of users enter seat selection at once. Serve the seat map from a cache with short staleness, since the hold query is the authority."
+    },
+    {
+     "q": "How do you show live availability?",
+     "a": "Poll or push updates (WebSocket or server-sent events) for the seat map. Treat it as a hint. The conditional update is the only decision point."
+    },
+    {
+     "q": "How do you support booking several seats together?",
+     "a": "Hold all in one transaction in sorted order, all or nothing. Failing to get one seat releases the others, so users never end up with a partial order."
+    },
+    {
+     "q": "Library: how are fines calculated and why not a field on Loan?",
+     "a": "Compute them from the due date, return date and a FinePolicy (Strategy), since the rate may change. Persist the amount when it is charged so history stays correct."
+    },
+    {
+     "q": "Library: two members want the last copy?",
+     "a": "The checkout does a conditional update on the copy status (AVAILABLE to ON_LOAN). A reservation queue gives the next member first claim when a copy returns."
+    },
+    {
+     "q": "How do you design for several branches?",
+     "a": "Add a Branch and give each copy a branch id. Transfers become a copy status. Search shows availability per branch."
+    },
+    {
+     "q": "What would you log or persist for audit?",
+     "a": "Every state change of a seat, copy or loan with who, when and why, as an append-only history table."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "How is a seat double booking prevented?",
+     "back": "A conditional update that sets HELD only where the status is AVAILABLE; the loser sees zero rows changed."
+    },
+    {
+     "front": "Why lock seats in sorted order?",
+     "back": "To avoid deadlock between requests that take overlapping seat sets."
+    },
+    {
+     "front": "Book versus BookCopy?",
+     "back": "Book is the title in the catalogue; a copy is one physical item that can be on loan."
+    },
+    {
+     "front": "What if payment arrives after the hold expired?",
+     "back": "Confirm fails its condition; refund automatically."
+    },
+    {
+     "front": "Who frees abandoned holds?",
+     "back": "A background expiry job, or the hold query treating expired holds as free."
+    }
+   ]
+  }
+ ]
+}

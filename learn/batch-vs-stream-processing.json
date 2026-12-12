@@ -1,0 +1,361 @@
+{
+  "title": "Batch versus stream processing",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 305,
+  "summary": "Processing bounded data in big scheduled jobs versus processing unbounded events as they arrive. Windows, event time, watermarks, delivery guarantees and when to combine both.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Bounded or unbounded data",
+      "body": "**Batch** processes a finite dataset that is already complete, such as yesterday's orders. It optimises for throughput and correctness and tolerates latency of minutes to hours. **Stream** processing handles an unbounded flow of events continuously, aiming for results within seconds or less.\n\nThe interview question is rarely which one is better. It is: what freshness does the business need, and what does it cost to get it?"
+    },
+    {
+      "type": "table",
+      "heading": "Side by side",
+      "columns": [
+        "Aspect",
+        "Batch",
+        "Stream"
+      ],
+      "rows": [
+        [
+          "Input",
+          "Finite files or tables",
+          "Endless events from a log or queue"
+        ],
+        [
+          "Latency",
+          "Minutes to hours",
+          "Milliseconds to seconds"
+        ],
+        [
+          "Throughput per cost",
+          "Very high, can use cheap spare capacity",
+          "Lower, always-on resources"
+        ],
+        [
+          "Reprocessing",
+          "Rerun the job on the same input",
+          "Replay the log from an earlier offset"
+        ],
+        [
+          "Hard parts",
+          "Skew, retries, scheduling dependencies",
+          "Late data, state, ordering, exactly-once effects"
+        ],
+        [
+          "Examples",
+          "Nightly billing, model training, reports",
+          "Fraud checks, live dashboards, alerts"
+        ]
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "A stream job end to end",
+      "caption": "Events flow through a log, get grouped into windows, and update state and outputs.",
+      "alt": "Stream processing pipeline",
+      "nodes": [
+        {
+          "id": "src",
+          "kind": "client",
+          "label": "Event sources",
+          "sub": "apps, devices",
+          "x": 70,
+          "y": 170
+        },
+        {
+          "id": "log",
+          "kind": "queue",
+          "label": "Partitioned log",
+          "sub": "replayable",
+          "x": 260,
+          "y": 170
+        },
+        {
+          "id": "job",
+          "kind": "worker",
+          "label": "Stream job",
+          "sub": "windows, joins",
+          "x": 450,
+          "y": 170
+        },
+        {
+          "id": "st",
+          "kind": "db",
+          "label": "State store",
+          "sub": "checkpointed",
+          "x": 450,
+          "y": 50
+        },
+        {
+          "id": "out",
+          "kind": "db",
+          "label": "Serving store",
+          "sub": "fresh results",
+          "x": 650,
+          "y": 100
+        },
+        {
+          "id": "lake",
+          "kind": "blob",
+          "label": "Data lake",
+          "sub": "raw history",
+          "x": 650,
+          "y": 290
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "src",
+          "to": "log"
+        },
+        {
+          "id": "e2",
+          "from": "log",
+          "to": "job",
+          "label": "by key"
+        },
+        {
+          "id": "e3",
+          "from": "job",
+          "to": "st",
+          "label": "state"
+        },
+        {
+          "id": "e4",
+          "from": "job",
+          "to": "out",
+          "label": "results"
+        },
+        {
+          "id": "e5",
+          "from": "log",
+          "to": "lake",
+          "label": "archive"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Events go into a durable log",
+          "text": "Producers append events to a partitioned log such as Kafka. The log buffers bursts and lets any consumer re-read history.",
+          "nodes": [
+            "src",
+            "log"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "The job reads partitions in parallel",
+          "text": "Events with the same key (a user id, say) land on the same partition and the same worker, so per-key state stays local.",
+          "nodes": [
+            "job"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "State is kept and checkpointed",
+          "text": "Running counts, windows and join tables are held in a local state store and snapshotted regularly, so a crashed worker resumes from the last checkpoint and offset.",
+          "nodes": [
+            "st"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Results are published",
+          "text": "Aggregates are written to a store that dashboards or APIs read with low latency.",
+          "nodes": [
+            "out"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Raw events are kept for batch",
+          "text": "The same log is archived to cheap storage. A batch job can recompute everything later, for fixes or new questions.",
+          "nodes": [
+            "lake"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "columns",
+      "heading": "Windows: how an endless stream gets a finite answer",
+      "columns": [
+        {
+          "title": "Tumbling",
+          "items": [
+            "Fixed, non-overlapping slices: every 1 minute",
+            "Each event belongs to exactly one window",
+            "Counts per minute"
+          ]
+        },
+        {
+          "title": "Sliding",
+          "items": [
+            "Fixed length, moves by a smaller step: last 5 minutes, every 1 minute",
+            "An event belongs to several windows",
+            "Moving averages"
+          ]
+        },
+        {
+          "title": "Session",
+          "items": [
+            "Closed by a gap of inactivity per key",
+            "Variable length",
+            "User sessions on a site"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "idea",
+      "title": "Event time and watermarks",
+      "body": "Processing time is when the system sees an event. **Event time** is when it happened, which can be much earlier if a phone was offline. Correct results use event time. A **watermark** is the system's claim that no more events older than time T are expected, so windows ending before T can close. Events arriving after that are late: drop them, send them to a side output, or update the result."
+    },
+    {
+      "type": "table",
+      "heading": "Delivery guarantees",
+      "columns": [
+        "Guarantee",
+        "Meaning",
+        "How it is reached"
+      ],
+      "rows": [
+        [
+          "At most once",
+          "May lose events, never repeats",
+          "Commit the offset before processing"
+        ],
+        [
+          "At least once",
+          "Never loses, may repeat",
+          "Commit the offset after processing, retry on failure"
+        ],
+        [
+          "Exactly once effect",
+          "The result looks as if each event counted once",
+          "At least once plus idempotent writes, or transactional offsets and output together"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Lambda or Kappa architecture",
+      "decision": "You need both fresh numbers and fully correct numbers.",
+      "pick": "Kappa",
+      "options": [
+        {
+          "name": "Lambda",
+          "pros": "A batch layer gives accurate recomputation and a speed layer gives fresh approximate views.",
+          "cons": "Two code bases that must agree. Reconciling their outputs is painful."
+        },
+        {
+          "name": "Kappa",
+          "pros": "One stream pipeline. Reprocessing is replaying the log with new code.",
+          "cons": "Needs long log retention and a capable engine. Large backfills can be slow."
+        }
+      ],
+      "why": "Modern engines handle both bounded and unbounded input with one API, so one code path is usually preferable. Keep batch for heavy training or backfills where it is simply cheaper."
+    },
+    {
+      "type": "text",
+      "heading": "Worked example: a late event",
+      "body": "A one-minute tumbling window covers event time 10:00:00 to 10:01:00 and counts clicks. The watermark is set to the largest event time seen minus 10 seconds. When an event stamped 10:01:12 arrives, the watermark moves to 10:01:02, so the 10:00 window closes and emits its count. A phone that was offline then uploads a click stamped 10:00:40. It is now late. With an **allowed lateness** of 5 minutes the window updates and emits a corrected count; with none, the event goes to a side output for later repair.\n\nA longer watermark delay gives more complete results but delays every answer by that amount. Choose it from the measured lateness of your sources, not from guesswork."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How do you get exactly-once results?",
+          "a": "True exactly-once delivery across a network is not possible, so combine at-least-once delivery with idempotent or transactional writes. Examples are a dedupe key in the sink, or committing offsets and output in one transaction."
+        },
+        {
+          "q": "What happens when a worker dies?",
+          "a": "Another worker takes its partitions, restores state from the last checkpoint and resumes from the checkpointed offset. Events since then are reprocessed, which is why sinks must tolerate duplicates."
+        },
+        {
+          "q": "How do you deal with a hot key?",
+          "a": "Add a random suffix to split the key across workers, pre-aggregate locally before the shuffle, and combine the partial results. Monitor partition skew."
+        },
+        {
+          "q": "What is backpressure?",
+          "a": "When a consumer is slower than the producer, the system must slow the source or buffer. Bounded buffers that propagate pressure upstream keep memory under control, while unbounded ones just move the failure."
+        },
+        {
+          "q": "When is batch the right answer?",
+          "a": "When the answer is only needed periodically, when the logic needs the full dataset (a model training run, a large join), or when cost matters more than freshness."
+        },
+        {
+          "q": "How do you join two streams?",
+          "a": "Buffer each side in state within a time window and match by key. Windows bound the state size, and event-time skew between the streams decides how long you must wait."
+        },
+        {
+          "q": "How do you choose the watermark delay?",
+          "a": "Measure how late events actually arrive, for example the 99th percentile of event time versus arrival time, and set the delay near it. Handle the rest with allowed lateness or a side output and a later batch correction."
+        },
+        {
+          "q": "How does a streaming engine checkpoint state without stopping?",
+          "a": "It injects barrier markers into the stream. When an operator has seen the barrier on all inputs it snapshots its state, and the barrier moves on. The snapshots plus the source offsets form a consistent point to restore from, as in Flink."
+        },
+        {
+          "q": "How do you backfill a streaming job safely?",
+          "a": "Replay the log from an earlier offset into a new job version writing to a new output table, compare it with the live one, then switch readers. Writing over the live output risks double counting."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What is a watermark?",
+          "back": "An estimate that events older than a time are done arriving, letting windows close."
+        },
+        {
+          "front": "At-least-once plus what gives exactly-once effect?",
+          "back": "Idempotent or transactional output."
+        },
+        {
+          "front": "Tumbling versus sliding window?",
+          "back": "Tumbling slices do not overlap. Sliding windows overlap and events appear in several."
+        },
+        {
+          "front": "Why keep a replayable log?",
+          "back": "Recovery and reprocessing: any consumer can restart from an earlier offset."
+        }
+      ]
+    }
+  ]
+}

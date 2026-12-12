@@ -1,0 +1,366 @@
+{
+  "title": "Design a distributed key-value store",
+  "track": "System design",
+  "kind": "design",
+  "level": "Hard",
+  "position": 22,
+  "summary": "A Dynamo style store that stays writable when machines fail. Partitioning, replication with quorums, conflict handling and repair are the heart of it.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Frame the trade-off first",
+      "body": "The interviewer wants you to name the stance: this design **favours availability over strict consistency**. During a network split it keeps accepting reads and writes on both sides and reconciles later, the CAP theorem choice of AP. A system that must never return stale data would pick a consensus based design instead, and you should say that is a different answer to a different question.\n\nGoals: `get(key)` and `put(key, value)`, values up to about 1 MB, data far larger than one machine, low latency at the 99th percentile, no single point of failure, and the ability to add machines without downtime."
+    },
+    {
+      "type": "diagram",
+      "heading": "A write and its repairs",
+      "caption": "Press Play, or click the numbered dots to jump around.",
+      "alt": "Dynamo style key value store",
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "client",
+          "label": "Client",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "co",
+          "kind": "service",
+          "label": "Coordinator",
+          "sub": "any node",
+          "x": 280,
+          "y": 150
+        },
+        {
+          "id": "n1",
+          "kind": "db",
+          "label": "Replica A",
+          "x": 510,
+          "y": 60
+        },
+        {
+          "id": "n2",
+          "kind": "db",
+          "label": "Replica B",
+          "x": 510,
+          "y": 150
+        },
+        {
+          "id": "n3",
+          "kind": "db",
+          "label": "Replica C",
+          "sub": "down for now",
+          "x": 510,
+          "y": 260
+        },
+        {
+          "id": "ae",
+          "kind": "worker",
+          "label": "Anti-entropy",
+          "sub": "Merkle trees",
+          "x": 730,
+          "y": 150
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "c",
+          "to": "co",
+          "label": "put(k, v)"
+        },
+        {
+          "id": "e2",
+          "from": "co",
+          "to": "n1",
+          "label": "replicate"
+        },
+        {
+          "id": "e3",
+          "from": "co",
+          "to": "n2",
+          "label": "replicate"
+        },
+        {
+          "id": "e4",
+          "from": "co",
+          "to": "n3",
+          "label": "hint kept"
+        },
+        {
+          "id": "e5",
+          "from": "ae",
+          "to": "n2",
+          "label": "compare"
+        },
+        {
+          "id": "e6",
+          "from": "ae",
+          "to": "n3",
+          "label": "repair"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Any node can coordinate",
+          "text": "The client sends the write to any node (or a client library routes it). That node hashes the key onto the ring, finds the N replicas that own it, and becomes the coordinator for this request.",
+          "nodes": [
+            "c",
+            "co"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Write to N replicas, wait for W",
+          "text": "The coordinator sends the write to all N replicas, typically 3, and answers the client once W of them confirm. The rest are still in flight and will land shortly.",
+          "nodes": [
+            "n1",
+            "n2"
+          ],
+          "edges": [
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e2",
+            "e3"
+          ]
+        },
+        {
+          "title": "A replica is down, write anyway",
+          "text": "Replica C does not answer. A sloppy quorum lets the coordinator hand the write to another healthy node with a hint saying it belongs to C. When C returns, the hint is delivered. That is hinted handoff.",
+          "nodes": [
+            "n3"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Background repair catches the rest",
+          "text": "Replicas can still drift, for example after a long outage. A background process compares Merkle trees (hash trees over key ranges) between replicas, finds ranges that differ cheaply and copies only those.",
+          "nodes": [
+            "ae"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Choosing N, R and W",
+      "columns": [
+        "Setting",
+        "Effect",
+        "Typical use"
+      ],
+      "rows": [
+        [
+          "**N=3, W=2, R=2**",
+          "R + W > N, so every read overlaps the latest write. Tolerates one slow or dead replica",
+          "Balanced default"
+        ],
+        [
+          "**N=3, W=1, R=3**",
+          "Very fast writes, slow reads, fragile if a replica is down",
+          "Write heavy, rarely read"
+        ],
+        [
+          "**N=3, W=3, R=1**",
+          "Fast reads, writes fail if any replica is down",
+          "Read heavy, can tolerate write unavailability"
+        ],
+        [
+          "**N=3, W=1, R=1**",
+          "Fastest, but a read can miss the latest write",
+          "Data where staleness is fine"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "idea",
+      "title": "What R + W > N does and does not promise",
+      "body": "The quorum overlap means a read contacts at least one replica that saw the latest acknowledged write. It does not make the store linearizable. With sloppy quorums, concurrent writes or a failed write that partly landed, a read can still return something older. Say this plainly, it shows you understand the guarantee."
+    },
+    {
+      "type": "tradeoff",
+      "heading": "How to resolve conflicting versions",
+      "decision": "Two clients wrote the same key on both sides of a partition. When the sides reconnect, which value is right?",
+      "pick": "Vector clocks, with a merge rule",
+      "options": [
+        {
+          "name": "Last write wins",
+          "pros": "Simple, always yields a single value.",
+          "cons": "Relies on clocks that drift. Silently throws away one of the writes."
+        },
+        {
+          "name": "Vector clocks",
+          "pros": "Track causality per node, so the store can tell a newer value from a truly concurrent one and keep both.",
+          "cons": "Pushes the merge to the application, and clocks grow with the number of writers (prune them)."
+        },
+        {
+          "name": "CRDT values",
+          "pros": "Data types such as counters and sets merge automatically and predictably.",
+          "cons": "Limited to data that fits those types."
+        }
+      ],
+      "why": "Dynamo returns all concurrent versions and lets the application merge, a shopping cart being the textbook case (union of items). When one value is fine and rare loss is acceptable, last write wins is a defensible simple pick, if you say what it costs."
+    },
+    {
+      "type": "table",
+      "heading": "What happens on one node",
+      "columns": [
+        "Part",
+        "What it does"
+      ],
+      "rows": [
+        [
+          "**Commit log**",
+          "Every write is appended to a log first, so a crash loses nothing acknowledged"
+        ],
+        [
+          "**Memtable**",
+          "Recent writes held in memory, sorted by key"
+        ],
+        [
+          "**SSTable**",
+          "When the memtable is full it is written to disk as an immutable sorted file"
+        ],
+        [
+          "**Compaction**",
+          "Merges files in the background to drop old versions and deleted keys"
+        ],
+        [
+          "**Bloom filter**",
+          "Per file, answers 'definitely not here' so most missing keys skip the disk read"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "A write through the failure cases",
+      "body": "With N=3, W=2 the coordinator sends a put to the three replicas that own the key and answers the client once two acknowledge. If one replica is down, a healthy node outside the replica set can accept the write with a **hint** saying who it was for (a sloppy quorum) and hand it over when the owner returns, which is **hinted handoff**. If a replica was down too long for hints, a background **anti-entropy** process compares Merkle trees, hash trees over key ranges, and copies only the ranges that differ. Read repair fixes values that are read often; anti-entropy fixes those that are not."
+    },
+    {
+      "type": "table",
+      "heading": "A vector clock example",
+      "columns": [
+        "Step",
+        "Write",
+        "Clock",
+        "Outcome"
+      ],
+      "rows": [
+        [
+          "1",
+          "Client X writes cart = [book] through node A",
+          "(A:1)",
+          "Stored on all replicas"
+        ],
+        [
+          "2",
+          "Network splits. X adds a pen through A",
+          "(A:2)",
+          "Newer than step 1, so it replaces it on that side"
+        ],
+        [
+          "3",
+          "On the other side, Y reads the step 1 value and adds a mug through B",
+          "(A:1, B:1)",
+          "Neither (A:2) nor (A:1, B:1) descends from the other, so they are concurrent"
+        ],
+        [
+          "4",
+          "The sides rejoin and a read returns both values",
+          "(A:2) and (A:1, B:1)",
+          "The application merges to [book, pen, mug] and writes it back with a clock that covers both"
+        ]
+      ]
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How do you detect that a node is down?",
+          "a": "Gossip: each node regularly tells a few random peers what it knows about everyone's health and heartbeat counters, so failure information spreads without a central coordinator. Use a suspicion level (for example a phi accrual detector) so a slow node is not declared dead on one missed beat."
+        },
+        {
+          "q": "How do you add a node?",
+          "a": "It takes tokens on the ring (virtual nodes), streams the ranges it now owns from the current owners, and only then starts serving them. Because it takes many small ranges, the load comes from many peers, not one."
+        },
+        {
+          "q": "How do deletes work?",
+          "a": "A delete writes a tombstone marker that replicates like any write. Tombstones are kept for a grace period long enough for every replica to hear about them, otherwise a replica that was down would resurrect the deleted value during repair."
+        },
+        {
+          "q": "Why virtual nodes?",
+          "a": "One machine owns many small ring ranges, so load evens out, a failed machine's work spreads over many peers, and stronger machines can take more ranges."
+        },
+        {
+          "q": "What about read latency at the 99th percentile?",
+          "a": "A read waits for R replicas, so the slowest of them counts. Send the request to all N and take the first R answers, and use read repair: if replies disagree, write the newest value back to the stale replicas."
+        },
+        {
+          "q": "Could this offer transactions across keys?",
+          "a": "Not cheaply. The design gives single key operations. Multi key atomicity needs consensus or a coordinator, which costs the availability this design was chosen for."
+        },
+        {
+          "q": "When would you choose a strongly consistent store instead?",
+          "a": "Locks, balances, leader election, uniqueness. Use a Raft or Paxos backed store, and accept that the minority side of a partition stops accepting writes."
+        },
+        {
+          "q": "Which node coordinates a request, and how does the client find it?",
+          "a": "Any node can coordinate. Either the client library knows the ring and sends the request to the owner of the key, or it contacts any node which forwards it. Picking a replica of the key as coordinator saves a hop."
+        },
+        {
+          "q": "Why do reads get slower as data accumulates on one node, and what controls it?",
+          "a": "A key may exist in several SSTables, so a read can check several files (read amplification). Bloom filters skip files that cannot hold the key, and compaction merges files to keep that count low, at the cost of extra disk writes in the background."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "When does a read see the latest acknowledged write?",
+          "back": "When R + W > N with strict quorums, because the read set overlaps the write set. Sloppy quorums weaken this."
+        },
+        {
+          "front": "What is hinted handoff?",
+          "back": "A healthy node temporarily holds a write meant for a down replica and delivers it when the replica returns."
+        },
+        {
+          "front": "What are Merkle trees used for here?",
+          "back": "Cheaply finding which key ranges differ between replicas so only those are copied."
+        },
+        {
+          "front": "Why keep tombstones for a while?",
+          "back": "So a replica that missed the delete cannot bring the deleted value back."
+        },
+        {
+          "front": "Why can last write wins lose data?",
+          "back": "It trusts clocks and keeps only one of two concurrent writes."
+        }
+      ]
+    }
+  ]
+}

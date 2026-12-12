@@ -1,0 +1,291 @@
+{
+  "title": "Consistent hashing",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 201,
+  "summary": "Place keys and servers on a ring so that adding or removing a server moves only a small share of the keys. The idea behind sharded caches, Dynamo-style stores and many load balancers.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "The problem it solves",
+      "body": "You have N cache servers and want to decide which one holds a key. The obvious rule is `server = hash(key) mod N`. It spreads keys evenly, but it breaks the moment N changes: going from 10 to 11 servers changes the answer for about **10 out of every 11 keys**. Nearly every cached item is suddenly on the wrong server, so almost every request misses and hits the database together.\n\nConsistent hashing changes the rule so that a change of N only moves about **1 in N+1** keys, the minimum possible."
+    },
+    {
+      "type": "widget",
+      "heading": "See the ring",
+      "name": "consistent-hash",
+      "caption": "Add and remove servers and watch which keys change owner. Only the keys next to the changed server move."
+    },
+    {
+      "type": "text",
+      "heading": "How the ring works",
+      "body": "Hash both servers and keys onto the same circle of positions, for example 0 to 2^32 - 1. To find the owner of a key, start at the key's position and walk **clockwise** until you reach a server. That server owns the key.\n\nWhen a server joins, it takes over only the arc between its predecessor and itself, so keys move from one neighbour to the new server and nowhere else. When a server leaves, its arc goes to the next server clockwise."
+    },
+    {
+      "type": "diagram",
+      "heading": "A lookup with replication",
+      "caption": "Dynamo and Cassandra style: store copies on the next servers around the ring.",
+      "alt": "Key lookup and replicas on a ring",
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "client",
+          "label": "Client",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "r",
+          "kind": "service",
+          "label": "Router",
+          "sub": "knows the ring",
+          "x": 270,
+          "y": 150
+        },
+        {
+          "id": "n1",
+          "kind": "cache",
+          "label": "Node A",
+          "sub": "owner",
+          "x": 490,
+          "y": 60
+        },
+        {
+          "id": "n2",
+          "kind": "cache",
+          "label": "Node B",
+          "sub": "replica",
+          "x": 490,
+          "y": 150
+        },
+        {
+          "id": "n3",
+          "kind": "cache",
+          "label": "Node C",
+          "sub": "replica",
+          "x": 490,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "c",
+          "to": "r",
+          "label": "get user:42"
+        },
+        {
+          "id": "e2",
+          "from": "r",
+          "to": "n1",
+          "label": "owner"
+        },
+        {
+          "id": "e3",
+          "from": "n1",
+          "to": "n2",
+          "label": "copy"
+        },
+        {
+          "id": "e4",
+          "from": "n2",
+          "to": "n3",
+          "label": "copy"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Hash the key",
+          "text": "The router (or the client library) hashes `user:42` to a point on the ring. No lookup table of keys is needed, only the list of servers and their positions.",
+          "nodes": [
+            "c",
+            "r"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Walk clockwise to the owner",
+          "text": "The first server clockwise from that point, node A, is the owner and takes the read or write.",
+          "nodes": [
+            "n1"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "n1"
+          ]
+        },
+        {
+          "title": "Copies go to the next servers",
+          "text": "For durability, the next two distinct servers clockwise hold replicas. If A dies, B already has the data and becomes the new owner of that arc.",
+          "nodes": [
+            "n2",
+            "n3"
+          ],
+          "edges": [
+            "e3",
+            "e4"
+          ],
+          "flow": [
+            "e3",
+            "e4"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "How many keys move when you add a server?",
+      "inputs": [
+        {
+          "id": "keys",
+          "label": "Cached keys",
+          "value": 10000000
+        },
+        {
+          "id": "n",
+          "label": "Servers before",
+          "value": 10
+        }
+      ],
+      "outputs": [
+        {
+          "id": "modn",
+          "label": "Keys remapped with hash mod N",
+          "formula": "keys * n / (n + 1)",
+          "fmt": "num",
+          "note": "Almost all of them become misses at once."
+        },
+        {
+          "label": "Keys moved with consistent hashing",
+          "formula": "keys / (n + 1)",
+          "fmt": "num",
+          "note": "The new server takes its fair share and nothing else changes."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "idea",
+      "title": "Virtual nodes",
+      "body": "With one point per server the arcs are uneven and one server can own twice its share. Give each physical server many points (often 100 to 256) by hashing `server-1#0`, `server-1#1` and so on. Load evens out, a leaving server's keys spread across many neighbours instead of one, and bigger machines can simply get more virtual nodes."
+    },
+    {
+      "type": "table",
+      "heading": "Related techniques",
+      "columns": [
+        "Technique",
+        "Idea",
+        "Trade-off"
+      ],
+      "rows": [
+        [
+          "Hash mod N",
+          "`hash(key) mod N`",
+          "Simple and even, but a size change reshuffles nearly everything"
+        ],
+        [
+          "Hash ring with virtual nodes",
+          "Clockwise walk to the first server",
+          "Ordered ring lookup, needs a sorted structure, memory for virtual nodes"
+        ],
+        [
+          "Rendezvous (highest random weight)",
+          "Each server scores the key, highest wins",
+          "No ring, easy weights, but a lookup costs O(N)"
+        ],
+        [
+          "Jump consistent hash",
+          "Tiny function from key and bucket count to bucket",
+          "No memory, but buckets must be numbered 0 to N-1 and only the last can be removed"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "What it does not fix",
+      "body": "A hot key still lands on one server, however good the ring is. Fix that with a local cache in front, replicating the hot key to several nodes, or adding a random suffix to spread it. Also, every client must see the same ring, so a stale ring means requests go to the wrong node. Gossip or a coordination service keeps it consistent."
+    },
+    {
+      "type": "text",
+      "heading": "Worked example: a ring of 100 positions",
+      "body": "Use positions 0 to 99 and three servers: A at 10, B at 40, C at 80. Keys at 15, 35 and 90 go clockwise to B (40), B (40) and A (10, wrapping around). Servers own arcs: A owns 81 to 99 and 0 to 10 (30 positions), B owns 11 to 40 (30), C owns 41 to 80 (40).\n\nAdd D at 60. Only keys between 41 and 60 move, from C to D. Keys owned by A and B do not move, and C keeps 61 to 80. About one fifth of the ring changed hands, close to the 1 in 4 expected when going from 3 to 4 servers."
+    },
+    {
+      "type": "text",
+      "heading": "Bounded loads and replica placement",
+      "body": "**Consistent hashing with bounded loads** caps each server at a small multiple of the average (for example 1.25 times). A key whose owner is full goes to the next server clockwise, so a popular range cannot overload one node. It costs a little extra movement.\n\nWhen picking replicas, skip virtual nodes that belong to a server already chosen, and spread copies over racks or zones. Otherwise three replicas can land on virtual nodes of the same machine, and one failure loses all of them."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What happens to the data when a node is removed?",
+          "a": "Its arc is absorbed by the next node clockwise. With replication that node usually has the data already. Without it, those keys are simply cache misses that refill from the source."
+        },
+        {
+          "q": "How do you look up the owner quickly?",
+          "a": "Keep the server positions in a sorted array and binary search for the first position at or after the key's hash, wrapping to the start. That is O(log V) for V virtual nodes."
+        },
+        {
+          "q": "How many virtual nodes?",
+          "a": "Enough that the load spread is tolerable. Around 100 to 200 per server brings the spread of load down to roughly 5 to 10 percent, since it shrinks with the square root of the number of points. More means a larger ring to store and update."
+        },
+        {
+          "q": "How is it used in a database like Cassandra or DynamoDB?",
+          "a": "The partition key is hashed onto the ring, each node owns token ranges, and replication factor N puts copies on the next N nodes. Adding a node streams the ranges it takes over from existing owners."
+        },
+        {
+          "q": "Does it balance load by itself?",
+          "a": "It balances key count roughly. It does not balance request rate or item size, so hot keys and large objects need separate handling."
+        },
+        {
+          "q": "When would you pick rendezvous hashing instead?",
+          "a": "When the server list is small, you want simple weighted placement and no ring state. The O(N) scoring cost is fine for tens of servers."
+        },
+        {
+          "q": "How do you handle hot partitions?",
+          "a": "Detect hot keys from request counts, then replicate them to several nodes with read splitting, add a local cache in front, or give the key a suffix so it spreads across the ring. Bounded loads handles overload from many moderately popular keys."
+        },
+        {
+          "q": "What does a node join cost operationally?",
+          "a": "Data for the arcs it takes must be streamed from the old owners while requests continue. Throttle the streaming, serve from the old owner until the transfer finishes, and clean up the old copies afterwards."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What fraction of keys move with hash mod N going from N to N+1?",
+          "back": "About N/(N+1), nearly all of them."
+        },
+        {
+          "front": "And with consistent hashing?",
+          "back": "About 1/(N+1), only the new server's share."
+        },
+        {
+          "front": "Why add virtual nodes?",
+          "back": "To even out load and spread a failed node's keys across many servers."
+        },
+        {
+          "front": "How does a key find its server?",
+          "back": "Hash it onto the ring and walk clockwise to the first server."
+        }
+      ]
+    }
+  ]
+}

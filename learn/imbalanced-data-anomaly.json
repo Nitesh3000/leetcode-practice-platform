@@ -1,0 +1,435 @@
+{
+  "title": "Imbalanced data and anomaly detection",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 38,
+  "summary": "When one class is rare (fraud, disease, failures), accuracy lies. Choose the right metric first, handle the skew without leaking, tune the threshold, and know when to switch to anomaly detection.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why this is a favourite interview topic",
+      "body": "If 99.9 percent of transactions are legitimate, a model that always says `legit` is 99.9 percent accurate and completely useless. Real systems for fraud, rare diseases, defects and intrusion all face this.\n\nThe order of thinking matters: **first** decide what mistake costs what, **then** pick a metric, **then** fix the data or the loss, **then** tune the decision threshold. Candidates who jump straight to SMOTE miss the point."
+    },
+    {
+      "type": "calc",
+      "heading": "Why a good-looking classifier is not good",
+      "inputs": [
+        {
+          "id": "n",
+          "label": "Transactions",
+          "value": 100000
+        },
+        {
+          "id": "prev",
+          "label": "Fraud rate",
+          "value": 0.001
+        },
+        {
+          "id": "rec",
+          "label": "Recall (fraction of fraud caught)",
+          "value": 0.9
+        },
+        {
+          "id": "fpr",
+          "label": "False positive rate on legitimate",
+          "value": 0.01
+        }
+      ],
+      "outputs": [
+        {
+          "id": "pos",
+          "label": "Actual fraud cases",
+          "formula": "n * prev",
+          "fmt": "num"
+        },
+        {
+          "id": "tp",
+          "label": "Fraud caught (true positives)",
+          "formula": "pos * rec",
+          "fmt": "num"
+        },
+        {
+          "id": "fp",
+          "label": "Legit flagged (false positives)",
+          "formula": "(n - pos) * fpr",
+          "fmt": "num"
+        },
+        {
+          "label": "Precision",
+          "formula": "tp / (tp + fp)",
+          "fmt": "num",
+          "note": "A model with 90 percent recall and only a 1 percent false positive rate still has precision near 8 percent: about 11 of 12 alerts are wrong. The rare class makes even small false positive rates dominate."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "A sound workflow for a rare-event model",
+      "caption": "Notice that resampling happens after the split and only on the training side.",
+      "alt": "Imbalanced data workflow",
+      "nodes": [
+        {
+          "id": "d",
+          "kind": "db",
+          "label": "Skewed data",
+          "sub": "1 positive in 1000",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "id": "sp",
+          "kind": "service",
+          "label": "Split by class",
+          "sub": "keep the ratio",
+          "x": 290,
+          "y": 90
+        },
+        {
+          "id": "fx",
+          "kind": "worker",
+          "label": "Fix train set",
+          "sub": "weights, resample",
+          "x": 490,
+          "y": 90
+        },
+        {
+          "id": "m",
+          "kind": "ml",
+          "label": "Model",
+          "sub": "trees or linear",
+          "x": 690,
+          "y": 90
+        },
+        {
+          "id": "th",
+          "kind": "service",
+          "label": "Tune threshold",
+          "sub": "on validation",
+          "x": 690,
+          "y": 270
+        },
+        {
+          "id": "ev",
+          "kind": "service",
+          "label": "Test, real mix",
+          "sub": "PR-AUC, recall",
+          "x": 490,
+          "y": 270
+        },
+        {
+          "id": "mo",
+          "kind": "external",
+          "label": "Monitor",
+          "sub": "drift, alert load",
+          "x": 290,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "d",
+          "to": "sp"
+        },
+        {
+          "id": "e2",
+          "from": "sp",
+          "to": "fx",
+          "label": "train part only"
+        },
+        {
+          "id": "e3",
+          "from": "fx",
+          "to": "m"
+        },
+        {
+          "id": "e4",
+          "from": "m",
+          "to": "th",
+          "label": "probabilities"
+        },
+        {
+          "id": "e5",
+          "from": "th",
+          "to": "ev"
+        },
+        {
+          "id": "e6",
+          "from": "ev",
+          "to": "mo"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Split first, and keep the class ratio",
+          "text": "A stratified split puts the same share of positives in train, validation and test. Do this before anything else, otherwise duplicated or synthetic rows leak into the test set and inflate the score.",
+          "nodes": [
+            "d",
+            "sp"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Rebalance only the training part",
+          "text": "Use class weights, undersample the majority, oversample the minority, or generate synthetic points. Validation and test must keep the real, skewed distribution.",
+          "nodes": [
+            "fx"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Train a model that outputs probabilities",
+          "text": "Boosted trees and logistic regression with weights are strong starting points. Keep scores, not just labels.",
+          "nodes": [
+            "m"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Move the decision threshold",
+          "text": "The default 0.5 is arbitrary. Choose a threshold on the validation set from the cost of missed cases against the cost of false alarms or the review capacity of your team.",
+          "nodes": [
+            "th"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Evaluate on realistic data",
+          "text": "Report precision, recall, and the precision-recall curve on the untouched test set.",
+          "nodes": [
+            "ev"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        },
+        {
+          "title": "Monitor after launch",
+          "text": "Fraud patterns shift and fraudsters adapt. Watch the alert volume, the precision from reviewed cases, and the feature drift.",
+          "nodes": [
+            "mo"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Metrics",
+      "columns": [
+        "Metric",
+        "Use it when",
+        "Warning"
+      ],
+      "rows": [
+        [
+          "Accuracy",
+          "Almost never on skewed data",
+          "Dominated by the majority class"
+        ],
+        [
+          "Precision and recall",
+          "You care about the rare class",
+          "They trade off: raising one usually lowers the other"
+        ],
+        [
+          "F1 and F-beta",
+          "One number for the trade-off. Beta above 1 favours recall.",
+          "Hides which side you are failing"
+        ],
+        [
+          "PR-AUC (average precision)",
+          "Ranking quality on rare positives",
+          "Its baseline equals the positive rate, not 0.5"
+        ],
+        [
+          "ROC-AUC",
+          "Balanced-ish problems",
+          "Looks great under heavy imbalance, because false positive rate divides by a huge number of negatives"
+        ],
+        [
+          "Cost-weighted loss",
+          "Missed and false cases have known costs in money",
+          "Needs honest cost estimates"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Threshold and probability fixes, with numbers",
+      "body": "If a false alarm costs 5 dollars and a missed fraud costs 500, a calibrated model should flag a case once its fraud probability exceeds 5 / 505, about 1 percent. That is a long way from 0.5.\n\nIf you undersample, keeping only a fraction beta of the legitimate rows, the model's probabilities are inflated. Correct them with `p = beta * p_s / (beta * p_s - p_s + 1)`. With beta = 0.1, a model output of 0.5 corresponds to a real probability of 0.05 / 0.55, about 9 percent. Rankings are unchanged by this correction, but any threshold based on costs needs it.\n\nOn the loss side, **focal loss** down-weights examples the model already gets right, so training concentrates on the hard and rare ones. It is an alternative to class weights for neural networks."
+    },
+    {
+      "type": "tradeoff",
+      "decision": "How to deal with the skew in training?",
+      "pick": "Class weights first",
+      "options": [
+        {
+          "name": "Class weights",
+          "pros": "No change to the data, no leakage risk, works with most models, simple.",
+          "cons": "Distorts predicted probabilities. Can be unstable with extremely rare classes."
+        },
+        {
+          "name": "Random undersampling",
+          "pros": "Faster training, balances the classes.",
+          "cons": "Throws away majority information. Fine when there is plenty of data."
+        },
+        {
+          "name": "Random oversampling",
+          "pros": "Keeps all data.",
+          "cons": "Copies of the same rows make trees and networks memorise them."
+        },
+        {
+          "name": "SMOTE",
+          "pros": "Creates new minority points by interpolating between a minority point and one of its nearest minority neighbours.",
+          "cons": "Can blur class borders and create unrealistic points, is weak in high dimensions and on categorical data, and must stay inside cross-validation folds."
+        }
+      ],
+      "why": "Weights or a tuned threshold are usually enough. If you resample, recalibrate the probabilities afterwards, because the model has seen a different class mix than reality."
+    },
+    {
+      "type": "table",
+      "heading": "When labels are scarce: anomaly detection",
+      "columns": [
+        "Method",
+        "Idea",
+        "Good for"
+      ],
+      "rows": [
+        [
+          "Z-score or IQR rule",
+          "Flag values far from the mean or outside the quartile fences",
+          "One or two features, quick baseline"
+        ],
+        [
+          "Isolation forest",
+          "Random splits isolate anomalies in fewer steps than normal points, so a short average path means an outlier",
+          "General tabular data, scales well"
+        ],
+        [
+          "Local outlier factor",
+          "Compare a point's local density with its neighbours' density",
+          "Clusters of different density"
+        ],
+        [
+          "One-class SVM",
+          "Learn a boundary around normal data",
+          "Small, clean data, but sensitive to settings and slow at scale"
+        ],
+        [
+          "Autoencoder",
+          "Train to rebuild normal data. A large reconstruction error means unusual.",
+          "Images, signals, high-dimensional data"
+        ],
+        [
+          "Gaussian or mixture model",
+          "Model normal density. Flag low-likelihood points.",
+          "When normal data has simple shape"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "Oversampling before the train and test split, so copies of the same positive appear on both sides. Reporting ROC-AUC alone. Using a random split on time-ordered data such as fraud, where you must split by time. Forgetting that anomaly detectors need contamination handled: if the training data is full of anomalies, the idea of normal is wrong."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Your model has 99 percent accuracy on a dataset with 1 percent positives. Is it good?",
+          "a": "Unknown. Always predicting the majority class gets 99 percent. Look at recall, precision and the PR curve for the positive class, and compare with a baseline."
+        },
+        {
+          "q": "Why can ROC-AUC mislead here?",
+          "a": "The false positive rate has all negatives in its denominator, so thousands of false alarms barely move it. Precision exposes them, so PR-AUC is more informative when positives are rare."
+        },
+        {
+          "q": "How do you pick the threshold?",
+          "a": "On a validation set. Either maximise a cost-weighted objective, or fix a recall target and take the best precision, or fix the number of alerts reviewers can handle per day and choose the threshold that gives it."
+        },
+        {
+          "q": "Explain SMOTE and its risks.",
+          "a": "For a minority point it picks a random neighbour from its k nearest minority points and creates a new point along the line between them. Risks: overlapping noise points, unrealistic samples, no help in high dimensions, and leakage if applied before the split or outside the fold."
+        },
+        {
+          "q": "Do class weights change the probabilities?",
+          "a": "Yes. Upweighting the rare class makes the model overestimate its probability. Rank-based metrics are unaffected, but if you need calibrated probabilities, recalibrate with Platt scaling or isotonic regression on untouched validation data."
+        },
+        {
+          "q": "How does stratified cross-validation help?",
+          "a": "Each fold keeps the original class ratio, so every fold has some positives and scores are less noisy. With very few positives, also repeat the folds."
+        },
+        {
+          "q": "When would you choose anomaly detection over a classifier?",
+          "a": "When there are few or no labelled positives, when anomalies take many unpredictable forms, or when new types appear. With enough labels, a supervised model usually beats an unsupervised detector."
+        },
+        {
+          "q": "How does isolation forest work?",
+          "a": "It builds random trees by choosing a random feature and a random split value. Outliers sit in sparse regions, so they get isolated after few splits. The anomaly score is based on the average path length across trees."
+        },
+        {
+          "q": "Fraud labels arrive weeks late, and reviewers only check what the model flags. What does that do to your data?",
+          "a": "Recent rows look cleaner than they are because fraud is not yet confirmed, so training and evaluation on them undercount positives. And if only flagged cases get labels, the model learns from its own past choices, which biases it towards what it already caught. Use a maturity window before labelling data, sample some unflagged cases at random for review, and keep a holdout that is labelled independently."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Best single-number metric for rare positives?",
+          "back": "PR-AUC (average precision), or F-beta at a chosen threshold."
+        },
+        {
+          "front": "Where must resampling happen?",
+          "back": "After the split, inside the training data only (and inside each CV fold)."
+        },
+        {
+          "front": "What does SMOTE do?",
+          "back": "Interpolates new minority points between a minority sample and its minority neighbours."
+        },
+        {
+          "front": "Isolation forest score logic?",
+          "back": "Shorter average path to isolate a point means more anomalous."
+        },
+        {
+          "front": "Why tune the threshold?",
+          "back": "0.5 ignores the costs of the two kinds of errors and the base rate."
+        }
+      ]
+    }
+  ]
+}

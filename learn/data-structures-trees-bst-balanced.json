@@ -1,0 +1,363 @@
+{
+ "title": "Trees, BSTs and balanced trees",
+ "track": "Software engineering",
+ "kind": "concept",
+ "level": "Medium",
+ "position": 635,
+ "summary": "How binary search trees work, why they degrade, how AVL and red-black trees stay balanced, and where B-trees, heaps and tree traversals fit. The theory behind many coding follow-ups.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "What a tree buys you",
+   "body": "A **binary search tree** (BST) keeps one rule: everything in the left subtree is smaller than the node, everything in the right subtree is larger. Search, insert and delete follow one path from the root, so the cost is the **height** of the tree.\n\nWith n keys the height is about log2(n) when the tree is balanced, and n when it is not. A sorted insert order (1, 2, 3, 4, ...) produces a chain, and every operation becomes a linear scan. All the balanced-tree machinery exists to prevent that one case."
+  },
+  {
+   "type": "diagram",
+   "heading": "Search, insert and in-order walk",
+   "caption": "Press Play. The same tree is reused for each operation.",
+   "alt": "Binary search tree operations",
+   "nodes": [
+    {
+     "id": "n50",
+     "kind": "service",
+     "label": "50",
+     "sub": "root",
+     "x": 385,
+     "y": 60
+    },
+    {
+     "id": "n30",
+     "kind": "service",
+     "label": "30",
+     "x": 195,
+     "y": 150
+    },
+    {
+     "id": "n70",
+     "kind": "service",
+     "label": "70",
+     "x": 575,
+     "y": 150
+    },
+    {
+     "id": "n20",
+     "kind": "service",
+     "label": "20",
+     "x": 100,
+     "y": 240
+    },
+    {
+     "id": "n40",
+     "kind": "service",
+     "label": "40",
+     "x": 290,
+     "y": 240
+    },
+    {
+     "id": "n60",
+     "kind": "service",
+     "label": "60",
+     "x": 480,
+     "y": 240
+    },
+    {
+     "id": "n80",
+     "kind": "service",
+     "label": "80",
+     "x": 670,
+     "y": 240
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "n50",
+     "to": "n30",
+     "label": "smaller"
+    },
+    {
+     "id": "e2",
+     "from": "n50",
+     "to": "n70",
+     "label": "larger"
+    },
+    {
+     "id": "e3",
+     "from": "n30",
+     "to": "n20"
+    },
+    {
+     "id": "e4",
+     "from": "n30",
+     "to": "n40"
+    },
+    {
+     "id": "e5",
+     "from": "n70",
+     "to": "n60"
+    },
+    {
+     "id": "e6",
+     "from": "n70",
+     "to": "n80"
+    }
+   ],
+   "steps": [
+    {
+     "title": "The ordering rule",
+     "text": "Root 50 has 30 on its left and 70 on its right. Every key under 30 is below 50, every key under 70 is above 50.",
+     "nodes": [
+      "n50",
+      "n30",
+      "n70"
+     ],
+     "edges": [
+      "e1",
+      "e2"
+     ]
+    },
+    {
+     "title": "Leaves complete the tree",
+     "text": "Each of 30 and 70 has two children. This tree has height 2 for 7 keys, the best possible shape.",
+     "nodes": [
+      "n20",
+      "n40",
+      "n60",
+      "n80"
+     ],
+     "edges": [
+      "e3",
+      "e4",
+      "e5",
+      "e6"
+     ]
+    },
+    {
+     "title": "Search for 60",
+     "text": "Compare with 50 and go right, compare with 70 and go left, find 60. Three comparisons for 7 keys, and one per level in general.",
+     "nodes": [
+      "n50",
+      "n70",
+      "n60"
+     ],
+     "edges": [
+      "e2",
+      "e5"
+     ],
+     "flow": [
+      "e2",
+      "e5"
+     ]
+    },
+    {
+     "title": "Insert follows the same path",
+     "text": "To insert 65 you would walk 50, 70, 60, then attach it as the right child of 60. A new key is always added as a leaf.",
+     "nodes": [
+      "n50",
+      "n70",
+      "n60"
+     ],
+     "edges": [
+      "e2",
+      "e5"
+     ],
+     "flow": [
+      "e2",
+      "e5"
+     ]
+    },
+    {
+     "title": "In-order walk gives sorted output",
+     "text": "Visit left subtree, node, right subtree: 20, 30, 40, 50, 60, 70, 80. This is why a BST doubles as a sorted structure with range queries.",
+     "nodes": [
+      "n20",
+      "n30",
+      "n40"
+     ],
+     "edges": [
+      "e3",
+      "e4"
+     ],
+     "flow": [
+      "e3",
+      "e4",
+      "e1"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "heading": "Which tree for which job",
+   "columns": [
+    "Structure",
+    "Search",
+    "Insert",
+    "Notes"
+   ],
+   "rows": [
+    [
+     "Plain BST",
+     "O(h), up to O(n)",
+     "O(h)",
+     "Simple, can degrade to a linked list on sorted input"
+    ],
+    [
+     "AVL tree",
+     "O(log n)",
+     "O(log n)",
+     "Heights of siblings differ by at most 1. Strictest balance, fastest lookups, more rotations on writes"
+    ],
+    [
+     "Red-black tree",
+     "O(log n)",
+     "O(log n)",
+     "Looser balance (longest path at most twice the shortest), fewer rotations. Used in many standard libraries for ordered maps"
+    ],
+    [
+     "B-tree",
+     "O(log n)",
+     "O(log n)",
+     "Many keys per node, shallow, built for disk pages. Basis of database indexes"
+    ],
+    [
+     "Binary heap",
+     "O(n) arbitrary",
+     "O(log n)",
+     "Only the min or max is cheap, O(1). Stored in an array, not for lookups"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "heading": "How balance is restored",
+   "body": "A **rotation** is a local rewrite of three nodes that keeps the in-order sequence and shortens one side. An AVL tree stores a height or balance factor on each node. After an insert or delete, walk back up the path; the first node whose two sides differ in height by 2 is fixed with one or two rotations (left-left and right-right need one rotation, left-right and right-left need two).\n\nA red-black tree colours nodes and enforces: the root is black, no red node has a red child, and every path from a node to its leaves has the same number of black nodes. Those rules bound the height at 2 log2(n+1). Both give O(log n) in the worst case. Randomised variants such as treaps and skip lists reach the same expected bound with simpler code."
+  },
+  {
+   "type": "code",
+   "heading": "Core operations to know cold",
+   "caption": "Validate a BST with bounds (not by comparing only with the parent), and find the lowest common ancestor.",
+   "code": "def is_bst(node, lo=float('-inf'), hi=float('inf')):\n    if node is None:\n        return True\n    if not (lo < node.val < hi):\n        return False\n    return is_bst(node.left, lo, node.val) and is_bst(node.right, node.val, hi)\n\ndef lca_bst(root, p, q):          # O(h), uses the ordering rule\n    while root:\n        if p < root.val and q < root.val:\n            root = root.left\n        elif p > root.val and q > root.val:\n            root = root.right\n        else:\n            return root           # paths split here, or one is the node\n\ndef lca(node, p, q):              # general binary tree, O(n)\n    if node is None or node.val in (p, q):\n        return node\n    l, r = lca(node.left, p, q), lca(node.right, p, q)\n    return node if l and r else (l or r)"
+  },
+  {
+   "type": "table",
+   "heading": "Traversals",
+   "columns": [
+    "Order",
+    "Visit sequence",
+    "Typical use"
+   ],
+   "rows": [
+    [
+     "Pre-order",
+     "node, left, right",
+     "Copy or serialise a tree"
+    ],
+    [
+     "In-order",
+     "left, node, right",
+     "Sorted output from a BST, kth smallest"
+    ],
+    [
+     "Post-order",
+     "left, right, node",
+     "Delete a tree, compute height, evaluate expression trees"
+    ],
+    [
+     "Level-order",
+     "row by row using a queue",
+     "Shortest depth, serialising by level, printing by level"
+    ]
+   ]
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Common mistake",
+   "body": "Checking only that a node is greater than its left child and smaller than its right child does not validate a BST. A deep node can violate an ancestor's bound. Pass the allowed range down, or check that an in-order walk is strictly increasing."
+  },
+  {
+   "type": "tradeoff",
+   "decision": "Ordered lookups in memory: which structure?",
+   "options": [
+    {
+     "name": "Hash map",
+     "pros": "O(1) average point lookup",
+     "cons": "No order, no range query, no predecessor"
+    },
+    {
+     "name": "Balanced BST",
+     "pros": "Sorted order, range queries, predecessor and successor in O(log n)",
+     "cons": "Pointer chasing is cache-unfriendly, slower point lookups"
+    },
+    {
+     "name": "Sorted array",
+     "pros": "Compact, binary search is cache-friendly",
+     "cons": "Insert and delete are O(n)"
+    }
+   ],
+   "pick": "Balanced BST",
+   "why": "If you need both point lookups and ordered queries on changing data, a balanced tree is the standard answer. If the data is static, a sorted array wins."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-ups interviewers ask",
+   "items": [
+    {
+     "q": "Why do databases use B-trees instead of binary trees?",
+     "a": "Disk reads move whole pages. A node with hundreds of keys fills one page, so the tree is 3 to 4 levels deep for millions of keys, meaning 3 to 4 page reads. A binary tree would need 20 or more reads."
+    },
+    {
+     "q": "How do you delete a node in a BST?",
+     "a": "Leaf: remove it. One child: replace the node with that child. Two children: copy in the in-order successor (smallest in the right subtree), then delete that successor, which has at most one child."
+    },
+    {
+     "q": "AVL or red-black, which would you pick?",
+     "a": "AVL for read-heavy workloads because it is more tightly balanced. Red-black when writes are frequent, since it does fewer rotations per update."
+    },
+    {
+     "q": "How do you find the kth smallest element?",
+     "a": "In-order walk and stop at k, O(h + k). For repeated queries, store subtree sizes in each node and descend in O(log n)."
+    },
+    {
+     "q": "How do you serialise and rebuild a binary tree?",
+     "a": "Pre-order with explicit null markers is enough to rebuild any binary tree. For a BST, plain pre-order without markers is enough because the ordering rule fixes the shape."
+    },
+    {
+     "q": "How is a heap different from a BST?",
+     "a": "A heap only orders parent against children, so the root is the min or max but siblings have no order. It is a complete tree stored in an array, giving O(log n) push and pop and O(n) build."
+    },
+    {
+     "q": "What is the height of a tree with n nodes?",
+     "a": "Between floor(log2 n) for a perfectly balanced tree and n minus 1 for a chain. Balanced-tree schemes guarantee the lower end up to a constant factor."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "What does in-order traversal of a BST produce?",
+     "back": "The keys in sorted order."
+    },
+    {
+     "front": "What does an AVL tree guarantee?",
+     "back": "At every node, the heights of the two subtrees differ by at most 1, so height is O(log n)."
+    },
+    {
+     "front": "Why does sorted insertion hurt a plain BST?",
+     "back": "It builds a chain, so height is n and every operation is O(n)."
+    },
+    {
+     "front": "When one rotation is enough in AVL?",
+     "back": "Left-left and right-right cases. Left-right and right-left need two rotations."
+    },
+    {
+     "front": "How to validate a BST correctly?",
+     "back": "Carry a lower and upper bound down the recursion, or check that in-order output is strictly increasing."
+    }
+   ]
+  }
+ ]
+}

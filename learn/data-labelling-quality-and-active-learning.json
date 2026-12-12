@@ -1,0 +1,76 @@
+{
+  "title": "Data labelling quality and active learning",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 662,
+  "summary": "Model quality is capped by label quality. Learn how to measure annotator agreement, handle noisy labels, spend labelling budget where it helps most, and version datasets so results stay reproducible.",
+  "blocks": [
+    {"type": "text", "heading": "Why the data deserves the attention", "body": "In many projects the model code is a solved problem and the gains come from the data. A thousand carefully labelled examples can beat ten thousand sloppy ones, because noise caps the best accuracy you can measure or reach.\n\nThree questions drive the work: **are the labels right** (quality), **which examples should we label next** (selection), and **can we reproduce what we trained on** (versioning)."},
+    {"type": "diagram", "heading": "The active learning loop", "alt": "Loop of model scoring unlabelled data, picking uncertain items, annotators labelling and retraining", "caption": "Each round spends labelling effort on the items the model is least sure about.", "nodes": [
+      {"id": "pool", "kind": "db", "label": "Unlabelled pool", "x": 90, "y": 160},
+      {"id": "m", "kind": "ml", "label": "Model", "x": 300, "y": 160},
+      {"id": "sel", "kind": "service", "label": "Query picker", "sub": "uncertain first", "x": 510, "y": 160},
+      {"id": "an", "kind": "worker", "label": "Annotators", "x": 720, "y": 160},
+      {"id": "ag", "kind": "service", "label": "Agreement check", "x": 720, "y": 270},
+      {"id": "lab", "kind": "db", "label": "Label store", "sub": "versioned", "x": 510, "y": 270}
+    ], "edges": [
+      {"id": "e1", "from": "pool", "to": "m", "label": "score"},
+      {"id": "e2", "from": "m", "to": "sel", "label": "confidence"},
+      {"id": "e3", "from": "sel", "to": "an", "label": "batch"},
+      {"id": "e4", "from": "an", "to": "ag", "label": "labels"},
+      {"id": "e5", "from": "ag", "to": "lab", "label": "accepted"},
+      {"id": "e6", "from": "lab", "to": "m", "label": "retrain"}
+    ], "steps": [
+      {"title": "Start with a small labelled seed", "text": "Label a few hundred examples, train a first model, and use it to score the large unlabelled pool.", "nodes": ["pool", "m"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Pick the most informative items", "text": "Choose items near the decision boundary, where predictions are uncertain, plus a random slice to avoid blind spots.", "nodes": ["sel"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Humans label the batch", "text": "Annotators work from written guidelines. Each hard item usually goes to two or three people.", "nodes": ["an"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Check agreement", "text": "Items where annotators disagree go to an expert for adjudication. Low agreement on a whole class means the guideline is unclear, which is a data bug and not a person bug.", "nodes": ["ag"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Store a new dataset version", "text": "Accepted labels are written with the guideline version and annotator ids, so any model can be traced to the exact data it saw.", "nodes": ["lab"], "edges": ["e5"], "flow": ["e5"]},
+      {"title": "Retrain and repeat", "text": "The better model scores the pool again. Stop when a held-out gold set stops improving or the budget ends.", "edges": ["e6"], "flow": ["e6"]}
+    ]},
+    {"type": "table", "heading": "Measuring label quality", "columns": ["Measure", "What it tells you", "Note"], "rows": [
+      ["Percent agreement", "Share of items two annotators label the same", "Inflated when one class dominates"],
+      ["Cohen's kappa", "Agreement between two raters after removing chance agreement", "Rough reading: above 0.8 strong, 0.6 to 0.8 good, below 0.4 weak"],
+      ["Krippendorff's alpha", "Agreement for many raters, missing labels and different scales", "Use when items have varying numbers of annotators"],
+      ["Gold set accuracy", "Annotator accuracy against expert-labelled items hidden in the queue", "Also catches inattentive annotators"],
+      ["Confident learning", "Flags items where a model trained on other folds confidently disagrees with the label", "Finds likely mistakes to re-review"]
+    ]},
+    {"type": "columns", "heading": "Kinds of label noise", "columns": [
+      {"title": "Random noise", "items": ["Slips and misclicks", "Spread across classes", "Models tolerate a modest amount, especially with more data"]},
+      {"title": "Systematic noise", "items": ["Ambiguous guidelines", "One annotator group applies a rule differently", "Biases the model and is the hard kind to detect"]},
+      {"title": "Class-dependent noise", "items": ["Similar classes confused, such as two near-synonymous intents", "Fix by merging classes or sharpening definitions"]}
+    ]},
+    {"type": "tradeoff", "heading": "Where to get labels cheaply", "decision": "Expert labels are expensive. Several cheaper sources exist.", "pick": "Mix", "options": [
+      {"name": "Expert annotation", "pros": "Highest quality. Good for gold sets and hard cases.", "cons": "Slow and costly."},
+      {"name": "Crowd annotation", "pros": "Scales quickly with redundancy.", "cons": "Needs clear guidelines, gold checks and aggregation."},
+      {"name": "Weak supervision", "pros": "Write rules or heuristics as labelling functions and combine them. Labels millions of items fast.", "cons": "Noisy and correlated. Needs a label model and a clean validation set."},
+      {"name": "Mix", "pros": "Weak or model-assisted labels for volume, humans for the uncertain items and the gold set.", "cons": "More pipeline to maintain, and annotators may anchor on model suggestions."}
+    ], "why": "Keep the evaluation set small, expert-labelled and untouched. You can tolerate noise in training data but not in the data that tells you whether you are improving."},
+    {"type": "callout", "tone": "warn", "title": "Selection bias in active learning", "body": "A training set built only from uncertain items no longer matches production traffic. Keep a random sample labelled alongside it and evaluate on that, never on the selected items."},
+    {"type": "list", "heading": "Dataset versioning", "items": [
+      "Treat data like code: every training run records a dataset version, a guideline version and a split seed.",
+      "Store raw data immutably and derive labelled sets from it. Use content hashes so a changed file is visible.",
+      "Keep a changelog of relabelling rounds and the reason, such as a revised guideline.",
+      "Never edit the test set silently. If it must change, create a new test version and re-score old models on it.",
+      "Tools such as DVC or table formats with snapshots give time travel without copying everything."
+    ]},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Annotators agree only 70 percent of the time. What do you do?", "a": "First check the chance-corrected score and per-class confusion. Low agreement usually means vague guidelines, so review disagreements, write decision rules with examples, and retrain annotators. It also tells you the ceiling for model accuracy."},
+      {"q": "How much label noise can a model tolerate?", "a": "Random noise of ten or twenty percent often costs only a few points, particularly with large data and regularisation. Systematic noise does far more harm. Always keep the evaluation labels clean."},
+      {"q": "Which active learning strategy do you use?", "a": "Uncertainty sampling, meaning lowest confidence, smallest margin or highest entropy, is the common start. Add diversity sampling so a batch is not ten near-duplicates, and mix in random items."},
+      {"q": "When does active learning not help?", "a": "When the first model is too weak for its uncertainty to mean anything, when labelling is cheap compared with the loop overhead, or when classes are extremely rare and need targeted search instead."},
+      {"q": "How does weak supervision work?", "a": "Domain experts write labelling functions such as keyword rules or lookups. Each votes or abstains. A label model estimates each function's accuracy and correlation and produces probabilistic labels used to train the real model."},
+      {"q": "How do you find mislabelled examples in an existing set?", "a": "Train with cross-validation, collect out-of-fold predicted probabilities, and review items where the model confidently disagrees with the given label. Also sort by training loss."},
+      {"q": "How do you keep annotators accurate over time?", "a": "Seed hidden gold items, track per-person accuracy and speed, give feedback, and run periodic calibration sessions. Remove or retrain persistent low performers."},
+      {"q": "Why version datasets?", "a": "To reproduce a result, to explain a regression after a data change, to roll back a bad relabelling, and to satisfy audits about what a model was trained on."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Why use kappa instead of percent agreement?", "back": "It removes agreement expected by chance, which matters when one class dominates."},
+      {"front": "What does uncertainty sampling pick?", "back": "Unlabelled items the current model is least confident about."},
+      {"front": "Why keep a random labelled sample in active learning?", "back": "Selected items are biased. A random sample gives an honest estimate of production performance."},
+      {"front": "What is a labelling function?", "back": "A rule or heuristic that votes on a label or abstains, combined by a label model in weak supervision."},
+      {"front": "Which noise is most harmful?", "back": "Systematic noise from unclear guidelines, since it teaches the model the wrong rule."}
+    ]}
+  ]
+}

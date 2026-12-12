@@ -21,6 +21,9 @@ Built for one learner (about 1.5 years of experience, switching jobs) who wanted
 6. **Authoring:** tests come from independent oracles, not from the reference solution. Coding: `tools/seedlib.py`. SQL: `tools/sqllib.py`, each reference query is checked against a pure-Python oracle and again in sql.js (`tools/check_sql_pack.py`, `tools/sqlcheck.js`). Problem text is written in original wording.
 7. SQL dialect is **SQLite**, not MySQL; statements say so.
 
+## Learn section (theory with animations)
+Lessons are JSON files in `learn/` (format in `LEARN_SCHEMA.md`), copied into the catalog database by `app/learn.py` at server start (`python app/learn.py --force` validates them and prints PROBLEM lines). Four tracks: System design (design-a-system questions), Design fundamentals, Software engineering, AI and ML (theory only, no GPU or framework content). The page is rendered by `static/learn.js` from blocks (text, diagram, calc, widget, tradeoff, table, qa, flashcards). Diagrams are played step by step by `static/sdviz.js`; 16 interactive widgets live in `static/widgets*.js` and must be listed in `learn.WIDGETS` (a test checks the two lists agree). Progress and notes are per user (`learn_progress` table, included in the export). `learn/GAPS.md` lists topics still missing.
+
 ## Rebuilding problems
 `python tools/build_seed.py && python tools/apply_lab.py` (build_seed rewrites every problem.json and drops lab tags, so always re-apply them). Problem folders in the learner's working folder also hold `solution.py` / `solution.sql` and are not in this repo.
 

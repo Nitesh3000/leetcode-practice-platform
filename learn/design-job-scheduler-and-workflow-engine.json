@@ -1,0 +1,74 @@
+{
+  "title": "Design a job scheduler and workflow engine",
+  "track": "System design",
+  "kind": "design",
+  "level": "Hard",
+  "position": 612,
+  "summary": "Run jobs at a given time or on a cron schedule, survive crashes, and chain jobs into dependency graphs. The core difficulty is running each job once in practice while any machine may die.",
+  "blocks": [
+    {"type": "text", "heading": "Clarify before designing", "body": "Ask what kinds of jobs: one-off delayed, recurring cron, or steps in a larger workflow. Ask how late a job may start, how long jobs run, whether jobs must never run twice, and whether tenants share the system.\n\nAssumptions: **100 million jobs a day**, mostly short, start time accurate to about a second, jobs run **at least once** and handlers must be idempotent, some jobs have dependencies."},
+    {"type": "calc", "heading": "Back-of-envelope numbers", "inputs": [
+      {"id": "jobs", "label": "Jobs per day", "value": 100000000},
+      {"id": "peak", "label": "Peak factor over average", "value": 5},
+      {"id": "secs", "label": "Average job seconds", "value": 2},
+      {"id": "slots", "label": "Jobs per worker at once", "value": 10}
+    ], "outputs": [
+      {"id": "avg", "label": "Average jobs per second", "formula": "jobs / 86400", "fmt": "num"},
+      {"id": "pk", "label": "Peak jobs per second", "formula": "avg * peak", "fmt": "num"},
+      {"id": "conc", "label": "Jobs running at peak", "formula": "pk * secs", "fmt": "num", "note": "Rate times duration gives how many run at once."},
+      {"label": "Workers needed at peak", "formula": "conc / slots", "fmt": "num"}
+    ]},
+    {"type": "diagram", "heading": "From submit to done", "caption": "A dispatcher moves due jobs from durable storage to a queue that workers drain.", "alt": "Job scheduler architecture", "nodes": [
+      {"id": "c", "kind": "client", "label": "Client", "x": 70, "y": 160},
+      {"id": "api", "kind": "service", "label": "Scheduler API", "x": 250, "y": 160},
+      {"id": "db", "kind": "db", "label": "Job store", "sub": "run time, state", "x": 430, "y": 60},
+      {"id": "dp", "kind": "service", "label": "Dispatcher", "sub": "finds due jobs", "x": 430, "y": 160},
+      {"id": "q", "kind": "queue", "label": "Ready queue", "x": 610, "y": 160},
+      {"id": "wk", "kind": "worker", "label": "Workers", "sub": "run handlers", "x": 790, "y": 160},
+      {"id": "dag", "kind": "service", "label": "DAG tracker", "sub": "unlocks next", "x": 610, "y": 260}
+    ], "edges": [
+      {"id": "e1", "from": "c", "to": "api", "label": "submit"},
+      {"id": "e2", "from": "api", "to": "db", "label": "persist"},
+      {"id": "e3", "from": "db", "to": "dp", "label": "due now"},
+      {"id": "e4", "from": "dp", "to": "q", "label": "enqueue"},
+      {"id": "e5", "from": "q", "to": "wk"},
+      {"id": "e6", "from": "wk", "to": "dag", "label": "done"},
+      {"id": "e7", "from": "dag", "to": "dp", "label": "next ready"}
+    ], "steps": [
+      {"title": "Persist first", "text": "A submitted job is written to a durable store with its run time, payload and state before anything else happens. If the API dies after the write, nothing is lost.", "nodes": ["c", "api", "db"], "edges": ["e1", "e2"], "flow": ["e1", "e2"]},
+      {"title": "A dispatcher finds due jobs", "text": "The dispatcher repeatedly selects jobs whose run time has passed and that are not yet claimed, using an index on run time and state.", "nodes": ["dp"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Claim, then enqueue", "text": "Claiming marks the job as running with a lease. The job goes onto a ready queue, which spreads work across many workers and absorbs bursts.", "nodes": ["q"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Workers run the handler", "text": "A worker takes a job and runs it. It extends the lease while running. If the worker dies the lease expires and the job becomes claimable again.", "nodes": ["wk"], "edges": ["e5"], "flow": ["e5"]},
+      {"title": "Dependencies unlock next steps", "text": "On success a tracker marks the step done and checks which downstream steps now have all inputs ready. Those go back to the dispatcher.", "nodes": ["dag"], "edges": ["e6", "e7"], "flow": ["e6", "e7"]}
+    ]},
+    {"type": "tradeoff", "heading": "Execution guarantee", "decision": "What do you promise about how many times a job runs?", "pick": "At least once, with idempotent handlers", "options": [
+      {"name": "At most once", "pros": "A job never repeats.", "cons": "A crash after claiming loses the job silently. Rarely acceptable."},
+      {"name": "At least once", "pros": "Nothing is lost. Retry after lease expiry is simple.", "cons": "A job can run twice after a timeout. Handlers must tolerate that, for example with an idempotency key."},
+      {"name": "Exactly once", "pros": "Ideal.", "cons": "Not achievable across arbitrary side effects. You approximate it with at least once plus idempotency or a transactional outbox."}
+    ], "why": "Say clearly that exactly once is built from at least once delivery and idempotent effects, not promised by the scheduler."},
+    {"type": "table", "heading": "Ways to find due jobs", "columns": ["Approach", "How it works", "Limit"], "rows": [
+      ["Database polling", "Select due, unclaimed rows with `FOR UPDATE SKIP LOCKED`, update state", "Polling load grows with job count. Fine into the thousands per second."],
+      ["Time-bucketed partitions", "Assign each job to a bucket by minute, each dispatcher owns buckets", "More moving parts, scales out cleanly."],
+      ["In-memory timer wheel", "A ring of slots for the next minutes, filled from the store", "Rebuilt after restart from the store."],
+      ["Broker delay feature", "Queue holds the message until its time", "Often capped at minutes or hours, so long delays still need storage."]
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Common mistake", "body": "Running cron on every scheduler replica fires each recurring job several times. Make the next fire time a row in the store and claim it atomically, so only one instance advances it."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "How do you stop two dispatchers taking the same job?", "a": "Claim with an atomic update that sets state and lease expiry only when the job is still unclaimed, or use SKIP LOCKED so each dispatcher sees different rows. The loser simply gets no row."},
+      {"q": "What if a worker dies mid-job?", "a": "The lease expires and the job is claimable again. Combined with idempotent handlers this gives safe recovery. Use heartbeats to extend leases for long jobs."},
+      {"q": "How do retries work?", "a": "Retry with exponential backoff and jitter up to a limit, then move the job to a dead-letter state for a human or an alert. Record the attempt count in the row."},
+      {"q": "How do you handle priorities?", "a": "Use separate queues per priority and weight the workers, or order claims by priority then run time. Guard against starvation of low priority work with an aging rule."},
+      {"q": "How do you model a workflow with dependencies?", "a": "Store steps and edges as a directed acyclic graph with a counter of unfinished parents per step. When a step finishes decrement its children, and a child at zero becomes ready. Reject cycles at submit time."},
+      {"q": "How do you scale the dispatcher?", "a": "Partition jobs by hash or time bucket and give each dispatcher a partition, with a lock or lease so a failed dispatcher's partition is taken over."},
+      {"q": "How do you keep one tenant from starving others?", "a": "Per-tenant concurrency caps and fair queuing across tenants, so a flood from one only fills its own share."},
+      {"q": "How do you handle clock skew?", "a": "Use the database clock for run times and leases, not each server's clock, and keep tolerances larger than expected skew."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "How do you recover a job whose worker crashed?", "back": "A lease expires, the job becomes claimable and runs again."},
+      {"front": "Why must handlers be idempotent?", "back": "At least once delivery can run a job twice."},
+      {"front": "How do you avoid duplicate cron fires?", "back": "Store the next fire time and claim it atomically, so one instance advances it."},
+      {"front": "How does a DAG engine know a step is ready?", "back": "Its count of unfinished parent steps reaches zero."},
+      {"front": "Which SQL clause lets pollers skip rows others have locked?", "back": "FOR UPDATE SKIP LOCKED."}
+    ]}
+  ]
+}

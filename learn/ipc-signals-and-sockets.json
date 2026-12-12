@@ -1,0 +1,69 @@
+{
+  "title": "IPC, signals and sockets",
+  "track": "Software engineering",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 628,
+  "summary": "How separate processes talk to each other: pipes, shared memory, message queues and sockets, plus signals and the zombie process problem.",
+  "blocks": [
+    {"type": "text", "heading": "The problem", "body": "Processes have separate address spaces on purpose, so one cannot read another's memory by accident. When they must cooperate, the kernel provides **inter-process communication** (IPC). Interviewers ask you to name the mechanisms, say how each moves data, and pick one for a scenario.\n\nA quick way to organise your answer: does the data go **through the kernel** (pipe, queue, socket, copied each time) or **around it** (shared memory, mapped once and then accessed directly)? And do the two sides need to be on the same machine?"},
+    {"type": "diagram", "heading": "Four ways for two processes to talk", "caption": "Press Play to compare the paths between Process A and Process B.", "alt": "Pipe, shared memory, socket and signal between two processes", "nodes": [
+      {"id": "a", "kind": "client", "label": "Process A", "sub": "writer", "x": 70, "y": 150},
+      {"id": "pipe", "kind": "queue", "label": "Pipe", "sub": "kernel buffer", "x": 340, "y": 60},
+      {"id": "shm", "kind": "blob", "label": "Shared memory", "sub": "mapped pages", "x": 340, "y": 150},
+      {"id": "sock", "kind": "lb", "label": "Socket", "sub": "local or network", "x": 340, "y": 240},
+      {"id": "b", "kind": "client", "label": "Process B", "sub": "reader", "x": 610, "y": 150},
+      {"id": "k", "kind": "external", "label": "Kernel", "sub": "or another proc", "x": 610, "y": 60}
+    ], "edges": [
+      {"id": "e1", "from": "a", "to": "pipe", "label": "write"},
+      {"id": "e2", "from": "pipe", "to": "b", "label": "read"},
+      {"id": "e3", "from": "a", "to": "shm", "label": "store"},
+      {"id": "e4", "from": "shm", "to": "b", "label": "load"},
+      {"id": "e5", "from": "a", "to": "sock", "label": "send"},
+      {"id": "e6", "from": "sock", "to": "b", "label": "recv"},
+      {"id": "e7", "from": "k", "to": "b", "label": "SIGTERM"}
+    ], "steps": [
+      {"title": "Pipe: a one way byte stream", "text": "A writes into a kernel buffer (64 KB by default on Linux) and B reads from it. If the buffer is full the writer blocks, if empty the reader blocks. Anonymous pipes link related processes such as a shell pipeline, named pipes (FIFOs) have a path in the file system.", "nodes": ["a", "b", "pipe"], "edges": ["e1", "e2"], "flow": ["e1", "e2"]},
+      {"title": "Shared memory: the fastest, and the least safe", "text": "Both processes map the same physical pages, so a store by A is a load by B with no system call and no copy. The price is that you must synchronise yourself with a mutex or semaphore placed in the shared region.", "nodes": ["shm"], "edges": ["e3", "e4"], "flow": ["e3", "e4"]},
+      {"title": "Sockets: two way, and the only one that crosses machines", "text": "Unix domain sockets work on one host, are faster than TCP over loopback and can pass file descriptors. TCP and UDP sockets work across the network and are what services use between hosts.", "nodes": ["sock"], "edges": ["e5", "e6"], "flow": ["e5", "e6"]},
+      {"title": "Signals carry an event, not data", "text": "The kernel or another process interrupts B with a numbered signal such as SIGTERM. B can handle most of them, but signals carry almost no information and handlers may run at any moment, so keep them tiny.", "nodes": ["k"], "edges": ["e7"], "flow": ["e7"], "focus": ["b"]}
+    ]},
+    {"type": "table", "heading": "Choosing a mechanism", "columns": ["Mechanism", "Direction", "Copies data", "Scope", "Use when"], "rows": [
+      ["Pipe", "One way", "Yes, through the kernel", "Related processes", "Streaming output of one program into another"],
+      ["Named pipe (FIFO)", "One way", "Yes", "Same host", "Unrelated processes, simple byte stream"],
+      ["Message queue", "Either, discrete messages", "Yes", "Same host", "Typed messages with priorities, no framing work"],
+      ["Shared memory", "Either", "No", "Same host", "Large or frequent data, such as video frames or a shared cache"],
+      ["Unix domain socket", "Both", "Yes", "Same host", "Local services such as a database or a Docker daemon"],
+      ["TCP socket", "Both", "Yes", "Any host", "Anything that may move to another machine"],
+      ["Signal", "Notification only", "No data", "Same host", "Stop, reload configuration, child exited"]
+    ]},
+    {"type": "table", "heading": "Signals worth knowing", "columns": ["Signal", "Default meaning", "Can you catch it?"], "rows": [
+      ["SIGINT", "Interrupt, sent by Ctrl-C", "Yes"],
+      ["SIGTERM", "Polite request to terminate. Clean up and exit", "Yes"],
+      ["SIGKILL", "Terminate immediately", "No"],
+      ["SIGSTOP", "Pause the process", "No"],
+      ["SIGHUP", "Terminal closed, often reused to reload config", "Yes"],
+      ["SIGCHLD", "A child process stopped or exited", "Yes"],
+      ["SIGSEGV", "Invalid memory access", "Yes, but you rarely recover"]
+    ]},
+    {"type": "text", "heading": "Zombies and orphans", "body": "When a child exits, the kernel keeps a small entry holding its exit status until the parent collects it with `wait` or `waitpid`. Until then the child is a **zombie**: it uses no CPU or memory but occupies a process table slot. A parent that never waits can eventually exhaust process IDs.\n\nAn **orphan** is the opposite case: the parent died first. The kernel reassigns the child to PID 1, which reaps it when it exits. Fixes for zombies: call `waitpid` in a `SIGCHLD` handler, ignore `SIGCHLD` explicitly where supported, or fork twice so init becomes the parent. In containers, the first process is PID 1 and often does not reap children, which is why an init such as tini is used."},
+    {"type": "callout", "tone": "warn", "title": "Shared memory needs a lock, and a pipe needs framing", "body": "Two writers to shared memory without a mutex produce torn data. A pipe or TCP socket is a byte stream with no message boundaries, so your protocol must say where each message ends, with a length prefix or a delimiter. Forgetting this is the classic bug when a read returns half a message."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Which IPC is the fastest and why?", "a": "Shared memory, because after the initial mapping there are no system calls or copies on the data path. You still need synchronisation, and that is where bugs appear."},
+      {"q": "What is the difference between a pipe and a socket?", "a": "A pipe is one way and links processes on one host that usually share an ancestor. A socket is two way, can connect unrelated processes, and can cross machines. Both give you a file descriptor you read and write."},
+      {"q": "What is a zombie process and how do you remove it?", "a": "A finished child whose parent has not collected its exit status. You cannot kill it because it is already dead. Make the parent call `wait`, or terminate the parent so init adopts and reaps the child."},
+      {"q": "Why can't you catch SIGKILL?", "a": "So the system always has a way to remove a misbehaving process. SIGSTOP is the same."},
+      {"q": "What should a signal handler do?", "a": "As little as possible. Only async-signal-safe functions are allowed, so printing or taking a lock can deadlock. The usual pattern is to set a flag or write one byte to a pipe and handle it in the main loop."},
+      {"q": "How would you gracefully shut down a server?", "a": "Handle SIGTERM: stop accepting new connections, finish in-flight requests within a deadline, flush buffers and exit. Orchestrators send SIGTERM first and SIGKILL only after a grace period."},
+      {"q": "How do two services on the same host talk with the least overhead?", "a": "A Unix domain socket for request and response, or shared memory with a lock free ring buffer when throughput is extreme. Pick the socket first, because it is simpler and easy to move to TCP later."},
+      {"q": "What happens when you write to a pipe whose reader closed?", "a": "The writer gets `SIGPIPE`, which kills it by default, or `EPIPE` if the signal is ignored. Network servers usually ignore SIGPIPE and handle the error."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Which IPC avoids copying data through the kernel?", "back": "Shared memory."},
+      {"front": "What is a zombie process?", "back": "A child that has exited but whose parent has not yet called wait."},
+      {"front": "Which two signals cannot be caught or ignored?", "back": "SIGKILL and SIGSTOP."},
+      {"front": "Why do pipes and TCP need message framing?", "back": "They are byte streams, so one read may return part of a message or several."},
+      {"front": "When pick a Unix domain socket over TCP?", "back": "Both ends are on one host and you want lower overhead and the ability to pass file descriptors."}
+    ]}
+  ]
+}

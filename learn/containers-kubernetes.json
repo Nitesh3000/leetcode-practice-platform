@@ -1,0 +1,387 @@
+{
+  "title": "Containers and Kubernetes",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 303,
+  "summary": "What a container really is, why orchestration exists, and how Kubernetes keeps declared state true: pods, deployments, services, the control loop, scheduling and probes.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "A container is a process with a restricted view",
+      "body": "A container is **not a small virtual machine**. It is an ordinary process on the host kernel, isolated with Linux **namespaces** (what it can see: processes, network, mounts) and limited with **cgroups** (how much CPU and memory it may use). An **image** is a layered, read-only filesystem plus metadata, so the same artifact runs the same way on a laptop and in production.\n\nOrchestration exists because once you have hundreds of containers you need something to place them, restart them, connect them, and roll out new versions."
+    },
+    {
+      "type": "table",
+      "heading": "Container versus virtual machine",
+      "columns": [
+        "Aspect",
+        "Container",
+        "Virtual machine"
+      ],
+      "rows": [
+        [
+          "Isolation",
+          "Shared host kernel, process level",
+          "Own kernel on virtual hardware"
+        ],
+        [
+          "Start time",
+          "Often under a second",
+          "Tens of seconds to minutes"
+        ],
+        [
+          "Size",
+          "Megabytes to a few hundred",
+          "Gigabytes"
+        ],
+        [
+          "Security boundary",
+          "Weaker, a kernel bug can cross it",
+          "Stronger, a hypervisor boundary"
+        ],
+        [
+          "Typical use",
+          "Packaging and scaling services",
+          "Strong tenant isolation, other operating systems"
+        ]
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Declared state to running pods",
+      "caption": "You state the goal, controllers keep making it true.",
+      "alt": "Kubernetes control loop",
+      "nodes": [
+        {
+          "id": "usr",
+          "kind": "client",
+          "label": "kubectl or CI",
+          "sub": "desired state",
+          "x": 70,
+          "y": 70
+        },
+        {
+          "id": "api",
+          "kind": "service",
+          "label": "API server",
+          "sub": "front door",
+          "x": 290,
+          "y": 70
+        },
+        {
+          "id": "etcd",
+          "kind": "db",
+          "label": "etcd",
+          "sub": "cluster state",
+          "x": 520,
+          "y": 70
+        },
+        {
+          "id": "ctl",
+          "kind": "worker",
+          "label": "Controllers",
+          "sub": "reconcile",
+          "x": 290,
+          "y": 190
+        },
+        {
+          "id": "sch",
+          "kind": "worker",
+          "label": "Scheduler",
+          "sub": "picks a node",
+          "x": 520,
+          "y": 190
+        },
+        {
+          "id": "kub",
+          "kind": "service",
+          "label": "Kubelet",
+          "sub": "on each node",
+          "x": 70,
+          "y": 190
+        },
+        {
+          "id": "pod",
+          "kind": "blob",
+          "label": "Pods",
+          "sub": "your containers",
+          "x": 520,
+          "y": 300
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "usr",
+          "to": "api",
+          "label": "apply YAML"
+        },
+        {
+          "id": "e2",
+          "from": "api",
+          "to": "etcd",
+          "label": "store"
+        },
+        {
+          "id": "e3",
+          "from": "ctl",
+          "to": "api",
+          "label": "watch"
+        },
+        {
+          "id": "e4",
+          "from": "sch",
+          "to": "api",
+          "label": "bind pod"
+        },
+        {
+          "id": "e5",
+          "from": "kub",
+          "to": "api",
+          "label": "watch"
+        },
+        {
+          "id": "e6",
+          "from": "kub",
+          "to": "pod",
+          "label": "start"
+        }
+      ],
+      "steps": [
+        {
+          "title": "You declare what you want",
+          "text": "A Deployment says: run 3 copies of this image. You apply it, and the API server validates it and saves it in etcd, the only stateful part of the control plane.",
+          "nodes": [
+            "usr",
+            "api",
+            "etcd"
+          ],
+          "edges": [
+            "e1",
+            "e2"
+          ],
+          "flow": [
+            "e1",
+            "e2"
+          ]
+        },
+        {
+          "title": "Controllers notice the gap",
+          "text": "The Deployment controller sees 0 pods where 3 are wanted and creates pod objects. Every controller runs the same loop: observe, compare with desired, act.",
+          "nodes": [
+            "ctl"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "The scheduler places each pod",
+          "text": "Unplaced pods are assigned a node based on resource requests, affinity rules, taints and spreading preferences.",
+          "nodes": [
+            "sch"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "The kubelet makes it real",
+          "text": "The kubelet on the chosen node sees a pod assigned to it, pulls the image and starts the containers through the container runtime.",
+          "nodes": [
+            "kub",
+            "pod"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ]
+        },
+        {
+          "title": "Drift is repaired",
+          "text": "If a node dies, the pods on it vanish, the controller sees 2 instead of 3 and creates a replacement. That self-healing is the main reason to use it.",
+          "nodes": [],
+          "edges": [],
+          "focus": [
+            "ctl"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Objects you must be able to explain",
+      "columns": [
+        "Object",
+        "What it is",
+        "Why it exists"
+      ],
+      "rows": [
+        [
+          "**Pod**",
+          "One or more containers sharing network and storage",
+          "The smallest schedulable unit. Pods are disposable and get new IPs when replaced"
+        ],
+        [
+          "**Deployment**",
+          "Manages a set of identical pods through ReplicaSets",
+          "Rolling updates and rollback for stateless apps"
+        ],
+        [
+          "**Service**",
+          "A stable virtual IP and DNS name in front of matching pods",
+          "Clients need a fixed address while pods come and go"
+        ],
+        [
+          "**Ingress**",
+          "HTTP routing from outside into Services",
+          "Host and path rules, TLS termination"
+        ],
+        [
+          "**StatefulSet**",
+          "Pods with stable identity and their own volumes",
+          "Databases and other state with fixed names"
+        ],
+        [
+          "**ConfigMap, Secret**",
+          "Configuration and sensitive values injected into pods",
+          "Keep config out of the image"
+        ]
+      ]
+    },
+    {
+      "type": "columns",
+      "heading": "Probes and resources, the part people get wrong",
+      "columns": [
+        {
+          "title": "Probes",
+          "items": [
+            "**Liveness**: is it stuck? Failure restarts the container",
+            "**Readiness**: can it take traffic? Failure removes it from the Service, no restart",
+            "**Startup**: give slow starters time before liveness applies"
+          ]
+        },
+        {
+          "title": "Resources",
+          "items": [
+            "**Requests** are what the scheduler reserves",
+            "**Limits** are the cap. Going over the memory limit means the container is killed (OOMKilled)",
+            "CPU over the limit is throttled, not killed"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistake",
+      "body": "Pointing a liveness probe at a dependency such as the database. When the database slows down, every pod fails liveness, all restart together, and a partial outage becomes a full one. Liveness should check only the process itself. Use readiness for dependency health, and be careful even there."
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Do you need Kubernetes at all?",
+      "decision": "Choosing a runtime for a set of services.",
+      "pick": "Depends on scale and team",
+      "options": [
+        {
+          "name": "Managed Kubernetes",
+          "pros": "Standard API, self-healing, autoscaling, rich ecosystem, portable across clouds.",
+          "cons": "Steep learning curve, a lot of moving parts, easy to overspend. Needs a platform skill set."
+        },
+        {
+          "name": "Managed container service or serverless",
+          "pros": "Much less to operate. Good for a few services with simple needs.",
+          "cons": "Less control, vendor-specific, limits on networking and long-running work."
+        },
+        {
+          "name": "Plain VMs with a process manager",
+          "pros": "Simplest mental model for a small system.",
+          "cons": "You build deploys, scaling and recovery yourself, and utilisation is lower."
+        }
+      ],
+      "why": "Kubernetes pays off with many services, several teams and a need for uniform deploys and autoscaling. For one or two services it is often more machinery than the problem needs."
+    },
+    {
+      "type": "code",
+      "heading": "A deployment with probes and resources",
+      "caption": "Three replicas. The scheduler reserves the requests, memory is capped, readiness guards traffic and liveness checks only the process.",
+      "code": "apiVersion: apps/v1\nkind: Deployment\nmetadata: { name: api }\nspec:\n  replicas: 3\n  strategy:\n    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }\n  selector: { matchLabels: { app: api } }\n  template:\n    metadata: { labels: { app: api } }\n    spec:\n      containers:\n      - name: api\n        image: registry.example.com/api:1.4.2\n        resources:\n          requests: { cpu: 250m, memory: 256Mi }\n          limits: { memory: 512Mi }\n        readinessProbe: { httpGet: { path: /ready, port: 8080 } }\n        livenessProbe: { httpGet: { path: /healthz, port: 8080 } }"
+    },
+    {
+      "type": "text",
+      "heading": "Worked example: horizontal autoscaling",
+      "body": "The Horizontal Pod Autoscaler computes `desired = ceil(current replicas x current metric / target metric)`. With 4 pods averaging 90 percent CPU against a target of 60 percent, desired = ceil(4 x 90 / 60) = 6. If load then drops to 20 percent, desired = ceil(6 x 20 / 60) = 2, but scale-down is held back by a stabilisation window (5 minutes by default) so brief dips do not cause flapping.\n\nCPU is measured against the **request**, not the limit, so a missing or tiny request makes the percentage meaningless. Image layers matter here too: order Dockerfile steps from least to most frequently changing, so a code change reuses the cached dependency layer and new pods start quickly."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What happens when a pod is deleted?",
+          "a": "It receives SIGTERM, is removed from Service endpoints, and gets a grace period (30 seconds by default) to finish in-flight work before SIGKILL. Handle SIGTERM and add a short pre-stop delay so load balancers stop sending traffic first."
+        },
+        {
+          "q": "How does a Service route traffic?",
+          "a": "A Service selects pods by label and gets a cluster IP. A per-node component (kube-proxy or an eBPF dataplane) rewrites traffic to one of the ready pod IPs. Only pods that pass readiness are included."
+        },
+        {
+          "q": "How does autoscaling work?",
+          "a": "The Horizontal Pod Autoscaler changes the replica count from metrics such as CPU or a custom one. A cluster autoscaler adds nodes when pods cannot be placed. Scale-up is limited by image pull and start time, so keep headroom for spikes."
+        },
+        {
+          "q": "How do you roll out without downtime?",
+          "a": "A rolling update replaces pods gradually, controlled by max surge and max unavailable, and only counts a new pod once it is ready. Add a PodDisruptionBudget so voluntary evictions keep enough pods alive."
+        },
+        {
+          "q": "Where does persistent data live?",
+          "a": "In PersistentVolumes provisioned from cloud disks or network storage and claimed by pods. A StatefulSet gives each replica its own volume. Pods themselves have no durable local disk by default."
+        },
+        {
+          "q": "What if etcd fails?",
+          "a": "Running pods keep running, but no changes can be made or reconciled. Run etcd as a quorum of 3 or 5 members, back it up regularly, and in managed services let the provider handle it."
+        },
+        {
+          "q": "A pod is stuck in Pending or CrashLoopBackOff. Where do you look?",
+          "a": "Pending: `kubectl describe pod` shows scheduling events, usually insufficient CPU or memory, an unsatisfied affinity or taint, or an unbound volume. CrashLoopBackOff: read the container logs including the previous instance, check the exit code (137 suggests OOMKilled) and whether a probe is killing a slow starter."
+        },
+        {
+          "q": "What are QoS classes?",
+          "a": "Pods with requests equal to limits for every container are Guaranteed, those with some requests are Burstable, and those with none are BestEffort. Under node memory pressure the kubelet evicts BestEffort first, then Burstable pods using more than their request."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What makes a container isolated?",
+          "back": "Namespaces limit what it sees, cgroups limit what it uses. It shares the host kernel."
+        },
+        {
+          "front": "Liveness versus readiness?",
+          "back": "Liveness failure restarts the container. Readiness failure only removes it from traffic."
+        },
+        {
+          "front": "Request versus limit?",
+          "back": "Request is the amount scheduling reserves. Limit is the cap. Exceeding memory limit kills, exceeding CPU limit throttles."
+        },
+        {
+          "front": "Why do clients talk to a Service and not a pod?",
+          "back": "Pod IPs change on every replacement. The Service gives a stable address."
+        }
+      ]
+    }
+  ]
+}

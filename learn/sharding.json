@@ -1,0 +1,77 @@
+{
+  "title": "Sharding (partitioning)",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 105,
+  "summary": "Splitting one dataset across many machines so writes and storage scale. The shard key decides everything: range or hash, hot spots, cross-shard queries and how painful resharding will be.",
+  "blocks": [
+    {"type": "text", "heading": "Why shard, and what it costs", "body": "Replication copies the whole dataset; **sharding** (also called partitioning) splits it so each node owns a slice. It is the tool that scales **write throughput and total storage** beyond one machine. Use it after cheaper options run out: bigger hardware, indexes, caching, read replicas.\n\nThe price is real. Queries that span shards are slow and complex, cross-shard transactions need coordination, and choosing the wrong key is very expensive to undo. Most of the interview is about choosing the key and handling its failure modes."},
+    {"type": "diagram", "heading": "Routing a request to its shard", "caption": "Press Play: routing, hash placement, a hot shard, then a split.", "alt": "Sharded database with a router", "nodes": [
+      {"id": "c", "kind": "client", "label": "App", "x": 70, "y": 150},
+      {"id": "r", "kind": "lb", "label": "Shard router", "sub": "key to shard", "x": 280, "y": 150},
+      {"id": "m", "kind": "service", "label": "Shard map", "sub": "config service", "x": 280, "y": 270},
+      {"id": "s1", "kind": "db", "label": "Shard 1", "sub": "hash 0 to 33", "x": 520, "y": 60},
+      {"id": "s2", "kind": "db", "label": "Shard 2", "sub": "hash 34 to 66", "x": 520, "y": 150},
+      {"id": "s3", "kind": "db", "label": "Shard 3", "sub": "hash 67 to 99", "x": 520, "y": 240},
+      {"id": "s4", "kind": "db", "label": "Shard 4", "sub": "new, taking load", "x": 720, "y": 150}
+    ], "edges": [
+      {"id": "e1", "from": "c", "to": "r", "label": "user_id = 42"},
+      {"id": "e2", "from": "r", "to": "m", "label": "lookup"},
+      {"id": "e3", "from": "r", "to": "s1"},
+      {"id": "e4", "from": "r", "to": "s2"},
+      {"id": "e5", "from": "r", "to": "s3"},
+      {"id": "e6", "from": "s2", "to": "s4", "label": "move half"}
+    ], "steps": [
+      {"title": "Every query carries the shard key", "text": "The router takes the key from the request (here a user id) and finds the owning shard. Queries that include the key touch one shard only.", "nodes": ["c", "r"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "A map says who owns what", "text": "The router reads a small shard map, kept in a config service and cached. Hash ranges or a directory decide placement.", "nodes": ["m"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Data spreads over the shards", "text": "With hash placement, keys land evenly, so load and storage are balanced as long as no key is much hotter than the rest.", "nodes": ["s1", "s2", "s3"], "edges": ["e3", "e4", "e5"], "flow": ["e4"]},
+      {"title": "One shard runs hot", "text": "A celebrity account or a popular product concentrates traffic on a single key, and so on a single shard. Adding shards does not help one hot key.", "nodes": [], "edges": [], "focus": ["s2"]},
+      {"title": "Resharding moves part of a shard", "text": "A new shard takes over a slice of the busiest one. Copy the data in the background, keep writes in sync, then flip the shard map. Fixed many small partitions (say 1000 over 10 nodes) make this a metadata move rather than a rehash.", "nodes": ["s4"], "edges": ["e6"], "flow": ["e6"]}
+    ]},
+    {"type": "tradeoff", "heading": "Partitioning strategy", "decision": "How do keys map to shards?", "pick": "Hash", "options": [
+      {"name": "Range (by key)", "pros": "Range scans and ordered queries stay on one or few shards. Easy to reason about.", "cons": "Hot spots when keys are sequential, such as timestamps: all new writes hit the last shard."},
+      {"name": "Hash of the key", "pros": "Even spread of data and load. No hot spot from sequential keys.", "cons": "Range queries scatter over all shards. Naive hash mod N reshuffles almost everything when N changes."},
+      {"name": "Directory (lookup table)", "pros": "Total flexibility: move any tenant anywhere, handle one huge customer on its own shard.", "cons": "The directory is a new critical component and must be cached and kept consistent."}
+    ], "why": "Hash for even load, with consistent hashing or many fixed partitions so adding nodes moves only a fraction of data. Choose range when scans by key are the main query."},
+    {"type": "widget", "heading": "See consistent hashing move only a little data", "name": "consistent-hash", "caption": "Add and remove servers and watch how few keys change owner compared with hash mod N."},
+    {"type": "calc", "heading": "How many shards?", "inputs": [
+      {"id": "data", "label": "Total data (GB)", "value": 20000},
+      {"id": "cap", "label": "Comfortable data per shard (GB)", "value": 1000},
+      {"id": "wps", "label": "Peak writes per second", "value": 60000},
+      {"id": "wcap", "label": "Writes per second one shard sustains", "value": 5000}
+    ], "outputs": [
+      {"id": "bydata", "label": "Shards needed for storage", "formula": "data / cap", "fmt": "num"},
+      {"id": "bywrite", "label": "Shards needed for write rate", "formula": "wps / wcap", "fmt": "num", "note": "Take the larger of the two, then add headroom for growth and skew. Pre-splitting into more partitions than nodes keeps later moves cheap."}
+    ]},
+    {"type": "table", "heading": "Problems you will be asked about", "columns": ["Problem", "Why it happens", "Mitigation"], "rows": [
+      ["Hot key or celebrity", "One key gets a large share of traffic", "Cache it, split the key into sub-keys (add a random suffix and read all of them), replicate that key"],
+      ["Cross-shard query or join", "Data needed lives on different shards", "Denormalise, choose a key that co-locates related rows, or run scatter-gather and accept the cost"],
+      ["Cross-shard transaction", "A write touches rows on two shards", "Avoid by design, or use two-phase commit or sagas"],
+      ["Secondary index", "Query by a field that is not the shard key", "Local index per shard (query all shards) or global index (extra write hop, can lag)"],
+      ["Uneven size", "Some tenants are far larger", "Directory placement, or split the large partition"],
+      ["Resharding downtime", "Rehashing moves data", "Many fixed partitions, consistent hashing, online copy then cutover"]
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Common mistakes", "body": "Using hash(key) mod N, which remaps almost every key when N changes. Sharding by a timestamp, which sends all current writes to one shard. And sharding too early: if one well-indexed primary with replicas fits, do not add this complexity."},
+    {"type": "text", "heading": "Hash mod N versus consistent hashing, in numbers", "body": "Place 1,000,000 keys with `hash(key) mod 4` and then add a fifth node so the rule becomes `mod 5`. A key keeps its node only if its hash gives the same remainder under both, which happens for about 1 key in 5. So roughly **80 percent of all keys move**, which means copying most of the dataset while serving traffic. With consistent hashing, or with 1,000 fixed partitions that are reassigned, the new node takes over about 1/5 of the data, taken evenly from the others, and nothing else moves. That is the difference between a routine capacity change and an outage-risk migration."},
+    {"type": "table", "heading": "How real systems place data", "columns": ["System", "Approach", "Rebalancing"], "rows": [["Cassandra, DynamoDB", "Hash ring with virtual nodes or hash-range partitions", "Automatic: new nodes take ranges from neighbours"], ["MongoDB", "Range or hashed shard key, data in chunks", "A balancer moves chunks between shards"], ["Vitess, Citus", "Key to shard through a vindex or distribution column in front of MySQL or Postgres", "Online resharding tools copy, then cut over"], ["Redis Cluster", "16384 fixed hash slots assigned to nodes", "Slots are migrated between nodes"]]},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "How do you pick a shard key?", "a": "High cardinality, even access, present in most queries, and stable. User id or tenant id fits many products. Check the hottest key and the most common query before committing."},
+      {"q": "How do you shard a chat system or a feed?", "a": "Chat by conversation id keeps a thread's messages together and ordered. A feed is usually built per user (shard by user id) and fed by fan-out, with celebrity accounts handled on read."},
+      {"q": "What is consistent hashing for?", "a": "Placing keys on a ring so adding or removing a node moves only about 1/N of the keys, not nearly all of them. Virtual nodes smooth the load."},
+      {"q": "How do you reshard with no downtime?", "a": "Copy the slice to the new shard while the old one still serves, stream ongoing changes, verify, then switch the shard map and stop writing to the old copy. Keep a rollback path."},
+      {"q": "Sharding versus partitioning?", "a": "Often used interchangeably. Partitioning inside one database (table partitions) is a single-node concept; sharding places partitions on different servers."},
+      {"q": "How do you generate unique ids across shards?", "a": "Use time-ordered ids such as snowflake style (timestamp, machine id, sequence) or per-shard ranges. Auto-increment per shard collides across shards."},
+      {"q": "A single tenant is 40 percent of your data. What do you do?", "a": "Use directory-based placement so that tenant gets its own shard or set of shards, and shard inside it by a finer key (for example account or time). A pure hash of tenant id would put all of it on one node."},
+      {"q": "How do you mitigate a hot key that is read heavily versus written heavily?", "a": "Read-heavy: cache it, replicate that key, or push to the CDN. Write-heavy: split into N sub-keys by appending a random suffix, write to one at random, and combine on read (as with a counter). Both need a way to know which keys are hot, so track per-key traffic."},
+      {"q": "What are the downsides of a global secondary index?", "a": "A write to the base row also updates an index entry that lives on another shard, so it costs an extra hop, is usually updated asynchronously (readers can see stale index entries), and the index itself can have hot partitions. A local index avoids that but forces each query to go to every shard."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "What does sharding scale that replication does not?", "back": "Write throughput and total storage."},
+      {"front": "Why is hash mod N a poor placement scheme?", "back": "Changing N remaps almost all keys, forcing a huge data move."},
+      {"front": "Why is a timestamp a bad range shard key?", "back": "All recent writes land on the newest shard, creating a hot spot."},
+      {"front": "Two ways to build a secondary index on a sharded table?", "back": "Local per shard (scatter-gather reads) or global (extra write hop)."},
+      {"front": "What fraction of keys move when mod 4 becomes mod 5?", "back": "About 80 percent. Consistent hashing moves about 1/5."}
+    ]}
+  ]
+}

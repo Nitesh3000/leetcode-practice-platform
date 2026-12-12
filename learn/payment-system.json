@@ -1,0 +1,443 @@
+{
+ "title": "Design a payment system",
+ "track": "System design",
+ "kind": "design",
+ "level": "Hard",
+ "position": 19,
+ "summary": "Move money correctly: charge once, never lose a record, and reconcile with banks that fail in strange ways. Correctness beats speed here. Expect questions on idempotency, double-entry ledgers and unknown outcomes.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "Clarify the scope",
+   "body": "Ask whether you are the merchant (an e-commerce checkout that uses a payment provider), or the provider itself that talks to card networks and banks. Ask about payment methods, currencies, refunds, payouts to sellers, and regulations.\n\nAssumptions for this lesson: a **checkout and payment service** that uses an external payment service provider (PSP), about **1 million orders a day**, peak around **100 payments per second**. Throughput is modest. The hard part is that **every payment must be correct exactly once**, and money must be explainable at any moment."
+  },
+  {
+   "type": "calc",
+   "heading": "Back-of-envelope numbers",
+   "inputs": [
+    {
+     "id": "orders",
+     "label": "Payments per day",
+     "value": 1000000
+    },
+    {
+     "id": "peakx",
+     "label": "Peak to average ratio",
+     "value": 5
+    },
+    {
+     "id": "entries",
+     "label": "Ledger entries per payment",
+     "value": 4
+    },
+    {
+     "id": "bytes",
+     "label": "Bytes per ledger entry",
+     "value": 200
+    },
+    {
+     "id": "years",
+     "label": "Years kept",
+     "value": 7
+    }
+   ],
+   "outputs": [
+    {
+     "id": "avg",
+     "label": "Average payments per second",
+     "formula": "orders / 86400",
+     "fmt": "num"
+    },
+    {
+     "label": "Peak payments per second",
+     "formula": "avg * peakx",
+     "fmt": "num",
+     "note": "Low enough for a single relational database primary with replicas. Choose a consistent database over a fast one."
+    },
+    {
+     "label": "Ledger storage over retention",
+     "formula": "orders * 365 * years * entries * bytes",
+     "fmt": "bytes",
+     "note": "A couple of TB over seven years, which is small. Financial records are kept for years by regulation."
+    }
+   ]
+  },
+  {
+   "type": "diagram",
+   "heading": "A payment, end to end",
+   "caption": "Press Play, or click the numbered dots to jump around.",
+   "alt": "Payment system architecture",
+   "nodes": [
+    {
+     "id": "c",
+     "kind": "client",
+     "label": "Checkout",
+     "sub": "browser, app",
+     "x": 70,
+     "y": 150
+    },
+    {
+     "id": "pay",
+     "kind": "service",
+     "label": "Payment service",
+     "sub": "idempotent",
+     "x": 270,
+     "y": 150
+    },
+    {
+     "id": "db",
+     "kind": "db",
+     "label": "Payment DB",
+     "sub": "state, keys",
+     "x": 70,
+     "y": 270
+    },
+    {
+     "id": "psp",
+     "kind": "external",
+     "label": "PSP",
+     "sub": "Stripe-like",
+     "x": 480,
+     "y": 150
+    },
+    {
+     "id": "bank",
+     "kind": "external",
+     "label": "Card network",
+     "sub": "and bank",
+     "x": 690,
+     "y": 150
+    },
+    {
+     "id": "hook",
+     "kind": "queue",
+     "label": "Webhooks",
+     "sub": "async result",
+     "x": 270,
+     "y": 270
+    },
+    {
+     "id": "led",
+     "kind": "db",
+     "label": "Ledger",
+     "sub": "double entry",
+     "x": 480,
+     "y": 270
+    },
+    {
+     "id": "rec",
+     "kind": "worker",
+     "label": "Reconciliation",
+     "sub": "daily files",
+     "x": 690,
+     "y": 270
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "c",
+     "to": "pay",
+     "label": "pay + idem key"
+    },
+    {
+     "id": "e2",
+     "from": "pay",
+     "to": "db",
+     "label": "record intent"
+    },
+    {
+     "id": "e3",
+     "from": "pay",
+     "to": "psp",
+     "label": "charge"
+    },
+    {
+     "id": "e4",
+     "from": "psp",
+     "to": "bank"
+    },
+    {
+     "id": "e5",
+     "from": "psp",
+     "to": "hook",
+     "label": "result event"
+    },
+    {
+     "id": "e6",
+     "from": "hook",
+     "to": "led",
+     "label": "post entries"
+    },
+    {
+     "id": "e7",
+     "from": "bank",
+     "to": "rec",
+     "label": "settlement file"
+    },
+    {
+     "id": "e8",
+     "from": "rec",
+     "to": "led",
+     "label": "compare"
+    }
+   ],
+   "steps": [
+    {
+     "title": "The request carries an idempotency key",
+     "text": "The client generates a unique key for this checkout attempt and sends it with the payment. If the user double-clicks or the network retries, the same key identifies the same payment.",
+     "nodes": [
+      "c",
+      "pay"
+     ],
+     "edges": [
+      "e1"
+     ],
+     "flow": [
+      "e1"
+     ]
+    },
+    {
+     "title": "Record intent before touching money",
+     "text": "The service writes a payment row with status pending and the key, in one transaction. A repeat with the same key finds this row and returns its result instead of charging again.",
+     "nodes": [
+      "db"
+     ],
+     "edges": [
+      "e2"
+     ],
+     "flow": [
+      "e2"
+     ]
+    },
+    {
+     "title": "Call the provider",
+     "text": "The service asks the PSP to charge, passing the same key so the provider also dedupes. Card details never touch your servers; the client sends them directly to the PSP and you hold only a token.",
+     "nodes": [
+      "psp",
+      "bank"
+     ],
+     "edges": [
+      "e3",
+      "e4"
+     ],
+     "flow": [
+      "e3",
+      "e4"
+     ]
+    },
+    {
+     "title": "The result can be late or unknown",
+     "text": "A timeout does not mean failure. The final outcome arrives as a webhook, or you query the PSP for the status. Until then the payment stays pending, and you never retry with a new key.",
+     "nodes": [
+      "hook"
+     ],
+     "edges": [
+      "e5"
+     ],
+     "flow": [
+      "e5"
+     ]
+    },
+    {
+     "title": "Post to a double-entry ledger",
+     "text": "On success, the ledger records matching debit and credit entries in one transaction, such as a debit of the customer's payment and a credit to the merchant balance. Entries are append-only.",
+     "nodes": [
+      "led"
+     ],
+     "edges": [
+      "e6"
+     ],
+     "flow": [
+      "e6"
+     ]
+    },
+    {
+     "title": "Reconcile against the bank",
+     "text": "Each day a job compares your ledger with the provider's settlement files. Mismatches such as a missing payment or an amount difference become tickets for investigation.",
+     "nodes": [
+      "rec"
+     ],
+     "edges": [
+      "e7",
+      "e8"
+     ],
+     "flow": [
+      "e7",
+      "e8"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "heading": "Payment states",
+   "columns": [
+    "State",
+    "Meaning",
+    "Next states"
+   ],
+   "rows": [
+    [
+     "**created**",
+     "Intent recorded, nothing sent yet",
+     "pending, cancelled"
+    ],
+    [
+     "**pending**",
+     "Sent to the PSP, result unknown",
+     "succeeded, failed"
+    ],
+    [
+     "**succeeded**",
+     "Money captured, ledger posted",
+     "refunded, partially refunded"
+    ],
+    [
+     "**failed**",
+     "Declined or errored, nothing to settle",
+     "terminal (a new attempt needs a new key)"
+    ],
+    [
+     "**refunded**",
+     "Money returned through a new, linked entry",
+     "terminal"
+    ]
+   ]
+  },
+  {
+   "type": "table",
+   "heading": "Worked example: ledger entries for a 20.00 USD order",
+   "columns": [
+    "Step",
+    "Debit",
+    "Credit",
+    "Amount (cents)"
+   ],
+   "rows": [
+    [
+     "Capture succeeds",
+     "Cash held at PSP",
+     "Customer payments",
+     "2000"
+    ],
+    [
+     "Platform fee (marketplace)",
+     "Customer payments",
+     "Platform revenue",
+     "300"
+    ],
+    [
+     "Seller share",
+     "Customer payments",
+     "Seller payable",
+     "1700"
+    ],
+    [
+     "Full refund later",
+     "Seller payable and Platform revenue",
+     "Cash held at PSP",
+     "2000 in new entries, originals untouched"
+    ]
+   ]
+  },
+  {
+   "type": "tradeoff",
+   "heading": "Handling an unknown outcome",
+   "decision": "The PSP call timed out. Did the charge happen?",
+   "pick": "Mark pending and verify",
+   "options": [
+    {
+     "name": "Assume it failed and retry",
+     "pros": "Simple, user gets an answer fast.",
+     "cons": "If the first charge went through, you charge twice. Unacceptable."
+    },
+    {
+     "name": "Assume it succeeded",
+     "pros": "Never blocks a customer who paid.",
+     "cons": "Ships goods for money you never received."
+    },
+    {
+     "name": "Mark pending and verify",
+     "pros": "Retry with the same key or query the status until the truth is known. Safe either way.",
+     "cons": "The user waits on an unknown state, so the UI must explain it."
+    }
+   ],
+   "why": "Correctness first. Show a 'processing' screen, resolve by webhook or status polling, and use the reconciliation job as the final safety net."
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Common mistake",
+   "body": "Storing money as floating point, or updating a balance column in place. Use integer amounts in the smallest unit (cents) with a currency code, and an append-only ledger where balances are derived. Then any figure can be explained and audited."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-up questions you should expect",
+   "items": [
+    {
+     "q": "How do you guarantee a payment is charged exactly once?",
+     "a": "You cannot get true exactly-once over a network, so combine at-least-once retries with idempotency: a unique key per payment, a database unique constraint on it, and the same key passed to the PSP."
+    },
+    {
+     "q": "What is a double-entry ledger and why use it?",
+     "a": "Every movement is written as equal debits and credits across accounts, so the entries always sum to zero. It makes errors visible, supports audit, and means a refund is a new reversing entry, not an edit."
+    },
+    {
+     "q": "How do you keep your database and the PSP consistent?",
+     "a": "There is no distributed transaction with an outside provider. Write your intent first, call the provider with an idempotency key, then settle on webhook or status query, and finally reconcile with settlement files. This is a saga with compensating steps, such as refunds."
+    },
+    {
+     "q": "How do you handle webhooks safely?",
+     "a": "Verify the signature, accept them idempotently by event id, process asynchronously, and expect duplicates and out-of-order delivery. Respond quickly with a success code."
+    },
+    {
+     "q": "How do you keep card data safe?",
+     "a": "Use the PSP's hosted fields or tokenization so that raw card numbers never reach your systems, which shrinks the PCI DSS compliance scope. Store only tokens and the last four digits."
+    },
+    {
+     "q": "How do you handle a refund or a chargeback?",
+     "a": "A refund is a new payment-like record linked to the original, with its own idempotency key and ledger entries. A chargeback arrives from the card network, so you post reversing entries and supply evidence."
+    },
+    {
+     "q": "How do you scale the payment database?",
+     "a": "At this volume one strongly consistent primary with replicas and good indexes is enough. If needed, shard by merchant or account id so each payment's rows live together and transactions stay local."
+    },
+    {
+     "q": "What is the difference between authorize and capture, and why does it matter?",
+     "a": "Authorization reserves funds on the card without moving them; capture collects them, often later. Shops that ship after the order authorize first and capture on dispatch. An authorization expires after days, so you need a capture or void path, and each step needs its own idempotency key and ledger treatment."
+    },
+    {
+     "q": "The service crashes after the PSP charged but before it saved the result. What then?",
+     "a": "On restart the payment is still pending in your database. A recovery job queries the PSP with the same key or reference, finds the charge, and moves the payment to succeeded. The webhook and the daily reconciliation are further backstops."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "What does an idempotency key do?",
+     "back": "Makes repeated requests for the same payment return the original result rather than charging again."
+    },
+    {
+     "front": "A PSP call times out. What is the status?",
+     "back": "Unknown: keep it pending and verify by webhook, status query or the same-key retry."
+    },
+    {
+     "front": "Why integer cents instead of floats?",
+     "back": "Floating point cannot represent decimal money exactly, so rounding errors creep in."
+    },
+    {
+     "front": "What does reconciliation catch?",
+     "back": "Differences between your ledger and the provider or bank records, such as missing or mismatched payments."
+    },
+    {
+     "front": "Why double entry?",
+     "back": "Debits equal credits, so mistakes show up as imbalance and history is never edited."
+    }
+   ]
+  }
+ ]
+}

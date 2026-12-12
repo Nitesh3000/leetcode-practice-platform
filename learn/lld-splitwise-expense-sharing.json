@@ -1,0 +1,330 @@
+{
+ "title": "Design Splitwise (expense sharing)",
+ "track": "Software engineering",
+ "kind": "design",
+ "level": "Medium",
+ "position": 604,
+ "summary": "Users, groups and expenses with pluggable split strategies, correct integer-cent arithmetic, net balances and a greedy debt simplifier.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "What the interviewer wants",
+   "body": "Splitwise looks like a CRUD app but is really testing three things: the Strategy pattern for split types, correct money arithmetic, and the balance model. Clarify: groups or only pairs, which split types (equal, exact, percent, shares), multiple currencies, can an expense have several payers, do we need settle-up and history.\n\nStart with the user-visible operations: add expense, show balances for a user or group, settle a debt, simplify debts."
+  },
+  {
+   "type": "diagram",
+   "heading": "Entities and the path of one expense",
+   "caption": "An expense is split by a strategy, then recorded in a ledger of who owes whom.",
+   "alt": "Splitwise class design",
+   "nodes": [
+    {
+     "id": "g",
+     "kind": "service",
+     "label": "Group",
+     "x": 90,
+     "y": 80,
+     "sub": "members"
+    },
+    {
+     "id": "u",
+     "kind": "service",
+     "label": "User",
+     "x": 90,
+     "y": 260,
+     "sub": "id, name"
+    },
+    {
+     "id": "x",
+     "kind": "service",
+     "label": "Expense",
+     "x": 300,
+     "y": 170,
+     "sub": "payer, amount"
+    },
+    {
+     "id": "st",
+     "kind": "service",
+     "label": "SplitStrategy",
+     "x": 510,
+     "y": 80,
+     "sub": "equal exact pct"
+    },
+    {
+     "id": "lg",
+     "kind": "db",
+     "label": "Ledger",
+     "x": 510,
+     "y": 260,
+     "sub": "net balances"
+    },
+    {
+     "id": "sm",
+     "kind": "service",
+     "label": "Simplifier",
+     "x": 720,
+     "y": 170,
+     "sub": "fewest payments"
+    }
+   ],
+   "edges": [
+    {
+     "id": "a1",
+     "from": "g",
+     "to": "u",
+     "label": "has"
+    },
+    {
+     "id": "a2",
+     "from": "g",
+     "to": "x",
+     "label": "belongs to"
+    },
+    {
+     "id": "a3",
+     "from": "u",
+     "to": "x",
+     "label": "paid by"
+    },
+    {
+     "id": "a4",
+     "from": "x",
+     "to": "st",
+     "label": "asks shares"
+    },
+    {
+     "id": "a5",
+     "from": "x",
+     "to": "lg",
+     "label": "records"
+    },
+    {
+     "id": "a6",
+     "from": "lg",
+     "to": "sm",
+     "label": "net balances"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Users and groups",
+     "text": "A Group has many Users. A User can be in many groups, so keep membership as a relation, not a copy.",
+     "nodes": [
+      "g",
+      "u"
+     ],
+     "edges": [
+      "a1"
+     ],
+     "flow": [
+      "a1"
+     ]
+    },
+    {
+     "title": "An expense has a payer and participants",
+     "text": "Expense records who paid, the total in cents, the group and the list of participants. It does not know how to split.",
+     "nodes": [
+      "x"
+     ],
+     "edges": [
+      "a2",
+      "a3"
+     ],
+     "flow": [
+      "a2",
+      "a3"
+     ]
+    },
+    {
+     "title": "The strategy computes shares",
+     "text": "Equal, exact amounts, or percentages: each is a SplitStrategy that returns share per user and checks they add up to the total.",
+     "nodes": [
+      "st"
+     ],
+     "edges": [
+      "a4"
+     ],
+     "flow": [
+      "a4"
+     ]
+    },
+    {
+     "title": "The ledger keeps net balances",
+     "text": "For each share, the participant owes the payer. The ledger adds this to a balance per pair, or better, a single net figure per user.",
+     "nodes": [
+      "lg"
+     ],
+     "edges": [
+      "a5"
+     ],
+     "flow": [
+      "a5"
+     ]
+    },
+    {
+     "title": "Simplify the debts",
+     "text": "The simplifier turns net balances into the fewest payments between users, instead of everyone paying everyone.",
+     "nodes": [
+      "sm"
+     ],
+     "edges": [
+      "a6"
+     ],
+     "flow": [
+      "a6"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "heading": "Core code sketch",
+   "caption": "Money is integer cents. The simplify routine is greedy: match the biggest creditor with the biggest debtor.",
+   "code": "class SplitStrategy(ABC):\n    @abstractmethod\n    def shares(self, total_cents, participants, spec) -> dict: ...\n\nclass EqualSplit(SplitStrategy):\n    def shares(self, total, users, spec):\n        base, rem = divmod(total, len(users))\n        # the first `rem` users pay one extra cent, so the shares sum exactly\n        return {u: base + (1 if i < rem else 0) for i, u in enumerate(users)}\n\nclass ExactSplit(SplitStrategy):\n    def shares(self, total, users, spec):          # spec: {user: cents}\n        if sum(spec.values()) != total: raise ValueError(\"exact amounts must add up\")\n        return dict(spec)\n\nclass PercentSplit(SplitStrategy):\n    def shares(self, total, users, spec):          # spec: {user: percent}\n        if sum(spec.values()) != 100: raise ValueError(\"percentages must add up to 100\")\n        out = {u: total * p // 100 for u, p in spec.items()}\n        left = total - sum(out.values())            # distribute lost cents\n        for u in list(out)[:left]: out[u] += 1\n        return out\n\nclass Ledger:\n    def __init__(self): self.net = defaultdict(int)  # positive: is owed, negative: owes\n    def record(self, payer, shares):\n        for u, s in shares.items():\n            if u != payer:\n                self.net[payer] += s; self.net[u] -= s\n\ndef simplify(net):\n    cred = sorted(((v, u) for u, v in net.items() if v > 0), reverse=True)\n    debt = sorted(((-v, u) for u, v in net.items() if v < 0), reverse=True)\n    out, i, j = [], 0, 0\n    while i < len(cred) and j < len(debt):\n        c, cu = cred[i]; d, du = debt[j]\n        pay = min(c, d)\n        out.append((du, cu, pay))                    # du pays cu\n        cred[i], debt[j] = (c - pay, cu), (d - pay, du)\n        if cred[i][0] == 0: i += 1\n        if debt[j][0] == 0: j += 1\n    return out"
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Money is not a float",
+   "body": "Split 100.00 three ways and floats give 33.33 three times, losing a cent, or worse accumulate error. Use integer cents and push the remainder onto some participants (the first few, or randomly rotated). Check the invariant that shares always sum to the total, and reject an exact or percent split that does not."
+  },
+  {
+   "type": "tradeoff",
+   "heading": "How to store balances",
+   "decision": "What does the ledger keep?",
+   "pick": "Net balance per user, plus the raw expenses",
+   "options": [
+    {
+     "name": "Pairwise matrix (A owes B)",
+     "pros": "Easy to show who owes whom directly. Settling one pair is simple.",
+     "cons": "O(n squared) entries, and chains such as A owes B, B owes C stay unsimplified."
+    },
+    {
+     "name": "Net balance per user",
+     "pros": "One number per person. Sums to zero across the group. Simplification is simple.",
+     "cons": "Loses the information of who owes whom until you simplify, and can surprise users who expect direct debts."
+    },
+    {
+     "name": "Event log only (expenses and settlements)",
+     "pros": "Exact history and audit. Any view can be rebuilt.",
+     "cons": "Recomputing balances on every read is slow without a cached projection."
+    }
+   ],
+   "why": "Persist the expenses and settlements as the source of truth, and keep a derived net balance per user for fast reads."
+  },
+  {
+   "type": "table",
+   "heading": "Debt simplification",
+   "columns": [
+    "Idea",
+    "Detail"
+   ],
+   "rows": [
+    [
+     "Net the balances",
+     "For each user, sum what they are owed minus what they owe. The total over all users is zero."
+    ],
+    [
+     "Greedy match",
+     "Largest creditor with largest debtor, pay the smaller of the two, repeat. At most n minus 1 payments for n people with a non-zero balance."
+    ],
+    [
+     "Is it optimal?",
+     "Minimising payments is NP-hard in general (it relates to partitioning into zero-sum groups). Greedy is fine for an interview and for real groups."
+    ],
+    [
+     "Example",
+     "A is owed 60, B owes 40, C owes 20. Two payments: B pays A 40, C pays A 20."
+    ]
+   ]
+  },
+  {
+   "type": "columns",
+   "heading": "Entities and what each owns",
+   "columns": [
+    {
+     "title": "User and Group",
+     "items": [
+      "User: id, name, email.",
+      "Group: id, member ids.",
+      "A user may belong to many groups."
+     ]
+    },
+    {
+     "title": "Expense",
+     "items": [
+      "id, group, payer, total in cents, split strategy, shares, timestamp.",
+      "Immutable once recorded. Fix a mistake with a new correcting expense or a soft delete with an audit trail."
+     ]
+    },
+    {
+     "title": "Settlement",
+     "items": [
+      "payer, payee, amount, time.",
+      "Reduces the net balance like a negative expense.",
+      "Keep it separate from expenses for reporting."
+     ]
+    }
+   ]
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-up questions you should expect",
+   "items": [
+    {
+     "q": "How do you add a new split type such as by shares or by item?",
+     "a": "Write another SplitStrategy. Nothing in Expense, Ledger or the simplifier changes, which is the point of using Strategy."
+    },
+    {
+     "q": "Several people paid for one expense?",
+     "a": "Model payers as a map of user to amount paid. A user's net effect is amount paid minus their share. The ledger then needs no change if you record net per user."
+    },
+    {
+     "q": "Multiple currencies?",
+     "a": "Store each expense with its currency and keep balances per currency, or convert at a stated rate on entry and store both amounts. Never re-convert old expenses at today's rate silently."
+    },
+    {
+     "q": "Concurrent edits to the same group?",
+     "a": "Updating the ledger is a read-modify-write on shared balances. In memory, lock per group. In a database, apply each expense and its balance changes in one transaction, and use versioned rows or atomic increments."
+    },
+    {
+     "q": "How do you handle a deleted or edited expense?",
+     "a": "Do not mutate history. Add a reversing entry and a new entry, then recompute or adjust balances, so the audit trail stays intact."
+    },
+    {
+     "q": "How would this scale to millions of users?",
+     "a": "Groups are small and independent, so shard by group id. A user's total across groups is computed on read or kept in a per-user summary updated asynchronously."
+    },
+    {
+     "q": "What is the complexity of simplify?",
+     "a": "O(n log n) for the sorts and O(n) for the matching, where n is the number of users with a non-zero balance."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "Which pattern handles equal, exact and percent splits?",
+     "back": "Strategy."
+    },
+    {
+     "front": "How do you split 100 cents three ways?",
+     "back": "34, 33, 33: divide, then give the remainder to the first few."
+    },
+    {
+     "front": "Why store net balance per user?",
+     "back": "One number each, sums to zero, and simplification is easy."
+    },
+    {
+     "front": "Is minimum-payment simplification easy?",
+     "back": "No, it is NP-hard in general; greedy gives at most n minus 1 payments."
+    },
+    {
+     "front": "How do you fix a wrong expense?",
+     "back": "Add a reversing entry and a corrected one, keeping the audit trail."
+    }
+   ]
+  }
+ ]
+}

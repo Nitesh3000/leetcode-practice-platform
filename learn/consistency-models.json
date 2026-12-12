@@ -1,0 +1,335 @@
+{
+  "title": "Consistency models",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 103,
+  "summary": "What a reader is promised after a write: from the strict one-copy illusion of linearizability down to eventual consistency, and the practical session guarantees in between.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "A consistency model is a promise to the reader",
+      "body": "With a single copy of the data the question never arises. Once data is replicated, a read can reach a replica that has not yet received a recent write. A **consistency model** states which stale or out-of-order results you may see.\n\nStronger models are easier to program against and slower, less available, and costlier to run. Weaker models are fast and highly available, but push complexity into your application. The skill in an interview is choosing the weakest model that keeps the feature correct."
+    },
+    {
+      "type": "diagram",
+      "heading": "Why a read can be stale, and the read-your-writes fix",
+      "caption": "A user updates their profile and immediately reloads.",
+      "alt": "Replica lag and read-your-writes",
+      "nodes": [
+        {
+          "id": "u",
+          "kind": "client",
+          "label": "User",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "api",
+          "kind": "service",
+          "label": "API",
+          "sub": "routes reads",
+          "x": 270,
+          "y": 150
+        },
+        {
+          "id": "ld",
+          "kind": "db",
+          "label": "Leader",
+          "sub": "has the write",
+          "x": 500,
+          "y": 60
+        },
+        {
+          "id": "f1",
+          "kind": "db",
+          "label": "Follower",
+          "sub": "lagging",
+          "x": 500,
+          "y": 250
+        },
+        {
+          "id": "tok",
+          "kind": "cache",
+          "label": "Last write time",
+          "sub": "per user",
+          "x": 720,
+          "y": 150
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "u",
+          "to": "api",
+          "label": "save, reload"
+        },
+        {
+          "id": "e2",
+          "from": "api",
+          "to": "ld",
+          "label": "write"
+        },
+        {
+          "id": "e3",
+          "from": "ld",
+          "to": "f1",
+          "label": "async copy"
+        },
+        {
+          "id": "e4",
+          "from": "api",
+          "to": "f1",
+          "label": "read"
+        },
+        {
+          "id": "e5",
+          "from": "api",
+          "to": "tok",
+          "label": "record"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The write goes to the leader",
+          "text": "The user saves a new display name. The API sends it to the leader, which confirms immediately.",
+          "nodes": [
+            "u",
+            "api",
+            "ld"
+          ],
+          "edges": [
+            "e1",
+            "e2"
+          ],
+          "flow": [
+            "e1",
+            "e2"
+          ]
+        },
+        {
+          "title": "Followers catch up later",
+          "text": "The leader ships the change to followers asynchronously. For a short window a follower still holds the old name.",
+          "nodes": [
+            "f1"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "The reload hits a stale follower",
+          "text": "The page is reloaded and the read goes to the lagging follower. The user sees the old name and thinks the save failed. That is a read-your-writes violation.",
+          "nodes": [],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "f1"
+          ]
+        },
+        {
+          "title": "Remember when this user last wrote",
+          "text": "The API stores the time of the user's latest write (or the log position it returned) in a small store or in the session.",
+          "nodes": [
+            "tok"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        },
+        {
+          "title": "Route accordingly",
+          "text": "For a short window after a write, read this user's data from the leader, or from a follower known to have caught up to that position. Other users can still read from any follower.",
+          "nodes": [],
+          "edges": [],
+          "focus": [
+            "ld"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "The models, strongest to weakest",
+      "columns": [
+        "Model",
+        "Guarantee",
+        "Cost",
+        "Typical use"
+      ],
+      "rows": [
+        [
+          "**Linearizable** (strong)",
+          "Every operation appears to happen at one instant, and reads see the latest completed write",
+          "Coordination on every write, higher latency, loses availability in a partition",
+          "Locks, leader election, unique usernames, balances"
+        ],
+        [
+          "**Sequential**",
+          "All clients see operations in one agreed order, not necessarily real-time order",
+          "Still needs ordering across nodes",
+          "Replicated logs where recency is not required"
+        ],
+        [
+          "**Causal**",
+          "If one event could have influenced another, everyone sees them in that order. Unrelated events may appear in any order",
+          "Track dependencies (vector clocks); can stay available in a partition",
+          "Comments appearing after the post they answer"
+        ],
+        [
+          "**Session guarantees**: read-your-writes, monotonic reads",
+          "A client sees its own writes, and never sees time go backwards",
+          "Sticky routing or position tracking per session",
+          "Profile edits, settings pages"
+        ],
+        [
+          "**Eventual**",
+          "If writes stop, all replicas converge",
+          "Cheapest and fastest; app must tolerate stale reads and conflicts",
+          "Counters, feeds, caches, DNS"
+        ]
+      ]
+    },
+    {
+      "type": "list",
+      "heading": "Session guarantees in plain words",
+      "items": [
+        "**Read-your-writes**: after I write, my later reads show that write.",
+        "**Monotonic reads**: once I have seen a value, I will not later see an older one (avoid by pinning a user to one replica).",
+        "**Monotonic writes**: my writes are applied in the order I issued them.",
+        "**Writes follow reads**: a write I make based on something I read is ordered after it."
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Choosing a model for a feature",
+      "decision": "Which guarantee does this feature actually need?",
+      "pick": "Match per feature",
+      "options": [
+        {
+          "name": "Strong",
+          "pros": "Simplest to reason about, no anomalies for the application.",
+          "cons": "Higher latency, reduced availability in a partition, lower throughput."
+        },
+        {
+          "name": "Causal or session",
+          "pros": "Fixes the anomalies users notice, stays fast and mostly available.",
+          "cons": "Extra metadata and routing logic; still not a global order."
+        },
+        {
+          "name": "Eventual",
+          "pros": "Fastest, highest availability, easiest to scale across regions.",
+          "cons": "Visible staleness and conflicts that you must handle."
+        }
+      ],
+      "why": "Mixed systems are normal: balances and unique constraints use strong reads, a social feed uses eventual reads, and a profile page uses read-your-writes."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "Treating \"eventual\" as \"wrong\": it is a deliberate trade, and it converges. Also confusing consistency models with ACID isolation levels. Linearizability is about single objects and recency; serializability is about transactions. A system can be strict serializable, one without the other, or neither."
+    },
+    {
+      "type": "text",
+      "heading": "Worked example: what linearizable allows and forbids",
+      "body": "A register x starts at 0. Client A writes x = 1 and the write is acknowledged at time 10. Client B starts a read at time 11. A linearizable store must return 1, because the write finished before the read began. If B's read had started at time 8, while the write was still in progress, either 0 or 1 is allowed, but once any client has seen 1, no later read by anyone may return 0.\n\nUnder eventual consistency, B at time 11 could still read 0 from a lagging replica, and a read at time 12 from another replica could return 1, then a read at time 13 from the first returns 0 again. The last step is a monotonic reads violation. Pinning the client to one replica removes it without needing a global order."
+    },
+    {
+      "type": "table",
+      "heading": "The price of strong consistency",
+      "columns": [
+        "Setting",
+        "Typical write cost",
+        "During a partition"
+      ],
+      "rows": [
+        [
+          "Single leader, async replicas, read from leader",
+          "one round trip to the leader",
+          "minority side cannot write; replicas can serve stale reads"
+        ],
+        [
+          "Majority quorum within one region",
+          "about 1 to 2 ms to the nearest majority",
+          "minority side refuses"
+        ],
+        [
+          "Majority quorum across regions",
+          "tens to hundreds of ms, set by the second-nearest region",
+          "minority region refuses"
+        ]
+      ]
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How do you achieve read-your-writes with async replicas?",
+          "a": "Read from the leader for a window after the user's write, or track the write's log position and only read from a replica that has applied it. Reading a user's own profile from the leader is the simple version."
+        },
+        {
+          "q": "What is the difference between linearizable and serializable?",
+          "a": "Linearizable is a recency guarantee on single operations over one object. Serializable is an isolation guarantee: transactions behave as if run one at a time, but in any order. Strict serializability combines both."
+        },
+        {
+          "q": "Give an example of a causal anomaly.",
+          "a": "A reply shows up in a feed before the comment it answers, because the two were replicated by different paths. Causal consistency prevents it by delivering the cause first."
+        },
+        {
+          "q": "How can a system provide a causal order without a global clock?",
+          "a": "Attach vector clocks or dependency metadata to writes, and delay delivering a write until its dependencies are visible."
+        },
+        {
+          "q": "How strong are quorum reads in Dynamo-style stores?",
+          "a": "W + R > N gives overlap with the latest successful write, but sloppy quorums, concurrent writes and clock-based last-write-wins can still return stale or lost data, so it is not linearizable."
+        },
+        {
+          "q": "How does a user see the same value on phone and laptop?",
+          "a": "Cross-device read-your-writes needs the write position stored server side per user, because device-local tokens do not see the other device's writes."
+        },
+        {
+          "q": "Is eventual consistency enough for a like counter or a view count?",
+          "a": "Usually yes: small temporary errors are harmless, and a mergeable counter (a CRDT or per-node increments summed later) converges correctly. It is not enough for an inventory count that must never go below zero."
+        },
+        {
+          "q": "How do you check that a database really gives the guarantee it advertises?",
+          "a": "Record operation histories under faults such as partitions and clock skew, then check them against the model, as Jepsen does. Vendor claims often hold only for specific settings."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Linearizable in one sentence?",
+          "back": "The system behaves as if there is one copy and every operation takes effect at a single instant."
+        },
+        {
+          "front": "What does causal consistency preserve?",
+          "back": "The order of events that could have influenced each other."
+        },
+        {
+          "front": "Monotonic reads prevents what?",
+          "back": "Seeing a newer value and then an older one on a later read."
+        },
+        {
+          "front": "Quick fix for read-your-writes?",
+          "back": "Read your own recent writes from the leader."
+        }
+      ]
+    }
+  ]
+}

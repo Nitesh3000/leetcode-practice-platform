@@ -1,0 +1,77 @@
+{
+  "title": "Design an ad click aggregator",
+  "track": "System design",
+  "kind": "design",
+  "level": "Hard",
+  "position": 614,
+  "summary": "Count ad clicks per ad per minute from a firehose of events, accurately enough to bill on, with duplicates and late arrivals. The canonical stream processing design.",
+  "blocks": [
+    {"type": "text", "heading": "Clarify the contract", "body": "Ask what is queried: clicks per ad over the last N minutes, per day, by country? How fresh must it be, and how accurate? Billing needs exact numbers, dashboards can be approximate.\n\nAssumptions: **1 billion clicks a day**, results fresh within about a minute, queries by ad id and time range, **no lost clicks** and no double counting. The ad catalogue has a couple of million active ads, and some ads are far hotter than others."},
+    {"type": "calc", "heading": "Back-of-envelope numbers", "inputs": [
+      {"id": "clicks", "label": "Clicks per day", "value": 1000000000},
+      {"id": "peak", "label": "Peak factor", "value": 5},
+      {"id": "ebytes", "label": "Bytes per click event", "value": 200},
+      {"id": "ads", "label": "Active ads", "value": 2000000},
+      {"id": "abytes", "label": "Bytes per aggregate row", "value": 40}
+    ], "outputs": [
+      {"id": "avg", "label": "Average clicks per second", "formula": "clicks / 86400", "fmt": "num"},
+      {"label": "Peak clicks per second", "formula": "avg * peak", "fmt": "num"},
+      {"label": "Raw events per day", "formula": "clicks * ebytes", "fmt": "bytes", "note": "Keep the raw log: it is the source of truth for repair and audit."},
+      {"label": "Minute aggregates per day", "formula": "ads * 1440 * abytes", "fmt": "bytes", "note": "An upper bound, since most ads get no click in a given minute. Aggregates are tiny compared with raw events."}
+    ]},
+    {"type": "diagram", "heading": "Stream path and repair path", "caption": "A fast stream job gives results within a minute, a batch job corrects them later from the raw log.", "alt": "Ad click aggregator architecture", "nodes": [
+      {"id": "c", "kind": "client", "label": "Ad clicks", "x": 70, "y": 160},
+      {"id": "coll", "kind": "service", "label": "Collector", "sub": "validate, stamp", "x": 250, "y": 160},
+      {"id": "q", "kind": "queue", "label": "Click log", "sub": "partitioned", "x": 430, "y": 160},
+      {"id": "st", "kind": "worker", "label": "Stream job", "sub": "1 minute windows", "x": 610, "y": 160},
+      {"id": "dd", "kind": "cache", "label": "Dedupe store", "sub": "click ids", "x": 610, "y": 60},
+      {"id": "db", "kind": "db", "label": "Aggregate store", "sub": "ad, minute", "x": 790, "y": 160},
+      {"id": "raw", "kind": "blob", "label": "Raw archive", "x": 430, "y": 260},
+      {"id": "batch", "kind": "worker", "label": "Batch fix-up", "sub": "recompute", "x": 610, "y": 260}
+    ], "edges": [
+      {"id": "e1", "from": "c", "to": "coll"},
+      {"id": "e2", "from": "coll", "to": "q", "label": "append"},
+      {"id": "e3", "from": "q", "to": "st"},
+      {"id": "e4", "from": "st", "to": "db", "label": "per window"},
+      {"id": "e5", "from": "st", "to": "dd", "label": "seen?"},
+      {"id": "e6", "from": "q", "to": "raw", "label": "archive"},
+      {"id": "e7", "from": "raw", "to": "batch"},
+      {"id": "e8", "from": "batch", "to": "db", "label": "overwrite"}
+    ], "steps": [
+      {"title": "Clicks become events in a log", "text": "A redirect service records each click with an id, ad id, user and event time. The collector validates it and appends to a partitioned log. Nothing else happens on the click path.", "nodes": ["c", "coll", "q"], "edges": ["e1", "e2"], "flow": ["e1", "e2"]},
+      {"title": "A stream job aggregates by window", "text": "The job groups events by ad and one minute window and writes a count to the aggregate store. Partitioning the log by ad id keeps one ad's events on one worker.", "nodes": ["st", "db"], "edges": ["e3", "e4"], "flow": ["e3", "e4"]},
+      {"title": "Drop duplicates", "text": "Clients and networks retry, so the same click can arrive twice. The job checks each click id against a store of recent ids and ignores repeats.", "nodes": ["dd"], "edges": ["e5"], "flow": ["e5"]},
+      {"title": "Keep every raw event", "text": "The same log is archived to cheap storage. It is the source of truth for audits and for recomputation.", "nodes": ["raw"], "edges": ["e6"], "flow": ["e6"]},
+      {"title": "Reconcile with a batch job", "text": "A batch job recomputes finished windows from the raw archive, including very late events, and overwrites the stream result. Billing reads the reconciled numbers.", "nodes": ["batch"], "edges": ["e7", "e8"], "flow": ["e7", "e8"]}
+    ]},
+    {"type": "table", "heading": "Time and lateness", "columns": ["Concept", "Meaning", "Why it matters"], "rows": [
+      ["Event time", "When the click happened on the device", "Windows must use this, or a delayed phone misplaces clicks"],
+      ["Processing time", "When the job sees the event", "Simple but wrong if the pipeline lags or replays"],
+      ["Watermark", "The job's belief that events older than T have all arrived", "Decides when a window can be closed and emitted"],
+      ["Allowed lateness", "Extra time a window accepts stragglers", "Later events are corrected by the batch path"]
+    ]},
+    {"type": "tradeoff", "heading": "One pipeline or two", "decision": "Use only a stream job, or stream plus batch correction?", "pick": "Stream with batch reconciliation", "options": [
+      {"name": "Stream only (kappa)", "pros": "One code path. Replay the log to repair.", "cons": "Needs exactly-once state handling, and replays of large history are slow."},
+      {"name": "Stream plus batch (lambda)", "pros": "Fast approximate results, then exact results from the full log. Easy to reason about for billing.", "cons": "Two implementations to keep equal."},
+      {"name": "Batch only", "pros": "Simplest and exact.", "cons": "Results are hours old."}
+    ], "why": "Billing demands exactness and users want fresh dashboards. A pragmatic answer is a stream job for freshness and a periodic recomputation from the raw log, with the aggregate rows written idempotently by key (ad, window)."},
+    {"type": "callout", "tone": "warn", "title": "Hot keys", "body": "A viral ad sends most events to one partition and one worker. Split its key with a salt (ad id plus a small random number), count partial sums, then add the parts in a second stage. For unique-user counts use a HyperLogLog sketch rather than a set."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "How do you get exactly-once counts?", "a": "At least once delivery, plus idempotent output. Checkpoint the stream job's state together with log offsets, and write each (ad, window) row as an overwrite or an upsert so a replay gives the same result. Deduplicate by click id for duplicates from the source."},
+      {"q": "How long do you keep dedupe ids?", "a": "As long as duplicates can plausibly arrive, such as the lateness window plus a margin. A cache with expiry or a Bloom filter works, accepting a small false positive rate or backing it with exact storage."},
+      {"q": "What if a worker crashes mid-window?", "a": "It restarts from the last checkpoint and reads the log from the saved offset. Window state is restored from the checkpoint, so counts continue without loss."},
+      {"q": "How do you handle a late click?", "a": "Within allowed lateness the window is updated. Beyond it, the event is routed to a late stream and picked up by the batch recomputation."},
+      {"q": "How do you answer queries for the last 7 days?", "a": "Store minute rows and roll up into hourly and daily tables as windows age. Queries read the coarsest table that fits the range."},
+      {"q": "Which store holds the aggregates?", "a": "A columnar analytics database or a time-series store suits range scans by ad and time. A key-value store works for simple per-ad counters."},
+      {"q": "How do you detect click fraud?", "a": "Score events by rate per user and IP, known bot lists and repeat patterns, in a separate stream. Flag rather than drop in the raw log, so billing can exclude them after review."},
+      {"q": "Exact or approximate counts?", "a": "Exact for money. Approximate sketches (HyperLogLog for unique users, count-min for top ads) are fine for dashboards and save memory."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Which time should windows use?", "back": "Event time, with a watermark to decide when a window is complete."},
+      {"front": "How is double counting prevented?", "back": "Deduplicate by click id and write aggregates idempotently by (ad, window)."},
+      {"front": "What fixes late data and bugs?", "back": "Recomputing finished windows from the raw archive in a batch job."},
+      {"front": "How do you split a hot ad key?", "back": "Add a salt to the key, count partials, then sum them in a second stage."},
+      {"front": "Which sketch counts unique users cheaply?", "back": "HyperLogLog."}
+    ]}
+  ]
+}

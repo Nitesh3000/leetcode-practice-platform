@@ -1,0 +1,85 @@
+{
+  "title": "Redis and in-memory data structures",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 632,
+  "summary": "What Redis really is, why it is fast, its data types, persistence and eviction options, how it scales and fails over, and the patterns for locks, rate limits and leaderboards.",
+  "blocks": [
+    {"type": "text", "heading": "What Redis is, in one answer", "body": "Redis is an **in-memory data structure server**. Clients send commands over a simple protocol, and the server runs each command against structures that live in RAM: strings, hashes, lists, sets, sorted sets and a few more. It is often used as a cache, but the point is that these structures do real work on the server, so a leaderboard, a counter or a queue is a single atomic command and not a read-modify-write across the network.\n\nIt is fast because data is in memory, the structures are simple and well chosen, and commands run **one at a time on a single thread**, so there are no locks inside the engine. A single instance commonly serves on the order of 100,000 operations per second with sub-millisecond latency. Newer versions use extra threads for network reads and writes, but command execution stays single threaded."},
+    {"type": "diagram", "heading": "A cache with persistence and failover", "caption": "Press Play to follow a cache-aside read, persistence, replication and failover.", "alt": "Client, Redis primary, database, persistence file, replica and sentinel", "nodes": [
+      {"id": "cl", "kind": "client", "label": "App server", "sub": "cache-aside", "x": 70, "y": 150},
+      {"id": "pr", "kind": "cache", "label": "Redis primary", "sub": "single thread", "x": 250, "y": 150},
+      {"id": "db", "kind": "db", "label": "Database", "sub": "source of truth", "x": 250, "y": 240},
+      {"id": "aof", "kind": "blob", "label": "AOF and RDB", "sub": "on disk", "x": 430, "y": 240},
+      {"id": "rep", "kind": "cache", "label": "Replica", "sub": "async copy", "x": 430, "y": 60},
+      {"id": "sen", "kind": "service", "label": "Sentinel", "sub": "watches, elects", "x": 610, "y": 60}
+    ], "edges": [
+      {"id": "e1", "from": "cl", "to": "pr", "label": "GET key"},
+      {"id": "e2", "from": "cl", "to": "db", "label": "on miss"},
+      {"id": "e3", "from": "pr", "to": "aof", "label": "persist"},
+      {"id": "e4", "from": "pr", "to": "rep", "label": "replicate"},
+      {"id": "e5", "from": "sen", "to": "rep", "label": "promote"}
+    ], "steps": [
+      {"title": "Ask Redis first", "text": "The application sends `GET`. A hit returns in well under a millisecond and the database is never touched.", "nodes": ["cl", "pr"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "On a miss, read the database and fill the cache", "text": "This is the cache-aside pattern. The application loads the row, then writes it to Redis with a TTL so stale data eventually disappears.", "nodes": ["db"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Persistence is optional and chosen per need", "text": "An **RDB** snapshot dumps the whole dataset at intervals. An **AOF** appends every write command to a log. Without either, a restart starts empty, which is fine for a pure cache.", "nodes": ["aof"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Replicas copy the primary asynchronously", "text": "A replica serves reads and stands by for failover. Because copying is asynchronous, a write acknowledged by the primary can be lost if the primary dies before it reaches the replica.", "nodes": ["rep"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Sentinel promotes a replica", "text": "Sentinel processes monitor the primary and, if a majority agree it is down, elect a replica as the new primary and tell clients where it is. Redis Cluster has this built in.", "nodes": ["sen"], "edges": ["e5"], "flow": ["e5"]}
+    ]},
+    {"type": "table", "heading": "Data types and what they are for", "columns": ["Type", "Typical commands", "Use it for"], "rows": [
+      ["String", "`GET`, `SET`, `INCR`, `SET NX PX`", "Cached values, counters, locks, tokens"],
+      ["Hash", "`HSET`, `HGET`, `HINCRBY`", "An object with fields, such as a user profile"],
+      ["List", "`LPUSH`, `RPOP`, `BRPOP`", "Simple queues, recent items"],
+      ["Set", "`SADD`, `SISMEMBER`, `SINTER`", "Unique members, tags, mutual friends"],
+      ["Sorted set", "`ZADD`, `ZRANGE`, `ZRANK`, `ZINCRBY`", "Leaderboards, delayed queues, sliding window rate limits"],
+      ["Bitmap and HyperLogLog", "`SETBIT`, `PFADD`, `PFCOUNT`", "Daily active flags, approximate unique counts in about 12 KB"],
+      ["Stream", "`XADD`, `XREADGROUP`", "Durable log with consumer groups"],
+      ["Geo", "`GEOADD`, `GEOSEARCH`", "Nearby search, built on a sorted set"]
+    ]},
+    {"type": "code", "heading": "Three patterns in a few commands", "caption": "Lock, fixed window rate limit and leaderboard.", "code": "# Lock: set only if absent, expires so a crash cannot hold it forever\nSET lock:order:42 <random-token> NX PX 30000\n# Release only if the token is still ours (run as a Lua script so it is atomic)\nif redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end\n\n# Rate limit: at most 100 requests per user per minute\nINCR rate:user:7:202412131405\nEXPIRE rate:user:7:202412131405 60\n\n# Leaderboard\nZADD board 1520 alice\nZINCRBY board 30 alice\nZREVRANGE board 0 9 WITHSCORES\nZREVRANK board alice"},
+    {"type": "tradeoff", "heading": "Persistence choice", "decision": "How should Redis survive a restart?", "pick": "AOF every second, plus occasional RDB", "options": [
+      {"name": "None", "pros": "Fastest, simplest, ideal for a cache you can rebuild.", "cons": "Restart means a cold cache and a surge on the database."},
+      {"name": "RDB snapshots", "pros": "Compact file, fast restart, cheap in normal operation.", "cons": "Loses everything since the last snapshot. The fork used to snapshot can briefly stall a large instance."},
+      {"name": "AOF every second", "pros": "Loses at most about a second of writes.", "cons": "Larger file that needs periodic rewrite, somewhat slower than RDB to load."},
+      {"name": "AOF always", "pros": "Loses almost nothing.", "cons": "Flush on each write drops throughput sharply."}
+    ], "why": "Use AOF with once-per-second flush when Redis holds data you would miss, keep RDB for backups, and use no persistence at all for a rebuildable cache. If Redis is the only copy of important data, you probably want a database."},
+    {"type": "table", "heading": "Eviction when memory is full", "columns": ["Policy", "Evicts"], "rows": [
+      ["`noeviction`", "Nothing. Writes fail with an error"],
+      ["`allkeys-lru`", "Approximately the least recently used key among all keys"],
+      ["`allkeys-lfu`", "Approximately the least frequently used key"],
+      ["`volatile-lru` and `volatile-ttl`", "Only among keys that have a TTL, by recency or by nearest expiry"],
+      ["`allkeys-random`", "A random key"]
+    ]},
+    {"type": "widget", "heading": "Watch eviction work", "name": "lru-cache", "caption": "Redis samples a few keys and evicts the best candidate, which approximates true LRU at far lower cost."},
+    {"type": "calc", "heading": "Sizing a cache", "inputs": [
+      {"id": "keys", "label": "Keys to hold", "value": 20000000},
+      {"id": "val", "label": "Average value size in bytes", "value": 100},
+      {"id": "ovh", "label": "Per key overhead in bytes (key, pointers, expiry)", "value": 70}
+    ], "outputs": [
+      {"id": "tot", "label": "Approximate memory", "formula": "keys * (val + ovh)", "fmt": "bytes", "note": "Overhead varies by type and encoding. Measure with `MEMORY USAGE` on real data, and leave headroom for fork copy-on-write and fragmentation."}
+    ]},
+    {"type": "columns", "heading": "Scaling out with Redis Cluster", "columns": [
+      {"title": "How it works", "items": ["Keyspace split into 16,384 hash slots", "Slot is `CRC16(key) mod 16384`", "Each primary owns a range of slots and has replicas", "Wrong node replies `MOVED` and the client updates its slot map"]},
+      {"title": "What to watch for", "items": ["Multi-key commands need all keys in one slot. Use hash tags such as `{user42}:cart`", "One hot key still lands on one node", "Replication is asynchronous, so failover can lose recent writes", "Resharding moves slots live, with `ASK` redirects during migration"]}
+    ]},
+    {"type": "callout", "tone": "warn", "title": "One slow command blocks everyone", "body": "Because commands run on one thread, `KEYS *`, deleting a huge key, or a big Lua script stalls every other client. Iterate with `SCAN`, remove large keys with `UNLINK` (asynchronous), and split giant hashes and lists."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "If Redis is single threaded, how is it fast?", "a": "Everything is in memory, the data structures are efficient, the protocol is simple, and I/O multiplexing lets one thread serve thousands of clients. Without locks or context switches the single thread rarely waits. Scale beyond one core by running more instances in a cluster."},
+      {"q": "Is a Redis lock safe?", "a": "A single-node lock with a unique token and an expiry is fine for efficiency, such as avoiding duplicate work. It is not enough when correctness depends on it, because a paused process can wake after its lock expired. Use fencing tokens, or a system with consensus, when mutual exclusion must be strict."},
+      {"q": "What is a cache stampede and how do you prevent it?", "a": "Many requests miss at once on a popular key that just expired and all hit the database. Prevent it with a short lock so one caller rebuilds the value, jittered TTLs so keys do not expire together, and early refresh before expiry."},
+      {"q": "How does Redis expire keys?", "a": "Lazily when a key is accessed, and by a background sampler that removes a share of expired keys several times per second. Expired keys can therefore briefly use memory."},
+      {"q": "RDB or AOF, and what happens on restart?", "a": "RDB loads a snapshot quickly but loses writes after it. AOF replays the log and loses at most the flush interval. With both enabled Redis prefers the AOF on startup because it is more complete."},
+      {"q": "How would you build a sliding window rate limiter?", "a": "Keep a sorted set per user with request timestamps as scores. For each request remove entries older than the window, count the rest, add the new one if under the limit, and set an expiry. Do it in a Lua script so it is atomic."},
+      {"q": "Redis versus Memcached?", "a": "Memcached is a simple multithreaded key-value cache. Redis adds rich types, persistence, replication, scripting and clustering. Choose Memcached only when you want a plain cache using many cores per node."},
+      {"q": "What is cache penetration?", "a": "Repeated requests for keys that do not exist, so every one reaches the database. Cache a short-lived null result, or put a Bloom filter in front of the lookup."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Why does single threaded execution simplify Redis?", "back": "Each command is atomic and needs no locks."},
+      {"front": "Which type for a leaderboard?", "back": "Sorted set, with ZADD, ZINCRBY and ZREVRANGE."},
+      {"front": "How many hash slots does Redis Cluster have?", "back": "16,384, chosen by CRC16 of the key modulo 16,384."},
+      {"front": "What does allkeys-lru do?", "back": "Evicts approximately the least recently used key when memory is full."},
+      {"front": "Command to set a lock safely?", "back": "SET key token NX PX ttl, then release only if the token still matches."}
+    ]}
+  ]
+}

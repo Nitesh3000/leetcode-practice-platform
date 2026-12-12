@@ -1,0 +1,313 @@
+{
+ "title": "Concurrency patterns: producer-consumer, thread pools, locks, atomics",
+ "track": "Software engineering",
+ "kind": "concept",
+ "level": "Hard",
+ "position": 639,
+ "summary": "The patterns built on top of threads and locks: bounded queues, thread pools, semaphores, read-write locks, atomics and the memory model, with the failure modes interviewers probe.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "Beyond locks and deadlock",
+   "body": "Basic lessons cover races and deadlock. The follow-up round asks how you would actually structure a concurrent program. Most real designs reduce to three ideas: **hand work through a bounded queue**, **reuse a fixed set of worker threads**, and **share as little mutable state as possible**, guarding what remains with the narrowest tool that works."
+  },
+  {
+   "type": "diagram",
+   "heading": "Producer-consumer with a bounded queue",
+   "caption": "The queue decouples producers from consumers and its size limit provides backpressure.",
+   "alt": "Producer consumer queue",
+   "nodes": [
+    {
+     "id": "p1",
+     "kind": "client",
+     "label": "Producer 1",
+     "x": 100,
+     "y": 70
+    },
+    {
+     "id": "p2",
+     "kind": "client",
+     "label": "Producer 2",
+     "x": 100,
+     "y": 230
+    },
+    {
+     "id": "q",
+     "kind": "queue",
+     "label": "Bounded queue",
+     "sub": "capacity 4",
+     "x": 385,
+     "y": 150
+    },
+    {
+     "id": "w1",
+     "kind": "worker",
+     "label": "Worker 1",
+     "x": 670,
+     "y": 70
+    },
+    {
+     "id": "w2",
+     "kind": "worker",
+     "label": "Worker 2",
+     "x": 670,
+     "y": 230
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "p1",
+     "to": "q",
+     "label": "put"
+    },
+    {
+     "id": "e2",
+     "from": "p2",
+     "to": "q",
+     "label": "put"
+    },
+    {
+     "id": "e3",
+     "from": "q",
+     "to": "w1",
+     "label": "take"
+    },
+    {
+     "id": "e4",
+     "from": "q",
+     "to": "w2",
+     "label": "take"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Producers enqueue work",
+     "text": "Producers create tasks faster or slower than consumers handle them. The queue absorbs bursts so neither side waits for the other.",
+     "nodes": [
+      "p1",
+      "p2",
+      "q"
+     ],
+     "edges": [
+      "e1",
+      "e2"
+     ],
+     "flow": [
+      "e1",
+      "e2"
+     ]
+    },
+    {
+     "title": "Workers dequeue",
+     "text": "A pool of workers takes items. Adding workers raises throughput until a shared resource such as the CPU, a lock or the database becomes the limit.",
+     "nodes": [
+      "w1",
+      "w2"
+     ],
+     "edges": [
+      "e3",
+      "e4"
+     ],
+     "flow": [
+      "e3",
+      "e4"
+     ]
+    },
+    {
+     "title": "A full queue blocks producers",
+     "text": "When four items are waiting, put blocks (or fails, or drops, by policy). That is backpressure: the fast side is slowed to the speed of the slow side instead of exhausting memory.",
+     "nodes": [
+      "p1",
+      "p2",
+      "q"
+     ],
+     "edges": [
+      "e1",
+      "e2"
+     ],
+     "focus": "q"
+    },
+    {
+     "title": "An empty queue blocks consumers",
+     "text": "Workers sleep on a condition rather than spin. A put signals one waiting worker, so idle threads cost no CPU.",
+     "nodes": [
+      "q",
+      "w1",
+      "w2"
+     ],
+     "edges": [
+      "e3",
+      "e4"
+     ],
+     "focus": "q"
+    },
+    {
+     "title": "Shutdown needs a plan",
+     "text": "Send one poison pill per worker or close the queue, let workers drain remaining items, then join them. Killing threads mid-task loses work.",
+     "nodes": [
+      "w1",
+      "w2"
+     ],
+     "edges": [
+      "e3",
+      "e4"
+     ],
+     "flow": [
+      "e3",
+      "e4"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "heading": "Blocking bounded queue built from a lock and two conditions",
+   "caption": "Always wait in a loop. A wake-up does not guarantee the condition still holds.",
+   "code": "import threading\nfrom collections import deque\n\nclass BoundedQueue:\n    def __init__(self, cap):\n        self.items, self.cap = deque(), cap\n        self.lock = threading.Lock()\n        self.not_full = threading.Condition(self.lock)\n        self.not_empty = threading.Condition(self.lock)\n\n    def put(self, x):\n        with self.lock:\n            while len(self.items) == self.cap:   # loop, not if\n                self.not_full.wait()\n            self.items.append(x)\n            self.not_empty.notify()\n\n    def take(self):\n        with self.lock:\n            while not self.items:\n                self.not_empty.wait()\n            x = self.items.popleft()\n            self.not_full.notify()\n            return x"
+  },
+  {
+   "type": "table",
+   "heading": "Which primitive for which job",
+   "columns": [
+    "Primitive",
+    "What it does",
+    "Use it when"
+   ],
+   "rows": [
+    [
+     "Mutex",
+     "One thread in a critical section at a time",
+     "Protecting a compound update on shared state"
+    ],
+    [
+     "Semaphore",
+     "Counts permits, N threads may enter",
+     "Limiting concurrent access to a pool of N connections, or signalling between threads"
+    ],
+    [
+     "Condition variable",
+     "Wait until a predicate becomes true",
+     "Queues, state machines, anything with 'wait for X'"
+    ],
+    [
+     "Read-write lock",
+     "Many readers or one writer",
+     "Read-heavy data that changes rarely. Beware writer starvation and the overhead, a plain mutex is often faster"
+    ],
+    [
+     "Atomic variable",
+     "Single-word read-modify-write without a lock",
+     "Counters, flags, reference swaps using compare-and-swap"
+    ],
+    [
+     "Latch or barrier",
+     "Wait for N tasks or N threads to arrive",
+     "Start or finish a phase together"
+    ]
+   ]
+  },
+  {
+   "type": "tradeoff",
+   "heading": "Sizing a thread pool",
+   "decision": "How many worker threads?",
+   "options": [
+    {
+     "name": "CPU-bound work",
+     "pros": "Threads close to the number of cores keep each core busy",
+     "cons": "More threads only add context switching"
+    },
+    {
+     "name": "I/O-bound work",
+     "pros": "Many more threads than cores, because most are waiting. Rough guide: cores times (1 + wait time / compute time)",
+     "cons": "Each thread costs memory (stack) and scheduling time"
+    },
+    {
+     "name": "Async or event loop",
+     "pros": "Thousands of waiting tasks on a few threads",
+     "cons": "A blocking call or long computation stalls everyone sharing the loop"
+    }
+   ],
+   "why": "Measure, do not guess. Use a bounded queue in front of the pool and reject or shed load when it is full. An unbounded queue turns overload into out-of-memory and very long latency."
+  },
+  {
+   "type": "text",
+   "heading": "Atomics, the memory model and lock-free ideas",
+   "body": "Without synchronisation, the compiler and CPU may reorder instructions, and one thread may not see another's write. A **memory model** defines when a write becomes visible. A lock release followed by an acquire on the same lock gives a happens-before edge: everything before the release is visible after the acquire. Volatile or atomic variables give the same guarantee for that variable. `volatile` makes a flag visible but does not make `count++` safe, since that is a read, an add and a write.\n\n**Compare-and-swap** (CAS) writes a new value only if the current value equals the expected one, as one indivisible step. Lock-free structures retry in a loop: read, compute, CAS, repeat on failure. They never block, but they are hard to get right and suffer from the **ABA problem** (value changes A to B and back to A, so CAS succeeds although the state changed), usually fixed with a version counter. Prefer ready-made concurrent collections over writing your own."
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Common mistakes",
+   "body": "Holding a lock while calling unknown code or doing I/O. Using `if` instead of `while` around a condition wait (spurious wake-ups, other threads taking the item first). Check-then-act on a concurrent map without an atomic operation like putIfAbsent. Sharing a non-thread-safe object, such as a date formatter or a plain hash map, across threads."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-ups interviewers ask",
+   "items": [
+    {
+     "q": "How do you avoid deadlock with several locks?",
+     "a": "Acquire locks in one global order, hold as few as possible, use try-lock with a timeout, or redesign so that a single thread owns the data and others send it messages."
+    },
+    {
+     "q": "What is the difference between a mutex and a semaphore?",
+     "a": "A mutex has an owner and protects a critical section, so only the locker unlocks it. A semaphore is a counter of permits and anyone may release one, so it suits resource limits and signalling."
+    },
+    {
+     "q": "What is false sharing?",
+     "a": "Two threads write different variables that sit on the same cache line (often 64 bytes), so the line bounces between cores. Pad or separate hot per-thread data."
+    },
+    {
+     "q": "Why not create a thread per task?",
+     "a": "Thread creation and stacks are costly, and unbounded threads exhaust memory and scheduling capacity under load. A pool bounds both."
+    },
+    {
+     "q": "How do you make a counter fast under heavy contention?",
+     "a": "Use an atomic when contention is modest. Under heavy contention use striped counters (per-thread cells summed on read), as in LongAdder."
+    },
+    {
+     "q": "What should a bounded queue do when full?",
+     "a": "Choose explicitly: block the producer, fail fast with an error, drop the oldest or newest, or run the task in the caller's thread. The right answer depends on whether losing work is acceptable."
+    },
+    {
+     "q": "How do you handle exceptions in a worker?",
+     "a": "Catch at the task boundary, log and report, and keep the worker alive. A thread that dies silently shrinks the pool."
+    },
+    {
+     "q": "What is a read-write lock's risk?",
+     "a": "Writer starvation if readers keep arriving, and upgrading a read lock to a write lock can deadlock. Many designs use copy-on-write or immutable snapshots instead."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "Why wait in a while loop?",
+     "back": "Spurious wake-ups and other threads may have consumed the state, so recheck the predicate."
+    },
+    {
+     "front": "What does a bounded queue provide besides buffering?",
+     "back": "Backpressure, which slows producers instead of exhausting memory."
+    },
+    {
+     "front": "Pool size for CPU-bound work?",
+     "back": "About the number of cores."
+    },
+    {
+     "front": "What is compare-and-swap?",
+     "back": "An atomic write that succeeds only if the current value equals the expected one."
+    },
+    {
+     "front": "What is the ABA problem?",
+     "back": "The value changed from A to B and back to A, so a CAS succeeds although the state differs. A version tag fixes it."
+    },
+    {
+     "front": "Does volatile make count++ safe?",
+     "back": "No. It gives visibility but the read-modify-write is still three steps."
+    }
+   ]
+  }
+ ]
+}

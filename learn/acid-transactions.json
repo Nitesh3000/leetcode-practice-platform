@@ -1,0 +1,342 @@
+{
+  "title": "ACID and transactions",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 108,
+  "summary": "What atomicity, consistency, isolation and durability really promise, how a write-ahead log delivers them, and what changes when a transaction spans services.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "What a transaction is",
+      "body": "A **transaction** groups several reads and writes into one unit that either takes full effect or none at all. The classic example is a transfer: subtract 100 from account A and add 100 to account B. If the system crashes between the two statements, money must not vanish.\n\nACID is the checklist of guarantees. Interviewers like it because each letter hides a question about how it is implemented, and one letter (the C) is famously used loosely."
+    },
+    {
+      "type": "table",
+      "heading": "The four letters",
+      "columns": [
+        "Letter",
+        "Promise",
+        "Mostly delivered by"
+      ],
+      "rows": [
+        [
+          "**Atomicity**",
+          "All of the transaction's changes happen, or none do. A failure midway is rolled back",
+          "Write-ahead log and undo information"
+        ],
+        [
+          "**Consistency**",
+          "A committed transaction moves the database from one valid state to another, respecting declared rules",
+          "Constraints, triggers and your application logic, helped by the other three"
+        ],
+        [
+          "**Isolation**",
+          "Concurrent transactions do not see each other's half-done work, to a stated degree",
+          "Locks or multi-version concurrency control"
+        ],
+        [
+          "**Durability**",
+          "Once commit returns, the data survives a crash or power loss",
+          "Forcing the log to disk (fsync) before acknowledging, plus replication"
+        ]
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "How a commit survives a crash",
+      "caption": "Write-ahead logging in five steps. Press Play.",
+      "alt": "Write ahead log commit and recovery",
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "client",
+          "label": "Client",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "tm",
+          "kind": "service",
+          "label": "Transaction mgr",
+          "sub": "locks, versions",
+          "x": 290,
+          "y": 150
+        },
+        {
+          "id": "wal",
+          "kind": "blob",
+          "label": "Write-ahead log",
+          "sub": "on disk, append",
+          "x": 290,
+          "y": 50
+        },
+        {
+          "id": "buf",
+          "kind": "cache",
+          "label": "Buffer pool",
+          "sub": "pages in RAM",
+          "x": 520,
+          "y": 150
+        },
+        {
+          "id": "dat",
+          "kind": "db",
+          "label": "Data files",
+          "sub": "pages on disk",
+          "x": 720,
+          "y": 240
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "c",
+          "to": "tm",
+          "label": "BEGIN, UPDATE"
+        },
+        {
+          "id": "e2",
+          "from": "tm",
+          "to": "buf",
+          "label": "change page"
+        },
+        {
+          "id": "e3",
+          "from": "tm",
+          "to": "wal",
+          "label": "log record"
+        },
+        {
+          "id": "e4",
+          "from": "wal",
+          "to": "c",
+          "label": "commit ack"
+        },
+        {
+          "id": "e5",
+          "from": "buf",
+          "to": "dat",
+          "label": "flush later"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The transaction changes pages in memory",
+          "text": "Updates modify pages in the buffer pool. Nothing is forced to the data files yet, because random disk writes would be slow.",
+          "nodes": [
+            "c",
+            "tm",
+            "buf"
+          ],
+          "edges": [
+            "e1",
+            "e2"
+          ],
+          "flow": [
+            "e1",
+            "e2"
+          ]
+        },
+        {
+          "title": "Every change is logged first",
+          "text": "Before the commit is acknowledged, a log record describing the change is appended to the write-ahead log. Appending is sequential and fast. This is the write-ahead rule.",
+          "nodes": [
+            "wal"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Commit means the log is on disk",
+          "text": "The database forces the log to durable storage and only then tells the client the commit succeeded. That moment is the durability point.",
+          "nodes": [],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Data pages are written lazily",
+          "text": "Dirty pages reach the data files later, in the background. The log guarantees the change is not lost if the power fails first.",
+          "nodes": [
+            "dat"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        },
+        {
+          "title": "After a crash, replay the log",
+          "text": "On restart the database redoes committed changes missing from the data files and undoes changes from transactions that never committed. That gives atomicity and durability together.",
+          "nodes": [],
+          "edges": [],
+          "focus": [
+            "wal",
+            "dat"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "caption": "The transfer as one transaction. If either update fails, ROLLBACK leaves both accounts unchanged. The CHECK constraint enforces the consistency rule.",
+      "code": "ALTER TABLE accounts ADD CONSTRAINT non_negative CHECK (balance >= 0);\n\nBEGIN;\nUPDATE accounts SET balance = balance - 100 WHERE id = 'A';\nUPDATE accounts SET balance = balance + 100 WHERE id = 'B';\nCOMMIT;"
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Two different meanings of consistency",
+      "body": "The C in ACID means the data obeys your rules (balances non-negative, foreign keys valid). The C in CAP means every read sees the latest write across replicas. Do not mix them up in an answer; interviewers listen for it."
+    },
+    {
+      "type": "tradeoff",
+      "heading": "A transaction across services or databases",
+      "decision": "One business action touches several services, each with its own database. How do you keep it all-or-nothing?",
+      "pick": "Saga",
+      "options": [
+        {
+          "name": "Two-phase commit (2PC)",
+          "pros": "Real atomic commit across participants. A coordinator asks all to prepare, then tells all to commit or abort.",
+          "cons": "Participants hold locks while waiting. If the coordinator dies after prepare, they are stuck. Hurts availability and latency."
+        },
+        {
+          "name": "Saga",
+          "pros": "Each service commits locally, and a failure triggers compensating actions (refund, release stock). No global locks, scales well.",
+          "cons": "Intermediate states are visible. Compensations must be written, idempotent and cannot always undo a step."
+        },
+        {
+          "name": "Avoid the problem",
+          "pros": "Keep data that must change together in one database or one shard.",
+          "cons": "Needs the right boundaries up front, and not all workflows fit."
+        }
+      ],
+      "why": "Across independent services, sagas with idempotent steps and an outbox for reliable messaging are the common choice. Use 2PC only when participants and the coordinator are few, trusted and highly available."
+    },
+    {
+      "type": "list",
+      "heading": "Related ideas that come up",
+      "items": [
+        "**Idempotency key**: lets a retried request apply once, essential for payments and sagas.",
+        "**Outbox pattern**: write the event to an outbox table in the same transaction as the data, then publish it separately, so neither is lost.",
+        "**Optimistic versus pessimistic**: pessimistic takes locks up front; optimistic checks a version at commit and retries on conflict. Optimistic wins when conflicts are rare.",
+        "**Deadlock**: two transactions wait on each other. The database detects the cycle and aborts one; your code must retry."
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Isolation levels and the anomalies they allow",
+      "columns": [
+        "Level",
+        "Dirty read",
+        "Non-repeatable read",
+        "Phantom",
+        "Write skew"
+      ],
+      "rows": [
+        [
+          "Read uncommitted",
+          "possible",
+          "possible",
+          "possible",
+          "possible"
+        ],
+        [
+          "Read committed (default in PostgreSQL, Oracle)",
+          "prevented",
+          "possible",
+          "possible",
+          "possible"
+        ],
+        [
+          "Repeatable read / snapshot isolation (default in MySQL InnoDB, close to PostgreSQL's repeatable read)",
+          "prevented",
+          "prevented",
+          "mostly prevented",
+          "possible"
+        ],
+        [
+          "Serializable",
+          "prevented",
+          "prevented",
+          "prevented",
+          "prevented"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "A concrete anomaly: write skew",
+      "body": "A hospital rule says at least one doctor must stay on call. Alice and Bob are both on call and each runs: read the count of on-call doctors (2), see that it is safe, then set their own row to off call. Under snapshot isolation both transactions read the same snapshot, both pass the check, and both commit, leaving zero doctors on call. Neither wrote the row the other wrote, so no write conflict is detected.\n\nFixes: run at **serializable** isolation, lock the rows that were read (`SELECT ... FOR UPDATE`), or enforce the rule with a constraint the database can check. The lesson is that the isolation level your database calls 'repeatable read' may not protect an invariant that spans several rows."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How does a database provide atomicity?",
+          "a": "Through the write-ahead log: it records enough to redo committed work and undo uncommitted work after a crash, and rolls back on error using undo information."
+        },
+        {
+          "q": "What does durability depend on in practice?",
+          "a": "Forcing the log to stable storage before acknowledging (fsync). Disabling that or relying on a volatile cache trades durability for speed. Replication to another machine extends durability past one disk."
+        },
+        {
+          "q": "Why not use 2PC everywhere?",
+          "a": "It blocks: participants hold locks through the prepare phase and a coordinator failure can leave them waiting. It couples services and slows every transaction."
+        },
+        {
+          "q": "How do you make a saga step safe to retry?",
+          "a": "Give each step an idempotency key and store it with the result, so a repeat is detected and returns the earlier outcome instead of acting twice."
+        },
+        {
+          "q": "Can NoSQL databases be ACID?",
+          "a": "Some are, at least per single record or in limited multi-record forms. The question is the scope of the guarantee: one document, one partition, or arbitrary rows."
+        },
+        {
+          "q": "What happens if the app crashes after the first UPDATE but before COMMIT?",
+          "a": "The connection drops, the database rolls the open transaction back, and neither account changes."
+        },
+        {
+          "q": "Which isolation level should you use by default, and what does it cost to go higher?",
+          "a": "Read committed or snapshot isolation is the usual default because readers do not block writers. Serializable removes anomalies such as write skew but adds lock waits or aborted transactions that the application must retry, so use it for the few invariants that need it."
+        },
+        {
+          "q": "What is the difference between 2PL and MVCC?",
+          "a": "Two-phase locking makes readers and writers take locks, so they block each other. Multi-version concurrency control keeps several versions of each row and gives every transaction a consistent snapshot, so readers never block writers. Most modern databases use MVCC, often with locks for write-write conflicts."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Which mechanism gives atomicity and durability?",
+          "back": "The write-ahead log with redo and undo on recovery."
+        },
+        {
+          "front": "When is a commit durable?",
+          "back": "When its log record has been forced to stable storage."
+        },
+        {
+          "front": "Why is a saga used instead of 2PC across services?",
+          "back": "It avoids global locks and a blocking coordinator, using compensating actions instead."
+        },
+        {
+          "front": "What does the outbox pattern solve?",
+          "back": "Updating a database and publishing an event without losing one of them."
+        }
+      ]
+    }
+  ]
+}

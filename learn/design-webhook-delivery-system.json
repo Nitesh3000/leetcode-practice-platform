@@ -1,0 +1,78 @@
+{
+  "title": "Design a webhook delivery system",
+  "track": "System design",
+  "kind": "design",
+  "level": "Medium",
+  "position": 616,
+  "summary": "Notify customers' servers over HTTP when something happens, reliably, even though their servers are slow, flaky or hostile. A study in retries, signatures and isolation.",
+  "blocks": [
+    {"type": "text", "heading": "What you are really designing", "body": "A webhook is your system calling a URL that a customer registered. You control nothing on the other side. It can be down, slow, return errors, or be an attacker's address. The design has to deliver each event **at least once**, protect your own platform, and tell the customer what happened.\n\nAssumptions: **500 million events a day**, each sent to the endpoints subscribed to it, a response expected within a few seconds, retries for days, and many tenants of very different sizes."},
+    {"type": "calc", "heading": "Back-of-envelope numbers", "inputs": [
+      {"id": "events", "label": "Deliveries per day", "value": 500000000},
+      {"id": "fail", "label": "Share of attempts that fail (0 to 1)", "value": 0.05},
+      {"id": "retries", "label": "Extra attempts per failed delivery", "value": 5},
+      {"id": "lat", "label": "Average response seconds", "value": 1}
+    ], "outputs": [
+      {"id": "avg", "label": "First attempts per second", "formula": "events / 86400", "fmt": "num"},
+      {"id": "extra", "label": "Retry attempts per second", "formula": "avg * fail * retries", "fmt": "num", "note": "Retries add a quarter more load, and bunch up when an endpoint is down."},
+      {"label": "Connections in flight", "formula": "(avg + extra) * lat", "fmt": "num", "note": "Rate times response time. A slow customer holding connections open is the main resource risk."}
+    ]},
+    {"type": "diagram", "heading": "Event to delivery", "caption": "Failures leave the main path and go to a retry queue, then to a dead letter queue.", "alt": "Webhook delivery architecture", "nodes": [
+      {"id": "src", "kind": "service", "label": "Event source", "sub": "your product", "x": 70, "y": 160},
+      {"id": "q", "kind": "queue", "label": "Event queue", "sub": "durable", "x": 250, "y": 160},
+      {"id": "dp", "kind": "service", "label": "Dispatcher", "sub": "fan out", "x": 430, "y": 160},
+      {"id": "cfg", "kind": "db", "label": "Endpoint config", "sub": "url, secret", "x": 430, "y": 60},
+      {"id": "wk", "kind": "worker", "label": "Delivery pool", "sub": "signs, posts", "x": 610, "y": 160},
+      {"id": "ex", "kind": "external", "label": "Customer server", "x": 790, "y": 160},
+      {"id": "rq", "kind": "queue", "label": "Retry queue", "sub": "delayed", "x": 610, "y": 260},
+      {"id": "dlq", "kind": "queue", "label": "Dead letters", "sub": "give up", "x": 790, "y": 260}
+    ], "edges": [
+      {"id": "e1", "from": "src", "to": "q", "label": "event"},
+      {"id": "e2", "from": "q", "to": "dp"},
+      {"id": "e3", "from": "dp", "to": "cfg", "label": "who listens"},
+      {"id": "e4", "from": "dp", "to": "wk", "label": "one per endpoint"},
+      {"id": "e5", "from": "wk", "to": "ex", "label": "signed POST"},
+      {"id": "e6", "from": "wk", "to": "rq", "label": "failed"},
+      {"id": "e7", "from": "rq", "to": "dp", "label": "after delay"},
+      {"id": "e8", "from": "rq", "to": "dlq", "label": "too many"}
+    ], "steps": [
+      {"title": "Record the event durably", "text": "The product writes the event to a durable queue first. The business action and the webhook are decoupled, so a slow customer never slows your own flow.", "nodes": ["src", "q"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Work out who should get it", "text": "The dispatcher looks up the endpoints subscribed to this event type for this tenant and creates one delivery task per endpoint.", "nodes": ["dp", "cfg"], "edges": ["e2", "e3"], "flow": ["e2", "e3"]},
+      {"title": "Sign and send", "text": "A delivery worker builds the payload, signs it with the endpoint's secret, and posts it with a short timeout. A 2xx response means delivered.", "nodes": ["wk", "ex"], "edges": ["e4", "e5"], "flow": ["e4", "e5"]},
+      {"title": "Failures go to a delayed retry", "text": "A timeout, a 5xx or a connection error puts the task on a retry queue with a delay that grows each time, with random jitter added.", "nodes": ["rq"], "edges": ["e6", "e7"], "flow": ["e6", "e7"]},
+      {"title": "Eventually give up, visibly", "text": "After the retry budget is spent the task moves to a dead letter queue. The customer can see failed deliveries and replay them, and a persistently failing endpoint is disabled with a notice.", "nodes": ["dlq"], "edges": ["e8"], "flow": ["e8"]}
+    ]},
+    {"type": "table", "heading": "Retry schedule (example)", "columns": ["Attempt", "Wait before it", "Total elapsed"], "rows": [
+      ["1", "immediate", "0"],
+      ["2", "about 1 minute", "1 minute"],
+      ["3", "about 5 minutes", "6 minutes"],
+      ["4", "about 30 minutes", "about 36 minutes"],
+      ["5", "about 2 hours", "about 2.5 hours"],
+      ["6 and later", "about 12 hours, up to a limit of days", "days"]
+    ]},
+    {"type": "tradeoff", "heading": "Isolating tenants", "decision": "One shared delivery pool, or separation per tenant or endpoint?", "pick": "Shared pool with per-endpoint limits", "options": [
+      {"name": "Single shared queue", "pros": "Simplest.", "cons": "One endpoint that times out fills the workers and delays everyone (head-of-line blocking)."},
+      {"name": "Shared pool with per-endpoint concurrency limits", "pros": "Efficient. A slow endpoint is capped at a few in-flight requests, and its backlog waits without blocking others.", "cons": "Needs a limiter and per-endpoint queues or shards."},
+      {"name": "Dedicated resources per tenant", "pros": "Strong isolation.", "cons": "Costly and wasteful for small tenants. Reserve it for the largest."}
+    ], "why": "A circuit breaker per endpoint completes the picture: after sustained failures stop sending, probe occasionally, and resume when the endpoint answers."},
+    {"type": "code", "heading": "Signing a request", "caption": "The receiver recomputes the HMAC and compares in constant time. The timestamp limits replay.", "code": "signed = f\"{timestamp}.{body}\"\nsignature = hmac_sha256(secret, signed)\nheaders = {\n  \"X-Event-Id\": event_id,          # receiver dedupes on this\n  \"X-Timestamp\": timestamp,        # reject if older than ~5 minutes\n  \"X-Signature\": \"sha256=\" + signature,\n}"},
+    {"type": "callout", "tone": "warn", "title": "Do not let customers aim your servers inward", "body": "A registered URL can point at an internal address such as a metadata service or a private network. Resolve the hostname, reject private and link-local ranges, send through an egress proxy, and connect to the address you checked, so a DNS change cannot swap it afterwards. Also limit redirects and response size."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Can you guarantee exactly once delivery?", "a": "No. If the customer processes the event but the response is lost you must retry, so delivery is at least once. Include a stable event id and tell customers to deduplicate on it."},
+      {"q": "Do events arrive in order?", "a": "Not by default, since retries reorder them. Include a timestamp or sequence number so receivers can ignore stale updates. If strict order matters, deliver one at a time per endpoint, which lowers throughput, and block later events behind a failing one."},
+      {"q": "How do customers verify the sender?", "a": "An HMAC signature over timestamp and body with a per-endpoint secret, checked in constant time, and a time window to limit replays. Support secret rotation with two valid secrets for a while."},
+      {"q": "What counts as success?", "a": "A 2xx within the timeout. Treat 4xx other than rate limit and timeout statuses as likely permanent, retrying fewer times. Honour a Retry-After header on 429."},
+      {"q": "Why retry with jitter?", "a": "Without it, all failed tasks of a downed endpoint retry at the same moments and hit it in waves when it recovers. Random spread smooths the load."},
+      {"q": "What is in the payload: the full object or just an id?", "a": "A thin event with ids is smaller and avoids stale data, but the customer must call your API back. A full snapshot is convenient but can be out of date by the time it is processed. Many systems send a snapshot plus a version."},
+      {"q": "How do you let a customer recover after an outage?", "a": "Keep delivery logs for some days with status and response, and offer a replay action per event or time range. An events API they can poll is a useful backstop."},
+      {"q": "How do you scale the delivery pool?", "a": "Workers are stateless, so scale by queue depth, and shard queues by endpoint hash. Reuse keep-alive connections per host to cut handshake cost."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "What delivery guarantee do webhooks give?", "back": "At least once, so receivers must deduplicate by event id."},
+      {"front": "How is a webhook authenticated?", "back": "HMAC signature of timestamp and body with a shared secret, plus a timestamp window against replay."},
+      {"front": "Why add jitter to backoff?", "back": "To spread retries and avoid waves that hammer a recovering endpoint."},
+      {"front": "What stops one slow endpoint hurting others?", "back": "Per-endpoint concurrency limits, separate backlogs and a circuit breaker."},
+      {"front": "What is SSRF in this context?", "back": "A customer registers an internal address so your server calls it. Block private ranges."}
+    ]}
+  ]
+}

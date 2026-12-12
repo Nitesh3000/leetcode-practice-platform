@@ -1,0 +1,520 @@
+{
+  "title": "LLM inference, serving and cost",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 60,
+  "summary": "Why LLM calls are slow and expensive, and the levers that fix it: prefill versus decode, the KV cache, batching, streaming, caching, routing and token budgets. Conceptual and numeric, no hardware tuning.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Two phases, two bottlenecks",
+      "body": "Serving a request has two parts. **Prefill** reads the whole prompt in one parallel pass and produces the first token. Its cost grows with prompt length and it is limited by raw computation. **Decode** then generates one token at a time, each needing the cached state of everything before it. It is limited by how fast memory can be read, not by arithmetic.\n\nThis explains the numbers people quote: **time to first token** (TTFT) depends on prompt length and queueing, while **time per output token** depends on model size and load. Total latency is roughly TTFT plus output tokens times time per token."
+    },
+    {
+      "type": "diagram",
+      "heading": "Life of a request in a serving system",
+      "caption": "The scheduler, not the model, decides throughput.",
+      "alt": "LLM serving pipeline",
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "client",
+          "label": "Client",
+          "sub": "streams tokens",
+          "x": 290,
+          "y": 290
+        },
+        {
+          "id": "gw",
+          "kind": "lb",
+          "label": "Gateway",
+          "sub": "auth, limits",
+          "x": 290,
+          "y": 165
+        },
+        {
+          "id": "pc",
+          "kind": "cache",
+          "label": "Response cache",
+          "sub": "exact or semantic",
+          "x": 290,
+          "y": 50
+        },
+        {
+          "id": "sch",
+          "kind": "queue",
+          "label": "Scheduler",
+          "sub": "continuous batch",
+          "x": 490,
+          "y": 165
+        },
+        {
+          "id": "gpu",
+          "kind": "ml",
+          "label": "Model replica",
+          "sub": "prefill, decode",
+          "x": 690,
+          "y": 165
+        },
+        {
+          "id": "kv",
+          "kind": "cache",
+          "label": "KV cache",
+          "sub": "per request state",
+          "x": 690,
+          "y": 290
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "c",
+          "to": "gw"
+        },
+        {
+          "id": "e2",
+          "from": "gw",
+          "to": "pc",
+          "label": "check first"
+        },
+        {
+          "id": "e3",
+          "from": "gw",
+          "to": "sch",
+          "label": "miss"
+        },
+        {
+          "id": "e4",
+          "from": "sch",
+          "to": "gpu",
+          "label": "batch"
+        },
+        {
+          "id": "e5",
+          "from": "gpu",
+          "to": "kv"
+        },
+        {
+          "id": "e6",
+          "from": "gpu",
+          "to": "c",
+          "label": "stream tokens"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The gateway admits the request",
+          "text": "It authenticates, applies per-user rate limits and token quotas, and picks a model. Rejecting early protects everyone else.",
+          "nodes": [
+            "c",
+            "gw"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Try a cache",
+          "text": "An exact-match cache returns identical requests instantly. A semantic cache returns answers to similar questions, saving a model call but risking a wrong match.",
+          "nodes": [
+            "pc"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Queue and batch",
+          "text": "On a miss the scheduler groups requests so one pass of the model serves many users. Continuous batching adds new requests and removes finished ones at every step instead of waiting for the slowest.",
+          "nodes": [
+            "sch"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Prefill, then decode",
+          "text": "The replica processes the prompt, then generates tokens one by one, storing each request's keys and values.",
+          "nodes": [
+            "gpu",
+            "kv"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "title": "Stream the answer",
+          "text": "Tokens are sent as they are produced, so the user sees text after TTFT, not after the full answer. Perceived latency drops even though total time does not.",
+          "nodes": [],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "Latency and cost for one request",
+      "inputs": [
+        {
+          "id": "ttft",
+          "label": "Time to first token",
+          "value": 600,
+          "unit": "ms"
+        },
+        {
+          "id": "tpot",
+          "label": "Time per output token",
+          "value": 25,
+          "unit": "ms"
+        },
+        {
+          "id": "out",
+          "label": "Output tokens",
+          "value": 400
+        },
+        {
+          "id": "in",
+          "label": "Input tokens",
+          "value": 4000
+        },
+        {
+          "id": "pin",
+          "label": "Price per million input tokens",
+          "value": 3,
+          "unit": "USD"
+        },
+        {
+          "id": "pout",
+          "label": "Price per million output tokens",
+          "value": 15,
+          "unit": "USD"
+        },
+        {
+          "id": "rps",
+          "label": "Requests per second",
+          "value": 20
+        }
+      ],
+      "outputs": [
+        {
+          "id": "lat",
+          "label": "Total latency",
+          "formula": "ttft + out * tpot",
+          "fmt": "num",
+          "unit": "ms",
+          "note": "Cutting output length is the strongest latency lever: 400 tokens cost 10 seconds here."
+        },
+        {
+          "id": "cost",
+          "label": "Cost per request",
+          "formula": "in / 1000000 * pin + out / 1000000 * pout",
+          "fmt": "num",
+          "unit": "USD"
+        },
+        {
+          "label": "Cost per day at this rate",
+          "formula": "cost * rps * 86400",
+          "fmt": "num",
+          "unit": "USD",
+          "note": "Prices are illustrative; check current provider pricing."
+        },
+        {
+          "label": "Share of cost from output tokens",
+          "formula": "(out / 1000000 * pout) / cost * 100",
+          "fmt": "num",
+          "unit": "%",
+          "note": "A short output still costs a lot per token, but a long prompt can dominate the bill when it repeats on every call."
+        }
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "KV cache size",
+      "inputs": [
+        {
+          "id": "layers",
+          "label": "Layers",
+          "value": 32
+        },
+        {
+          "id": "kvh",
+          "label": "Key-value heads",
+          "value": 8
+        },
+        {
+          "id": "hd",
+          "label": "Head dimension",
+          "value": 128
+        },
+        {
+          "id": "bytes",
+          "label": "Bytes per value (16-bit)",
+          "value": 2
+        },
+        {
+          "id": "ctx",
+          "label": "Tokens in context",
+          "value": 8000
+        },
+        {
+          "id": "gpu",
+          "label": "GPU memory",
+          "value": 80000000000,
+          "unit": "bytes"
+        },
+        {
+          "id": "wts",
+          "label": "Model weights (7B at 16-bit)",
+          "value": 14000000000,
+          "unit": "bytes"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "per",
+          "label": "KV cache per token",
+          "formula": "2 * layers * kvh * hd * bytes",
+          "fmt": "bytes",
+          "note": "Factor 2 is for keys and values. This is an example model size."
+        },
+        {
+          "label": "KV cache for one request",
+          "formula": "per * ctx",
+          "fmt": "bytes",
+          "note": "Multiply by concurrent requests: the cache, not the weights, often caps how many users one replica serves.",
+          "id": "kv1"
+        },
+        {
+          "label": "Requests of this size that fit beside the weights",
+          "formula": "(gpu - wts) / kv1",
+          "fmt": "num",
+          "note": "Around 60 concurrent requests with an 8,000 token context. This ignores activations and fragmentation, so plan for fewer. Doubling the context halves it, which is why long contexts are expensive to serve."
+        }
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "Why decode is memory bound",
+      "inputs": [
+        {
+          "id": "np",
+          "label": "Parameters",
+          "value": 7000000000
+        },
+        {
+          "id": "bpp",
+          "label": "Bytes per parameter",
+          "value": 2
+        },
+        {
+          "id": "bw",
+          "label": "Memory bandwidth",
+          "value": 2000000000000,
+          "unit": "bytes per second"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "wb",
+          "label": "Weights read per decoded token",
+          "formula": "np * bpp",
+          "fmt": "bytes",
+          "note": "Every decode step streams all the weights from memory."
+        },
+        {
+          "id": "msx",
+          "label": "Fastest possible time per token",
+          "formula": "wb / bw * 1000",
+          "fmt": "num",
+          "unit": "ms",
+          "note": "About 7 ms, from bandwidth alone, whatever the arithmetic speed. Quantising to 4 bits cuts it to about 1.75 ms."
+        },
+        {
+          "label": "Tokens per second for one stream",
+          "formula": "1000 / msx",
+          "fmt": "num",
+          "note": "A batch shares each weight read across many requests, which is why batching raises throughput so much."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Cost and latency levers",
+      "columns": [
+        "Lever",
+        "Effect",
+        "Trade-off"
+      ],
+      "rows": [
+        [
+          "**Shorter prompts**",
+          "Cuts input cost and TTFT",
+          "Less context may lower quality"
+        ],
+        [
+          "**Limit output length**",
+          "Cuts the biggest latency and output cost",
+          "Risk of truncated answers, tell the model to be concise"
+        ],
+        [
+          "**Prompt caching** (stable prefix)",
+          "Discounted price and faster prefill for repeated prefixes",
+          "Prefix must be identical, so put variable text last"
+        ],
+        [
+          "**Response caching**",
+          "Zero model cost for repeats",
+          "Stale answers, wrong semantic matches, privacy between users"
+        ],
+        [
+          "**Smaller model or routing**",
+          "Easy requests go to a cheap model, hard ones to a big model",
+          "Router errors, need evals per route"
+        ],
+        [
+          "**Batching**",
+          "Higher throughput per replica",
+          "Adds queue delay for each request"
+        ],
+        [
+          "**Streaming**",
+          "Better perceived latency",
+          "More complex client, harder to filter output before display"
+        ],
+        [
+          "**Quantisation, distilled models**",
+          "Less memory, faster",
+          "Possible quality loss, measure on your evals"
+        ],
+        [
+          "**Speculative decoding**",
+          "Small model drafts tokens, big model verifies, faster output",
+          "More moving parts, gain depends on draft acceptance rate"
+        ],
+        [
+          "**Batch or offline API**",
+          "Large discount for non-urgent jobs",
+          "Results arrive in hours"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "decision": "Throughput versus latency when batching.",
+      "pick": "Continuous batching with a cap on queue delay",
+      "options": [
+        {
+          "name": "No batching",
+          "pros": "Lowest latency for one request.",
+          "cons": "Poor utilisation, so each request costs more."
+        },
+        {
+          "name": "Large batches",
+          "pros": "Best cost per token.",
+          "cons": "Requests wait for the batch and each decode step is slower."
+        },
+        {
+          "name": "Continuous batching",
+          "pros": "High utilisation and low waiting, since requests join and leave at every step.",
+          "cons": "Needs a capable scheduler and careful memory management for the KV cache."
+        }
+      ],
+      "why": "Set a latency target for time to first token and time per token, then raise batch size until you reach it. Interactive chat and offline summarisation deserve different settings."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "Quoting cost per request without separating input and output tokens, caching responses across users without scoping by permissions, ignoring that retries and agent loops multiply token use, and measuring only the average when the p95 and p99 latency are what users feel."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Why is decode slower per token than prefill?",
+          "a": "Prefill handles many tokens in parallel, so computation is well used. Decode produces one token per step and must read all model weights and the KV cache from memory each time, so it is limited by memory bandwidth."
+        },
+        {
+          "q": "What is the KV cache and why does it matter for capacity?",
+          "a": "It stores attention keys and values of all earlier tokens so they are not recomputed. It grows linearly with context length and with the number of concurrent requests, so long contexts reduce how many users a replica can hold. Techniques like grouped-query attention and paged cache management reduce the cost."
+        },
+        {
+          "q": "How do you cut the bill by half without hurting quality?",
+          "a": "Measure first: find the token split and the top call sites. Then cache stable prefixes, trim retrieved context to what is needed, route simple requests to a smaller model, cap output length, and move non-urgent work to a batch interface. Check each change against your eval set."
+        },
+        {
+          "q": "Semantic caching: good idea?",
+          "a": "It saves cost on repeated paraphrases, but a similarity threshold that is too loose returns the wrong answer for a different question, and answers may depend on user, time or permissions. Use it for public, stable, high-repeat questions with a strict threshold and measure error rate."
+        },
+        {
+          "q": "How do you handle a traffic spike?",
+          "a": "Autoscale replicas, though model loading is slow so keep warm headroom. Shed load by priority, queue with a timeout, degrade to a smaller model or shorter outputs, apply per-tenant quotas, and use provider rate limit and retry with backoff."
+        },
+        {
+          "q": "Build on a hosted API or self-host?",
+          "a": "A hosted API gives the best models, no operations and pay per token, so it is the default. Self-hosting can win with steady very high volume, strict data residency, or a small tuned model, but you take on operating the serving stack, scaling and upgrades."
+        },
+        {
+          "q": "How do you set timeouts and retries for LLM calls?",
+          "a": "Use a generous overall timeout and a shorter time-to-first-token timeout, retry only idempotent calls with exponential backoff and jitter, fall back to another model or a cached answer, and put a budget on total attempts so retries do not multiply cost."
+        },
+        {
+          "q": "Why are output tokens priced higher than input tokens?",
+          "a": "Input tokens are processed together in parallel prefill, which uses the hardware efficiently. Output tokens are generated one at a time, each a sequential, memory-bound step that occupies capacity for longer. Providers price the scarcer resource higher, commonly by a factor of three to five."
+        },
+        {
+          "q": "What is paged KV cache management and why does it help?",
+          "a": "Reserving one contiguous block of memory per request, sized for the maximum length, wastes most of it, since few requests reach the maximum. Paging splits the cache into small fixed-size blocks allocated on demand and can share blocks between requests with a common prefix. Less waste means more concurrent requests on the same GPU."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Prefill versus decode?",
+          "back": "Prefill processes the prompt in parallel (compute bound). Decode makes one token per step (memory bound)."
+        },
+        {
+          "front": "Biggest lever for lowering latency?",
+          "back": "Fewer output tokens, since each one costs a sequential step."
+        },
+        {
+          "front": "What does continuous batching do?",
+          "back": "Adds and removes requests at every decode step so the batch stays full without waiting."
+        },
+        {
+          "front": "Why put variable text at the end of a prompt?",
+          "back": "So the stable prefix can be cached and reused."
+        },
+        {
+          "front": "Why does streaming help?",
+          "back": "Users see the first words after TTFT, so perceived latency falls."
+        }
+      ]
+    }
+  ]
+}

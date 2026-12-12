@@ -1,0 +1,345 @@
+{
+  "title": "Data warehouse, data lake and ETL",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 309,
+  "summary": "Why analytics gets its own storage, how a warehouse differs from a lake, ETL versus ELT, star schemas and columnar formats, and the failure modes of pipelines.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Transactions and analytics want opposite things",
+      "body": "An **OLTP** database serves the product: many small reads and writes touching a few rows, low latency, strict correctness. **OLAP** analytics scans millions of rows and aggregates a few columns, such as revenue by country by month. Running those scans on the production database slows customers down, so data is copied into a store built for analysis.\n\nA **data warehouse** holds cleaned, modelled, structured data for SQL analytics. A **data lake** holds raw data of any shape in cheap object storage. A **lakehouse** adds table semantics (transactions, schema, time travel) on top of the lake."
+    },
+    {
+      "type": "diagram",
+      "heading": "From source systems to dashboards",
+      "caption": "ELT loads raw data first, then transforms inside the warehouse.",
+      "alt": "Data platform pipeline",
+      "nodes": [
+        {
+          "id": "oltp",
+          "kind": "db",
+          "label": "App databases",
+          "sub": "OLTP",
+          "x": 70,
+          "y": 80
+        },
+        {
+          "id": "evt",
+          "kind": "queue",
+          "label": "Event stream",
+          "sub": "clicks, logs",
+          "x": 70,
+          "y": 260
+        },
+        {
+          "id": "ing",
+          "kind": "worker",
+          "label": "Ingestion",
+          "sub": "CDC, batch",
+          "x": 280,
+          "y": 170
+        },
+        {
+          "id": "lake",
+          "kind": "blob",
+          "label": "Data lake",
+          "sub": "raw files",
+          "x": 480,
+          "y": 80
+        },
+        {
+          "id": "wh",
+          "kind": "db",
+          "label": "Warehouse",
+          "sub": "modelled tables",
+          "x": 480,
+          "y": 260
+        },
+        {
+          "id": "bi",
+          "kind": "client",
+          "label": "BI and ML",
+          "sub": "dashboards",
+          "x": 700,
+          "y": 170
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "oltp",
+          "to": "ing",
+          "label": "change feed"
+        },
+        {
+          "id": "e2",
+          "from": "evt",
+          "to": "ing"
+        },
+        {
+          "id": "e3",
+          "from": "ing",
+          "to": "lake",
+          "label": "raw, as is"
+        },
+        {
+          "id": "e4",
+          "from": "lake",
+          "to": "wh",
+          "label": "transform"
+        },
+        {
+          "id": "e5",
+          "from": "wh",
+          "to": "bi",
+          "label": "SQL"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Sources are many and messy",
+          "text": "Operational databases, event streams, SaaS exports and files each have their own formats and update patterns.",
+          "nodes": [
+            "oltp",
+            "evt",
+            "ing"
+          ],
+          "edges": [
+            "e1",
+            "e2"
+          ],
+          "flow": [
+            "e1",
+            "e2"
+          ]
+        },
+        {
+          "title": "Land raw data in the lake",
+          "text": "Ingestion copies data unchanged into cheap object storage, partitioned by date. Keeping the raw copy means you can always reprocess when logic changes.",
+          "nodes": [
+            "lake"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Transform into modelled tables",
+          "text": "Jobs clean, deduplicate and join the raw data into fact and dimension tables in the warehouse, written as versioned SQL with tests.",
+          "nodes": [
+            "wh"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Serve analysts and models",
+          "text": "Dashboards, ad hoc SQL and feature pipelines read the curated tables. Most users never touch the raw layer.",
+          "nodes": [
+            "bi"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Warehouse, lake, lakehouse",
+      "columns": [
+        "Aspect",
+        "Warehouse",
+        "Data lake",
+        "Lakehouse"
+      ],
+      "rows": [
+        [
+          "Data",
+          "Structured, modelled",
+          "Anything: files, logs, images",
+          "Tables over open files plus raw data"
+        ],
+        [
+          "Schema",
+          "On write",
+          "On read",
+          "Enforced on tables, flexible elsewhere"
+        ],
+        [
+          "Cost",
+          "Higher per TB",
+          "Lowest",
+          "Low storage, compute on demand"
+        ],
+        [
+          "Best for",
+          "BI, finance, governed metrics",
+          "ML, archives, exploration",
+          "One platform for both"
+        ],
+        [
+          "Risk",
+          "Rigid, slow to add sources",
+          "Becomes a swamp without cataloguing",
+          "Newer tooling, format choice matters"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "ETL or ELT",
+      "decision": "Where should transformation run?",
+      "pick": "ELT on a scalable warehouse",
+      "options": [
+        {
+          "name": "ETL",
+          "pros": "Only clean, small data reaches the target. Sensitive fields can be dropped before loading.",
+          "cons": "A separate transform cluster to run. Changing logic means reloading from source."
+        },
+        {
+          "name": "ELT",
+          "pros": "Raw data is kept, transforms are SQL in the warehouse, reruns are cheap and flexible.",
+          "cons": "Raw sensitive data lands in the platform and needs access control. Warehouse compute cost is yours."
+        }
+      ],
+      "why": "Cheap storage and elastic warehouse compute made loading first practical. Use ETL when privacy rules forbid raw data entering the platform."
+    },
+    {
+      "type": "columns",
+      "heading": "Modelling and storage layout",
+      "columns": [
+        {
+          "title": "Star schema",
+          "items": [
+            "A central **fact** table of events (orders, clicks) with numeric measures",
+            "Surrounding **dimension** tables (customer, product, date) with descriptive columns",
+            "Fewer joins and clear business meaning"
+          ]
+        },
+        {
+          "title": "Columnar formats",
+          "items": [
+            "Parquet and ORC store each column together",
+            "A query reads only the needed columns",
+            "Similar values compress well, often 5 to 10 times",
+            "Partition by date so queries skip whole folders"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Pipelines fail in quiet ways",
+      "body": "The worst failures are not crashes but wrong numbers: a late upstream file, a changed column meaning, a duplicate load. Make jobs **idempotent** (rerunning a day replaces that day, never appends twice), validate row counts and null rates, track freshness, and alert when a table is stale, not only when a job errors."
+    },
+    {
+      "type": "table",
+      "heading": "Slowly changing dimension type 2, by example",
+      "columns": [
+        "customer_key",
+        "customer_id",
+        "region",
+        "valid_from",
+        "valid_to",
+        "is_current"
+      ],
+      "rows": [
+        [
+          "101",
+          "C7",
+          "Berlin",
+          "2023-01-01",
+          "2024-06-30",
+          "false"
+        ],
+        [
+          "102",
+          "C7",
+          "Munich",
+          "2024-07-01",
+          "9999-12-31",
+          "true"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Worked example: why columnar scans are cheap",
+      "body": "A fact table has 2 billion rows and 50 columns, about 100 bytes per row, so 200 GB as raw rows. The query `SELECT country, SUM(amount) ... GROUP BY country` needs 2 columns of about 8 bytes each. A row store reads the whole 200 GB. A column store reads 2 columns, 32 GB uncompressed, and with 5x compression about 6 GB. Add a date filter on a partitioned table that matches one month in 24 and the scan drops to roughly 0.3 GB. The same query is hundreds of times cheaper to read, which is why warehouses charge by bytes scanned and why selecting every column is the common waste.\n\nThe fact rows above joined to the SCD table by `customer_key` mean an order from March 2024 reports Berlin, and an order from August 2024 reports Munich, which is what finance expects."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How do you capture changes from an OLTP database?",
+          "a": "Prefer change data capture: read the database's transaction log and stream inserts, updates and deletes. It avoids load from polling queries and captures deletes. Periodic full or timestamp-based extracts are simpler but miss hard deletes."
+        },
+        {
+          "q": "What is a slowly changing dimension?",
+          "a": "A dimension attribute that changes over time, such as a customer's region. Type 1 overwrites it and loses history. Type 2 adds a new row with valid-from and valid-to dates so past facts join to the value that applied then."
+        },
+        {
+          "q": "How do you handle late-arriving data?",
+          "a": "Partition by event date, reprocess recent partitions on a rolling window, and make loads idempotent upserts. Choose a lateness limit after which data is corrected by a separate fix."
+        },
+        {
+          "q": "Why is a columnar store slow for single-row lookups and updates?",
+          "a": "A row is spread across column files, so reading or changing it touches many places. These systems are for scans and aggregates, not for serving transactions."
+        },
+        {
+          "q": "How do you keep one definition of a metric?",
+          "a": "Define metrics once in a governed semantic or transformation layer, version it, test it and let every dashboard read from it, instead of each analyst rewriting the SQL."
+        },
+        {
+          "q": "Batch or streaming ingestion?",
+          "a": "Match freshness to the need. Hourly or daily batch is cheaper and simpler. Streaming ingestion is for dashboards and alerts that need minutes or seconds. Many platforms do micro-batches in between."
+        },
+        {
+          "q": "What do Iceberg, Delta Lake and Hudi add over plain Parquet files?",
+          "a": "A transaction log or metadata layer: atomic commits, consistent snapshots for readers during writes, schema evolution, row-level updates and deletes, and time travel to an earlier version. Without it, readers can see half-written data and updates mean rewriting folders."
+        },
+        {
+          "q": "How do you stop bad data reaching dashboards?",
+          "a": "Add tests at each layer: schema and null checks on ingestion, uniqueness and referential checks on modelled tables, row count and freshness monitors, and data contracts with upstream teams so a column change is announced before it breaks a join."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "OLTP versus OLAP?",
+          "back": "OLTP serves many small transactions. OLAP scans and aggregates large datasets for analysis."
+        },
+        {
+          "front": "Schema on write versus on read?",
+          "back": "Warehouses enforce structure when loading. Lakes apply structure when reading."
+        },
+        {
+          "front": "Why columnar files for analytics?",
+          "back": "Queries read only needed columns and compression is better."
+        },
+        {
+          "front": "What makes a pipeline job safe to retry?",
+          "back": "Idempotency: rerunning replaces its output rather than adding to it."
+        }
+      ]
+    }
+  ]
+}

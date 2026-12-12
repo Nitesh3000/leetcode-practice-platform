@@ -1,0 +1,393 @@
+{
+ "title": "Design a video streaming service",
+ "track": "System design",
+ "kind": "design",
+ "level": "Hard",
+ "position": 14,
+ "summary": "Accept uploads, convert them to many formats, and serve smooth playback to millions of viewers on every network. The big ideas are transcoding pipelines, adaptive bitrate streaming and CDNs.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "Clarify the scope",
+   "body": "Ask whether this is on-demand video (YouTube, Netflix) or live, how long videos are, the maximum resolution, which devices, and whether you need recommendations, comments and search. Focus on the two core flows: **upload and processing**, and **playback**.\n\nAssumptions: **work in rates, not totals**: say 100 million daily viewers, 1 hour watched each, and 500,000 new videos a day. Video is enormous, so storage and bandwidth dominate every decision."
+  },
+  {
+   "type": "calc",
+   "heading": "Back-of-envelope numbers",
+   "inputs": [
+    {
+     "id": "viewers",
+     "label": "Daily viewers",
+     "value": 100000000
+    },
+    {
+     "id": "hours",
+     "label": "Hours watched per viewer per day",
+     "value": 1
+    },
+    {
+     "id": "mbps",
+     "label": "Average stream bitrate (megabits per second)",
+     "value": 3
+    },
+    {
+     "id": "uploads",
+     "label": "New videos per day",
+     "value": 500000
+    },
+    {
+     "id": "gbvid",
+     "label": "Stored GB per video across all renditions",
+     "value": 1
+    }
+   ],
+   "outputs": [
+    {
+     "id": "secs",
+     "label": "Viewing seconds per day",
+     "formula": "viewers * hours * 3600",
+     "fmt": "num"
+    },
+    {
+     "label": "Average egress in terabits per second",
+     "formula": "secs * mbps / 86400 / 1000000",
+     "fmt": "num",
+     "note": "About 12.5 terabits per second on average and several times that at peak. This is only possible with a CDN placed close to viewers."
+    },
+    {
+     "label": "New storage per day",
+     "formula": "uploads * gbvid * 1000000000",
+     "fmt": "bytes",
+     "note": "Hundreds of TB a day, so use cheap object storage and move cold videos to a colder tier."
+    }
+   ]
+  },
+  {
+   "type": "diagram",
+   "heading": "Upload, process, play",
+   "caption": "Press Play, or click the numbered dots to jump around.",
+   "alt": "Video streaming architecture",
+   "nodes": [
+    {
+     "id": "up",
+     "kind": "client",
+     "label": "Uploader",
+     "x": 70,
+     "y": 80
+    },
+    {
+     "id": "raw",
+     "kind": "blob",
+     "label": "Original store",
+     "sub": "object storage",
+     "x": 250,
+     "y": 80
+    },
+    {
+     "id": "q",
+     "kind": "queue",
+     "label": "Job queue",
+     "x": 430,
+     "y": 80
+    },
+    {
+     "id": "tc",
+     "kind": "worker",
+     "label": "Transcoders",
+     "sub": "parallel chunks",
+     "x": 640,
+     "y": 80
+    },
+    {
+     "id": "out",
+     "kind": "blob",
+     "label": "Segment store",
+     "sub": "HLS or DASH",
+     "x": 640,
+     "y": 200
+    },
+    {
+     "id": "cdn",
+     "kind": "cdn",
+     "label": "CDN",
+     "sub": "edge caches",
+     "x": 430,
+     "y": 200
+    },
+    {
+     "id": "meta",
+     "kind": "db",
+     "label": "Metadata",
+     "sub": "titles, status",
+     "x": 250,
+     "y": 200
+    },
+    {
+     "id": "v",
+     "kind": "client",
+     "label": "Player",
+     "sub": "adaptive",
+     "x": 430,
+     "y": 310
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "up",
+     "to": "raw",
+     "label": "chunked upload"
+    },
+    {
+     "id": "e2",
+     "from": "raw",
+     "to": "q",
+     "label": "new file"
+    },
+    {
+     "id": "e3",
+     "from": "q",
+     "to": "tc"
+    },
+    {
+     "id": "e4",
+     "from": "tc",
+     "to": "out",
+     "label": "many renditions"
+    },
+    {
+     "id": "e5",
+     "from": "tc",
+     "to": "meta",
+     "label": "mark ready"
+    },
+    {
+     "id": "e6",
+     "from": "out",
+     "to": "cdn",
+     "label": "origin pull"
+    },
+    {
+     "id": "e7",
+     "from": "cdn",
+     "to": "v",
+     "label": "segments"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Upload in resumable chunks",
+     "text": "Large files are uploaded in pieces straight to object storage, ideally with a signed URL, so the app servers never carry the bytes and a dropped connection resumes instead of restarting.",
+     "nodes": [
+      "up",
+      "raw"
+     ],
+     "edges": [
+      "e1"
+     ],
+     "flow": [
+      "e1"
+     ]
+    },
+    {
+     "title": "Processing is a queued job",
+     "text": "A completed upload creates a job. Transcoding is slow and CPU heavy, so it runs asynchronously on a pool of workers that scale with the queue.",
+     "nodes": [
+      "q",
+      "tc"
+     ],
+     "edges": [
+      "e2",
+      "e3"
+     ],
+     "flow": [
+      "e2",
+      "e3"
+     ]
+    },
+    {
+     "title": "Split, encode, package",
+     "text": "The video is cut into chunks, each chunk is encoded in parallel into several resolutions and bitrates, then packaged as short segments (a few seconds each) with a manifest listing them.",
+     "nodes": [
+      "out"
+     ],
+     "edges": [
+      "e4"
+     ],
+     "flow": [
+      "e4"
+     ]
+    },
+    {
+     "title": "Publish when ready",
+     "text": "Workers update the metadata store, so the video becomes visible only after at least a playable rendition exists. More renditions can finish later.",
+     "nodes": [
+      "meta"
+     ],
+     "edges": [
+      "e5"
+     ],
+     "flow": [
+      "e5"
+     ]
+    },
+    {
+     "title": "The CDN serves the bytes",
+     "text": "Edge caches pull segments from the origin on the first request and keep them. Popular videos are served from near the viewer, and the origin sees only misses.",
+     "nodes": [
+      "cdn"
+     ],
+     "edges": [
+      "e6"
+     ],
+     "flow": [
+      "e6"
+     ]
+    },
+    {
+     "title": "The player adapts",
+     "text": "The player reads the manifest, then requests segment after segment, switching up or down in quality as measured throughput changes. This is why video continues to play on a weak network, only blurrier.",
+     "nodes": [
+      "v"
+     ],
+     "edges": [
+      "e7"
+     ],
+     "flow": [
+      "e7"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "heading": "Streaming formats",
+   "columns": [
+    "Term",
+    "Meaning",
+    "Why it matters"
+   ],
+   "rows": [
+    [
+     "**Codec**",
+     "How video is compressed: H.264, VP9, AV1",
+     "Newer codecs cut bitrate by a lot but cost more to encode and need device support"
+    ],
+    [
+     "**Container / segments**",
+     "Video cut into a few seconds of media files, such as fMP4 or TS",
+     "Plain HTTP files are cacheable by any CDN"
+    ],
+    [
+     "**HLS and DASH**",
+     "Protocols with a manifest listing renditions and segments",
+     "Let the player choose quality per segment"
+    ],
+    [
+     "**Bitrate ladder**",
+     "Set of resolution and bitrate pairs, e.g. 240p to 4K",
+     "More rungs means smoother adaptation but more storage and encoding"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "heading": "Worked example: one 10 minute video",
+   "body": "Take a bitrate ladder of 240p at 0.4 Mbps, 360p at 0.8, 480p at 1.5, 720p at 3 and 1080p at 6. Together that is 11.7 Mbps, so the 600 second video needs about `11.7 * 600 / 8`, roughly **880 MB** across all renditions, even though the original may be only a few hundred MB. Add a 4K rung and the total more than doubles, which is why top rungs are often made only for popular titles.\n\nWith 4 second segments the video becomes 150 files per rendition, 750 in all, plus a manifest. A viewer on 3 Mbps fetches 1080p segments of about 3 MB only when throughput allows; on a poor link the player drops to 480p segments of about 0.75 MB and keeps playing."
+  },
+  {
+   "type": "tradeoff",
+   "heading": "How far to push content toward viewers",
+   "decision": "CDN capacity is costly, and most videos are rarely watched.",
+   "pick": "Tiered caching",
+   "options": [
+    {
+     "name": "Everything at the edge",
+     "pros": "Lowest latency for any video.",
+     "cons": "Enormous storage cost for a long tail that nobody watches."
+    },
+    {
+     "name": "Origin only",
+     "pros": "Cheapest storage, simplest.",
+     "cons": "Origin bandwidth and latency cannot cope, and distant viewers suffer."
+    },
+    {
+     "name": "Tiered caching",
+     "pros": "Edge holds hot titles, a regional tier holds warm ones, origin holds all. Popular content is proactively pushed before launch.",
+     "cons": "More moving parts and cache policies to tune."
+    }
+   ],
+   "why": "Viewing follows a steep popularity curve. A small slice of videos accounts for most traffic, so cache the head at the edge and fetch the tail on demand."
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Common mistake",
+   "body": "Serving video from your application servers, or transcoding a whole file on one machine. Bytes go through the CDN and object storage, and encoding is split into chunks so a one hour video does not take an hour."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-up questions you should expect",
+   "items": [
+    {
+     "q": "Why transcode into many versions?",
+     "a": "Viewers have different screens and bandwidth. Several resolutions and bitrates let the player pick what its connection can sustain, and different codecs support different devices."
+    },
+    {
+     "q": "How do you reduce start-up delay?",
+     "a": "Begin at a low rung so the first segment arrives fast, keep segments short, serve from a nearby edge, and prefetch the next segments while playing."
+    },
+    {
+     "q": "How does a failed transcoding job get handled?",
+     "a": "Jobs are idempotent and tracked per chunk. A failed chunk is retried on another worker, and after repeated failures the job is flagged and the uploader is told."
+    },
+    {
+     "q": "How do you protect paid content?",
+     "a": "Encrypt segments and use DRM, with signed and expiring URLs so that links cannot be shared, and license servers that hand keys only to authorised players."
+    },
+    {
+     "q": "How would live streaming change the design?",
+     "a": "Ingest over a streaming protocol, transcode and package continuously into very short segments, and accept a few seconds of delay. There is no time to precompute, and the CDN must handle a sudden crowd on one stream."
+    },
+    {
+     "q": "How do you count views without slowing playback?",
+     "a": "Players send periodic events to a queue, which is aggregated asynchronously into counts. Display counts are approximate and update with a delay."
+    },
+    {
+     "q": "How do you cut storage cost?",
+     "a": "Move old and rarely viewed videos to cold storage, drop unused high-bitrate renditions, and use better codecs for popular titles where the saved bandwidth pays for the extra encoding."
+    },
+    {
+     "q": "A video goes viral and a million people request a segment that is not cached yet. What happens?",
+     "a": "Every edge could ask the origin at once, a stampede. Use request collapsing so one request per edge goes upstream while others wait, add an origin shield tier so only one regional cache reaches the origin, and pre-warm the first segments of expected hits."
+    },
+    {
+     "q": "How does the player decide when to switch quality?",
+     "a": "Throughput based logic estimates bandwidth from recent segment downloads and picks the highest rung below it. Buffer based logic looks at how many seconds are buffered, stepping down when the buffer drains and up when it is full. Modern players combine both, with hysteresis so quality does not flap."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "What does adaptive bitrate streaming do?",
+     "back": "The player picks each segment's quality from several renditions based on current bandwidth."
+    },
+    {
+     "front": "Why chunk the video before transcoding?",
+     "back": "Chunks can be encoded in parallel on many workers, so total time is far shorter and failures are cheap to retry."
+    },
+    {
+     "front": "What does the CDN save?",
+     "back": "Origin bandwidth and viewer latency, by serving popular segments from nearby caches."
+    },
+    {
+     "front": "What is a manifest?",
+     "back": "A file listing the renditions and segment URLs that a player uses to stream."
+    }
+   ]
+  }
+ ]
+}

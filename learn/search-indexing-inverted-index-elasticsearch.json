@@ -1,0 +1,89 @@
+{
+  "title": "Search indexing: inverted index and Elasticsearch",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 634,
+  "summary": "How full-text search works: analysis, the inverted index, BM25 scoring, and how Lucene segments and Elasticsearch shards turn that into a distributed, near real time search engine.",
+  "blocks": [
+    {"type": "text", "heading": "Why a database index is not enough", "body": "A B-tree index finds a row by its exact value or a prefix. It cannot answer 'which documents mention quick and fox, ranked by relevance', because it maps from a document to its words, and you need the opposite.\n\nA search engine turns the problem around. It builds an **inverted index**: for every term, a sorted list of the documents that contain it (the **postings list**). A query becomes a few list lookups and an intersection or union, then a scoring step. This is the core of Lucene, Elasticsearch, OpenSearch and Solr, and the keyword half of hybrid search in retrieval-augmented generation."},
+    {"type": "table", "heading": "A tiny example", "columns": ["Document", "Text", "After analysis"], "rows": [
+      ["1", "The quick brown fox", "quick, brown, fox"],
+      ["2", "Quick brown dogs", "quick, brown, dog"],
+      ["3", "The lazy dog", "lazy, dog"]
+    ]},
+    {"type": "table", "heading": "The inverted index built from it", "columns": ["Term", "Postings (document ids)", "Query meaning"], "rows": [
+      ["brown", "1, 2", "`brown` matches 1 and 2"],
+      ["dog", "2, 3", "`dog` matches 2 and 3"],
+      ["fox", "1", "`fox` matches 1"],
+      ["lazy", "3", "`lazy` matches 3"],
+      ["quick", "1, 2", "`quick AND dog` intersects (1, 2) and (2, 3), giving 2"]
+    ]},
+    {"type": "diagram", "heading": "From documents to ranked results", "caption": "Press Play to follow indexing on the left and querying on the right.", "alt": "Source database, analyzer, segment, merger, coordinator and client", "nodes": [
+      {"id": "src", "kind": "db", "label": "Source of truth", "sub": "documents", "x": 70, "y": 150},
+      {"id": "an", "kind": "worker", "label": "Analyzer", "sub": "tokens, stems", "x": 250, "y": 150},
+      {"id": "seg", "kind": "blob", "label": "Segment", "sub": "inverted index", "x": 430, "y": 150},
+      {"id": "mg", "kind": "worker", "label": "Merger", "sub": "compacts", "x": 430, "y": 250},
+      {"id": "co", "kind": "service", "label": "Coordinator", "sub": "scatter, gather", "x": 610, "y": 150},
+      {"id": "cl", "kind": "client", "label": "Search client", "sub": "query text", "x": 790, "y": 150}
+    ], "edges": [
+      {"id": "e1", "from": "src", "to": "an", "label": "index doc"},
+      {"id": "e2", "from": "an", "to": "seg", "label": "postings"},
+      {"id": "e3", "from": "mg", "to": "seg", "label": "merge"},
+      {"id": "e4", "from": "cl", "to": "co", "label": "query"},
+      {"id": "e5", "from": "co", "to": "seg", "label": "per shard"}
+    ], "steps": [
+      {"title": "Documents are analysed", "text": "Text is split into tokens, lowercased, stripped of stop words and reduced to stems, so 'Dogs' and 'dog' meet. The same analysis must run on the query, or terms will not line up.", "nodes": ["src", "an"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Postings go into a new segment", "text": "Tokens are written to an in-memory buffer and periodically flushed as an immutable **segment**: a small, complete inverted index with sorted terms and compressed postings. A refresh, every second by default in Elasticsearch, makes new segments searchable.", "nodes": ["seg"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Segments are merged in the background", "text": "Many small segments slow queries, so a merger rewrites them into larger ones. Deleted or updated documents are only marked in a segment, and physically dropped when it is merged.", "nodes": ["mg"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "A query fans out to every shard", "text": "The client sends text to any node, which acts as coordinator. It forwards the query to one copy of every shard, and each shard searches its own segments.", "nodes": ["co", "cl"], "edges": ["e4", "e5"], "flow": ["e4", "e5"]},
+      {"title": "Results are scored and merged", "text": "Each shard returns its top matches with scores. The coordinator merges them into the global top results, then fetches the stored documents for just those hits. This is the query-then-fetch pattern.", "nodes": ["co"], "edges": [], "focus": ["co", "seg"]}
+    ]},
+    {"type": "columns", "heading": "How ranking works", "columns": [
+      {"title": "TF-IDF idea", "items": ["Term frequency: more occurrences in a document means more relevant", "Inverse document frequency: rare terms count for more than common ones", "A document matching a rare word beats one matching a common word many times"]},
+      {"title": "BM25, the modern default", "items": ["Same two ideas with two fixes", "Term frequency saturates, so the tenth occurrence adds much less than the second", "Length normalisation stops long documents winning only because they are long", "Parameters `k1` (about 1.2) and `b` (0.75) tune both"]}
+    ]},
+    {"type": "calc", "heading": "Sizing shards", "inputs": [
+      {"id": "gb", "label": "Index size", "value": 2000, "unit": "GB"},
+      {"id": "target", "label": "Target shard size", "value": 30, "unit": "GB"},
+      {"id": "rep", "label": "Replicas per shard", "value": 1}
+    ], "outputs": [
+      {"id": "prim", "label": "Primary shards needed", "formula": "gb / target", "fmt": "num", "note": "Round up. Shard count is fixed when the index is created, so plan for growth or use time-based indices."},
+      {"label": "Total shards including replicas", "formula": "prim * (1 + rep)", "fmt": "num"},
+      {"label": "Disk needed, before overhead", "formula": "gb * (1 + rep)", "unit": "GB", "fmt": "num", "note": "Leave headroom: merges temporarily need extra space."}
+    ]},
+    {"type": "tradeoff", "heading": "Search engine or database query?", "decision": "Where should the product search for an e-commerce catalogue run?", "pick": "Search engine fed from the database", "options": [
+      {"name": "SQL `LIKE` or built-in full text", "pros": "No extra system, always consistent with the data.", "cons": "`LIKE '%word%'` scans the whole table. Ranking, typo tolerance and facets are limited."},
+      {"name": "Search engine fed from the database", "pros": "Fast relevance ranking, fuzzy matching, facets, highlighting, scales across shards.", "cons": "A second copy that lags the database slightly. You need a sync pipeline and a way to rebuild the index."},
+      {"name": "Search engine as the only store", "pros": "One system to run.", "cons": "Weak transactions and durability guarantees compared with a database. Mapping changes often need a full reindex."}
+    ], "why": "Keep the database as the source of truth and feed the index through change data capture or an outbox. If the index is damaged, rebuild it."},
+    {"type": "table", "heading": "Fields and queries you will be asked about", "columns": ["Concept", "What it means", "Watch out"], "rows": [
+      ["`text` field", "Analysed, used for full text match and relevance", "Not good for sorting or exact match"],
+      ["`keyword` field", "Stored as one exact term", "Use for ids, tags, filters, aggregations"],
+      ["Match query", "Analyses the query text, scores by BM25", "Terms are OR-ed by default"],
+      ["Filter context", "Yes or no match without scoring, cached", "Put structured conditions here for speed"],
+      ["Phrase query", "Terms next to each other, using stored positions", "Costs more than a plain match"],
+      ["Edge n-gram or completion suggester", "Prefix matching for typeahead", "Index size grows with n-grams"],
+      ["Aggregations", "Facet counts, histograms", "High-cardinality fields use lots of memory"]
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Deep pagination and too many shards", "body": "Asking for page 10,000 makes every shard return its top 10,000 times page size hits for the coordinator to sort. Use `search_after` with a sort key, or a point-in-time view, instead of large offsets. Separately, many tiny shards waste memory and slow queries, because each shard carries overhead and every query touches all of them."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Why is search 'near real time' and not real time?", "a": "A new document sits in an in-memory buffer and is not searchable until a refresh writes it into a new segment, by default about once a second. Durability comes from a transaction log that is flushed separately, so a crash does not lose acknowledged writes."},
+      {"q": "Why are segments immutable?", "a": "Immutability allows lock-free reads, aggressive caching and compact compressed structures. Updates become a delete marker plus a new document, and merges reclaim the space."},
+      {"q": "How is an AND query executed efficiently?", "a": "Postings are sorted by document id, so the engine intersects them by walking the lists together, starting with the shortest. Skip pointers jump over long runs that cannot match."},
+      {"q": "How do you handle typos and synonyms?", "a": "Fuzzy queries match terms within an edit distance, and synonym filters in the analyzer expand terms at index or query time. Both raise recall and can lower precision, so measure the effect."},
+      {"q": "How would you keep search in sync with the primary database?", "a": "Write to the database, then publish a change through an outbox table or change data capture, and let a consumer update the index. Make updates idempotent using the document version, and keep a reindex job for repair."},
+      {"q": "How do you combine keyword search with vector search?", "a": "Run BM25 and a nearest-neighbour search separately, then merge the two ranked lists, for example with reciprocal rank fusion, optionally followed by a re-ranker. Keywords catch exact names and ids, vectors catch meaning."},
+      {"q": "How does Elasticsearch stay available when a node dies?", "a": "Each primary shard has replicas on other nodes. If a primary is lost, a replica is promoted and new replicas are built elsewhere. Replicas also serve reads, which raises query throughput."},
+      {"q": "How do you design typeahead on top of this?", "a": "Use a prefix-friendly structure: edge n-grams on a dedicated field or a completion suggester backed by a finite state transducer held in memory. Rank by popularity as well as text match, and cache the most common prefixes."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "What is an inverted index?", "back": "A map from each term to the sorted list of documents that contain it."},
+      {"front": "What does BM25 add over raw TF-IDF?", "back": "Saturating term frequency and document length normalisation."},
+      {"front": "Why must query and index use the same analysis?", "back": "Otherwise the query terms will not match the stored terms."},
+      {"front": "What is a segment?", "back": "An immutable, self-contained inverted index file that is merged with others over time."},
+      {"front": "What is query-then-fetch?", "back": "Shards return ids and scores, the coordinator picks the top hits, then fetches only those documents."},
+      {"front": "How do you avoid deep pagination cost?", "back": "Use search_after with a sort key instead of large from and size offsets."}
+    ]}
+  ]
+}

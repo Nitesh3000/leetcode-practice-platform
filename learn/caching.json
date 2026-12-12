@@ -1,0 +1,360 @@
+{
+  "title": "Caching",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 110,
+  "summary": "Keep hot data in a faster place. The patterns (cache-aside, write-through, write-back), eviction, the hard problem of invalidation, and the failure modes: stampede, penetration and avalanche.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why caches work, and what they cost",
+      "body": "A cache stores the result of slow work (a database query, a computation, a remote call) in something faster, usually memory, so repeat requests skip the slow path. It works because access is skewed: a small fraction of items gets most of the traffic. The benefit is lower latency and far less load on the backing store.\n\nThe cost is that you now have two copies of the truth. The cache can be **stale**, and keeping it right is the whole difficulty. Phil Karlton's line about naming things and cache invalidation being the two hard problems in computer science is a joke that interviewers take seriously."
+    },
+    {
+      "type": "widget",
+      "heading": "Try eviction: hits, misses and LRU",
+      "name": "lru-cache",
+      "caption": "Request keys and watch which entries are kept or evicted when the cache is full."
+    },
+    {
+      "type": "diagram",
+      "heading": "Cache-aside, the default pattern",
+      "caption": "The application manages the cache. Press Play.",
+      "alt": "Cache-aside read and write path",
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "client",
+          "label": "Client",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "app",
+          "kind": "service",
+          "label": "App server",
+          "sub": "owns the logic",
+          "x": 290,
+          "y": 150
+        },
+        {
+          "id": "ca",
+          "kind": "cache",
+          "label": "Cache",
+          "sub": "key, value, TTL",
+          "x": 530,
+          "y": 70
+        },
+        {
+          "id": "db",
+          "kind": "db",
+          "label": "Database",
+          "sub": "source of truth",
+          "x": 530,
+          "y": 230
+        },
+        {
+          "id": "cdc",
+          "kind": "queue",
+          "label": "Change stream",
+          "sub": "optional",
+          "x": 740,
+          "y": 150
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "c",
+          "to": "app",
+          "label": "GET user 7"
+        },
+        {
+          "id": "e2",
+          "from": "app",
+          "to": "ca",
+          "label": "1. lookup"
+        },
+        {
+          "id": "e3",
+          "from": "app",
+          "to": "db",
+          "label": "2. on miss"
+        },
+        {
+          "id": "e4",
+          "from": "db",
+          "to": "cdc",
+          "label": "changes"
+        },
+        {
+          "id": "e5",
+          "from": "cdc",
+          "to": "ca",
+          "label": "invalidate"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Ask the cache first",
+          "text": "The app looks the key up in the cache. On a hit it returns immediately and the database is never touched.",
+          "nodes": [
+            "c",
+            "app",
+            "ca"
+          ],
+          "edges": [
+            "e1",
+            "e2"
+          ],
+          "flow": [
+            "e1",
+            "e2"
+          ]
+        },
+        {
+          "title": "On a miss, read the database and fill the cache",
+          "text": "The app loads the row, stores it in the cache with a time to live, and returns it. The next request for the same key is a hit.",
+          "nodes": [
+            "db"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3",
+            "e2"
+          ]
+        },
+        {
+          "title": "Writes go to the database",
+          "text": "On an update the app writes the database first, then deletes (rather than updates) the cached key. The next read refills it with fresh data.",
+          "nodes": [],
+          "edges": [],
+          "focus": [
+            "db",
+            "ca"
+          ]
+        },
+        {
+          "title": "A change stream can do the invalidation",
+          "text": "For data changed by many writers, publish database changes to a stream and let a consumer delete the matching cache keys. This avoids every writer needing to know about the cache.",
+          "nodes": [
+            "cdc"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Write patterns",
+      "columns": [
+        "Pattern",
+        "How it works",
+        "Good",
+        "Bad"
+      ],
+      "rows": [
+        [
+          "**Cache-aside** (lazy)",
+          "App reads cache, falls back to the database, then populates the cache",
+          "Simple, cache holds only requested data, survives cache loss",
+          "First read is slow; stale window between a write and invalidation"
+        ],
+        [
+          "**Read-through**",
+          "The cache itself loads from the database on a miss",
+          "Cleaner app code",
+          "Needs a cache that supports loaders"
+        ],
+        [
+          "**Write-through**",
+          "Write goes to cache and database together, acknowledged after both",
+          "Cache is never stale for written keys",
+          "Slower writes; caches data that may never be read"
+        ],
+        [
+          "**Write-back** (write-behind)",
+          "Write goes to the cache, flushed to the database later",
+          "Fast writes, batching",
+          "Data loss if the cache dies before the flush; harder to reason about"
+        ],
+        [
+          "**Write-around**",
+          "Write goes straight to the database, skipping the cache",
+          "Avoids filling the cache with rarely read data",
+          "First read after a write is a miss"
+        ]
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "What a hit ratio is worth",
+      "inputs": [
+        {
+          "id": "qps",
+          "label": "Read requests per second",
+          "value": 50000
+        },
+        {
+          "id": "hit",
+          "label": "Cache hit ratio (0 to 1)",
+          "value": 0.95
+        },
+        {
+          "id": "tc",
+          "label": "Cache latency (ms)",
+          "value": 1
+        },
+        {
+          "id": "td",
+          "label": "Database latency (ms)",
+          "value": 20
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Average latency (ms)",
+          "formula": "hit * tc + (1 - hit) * (tc + td)",
+          "fmt": "num",
+          "note": "A miss pays for the cache lookup and the database read."
+        },
+        {
+          "label": "Database reads per second",
+          "formula": "qps * (1 - hit)",
+          "fmt": "num",
+          "note": "Going from 95 to 99 percent hits cuts database load by 5x. Tail latency and load are dominated by the misses."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Eviction and expiry",
+      "columns": [
+        "Policy",
+        "Evicts",
+        "Fits"
+      ],
+      "rows": [
+        [
+          "**LRU**",
+          "The entry unused for longest",
+          "General purpose; the usual default"
+        ],
+        [
+          "**LFU**",
+          "The entry used least often",
+          "Stable popularity; resists one-time scans but adapts slowly"
+        ],
+        [
+          "**FIFO**",
+          "The oldest entry inserted",
+          "Simple, rarely best"
+        ],
+        [
+          "**TTL**",
+          "Entries older than a set age",
+          "Bounds staleness, use together with a size-based policy"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Invalidation: the hard part",
+      "body": "Three options, in rising effort. **TTL only**: accept staleness up to the lifetime; trivial and often enough. **Delete on write**: the writer removes the key; a race can still re-cache an old value if a reader loaded the row just before the write and stored it after the delete, so keep a short TTL as a safety net. **Event-driven**: changes flow through a stream and consumers invalidate, which is robust for many writers but adds infrastructure.\n\nDelete beats update on write because it avoids the two-writer race where an older value overwrites a newer one in the cache."
+    },
+    {
+      "type": "list",
+      "heading": "Failure modes and fixes",
+      "items": [
+        "**Cache stampede (thundering herd)**: a hot key expires and thousands of requests miss at once, all hitting the database. Fix with a per-key lock or request coalescing so one caller reloads, early refresh before expiry, or serving the stale value while one request refreshes.",
+        "**Avalanche**: many keys expire together (or the cache restarts) and the database is flooded. Add random jitter to TTLs, warm the cache gradually, keep replicas of the cache.",
+        "**Penetration**: requests for keys that do not exist always miss. Cache the negative result briefly, and validate input or use a Bloom filter of valid keys.",
+        "**Hot key**: one key overloads a single cache node. Replicate it, keep a small in-process cache in front, or split the key."
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "Caching without a plan for invalidation or a TTL. Caching per-user data under a shared key. Treating the cache as durable storage. And measuring only the average: the cache's job is also to protect the database, so ask what happens at 0 percent hit ratio after a restart."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Where can you cache?",
+          "a": "Browser, CDN, API gateway, in-process memory, a shared cache like Redis or Memcached, and inside the database (buffer pool). Closer to the user is faster but harder to invalidate."
+        },
+        {
+          "q": "Cache-aside or write-through?",
+          "a": "Cache-aside by default: simple, fault tolerant. Use write-through when reads right after writes must never be stale and writes are not latency critical."
+        },
+        {
+          "q": "How do you stop a stampede on a hot key?",
+          "a": "Coalesce: the first miss takes a short lock or promise and reloads, the others wait or get the stale value. Add TTL jitter and refresh popular keys ahead of expiry."
+        },
+        {
+          "q": "How do you keep cache and database consistent?",
+          "a": "You cannot make it perfect without distributed transactions. Write the database first, delete the key, keep a TTL, and for critical data read from the database. Accept a small stale window."
+        },
+        {
+          "q": "What do you do when the cache is down?",
+          "a": "Fall through to the database with protections: limit concurrency, serve degraded results, and rate limit so the database is not overwhelmed. Use replicas and consistent hashing to limit the blast radius."
+        },
+        {
+          "q": "In-process or distributed cache?",
+          "a": "In-process is fastest but duplicated per server and hard to invalidate. A distributed cache is shared and consistent for all servers at the cost of a network hop. Many systems use both, with a short TTL locally."
+        },
+        {
+          "q": "How big should the cache be?",
+          "a": "Large enough to hold the hot working set, so the hit ratio is high. Estimate hot items times item size, then watch hit ratio and eviction rate in production."
+        },
+        {
+          "q": "Redis or Memcached?",
+          "a": "Memcached is a simple, multi-threaded key-value cache with only string values. Redis adds data structures (lists, sorted sets, hashes), persistence options, replication and Lua scripting, so it also fits counters, leaderboards and rate limiters. For a plain cache either works."
+        },
+        {
+          "q": "A user updates their profile and immediately reloads, but sees old data. Why, and how do you fix it?",
+          "a": "A replica or cache still holds the old value, so the user lacks read-your-writes. Delete the key on write and, for a short window, route that user's reads to the primary, or write the new value into the cache after the database commit."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Default caching pattern?",
+          "back": "Cache-aside: read cache, on miss read the database and fill the cache."
+        },
+        {
+          "front": "Why delete instead of update the cache on write?",
+          "back": "It avoids races where an older value overwrites a newer one."
+        },
+        {
+          "front": "What is a cache stampede?",
+          "back": "Many requests miss on the same expired hot key and all hit the database at once."
+        },
+        {
+          "front": "Risk of write-back?",
+          "back": "Acknowledged writes can be lost if the cache fails before flushing."
+        },
+        {
+          "front": "What does TTL jitter prevent?",
+          "back": "Many keys expiring at the same moment (avalanche)."
+        }
+      ]
+    }
+  ]
+}

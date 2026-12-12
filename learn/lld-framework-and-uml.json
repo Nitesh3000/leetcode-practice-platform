@@ -1,0 +1,561 @@
+{
+ "title": "LLD interview framework and UML",
+ "track": "Software engineering",
+ "kind": "concept",
+ "level": "Starter",
+ "position": 601,
+ "summary": "The method every low level design round is scored on: clarify, model entities, draw relationships, add patterns only when forced, code the core, and absorb extensions.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "Why the process matters more than the code",
+   "body": "An LLD (low level design) round is scored on how you get to a design, not only on the final classes. Candidates who start typing a class in the first minute usually build the wrong model and cannot recover. Interviewers look for four things: you clarify, you model sensibly, you justify patterns, and you stay open to change.\n\nTreat the hour as a fixed budget: about 5 minutes on requirements, 10 on entities and relationships, 10 on the class diagram and interfaces, 20 on the core code, 10 on extensions and concurrency."
+  },
+  {
+   "type": "diagram",
+   "heading": "The six passes of an LLD round",
+   "caption": "Each pass produces something you can show on the whiteboard.",
+   "alt": "LLD interview process",
+   "nodes": [
+    {
+     "id": "a",
+     "kind": "client",
+     "label": "Requirements",
+     "x": 90,
+     "y": 80,
+     "sub": "scope and rules"
+    },
+    {
+     "id": "b",
+     "kind": "service",
+     "label": "Entities",
+     "x": 300,
+     "y": 80,
+     "sub": "nouns"
+    },
+    {
+     "id": "c",
+     "kind": "service",
+     "label": "Relationships",
+     "x": 510,
+     "y": 80,
+     "sub": "has, is, uses"
+    },
+    {
+     "id": "d",
+     "kind": "service",
+     "label": "Patterns",
+     "x": 510,
+     "y": 190,
+     "sub": "only where needed"
+    },
+    {
+     "id": "e",
+     "kind": "service",
+     "label": "Core code",
+     "x": 300,
+     "y": 190,
+     "sub": "key methods"
+    },
+    {
+     "id": "f",
+     "kind": "service",
+     "label": "Extensions",
+     "x": 90,
+     "y": 190,
+     "sub": "what if"
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "a",
+     "to": "b"
+    },
+    {
+     "id": "e2",
+     "from": "b",
+     "to": "c"
+    },
+    {
+     "id": "e3",
+     "from": "c",
+     "to": "d"
+    },
+    {
+     "id": "e4",
+     "from": "d",
+     "to": "e"
+    },
+    {
+     "id": "e5",
+     "from": "e",
+     "to": "f"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Pin the requirements",
+     "text": "Ask what the system must do, what is out of scope, and which numbers matter (users, concurrency, one process or many). Write the rules down: who can do what, what counts as an error.",
+     "nodes": [
+      "a"
+     ],
+     "edges": []
+    },
+    {
+     "title": "Name the entities",
+     "text": "Underline the nouns in the requirements. Each becomes a candidate class. Drop the ones that hold no data or behaviour.",
+     "nodes": [
+      "b"
+     ],
+     "edges": [
+      "e1"
+     ],
+     "flow": [
+      "e1"
+     ]
+    },
+    {
+     "title": "Draw relationships",
+     "text": "Decide for each pair whether it is has-a, is-a or uses. Mark multiplicity (one to many) and who owns the lifetime.",
+     "nodes": [
+      "c"
+     ],
+     "edges": [
+      "e2"
+     ],
+     "flow": [
+      "e2"
+     ]
+    },
+    {
+     "title": "Add patterns last",
+     "text": "Reach for Strategy, State, Observer or Factory only when a requirement forces variation. A pattern with no variation is noise.",
+     "nodes": [
+      "d"
+     ],
+     "edges": [
+      "e3"
+     ],
+     "flow": [
+      "e3"
+     ]
+    },
+    {
+     "title": "Write the core code",
+     "text": "Code the one or two methods that carry the logic (for example book a seat). Interfaces, signatures and the main loop matter more than getters.",
+     "nodes": [
+      "e"
+     ],
+     "edges": [
+      "e4"
+     ],
+     "flow": [
+      "e4"
+     ]
+    },
+    {
+     "title": "Face the extensions",
+     "text": "The interviewer adds a rule: new vehicle type, new payment mode, undo. If the design absorbs it by adding a class instead of editing many, it is good.",
+     "nodes": [
+      "f"
+     ],
+     "edges": [
+      "e5"
+     ],
+     "flow": [
+      "e5"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "heading": "The questions to ask in the first five minutes",
+   "columns": [
+    "Ask",
+    "Why it changes the design"
+   ],
+   "rows": [
+    [
+     "What are the core use cases and what is out of scope?",
+     "Stops you designing payments for a parking lot."
+    ],
+    [
+     "Single process or distributed?",
+     "Decides whether a lock is enough or you need a database transaction."
+    ],
+    [
+     "How many concurrent users?",
+     "Decides if thread safety is a headline concern or a footnote."
+    ],
+    [
+     "Which rules are likely to change?",
+     "Marks the places that need an interface (pricing, matching, notification channel)."
+    ],
+    [
+     "Do I persist state?",
+     "Decides if you model repositories or keep everything in memory."
+    ]
+   ]
+  },
+  {
+   "type": "diagram",
+   "heading": "Reading a class diagram",
+   "caption": "A tiny library model. Boxes are classes; arrows are relationships.",
+   "alt": "Example class diagram",
+   "nodes": [
+    {
+     "id": "m",
+     "kind": "service",
+     "label": "Member",
+     "x": 90,
+     "y": 80
+    },
+    {
+     "id": "l",
+     "kind": "service",
+     "label": "Loan",
+     "x": 300,
+     "y": 80,
+     "sub": "has due date"
+    },
+    {
+     "id": "c",
+     "kind": "service",
+     "label": "BookCopy",
+     "x": 510,
+     "y": 80,
+     "sub": "one physical copy"
+    },
+    {
+     "id": "b",
+     "kind": "service",
+     "label": "Book",
+     "x": 720,
+     "y": 80,
+     "sub": "title, author"
+    },
+    {
+     "id": "f",
+     "kind": "service",
+     "label": "Fine",
+     "x": 300,
+     "y": 190,
+     "sub": "computed"
+    },
+    {
+     "id": "lib",
+     "kind": "service",
+     "label": "Library",
+     "x": 90,
+     "y": 190,
+     "sub": "facade"
+    }
+   ],
+   "edges": [
+    {
+     "id": "g1",
+     "from": "m",
+     "to": "l",
+     "label": "1 to many"
+    },
+    {
+     "id": "g2",
+     "from": "l",
+     "to": "c",
+     "label": "refers to"
+    },
+    {
+     "id": "g3",
+     "from": "c",
+     "to": "b",
+     "label": "copy of"
+    },
+    {
+     "id": "g4",
+     "from": "l",
+     "to": "f",
+     "label": "may create"
+    },
+    {
+     "id": "g5",
+     "from": "lib",
+     "to": "m",
+     "label": "manages"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Start with the core noun",
+     "text": "A Member borrows things. The borrowing itself has data (dates), so it becomes its own class, Loan.",
+     "nodes": [
+      "m",
+      "l"
+     ],
+     "edges": [
+      "g1"
+     ],
+     "flow": [
+      "g1"
+     ]
+    },
+    {
+     "title": "Separate the copy from the title",
+     "text": "A library owns many copies of one Book. Modelling both lets you say which copy is out while the title stays in the catalogue.",
+     "nodes": [
+      "c",
+      "b"
+     ],
+     "edges": [
+      "g2",
+      "g3"
+     ],
+     "flow": [
+      "g2",
+      "g3"
+     ]
+    },
+    {
+     "title": "Derived data gets a class only if it has rules",
+     "text": "Fine depends on the Loan and a policy. If it has its own rules or is persisted, give it a class; otherwise compute it in Loan.",
+     "nodes": [
+      "f"
+     ],
+     "edges": [
+      "g4"
+     ],
+     "flow": [
+      "g4"
+     ]
+    },
+    {
+     "title": "A facade gives callers one entry point",
+     "text": "Library exposes checkout and return so outside code does not touch Loan or Fine directly.",
+     "nodes": [
+      "lib"
+     ],
+     "edges": [
+      "g5"
+     ],
+     "flow": [
+      "g5"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "heading": "UML relationships you must read and draw",
+   "columns": [
+    "Relationship",
+    "Meaning",
+    "Code smell test"
+   ],
+   "rows": [
+    [
+     "Association",
+     "A uses or knows B",
+     "A holds a reference to B, both live independently"
+    ],
+    [
+     "Aggregation",
+     "A has B, B can outlive A",
+     "Team has Players; players exist without the team"
+    ],
+    [
+     "Composition",
+     "A owns B, B dies with A",
+     "Order has OrderLines; delete the order, lines go too"
+    ],
+    [
+     "Inheritance",
+     "A is a kind of B",
+     "Substitute A anywhere B is expected without surprises"
+    ],
+    [
+     "Interface realisation",
+     "A promises B's behaviour",
+     "Several classes, one contract, callers depend on the contract"
+    ],
+    [
+     "Dependency",
+     "A uses B briefly",
+     "B appears as a parameter or local variable only"
+    ]
+   ]
+  },
+  {
+   "type": "columns",
+   "heading": "Which diagram for which question",
+   "columns": [
+    {
+     "title": "Class diagram",
+     "items": [
+      "Shows structure: classes, fields, methods, relationships.",
+      "Draw this first and keep it to the 5 to 8 classes that matter.",
+      "Use it to answer what owns what."
+     ]
+    },
+    {
+     "title": "Sequence diagram",
+     "items": [
+      "Shows one scenario over time between objects.",
+      "Draw it for the hardest flow, such as booking or checkout.",
+      "Use it to find missing methods and race windows."
+     ]
+    },
+    {
+     "title": "State diagram",
+     "items": [
+      "Shows legal states and transitions of one entity.",
+      "Draw it whenever an object has a lifecycle (order, machine, booking).",
+      "Use it to find illegal transitions."
+     ]
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "heading": "Patterns to reach for, and the trigger that justifies each",
+   "columns": [
+    "Pattern",
+    "Trigger phrase in the requirement",
+    "Typical use"
+   ],
+   "rows": [
+    [
+     "Strategy",
+     "Different algorithms for the same job",
+     "Pricing, split rules, eviction policy"
+    ],
+    [
+     "State",
+     "Behaviour changes with a lifecycle",
+     "Vending machine, order status"
+    ],
+    [
+     "Observer",
+     "Several parties react to an event",
+     "Notifications, price alerts"
+    ],
+    [
+     "Factory",
+     "Create one of several types from input",
+     "Vehicle, piece, payment method"
+    ],
+    [
+     "Decorator",
+     "Add behaviour without subclass explosion",
+     "Logging, caching around a service"
+    ],
+    [
+     "Singleton",
+     "Exactly one shared instance",
+     "Config only; hard to test, avoid for state"
+    ],
+    [
+     "Command",
+     "Operations as objects, undo or queue",
+     "Editor undo, task queue"
+    ],
+    [
+     "Chain of responsibility",
+     "Pass a request along handlers",
+     "Log levels, validation steps"
+    ]
+   ]
+  },
+  {
+   "type": "code",
+   "heading": "A skeleton that shows good habits",
+   "caption": "Interfaces for what varies, small classes for what owns data, one orchestrating class.",
+   "code": "from abc import ABC, abstractmethod\n\nclass PricingPolicy(ABC):                 # varies: Strategy\n    @abstractmethod\n    def price(self, minutes: int) -> int: ...\n\nclass HourlyPolicy(PricingPolicy):\n    def __init__(self, rate_cents): self.rate = rate_cents\n    def price(self, minutes): return -(-minutes // 60) * self.rate\n\nclass Ticket:                              # owns data\n    def __init__(self, id, slot, start): self.id, self.slot, self.start = id, slot, start\n\nclass ParkingLot:                          # orchestrates, hides internals\n    def __init__(self, slots, policy: PricingPolicy):\n        self.free, self.policy, self.open = list(slots), policy, {}\n    def enter(self, now): ...\n    def exit(self, ticket_id, now): ..."
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Common mistakes",
+   "body": "Starting with code, creating a class for every noun, using inheritance where composition fits, adding patterns to look clever, and never mentioning thread safety. Also: a god class named Manager that does everything is the most common structural failure."
+  },
+  {
+   "type": "tradeoff",
+   "heading": "Inheritance or composition",
+   "decision": "Two vehicle types share some behaviour. Do you subclass or compose?",
+   "pick": "Composition",
+   "options": [
+    {
+     "name": "Inheritance",
+     "pros": "Natural for a true is-a relationship, little code for simple hierarchies.",
+     "cons": "Rigid. Subclasses inherit everything, deep trees are hard to change, and a new axis of variation causes subclass explosion."
+    },
+    {
+     "name": "Composition",
+     "pros": "Behaviour is swapped at runtime and tested in isolation. Adding a new variation adds a class, not a branch.",
+     "cons": "More wiring and more small classes to explain."
+    }
+   ],
+   "why": "Default to composition with interfaces. Use inheritance only for a stable, shallow is-a relationship with identical contracts."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-up questions you should expect",
+   "items": [
+    {
+     "q": "How do you decide what is a class and what is a field?",
+     "a": "If it has behaviour or rules of its own, or several attributes that travel together, make it a class. A plain value with no rules (a name, a count) is a field. Money and Address often earn a class because of validation."
+    },
+    {
+     "q": "What does SOLID look like in a design answer?",
+     "a": "Single responsibility: each class has one reason to change. Open for extension: new pricing rule is a new class. Liskov: subclasses keep the contract. Interface segregation: small interfaces. Dependency inversion: the orchestrator depends on interfaces, injected in the constructor."
+    },
+    {
+     "q": "How do you handle concurrency in a design answer?",
+     "a": "Name the shared mutable state, then protect it. Prefer a lock around a small critical section, or make objects immutable. Mention where a check-then-act race could occur, such as two users taking one seat."
+    },
+    {
+     "q": "How do you make the design testable?",
+     "a": "Inject dependencies (clock, id generator, policy) instead of creating them inside. Then tests pass a fake clock and fixed ids."
+    },
+    {
+     "q": "When is a Singleton wrong?",
+     "a": "When it hides global mutable state, makes tests order-dependent, and blocks running two instances. Pass the single instance in instead."
+    },
+    {
+     "q": "How do you represent a many-to-many relationship?",
+     "a": "With a third class if the link carries data (Enrollment between Student and Course with a grade), or two collections kept in sync if it does not."
+    },
+    {
+     "q": "What if the interviewer says make it distributed?",
+     "a": "Say the in-memory object model becomes a data model, locks become database transactions or a lock service, and ids need a generator that works across nodes. Keep the class design, change the storage."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "The steps of an LLD answer",
+     "back": "Requirements, entities, relationships, patterns, core code, extensions."
+    },
+    {
+     "front": "Aggregation versus composition",
+     "back": "Aggregation: the part outlives the whole. Composition: the part dies with the whole."
+    },
+    {
+     "front": "Which pattern for swappable pricing rules?",
+     "back": "Strategy."
+    },
+    {
+     "front": "Which diagram for an object with a lifecycle?",
+     "back": "State diagram."
+    },
+    {
+     "front": "Why inject a clock?",
+     "back": "So time-based logic is testable with a fake clock."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,76 @@
+{
+  "title": "Design a fraud detection system",
+  "track": "System design",
+  "kind": "design",
+  "level": "Hard",
+  "position": 622,
+  "summary": "Score every payment in a few tens of milliseconds, block the bad ones and keep false alarms low. Rules, a model, fresh features, human review and labels that arrive weeks late all have to fit together.",
+  "blocks": [
+    {"type": "text", "heading": "What the interviewer wants to hear first", "body": "Frame it as a decision under uncertainty with unequal costs. Blocking a genuine customer loses a sale and trust, missing fraud loses money plus a chargeback fee. Ask: which events (card payments, signups, account takeover), the latency budget (about 100 ms end to end, so scoring gets 20 to 50 ms), the fraud rate (often 0.1 percent or less of transactions), and whether the action is block, allow or send to review.\n\nThen state the shape of the answer: **a real-time scoring path** that combines rules and a model using fresh features, a **review path** for the uncertain middle, and a **learning loop** that turns outcomes into new training data."},
+    {"type": "calc", "heading": "Back-of-envelope numbers", "inputs": [
+      {"id": "tps", "label": "Transactions per second at peak", "value": 5000},
+      {"id": "rate", "label": "Fraud rate", "value": 0.001},
+      {"id": "fpr", "label": "False positive rate at chosen threshold", "value": 0.005},
+      {"id": "rec", "label": "Fraction of fraud caught (recall)", "value": 0.8}
+    ], "outputs": [
+      {"id": "fraud", "label": "Fraudulent transactions per second", "formula": "tps * rate", "fmt": "num"},
+      {"id": "caught", "label": "Fraud caught per second", "formula": "fraud * rec", "fmt": "num"},
+      {"id": "fp", "label": "Genuine transactions flagged per second", "formula": "tps * (1 - rate) * fpr", "fmt": "num", "note": "A 0.5 percent false positive rate looks small, yet it flags several times more good payments than fraud caught here. This is why precision matters at low base rates."},
+      {"label": "Share of flags that are real fraud (precision)", "formula": "caught / (caught + fp)", "fmt": "num"}
+    ]},
+    {"type": "diagram", "heading": "The scoring path and the learning loop", "caption": "Press Play, or click the numbered dots to jump around.", "alt": "Fraud detection architecture", "nodes": [
+      {"id": "ck", "kind": "client", "label": "Checkout", "sub": "payment request", "x": 90, "y": 170},
+      {"id": "sc", "kind": "service", "label": "Scoring API", "sub": "under 50 ms", "x": 290, "y": 170},
+      {"id": "fs", "kind": "cache", "label": "Feature store", "sub": "fresh counters", "x": 290, "y": 70},
+      {"id": "rl", "kind": "service", "label": "Rules engine", "sub": "hard blocks", "x": 490, "y": 70},
+      {"id": "md", "kind": "ml", "label": "Risk model", "sub": "score 0 to 1", "x": 490, "y": 170},
+      {"id": "rq", "kind": "queue", "label": "Review queue", "sub": "uncertain cases", "x": 490, "y": 270},
+      {"id": "an", "kind": "client", "label": "Analysts", "sub": "approve or deny", "x": 690, "y": 270},
+      {"id": "lb", "kind": "db", "label": "Label store", "sub": "chargebacks", "x": 690, "y": 170}
+    ], "edges": [
+      {"id": "e1", "from": "ck", "to": "sc", "label": "transaction"},
+      {"id": "e2", "from": "fs", "to": "sc", "label": "features"},
+      {"id": "e3", "from": "sc", "to": "rl", "label": "check"},
+      {"id": "e4", "from": "sc", "to": "md", "label": "score"},
+      {"id": "e5", "from": "sc", "to": "rq", "label": "middle band"},
+      {"id": "e6", "from": "rq", "to": "an"},
+      {"id": "e7", "from": "an", "to": "lb", "label": "decisions"},
+      {"id": "e8", "from": "lb", "to": "md", "label": "retrain"}
+    ], "steps": [
+      {"title": "A payment arrives", "text": "The checkout calls the scoring API synchronously with the card, amount, device, IP and account. The API must answer inside the latency budget, so it has a fixed time limit and a safe default if it runs out.", "nodes": ["ck", "sc"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Fetch fresh features", "text": "Signals such as the number of payments from this card in the last 10 minutes, the distance from the last location, or how new the account is come from a low latency feature store. Counters are updated by a stream, so they are seconds old, not hours.", "nodes": ["fs"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Rules first, then the model", "text": "The rules engine applies hard policy at once: sanctioned country, card on a blocklist, velocity above a cap. Everything else gets a score from the model, which captures subtle combinations no one wrote a rule for.", "nodes": ["rl", "md"], "edges": ["e3", "e4"], "flow": ["e3", "e4"]},
+      {"title": "Three outcomes", "text": "A low score is approved, a high score is declined, and the uncertain middle goes to a review queue, or triggers a step-up such as a one-time code. The thresholds are a business choice about cost, not a property of the model.", "nodes": ["rq", "an"], "edges": ["e5", "e6"], "flow": ["e5", "e6"]},
+      {"title": "Close the loop", "text": "Analyst decisions and later chargebacks become labels. Labels train the next model, which is validated on recent data before it replaces the old one. Without this loop the model decays as fraudsters adapt.", "nodes": ["lb"], "edges": ["e7", "e8"], "flow": ["e7", "e8"]}
+    ]},
+    {"type": "tradeoff", "heading": "Rules or a model", "decision": "Which should make the decision?", "pick": "Both: rules for known policy, a model for the rest", "options": [
+      {"name": "Rules only", "pros": "Transparent, instant to change, easy to explain to regulators and partners.", "cons": "Brittle and manual. Fraudsters learn the rules, and the rule list grows without bound."},
+      {"name": "Model only", "pros": "Finds patterns across many weak signals. Adapts when retrained.", "cons": "Needs labels, is harder to explain, and has no way to apply a policy that must hold with certainty."},
+      {"name": "Rules plus model", "pros": "Rules give control and a fast response to a new attack. The model gives coverage.", "cons": "Two systems to keep consistent, and rules can quietly override a good model."}
+    ], "why": "A new attack pattern is first answered with a rule within hours. A model needs labelled examples, which take days or weeks to exist."},
+    {"type": "table", "heading": "Things that make fraud data difficult", "columns": ["Problem", "Why it happens", "What to do"], "rows": [
+      ["Extreme imbalance", "Fraud is a tiny fraction of events", "Use precision-recall and cost-based metrics. Downsample the majority class or weight the loss, then recalibrate the scores."],
+      ["Delayed labels", "Chargebacks arrive 30 to 90 days later", "Train on mature data, use fast proxy labels (review outcomes) for recent weeks, and watch the label delay in evaluation."],
+      ["Adaptive adversary", "Fraudsters change behaviour after being blocked", "Retrain often, monitor drift, keep a small random holdout that is not blocked to measure true fraud."],
+      ["Selection bias", "You only learn the outcome of approved payments", "Use the holdout, and treat declined cases as unlabelled, not as fraud."],
+      ["Training and serving skew", "A feature is computed differently offline and online", "Use one feature definition, and log the served features for training."]
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Common trap", "body": "Do not report accuracy. With 99.9 percent genuine transactions, a model that approves everything is 99.9 percent accurate and catches nothing. Quote precision and recall at a chosen threshold, or the dollar value of fraud caught against the cost of false declines."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "How do you choose the threshold?", "a": "From costs. Estimate the loss from a missed fraud and the cost of a false decline plus review time, then pick the threshold that minimises expected cost, often using separate thresholds for approve, review and decline. Revisit it when volume, review capacity or fraud mix changes."},
+      {"q": "How do you keep scoring under 50 ms?", "a": "Precompute and store features in a low latency store, keep the model small (gradient boosted trees are common) and loaded in memory, fetch features in parallel, and set a timeout with a safe fallback such as rules only."},
+      {"q": "What does a graph help with?", "a": "Fraud rings share devices, addresses or cards. Features such as the number of accounts linked to this device, or connected-component risk, catch coordinated behaviour that looks normal one transaction at a time."},
+      {"q": "How do you evaluate a new model before launch?", "a": "Offline on a time-based split (never random, to avoid leaking the future), then in shadow mode scoring live traffic without acting, then a small live rollout with the guardrails of fraud loss and false decline rate."},
+      {"q": "What if the model service is down?", "a": "Fail to the rules engine with conservative limits, for example allow small amounts and decline large ones from new accounts. Decide this fallback and its cost in advance, because a blanket allow or deny is expensive either way."},
+      {"q": "How do you explain a decline to a customer or auditor?", "a": "Return reason codes from the rules, and for the model use feature attributions such as SHAP values to name the top contributing signals. Log every decision with the features and model version for later review."},
+      {"q": "How do you detect that the model is getting stale?", "a": "Monitor the score distribution and key feature distributions against the training period, the review approval rate, and fraud caught in the holdout. A rising share of fraud found only by chargebacks is a clear warning."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Why is accuracy useless for fraud?", "back": "The base rate is tiny, so predicting no fraud scores almost perfectly."},
+      {"front": "Why keep a small unblocked holdout?", "back": "It gives unbiased labels to measure true fraud and train on."},
+      {"front": "Why split by time when evaluating?", "back": "Random splits leak the future and overstate performance on a changing adversary."},
+      {"front": "What is the role of the review queue?", "back": "Handle the uncertain middle band and produce labels."},
+      {"front": "What is training and serving skew?", "back": "A feature computed differently in training than in production."}
+    ]}
+  ]
+}

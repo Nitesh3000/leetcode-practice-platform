@@ -1,0 +1,334 @@
+{
+  "title": "Circuit breakers and resilience",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 205,
+  "summary": "How one slow dependency takes down a healthy system, and the tools that stop it: timeouts, circuit breakers, bulkheads and load shedding.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "How a small failure becomes an outage",
+      "body": "A downstream service does not have to be down to cause harm. If it becomes **slow**, every caller thread waits on it. Threads fill up, the caller stops answering its own clients, and its callers start waiting too. This is a **cascading failure**, and slowness is more dangerous than errors, because errors return quickly and slowness holds resources.\n\nResilience patterns all do the same thing: limit how much damage one dependency can do to you."
+    },
+    {
+      "type": "calc",
+      "heading": "Why timeouts matter (Little's law)",
+      "inputs": [
+        {
+          "id": "rps",
+          "label": "Requests per second to the dependency",
+          "value": 500
+        },
+        {
+          "id": "fast",
+          "label": "Normal latency",
+          "value": 0.2,
+          "unit": "s"
+        },
+        {
+          "id": "slow",
+          "label": "Latency with no timeout when it hangs",
+          "value": 30,
+          "unit": "s"
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Requests in flight normally",
+          "formula": "rps * fast",
+          "fmt": "num",
+          "note": "Concurrency equals arrival rate times time spent."
+        },
+        {
+          "label": "Requests in flight when it hangs",
+          "formula": "rps * slow",
+          "fmt": "num",
+          "note": "Far above a typical thread or connection pool size, so the caller is exhausted in seconds. A 1 second timeout would cap this at 500."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "A circuit breaker in front of a dependency",
+      "caption": "Press Play, or click the numbered dots.",
+      "alt": "Service, circuit breaker, payments dependency and fallback",
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "client",
+          "label": "Client",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "svc",
+          "kind": "service",
+          "label": "Order service",
+          "x": 270,
+          "y": 150
+        },
+        {
+          "id": "cb",
+          "kind": "service",
+          "label": "Circuit breaker",
+          "sub": "closed",
+          "x": 470,
+          "y": 150
+        },
+        {
+          "id": "dep",
+          "kind": "external",
+          "label": "Payments API",
+          "x": 690,
+          "y": 150
+        },
+        {
+          "id": "fb",
+          "kind": "cache",
+          "label": "Fallback",
+          "sub": "cached or default",
+          "x": 470,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "c",
+          "to": "svc"
+        },
+        {
+          "id": "e2",
+          "from": "svc",
+          "to": "cb"
+        },
+        {
+          "id": "e3",
+          "from": "cb",
+          "to": "dep",
+          "label": "call + timeout"
+        },
+        {
+          "id": "e4",
+          "from": "cb",
+          "to": "fb",
+          "label": "when open"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Closed: normal traffic",
+          "text": "While the dependency is healthy the breaker is closed and passes every call through, counting failures and slow calls over a sliding window.",
+          "nodes": [
+            "c",
+            "svc",
+            "cb",
+            "dep"
+          ],
+          "edges": [
+            "e1",
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e1",
+            "e2",
+            "e3"
+          ]
+        },
+        {
+          "title": "The dependency degrades",
+          "text": "Calls start timing out. Every call carries a timeout, so each one gives up after a bounded wait instead of hanging.",
+          "nodes": [],
+          "edges": [],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "dep"
+          ]
+        },
+        {
+          "title": "Open: fail fast",
+          "text": "When failures pass a threshold (for example 50 percent of at least 20 calls in the window) the breaker opens. Calls now fail instantly without touching the dependency, which gets room to recover and frees your threads.",
+          "nodes": [
+            "fb"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "cb"
+          ]
+        },
+        {
+          "title": "Serve something useful",
+          "text": "The caller returns a fallback: a cached value, a default, a degraded feature or a clear error. Pick a fallback that is safe, never a guess for money or permissions.",
+          "nodes": [],
+          "edges": [],
+          "flow": [
+            "e2",
+            "e4"
+          ]
+        },
+        {
+          "title": "Half-open: probe carefully",
+          "text": "After a cool-down (say 30 seconds) the breaker lets a few trial calls through. If they succeed it closes again. If they fail it opens for another cool-down.",
+          "nodes": [],
+          "edges": [],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "cb"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "The toolbox",
+      "columns": [
+        "Pattern",
+        "What it limits",
+        "How"
+      ],
+      "rows": [
+        [
+          "Timeout",
+          "Time spent waiting on one call",
+          "Every remote call gets a deadline, and the remaining deadline is passed downstream"
+        ],
+        [
+          "Retry with backoff",
+          "Transient errors",
+          "Bounded attempts, jitter, only on idempotent or keyed calls"
+        ],
+        [
+          "Circuit breaker",
+          "Calls to a failing dependency",
+          "Closed, open, half-open state machine that fails fast"
+        ],
+        [
+          "Bulkhead",
+          "Blast radius",
+          "Separate thread or connection pools per dependency, so one cannot use up all of them"
+        ],
+        [
+          "Load shedding",
+          "Overload of yourself",
+          "Reject excess or low priority requests early, with a 503 or 429, to keep the rest fast"
+        ],
+        [
+          "Rate limit",
+          "A caller's share",
+          "Per client quotas so one tenant cannot starve the others"
+        ],
+        [
+          "Fallback / degradation",
+          "User-visible impact",
+          "Return stale, partial or default data instead of an error"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "What to do when overloaded",
+      "decision": "Traffic is above capacity. Requests are queuing and latency is climbing.",
+      "pick": "Shed load early",
+      "options": [
+        {
+          "name": "Queue everything",
+          "pros": "No request is refused up front.",
+          "cons": "A long queue means every request is slow, many time out while waiting, and work is wasted on callers who gave up."
+        },
+        {
+          "name": "Scale out",
+          "pros": "Fixes real capacity shortages.",
+          "cons": "Takes minutes, costs money, and a dependency such as the database may not scale with you."
+        },
+        {
+          "name": "Shed load early",
+          "pros": "Keeps latency low for the requests you accept. Cheap to reject, so the system stays responsive.",
+          "cons": "Some users get errors, so choose carefully who is shed: low priority and non-critical first."
+        }
+      ],
+      "why": "A fast, honest rejection is better than a slow failure. Combine shedding with autoscaling for a sustained rise, and give clients a Retry-After so they back off."
+    },
+    {
+      "type": "callout",
+      "tone": "tip",
+      "title": "Bulkhead picture",
+      "body": "Ships have watertight compartments so a hole floods one section, not the whole hull. Give the search dependency its own pool of 20 connections and the payments dependency another 20. A hung search then cannot starve payments."
+    },
+    {
+      "type": "text",
+      "heading": "Worked example: retry amplification",
+      "body": "A request passes through three layers: gateway, order service and payment service. Each layer retries a failed call up to 3 times in total. If the payment database is failing, one user request becomes 3 calls from the gateway to the order service, each making 3 calls to the payment service, each making 3 calls to the database: 27 attempts at the database for one click. At 1,000 requests per second that is 27,000 per second against a system that is already struggling.\n\nThe fixes are to retry at only one layer, to use a **retry budget** (for example, retries may add at most 10 percent to the normal request rate), to back off exponentially with jitter, and to let the breaker open so that retries stop."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How do you choose a timeout?",
+          "a": "Base it on the dependency's latency percentile, often a bit above p99, and on your own deadline. Never use infinite or very long defaults. The total across retries must fit inside the user's budget."
+        },
+        {
+          "q": "Circuit breaker versus retry: do they conflict?",
+          "a": "They cooperate. Retries handle brief glitches. The breaker notices persistent failure and stops retries from piling on. Every attempt passes through the breaker, and the retry logic must treat an open circuit as non-retryable so it does not keep hammering a dependency that is already known to be failing."
+        },
+        {
+          "q": "What does the breaker track, only errors?",
+          "a": "Errors and also slow calls, since slowness is the more common killer. Many libraries count a call over a latency threshold as a failure."
+        },
+        {
+          "q": "Where do you place breakers?",
+          "a": "In the client side of each remote call, per dependency (and sometimes per endpoint or host). A single global breaker would trip on one bad endpoint and cut off healthy ones."
+        },
+        {
+          "q": "How do you decide what to shed?",
+          "a": "Use priorities: health checks and paid or interactive traffic stay, batch and background work goes first. Shed based on queue length or concurrency limits, not only CPU."
+        },
+        {
+          "q": "How do you test this?",
+          "a": "Inject faults: add latency, drop responses, kill instances (chaos testing), and load test past capacity to confirm the system degrades gracefully and recovers."
+        },
+        {
+          "q": "What is a retry budget?",
+          "a": "A cap on the fraction of traffic that may be retries, often 10 percent of recent requests. Once the budget is spent, failures are returned instead of retried, which stops retries from multiplying load during an outage."
+        },
+        {
+          "q": "How do adaptive concurrency limits differ from a fixed pool size?",
+          "a": "A fixed pool must be guessed. An adaptive limit, in the style of TCP congestion control, raises the allowed concurrency while latency stays flat and cuts it when latency rises, so the service finds its own safe load and sheds the rest."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Three states of a circuit breaker?",
+          "back": "Closed (pass calls), open (fail fast), half-open (probe with a few calls)."
+        },
+        {
+          "front": "Why is slow worse than down?",
+          "back": "Slow calls hold threads and connections, causing cascading exhaustion. Errors return quickly."
+        },
+        {
+          "front": "What is a bulkhead?",
+          "back": "Isolated resource pools per dependency so one failure cannot use all capacity."
+        },
+        {
+          "front": "Concurrency in flight formula?",
+          "back": "Arrival rate times latency (Little's law)."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "title": "Load balancing",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Starter",
+  "position": 200,
+  "summary": "Spread requests over many identical servers, and stop sending them to the ones that are sick. Know the algorithms, the L4 and L7 split, health checks and why sticky sessions hurt.",
+  "blocks": [
+    {"type": "text", "heading": "Why a load balancer exists", "body": "One server has a ceiling on CPU, memory and connections. A load balancer (LB) sits in front of a pool of identical servers and hands each request to one of them. That gives you three things: **capacity** (add servers to add throughput), **availability** (a dead server is skipped) and **freedom to deploy** (drain one server, update it, put it back).\n\nThe catch is that the LB itself must not become the single point of failure. In practice you run at least two, behind a floating IP, anycast or DNS, and often a managed cloud LB that does this for you."},
+    {"type": "diagram", "heading": "From request to server, and what happens when one fails", "caption": "Press Play, or click the numbered dots.", "alt": "Load balancer with three servers and a session store", "nodes": [
+      {"id": "c", "kind": "client", "label": "Clients", "x": 70, "y": 150},
+      {"id": "lb", "kind": "lb", "label": "Load balancer", "sub": "health checked", "x": 270, "y": 150},
+      {"id": "s1", "kind": "service", "label": "Server 1", "x": 480, "y": 60},
+      {"id": "s2", "kind": "service", "label": "Server 2", "x": 480, "y": 150},
+      {"id": "s3", "kind": "service", "label": "Server 3", "x": 480, "y": 260},
+      {"id": "ss", "kind": "cache", "label": "Session store", "sub": "shared state", "x": 690, "y": 150}
+    ], "edges": [
+      {"id": "e1", "from": "c", "to": "lb"},
+      {"id": "e2", "from": "lb", "to": "s1", "label": "request 1"},
+      {"id": "e3", "from": "lb", "to": "s2", "label": "request 2"},
+      {"id": "e4", "from": "lb", "to": "s3", "label": "probe"},
+      {"id": "e5", "from": "s2", "to": "ss", "label": "sessions"}
+    ], "steps": [
+      {"title": "One entry point", "text": "Clients talk to a single address. The LB terminates their connection and chooses a backend for each request or connection.", "nodes": ["c", "lb"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Requests are spread", "text": "With round robin, request 1 goes to server 1 and request 2 to server 2. Smarter policies pick the server with the fewest open connections or the lowest latency.", "nodes": ["s1", "s2"], "edges": ["e2", "e3"], "flow": ["e2", "e3"]},
+      {"title": "Health checks protect users", "text": "The LB probes every server on a timer, for example an HTTP GET to `/health` every 5 seconds. After 2 or 3 failed probes in a row the server leaves the pool. Server 3 is probed here and is the one that fails.", "nodes": ["s3"], "edges": ["e4"], "flow": ["e4"], "focus": ["s3"]},
+      {"title": "Keep state out of the servers", "text": "If any server may get any request, session data must live in a shared store. That is better than pinning users to one server with sticky sessions.", "nodes": ["ss"], "edges": ["e5"], "flow": ["e5"]}
+    ]},
+    {"type": "widget", "heading": "Try the algorithms", "name": "load-balancer", "caption": "Switch between round robin, least connections and random, and watch how uneven request cost changes the load."},
+    {"type": "table", "heading": "L4 or L7", "columns": ["Aspect", "L4 (transport)", "L7 (application)"], "rows": [
+      ["Looks at", "IP addresses and TCP or UDP ports", "HTTP method, path, headers, cookies"],
+      ["Routing", "Per connection", "Per request, for example `/api` to one pool and `/img` to another"],
+      ["Cost", "Very fast, little CPU, no TLS work", "More CPU: parses requests, often terminates TLS"],
+      ["Extras", "Any protocol, even databases", "Rewrites, auth, rate limits, canary splits, compression, WebSocket upgrade"],
+      ["Typical use", "Front door for huge traffic, non-HTTP services", "API gateway, microservice routing"]
+    ]},
+    {"type": "table", "heading": "Choosing an algorithm", "columns": ["Algorithm", "Good when", "Watch out for"], "rows": [
+      ["Round robin", "Requests cost about the same", "One slow request type piles up on one server"],
+      ["Weighted round robin", "Servers have different sizes", "Weights are set by hand and go stale"],
+      ["Least connections", "Request cost varies, long-lived connections", "A new server gets flooded unless you add slow start"],
+      ["Power of two choices", "Many LBs, no shared view of load", "Picks the better of two random servers: close to optimal with tiny cost"],
+      ["Hash on client IP or key", "You need affinity or cache locality", "Uneven spread, and the mapping shifts when servers change (see consistent hashing)"]
+    ]},
+    {"type": "calc", "heading": "How many servers behind the LB?", "inputs": [
+      {"id": "peak", "label": "Peak requests per second", "value": 12000},
+      {"id": "per", "label": "Requests per second one server handles", "value": 1000},
+      {"id": "headroom", "label": "Target utilisation at peak (0 to 1)", "value": 0.6}
+    ], "outputs": [
+      {"id": "need", "label": "Servers needed at that utilisation", "formula": "peak / (per * headroom)", "fmt": "num", "note": "Round up. Running at 60 percent leaves room for spikes and deploys."},
+      {"label": "Servers with one spare (N+1)", "formula": "need + 1", "fmt": "num", "note": "Losing one server must not push the others past their limit."}
+    ]},
+    {"type": "tradeoff", "heading": "Sticky sessions", "decision": "Should a user always land on the same server?", "pick": "Shared session store", "options": [
+      {"name": "Sticky sessions", "pros": "Easy: in-memory sessions just work. Good for caches that are warm per user.", "cons": "Uneven load, users lose state when their server dies or is drained, harder autoscaling."},
+      {"name": "Shared session store", "pros": "Any server can serve any request. Deploys and failures are invisible to users.", "cons": "One more network hop and one more component to keep available."},
+      {"name": "Signed token in the client", "pros": "No server-side session at all, scales trivially.", "cons": "Cannot revoke easily, token size grows, secrets must be rotated carefully."}
+    ], "why": "Stateless servers make every other part of scaling simpler. Use stickiness only for a real reason such as WebSocket connections or a per-user local cache, and expect to handle the server going away."},
+    {"type": "callout", "tone": "warn", "title": "Common mistake", "body": "A health check that only returns 200 when the process is up will keep sending traffic to a server whose database connection is broken. Check the dependencies the request needs, but keep the check cheap, or a slow database will mark every server unhealthy at once and take the whole service down."},
+    {"type": "text", "heading": "Why one long connection defeats connection-level balancing", "body": "An L4 balancer chooses a backend once per **connection**. HTTP/2 and gRPC multiplex thousands of requests over one long-lived connection. Suppose 3 gRPC clients each open one connection to an L4 LB in front of 6 servers: only 3 servers receive any traffic and 3 sit idle, however fair the algorithm is. Fixes are an L7 balancer that spreads per request, client-side balancing across many connections, or limiting connection lifetime (for example a max-connection-age of a few minutes) so connections are rebalanced."},
+    {"type": "text", "heading": "Retries, timeouts and overload at the balancer", "body": "A balancer can retry a failed request on another server, but only when it is safe: connection refused, or an idempotent method. Retrying a POST that may have been processed causes duplicates, so pair it with idempotency keys. Cap retries with a budget, or a slow backend becomes 3 times busier at exactly the wrong moment. Under overload prefer to **shed load** (return 503 quickly past a concurrency limit) over queueing without bound, since long queues turn into timeouts that clients then retry."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Who load balances the load balancer?", "a": "Run several LB instances. Clients reach them through DNS with multiple records, a floating virtual IP with failover (for example VRRP), or anycast routing. Cloud LBs hide all of this behind one name."},
+      {"q": "Where do you terminate TLS?", "a": "Usually at the L7 LB, so certificates live in one place and backends see plain HTTP inside the private network. For strict environments re-encrypt to the backend, or use L4 passthrough and terminate on the server."},
+      {"q": "How do you deploy without dropping requests?", "a": "Connection draining: mark the server as draining so it gets no new requests, wait for in-flight requests to finish or a timeout, then stop it. Add slow start so a fresh server ramps up."},
+      {"q": "Active versus passive health checks?", "a": "Active checks probe on a timer. Passive checks watch real traffic and eject a server after a run of errors or timeouts. Use both: passive reacts faster, active also notices a recovery."},
+      {"q": "What is global load balancing?", "a": "Routing users to the nearest or healthiest region, using GeoDNS or anycast, with per-region LBs below it. DNS caching means failover takes at least the record TTL."},
+      {"q": "Why not just use DNS round robin?", "a": "DNS has no health awareness, clients cache answers, and you cannot rebalance per request. It is fine as the first tier in front of real LBs."},
+      {"q": "A client holds one HTTP/2 connection. Why is load uneven?", "a": "The L4 LB picked a backend once for that connection, and every multiplexed request follows it. Use an L7 LB that balances per request, balance on the client over several connections, or rotate connections by age."},
+      {"q": "How do you scale the load balancer tier itself?", "a": "Spread traffic across LB instances with anycast or ECMP routing at the network layer, which hashes each flow to one instance, and with DNS records in front. Scale on connection rate and bandwidth, not only CPU, and use consistent hashing so adding an LB instance does not break most existing flows."},
+      {"q": "What does least connections get wrong?", "a": "It counts connections, not work. One connection can be a heavy report query and another a ping. Use least outstanding requests or latency-aware (EWMA) selection, and add slow start so a new server is not flooded."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "L4 versus L7 in one line each?", "back": "L4 routes on IP and port per connection. L7 reads HTTP and routes per request."},
+      {"front": "Which algorithm suits requests with very different costs?", "back": "Least connections, or power of two choices."},
+      {"front": "How does a server leave the pool gracefully?", "back": "Connection draining: no new requests, finish in-flight ones, then stop."},
+      {"front": "Why are sticky sessions a trade-off?", "back": "They skew load and lose user state when a server dies. A shared store avoids both."},
+      {"front": "Why can gRPC skew an L4 load balancer?", "back": "One long HTTP/2 connection is pinned to one backend, so all its requests go there."}
+    ]}
+  ]
+}

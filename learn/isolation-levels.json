@@ -1,0 +1,69 @@
+{
+  "title": "Isolation levels and MVCC",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 109,
+  "summary": "What concurrent transactions are allowed to see: the anomalies (dirty read, non-repeatable read, phantom, write skew), the four standard levels, and how MVCC delivers snapshots without blocking readers.",
+  "blocks": [
+    {"type": "text", "heading": "The problem isolation solves", "body": "Run many transactions at once and they can interfere: one reads data another has not committed, or two read-modify-write the same row. The cleanest cure is to run them one after another, which is called **serializable** execution, but that is slow. So databases offer weaker **isolation levels** that allow some anomalies in exchange for concurrency. Your job is to know which anomalies each level permits and whether your feature can live with them."},
+    {"type": "table", "heading": "The anomalies", "columns": ["Anomaly", "What happens", "Example"], "rows": [
+      ["**Dirty read**", "You read another transaction's uncommitted change, which may be rolled back", "You see a balance of 500 that is later rolled back to 100"],
+      ["**Non-repeatable read**", "You read the same row twice and get different values, because another transaction committed between", "A price changes between two reads in one transaction"],
+      ["**Phantom read**", "You run the same range query twice and get different sets of rows, because rows were inserted or deleted", "A count of open orders changes mid-transaction"],
+      ["**Lost update**", "Two transactions read a value, both compute from it, and the second write overwrites the first", "Two clients increment a counter from 5 and both write 6"],
+      ["**Write skew**", "Two transactions read overlapping data, each writes a different row, and together they break a rule", "Two on-call doctors both go off duty, each seeing the other still on call"]
+    ]},
+    {"type": "table", "heading": "SQL standard levels and what they allow", "columns": ["Level", "Dirty read", "Non-repeatable read", "Phantom"], "rows": [
+      ["Read uncommitted", "Possible", "Possible", "Possible"],
+      ["Read committed", "Prevented", "Possible", "Possible"],
+      ["Repeatable read", "Prevented", "Prevented", "Possible by the standard, though snapshot-based engines often prevent it"],
+      ["Serializable", "Prevented", "Prevented", "Prevented"]
+    ]},
+    {"type": "callout", "tone": "tip", "title": "Know your database defaults", "body": "PostgreSQL defaults to read committed; its repeatable read is really snapshot isolation, and its serializable level adds conflict detection (SSI). MySQL InnoDB defaults to repeatable read. Oracle defaults to read committed. Snapshot isolation prevents dirty reads, non-repeatable reads and phantoms for plain reads. Lost updates depend on the engine: PostgreSQL aborts the second writer under repeatable read, while InnoDB does not detect them and lets the later write win unless you use `SELECT ... FOR UPDATE` or an atomic update. Snapshot isolation still allows write skew."},
+    {"type": "diagram", "heading": "MVCC: readers see a snapshot, writers add versions", "caption": "Multi-version concurrency control. Press Play.", "alt": "MVCC snapshot reads", "nodes": [
+      {"id": "t1", "kind": "client", "label": "Txn 1 reader", "sub": "snapshot at t=10", "x": 70, "y": 70},
+      {"id": "t2", "kind": "client", "label": "Txn 2 writer", "sub": "commits at t=12", "x": 70, "y": 240},
+      {"id": "tm", "kind": "service", "label": "Txn manager", "sub": "ids, visibility", "x": 300, "y": 155},
+      {"id": "rv", "kind": "db", "label": "Row versions", "sub": "v1 x=5, v2 x=9", "x": 540, "y": 50},
+      {"id": "vac", "kind": "worker", "label": "Vacuum", "sub": "reclaims space", "x": 720, "y": 250}
+    ], "edges": [
+      {"id": "e1", "from": "t1", "to": "tm", "label": "begin, read x"},
+      {"id": "e2", "from": "t2", "to": "tm", "label": "update x"},
+      {"id": "e3", "from": "tm", "to": "rv", "label": "write v2"},
+      {"id": "e4", "from": "rv", "to": "t1", "label": "returns v1"},
+      {"id": "e5", "from": "rv", "to": "vac", "label": "dead versions"}
+    ], "steps": [
+      {"title": "A reader gets a snapshot", "text": "Transaction 1 starts and is given a snapshot of the committed state at that moment. Everything committed later is invisible to it.", "nodes": ["t1", "tm"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "A writer creates a new version", "text": "Transaction 2 updates x. Instead of overwriting, the database writes a new version of the row (v2) tagged with the writer's transaction id. The old version (v1) stays.", "nodes": ["t2", "rv"], "edges": ["e2", "e3"], "flow": ["e2", "e3"]},
+      {"title": "The reader still sees the old value", "text": "When Transaction 1 reads x again, visibility rules pick the version that was committed before its snapshot: v1. The same read gives the same answer, and no lock was needed.", "nodes": [], "edges": ["e4"], "flow": ["e4"], "focus": ["rv"]},
+      {"title": "Old versions are cleaned up", "text": "Once no running transaction can see v1, it is dead weight. A background process (vacuum in Postgres, purge in InnoDB) reclaims it. A transaction left open for hours blocks cleanup and bloats storage.", "nodes": ["vac"], "edges": ["e5"], "flow": ["e5"]}
+    ]},
+    {"type": "tradeoff", "heading": "Blocking readers or keeping versions", "decision": "How does the engine keep transactions from seeing each other's work?", "pick": "MVCC", "options": [
+      {"name": "Two-phase locking", "pros": "Straightforward route to true serializability: read and write locks held until commit.", "cons": "Readers and writers block each other, and deadlocks are common. Throughput drops under contention."},
+      {"name": "MVCC", "pros": "Readers never block writers and writers never block readers. Consistent snapshots for long reads.", "cons": "Extra storage for versions, cleanup work, and snapshot isolation still allows write skew."}
+    ], "why": "Most modern databases use MVCC for reads, with locks for write-write conflicts, and offer serializable via extra conflict tracking when you need it."},
+    {"type": "code", "caption": "Preventing a lost update. A single statement is atomic; or lock the row you read.", "code": "-- Atomic increment, no read-modify-write in the app\nUPDATE counters SET n = n + 1 WHERE id = 7;\n\n-- Or lock the row while you decide\nBEGIN;\nSELECT balance FROM accounts WHERE id = 'A' FOR UPDATE;\n-- ... compute in app ...\nUPDATE accounts SET balance = 400 WHERE id = 'A';\nCOMMIT;"},
+    {"type": "callout", "tone": "warn", "title": "Common mistakes", "body": "Assuming repeatable read means serializable (write skew gets through). Assuming the same level name behaves the same in every database. Holding a transaction open while calling another service, which pins old versions and locks. And forgetting that retrying after a serialization failure or deadlock is part of the contract."},
+    {"type": "text", "heading": "Write skew, step by step", "body": "A hospital rule says at least one doctor must stay on call. Alice and Bob are both on call. Alice's transaction runs `SELECT count(*) FROM oncall WHERE on_duty` and sees 2, so it sets Alice off duty. Bob's transaction, started at the same moment on its own snapshot, also sees 2 and sets Bob off duty. They update **different rows**, so there is no write-write conflict and snapshot isolation lets both commit. Final state: nobody is on call.\n\nUnder serializable (SSI in Postgres) the database notices that each transaction read data the other one wrote and aborts one with error `40001`, which the application retries. With plain snapshot isolation you must lock the rows you read, or materialise the conflict by updating a shared row that both transactions touch."},
+    {"type": "text", "heading": "How MVCC decides what you can see", "body": "Every row version records the id of the transaction that created it and, once replaced or deleted, the one that ended it (Postgres calls these `xmin` and `xmax`). A snapshot is the list of transactions that were still running when it was taken. A version is visible if its creator committed before the snapshot and its ender had not. Under read committed a new snapshot is taken for each **statement**. Under repeatable read one snapshot is taken for the whole **transaction**, which is why the second read returns the same answer."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Explain write skew and how to prevent it.", "a": "Two transactions each read a set of rows, make a decision, and write different rows, so neither conflicts directly but together they violate a rule. Fix with serializable isolation, locking the rows you read (SELECT FOR UPDATE), or a constraint that makes the invariant checkable by the database."},
+      {"q": "Which level would you use by default?", "a": "Read committed for most web workloads, because it is cheap and has predictable behaviour. Move specific critical transactions to a stronger level or add explicit locks, and be ready to retry."},
+      {"q": "How is serializable implemented?", "a": "Either real two-phase locking (with range or predicate locks for phantoms), actual serial execution on one thread per partition, or serializable snapshot isolation, which detects dangerous dependency patterns and aborts one transaction."},
+      {"q": "What does a phantom look like and how do you stop it?", "a": "New rows matching a query's condition appear between two runs. Prevent with range or predicate locks, snapshot reads, or serializable level."},
+      {"q": "Why can a long-running transaction hurt an MVCC database?", "a": "Its snapshot keeps old row versions alive, so cleanup cannot reclaim them. Tables and indexes bloat and queries slow down."},
+      {"q": "Optimistic or pessimistic concurrency?", "a": "Optimistic: read a version number, write with WHERE version = old, retry if no row updated. It suits low contention. Pessimistic locking suits hot rows where retries would pile up."},
+      {"q": "How does MVCC decide which row version a reader sees?", "a": "Each version carries the creating and deleting transaction ids. The reader's snapshot lists which transactions had committed when it was taken, and the reader picks the newest version created by a committed-in-snapshot transaction and not deleted by one. Read committed takes a snapshot per statement, repeatable read per transaction."},
+      {"q": "Does read committed allow a lost update on UPDATE x = x + 1?", "a": "No. A single atomic statement is safe, because the second writer waits for the row lock and then re-evaluates against the newly committed value. Lost updates arise when the app reads a value, computes in code, and writes it back as a constant."},
+      {"q": "What is the difference between serializable and strict serializable?", "a": "Serializable only requires the outcome to equal some serial order. Strict serializable (linearizable plus serializable, as in Spanner) also requires that order to respect real time, so a transaction that starts after another committed sees its effects."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Dirty read versus non-repeatable read?", "back": "Dirty: you see uncommitted data. Non-repeatable: a committed change alters a row you already read."},
+      {"front": "Does snapshot isolation stop write skew?", "back": "No. It allows it. Serializable (or explicit locks) is needed."},
+      {"front": "Main benefit of MVCC?", "back": "Readers and writers do not block each other, because each reads a consistent version."},
+      {"front": "What to do after a serialization failure or deadlock?", "back": "Retry the whole transaction."},
+      {"front": "How do you stop write skew without serializable?", "back": "Lock the rows you read (SELECT FOR UPDATE), add a constraint, or update a shared row so the transactions conflict."}
+    ]}
+  ]
+}

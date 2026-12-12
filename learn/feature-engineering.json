@@ -1,0 +1,315 @@
+{
+  "title": "Feature engineering: scaling, encoding, missing data",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Starter",
+  "position": 20,
+  "summary": "Turning raw columns into numbers a model can learn from. When scaling matters, how to encode categories without leaking labels, and how to treat missing values honestly.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why features matter",
+      "body": "Models see numbers, not meaning. A date column, a city name or a blank cell means nothing to a linear model until you represent it well. Good features often beat a fancier algorithm: putting `day_of_week` next to a raw timestamp can matter more than doubling the network size.\n\nThe golden rule that runs through this lesson: **every transform that learns something from data (a mean, a category list, a median) must be fitted on the training split only**, then applied unchanged to validation, test and production."
+    },
+    {
+      "type": "diagram",
+      "heading": "A leak-free preprocessing flow",
+      "alt": "Fit transforms on train only then apply to other splits",
+      "caption": "The same fitted transformer is reused everywhere. It never re-fits on new data.",
+      "nodes": [
+        {
+          "id": "r",
+          "kind": "db",
+          "label": "Raw table",
+          "sub": "mixed columns",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "s",
+          "kind": "service",
+          "label": "Split first",
+          "sub": "train, val, test",
+          "x": 270,
+          "y": 150
+        },
+        {
+          "id": "f",
+          "kind": "worker",
+          "label": "Fit on train",
+          "sub": "mean, categories",
+          "x": 470,
+          "y": 70
+        },
+        {
+          "id": "a",
+          "kind": "service",
+          "label": "Apply to all",
+          "sub": "train, val, test",
+          "x": 470,
+          "y": 230
+        },
+        {
+          "id": "m",
+          "kind": "ml",
+          "label": "Model",
+          "sub": "numeric matrix",
+          "x": 670,
+          "y": 150
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "r",
+          "to": "s"
+        },
+        {
+          "id": "e2",
+          "from": "s",
+          "to": "f",
+          "label": "train only"
+        },
+        {
+          "id": "e3",
+          "from": "f",
+          "to": "a",
+          "label": "saved params"
+        },
+        {
+          "id": "e4",
+          "from": "s",
+          "to": "a",
+          "label": "all splits"
+        },
+        {
+          "id": "e5",
+          "from": "a",
+          "to": "m"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Split before anything else",
+          "text": "Separate train, validation and test before computing any statistic.",
+          "nodes": [
+            "r",
+            "s"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Fit transforms on the train split",
+          "text": "Learn the mean and standard deviation, the list of categories, the median used for filling gaps.",
+          "nodes": [
+            "f"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Apply the saved transform everywhere",
+          "text": "The learned numbers are applied unchanged to validation, test and live requests. A category never seen in training maps to an explicit unknown bucket.",
+          "nodes": [
+            "a"
+          ],
+          "edges": [
+            "e3",
+            "e4"
+          ],
+          "flow": [
+            "e3",
+            "e4"
+          ]
+        },
+        {
+          "title": "Train on the numeric matrix",
+          "text": "In production, ship the transformer together with the model so training and serving cannot drift apart (training-serving skew).",
+          "nodes": [
+            "m"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Scaling, with numbers",
+      "body": "Take the values `[10, 20, 30, 100]`. Mean 40. Deviations: -30, -20, -10, +60. Squares: 900, 400, 100, 3600, total 5000, divided by 4 gives variance 1250, standard deviation about 35.4 (the population form, dividing by n; the sample form divides by n - 1 and gives about 40.8).\n\n**Standardisation** (z-score) is `(x - mean) / std`: **-0.85, -0.57, -0.28, +1.70**. Now the column has mean 0 and standard deviation 1.\n\n**Min-max scaling** is `(x - min) / (max - min)`: **0, 0.11, 0.22, 1.0**. It maps into the range 0 to 1 but one outlier (the 100) squeezes everything else into a narrow band.\n\n**Robust scaling** uses the median and the interquartile range instead, so outliers barely move it."
+    },
+    {
+      "type": "table",
+      "heading": "Who needs scaling",
+      "columns": [
+        "Model family",
+        "Needs scaling?",
+        "Why"
+      ],
+      "rows": [
+        [
+          "Linear and logistic regression with regularisation",
+          "Yes",
+          "The penalty treats all weights alike, so feature units change who gets punished"
+        ],
+        [
+          "Neural networks, anything trained by gradient descent",
+          "Yes",
+          "Unscaled inputs make the loss a stretched valley and slow or break training"
+        ],
+        [
+          "k-nearest neighbours, k-means, SVM with RBF kernel",
+          "Yes",
+          "They use distances, so a large-range feature dominates"
+        ],
+        [
+          "PCA",
+          "Yes",
+          "It picks directions of largest variance, which would just follow the biggest unit"
+        ],
+        [
+          "Decision trees, random forests, gradient boosting",
+          "No",
+          "Splits depend on order only, not magnitude"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Encoding a categorical column",
+      "decision": "How should a column such as city or product id become numbers?",
+      "pick": "One-hot for few categories, target or hashing or embeddings for many",
+      "options": [
+        {
+          "name": "One-hot",
+          "pros": "No false order. Simple and safe. Works for any model.",
+          "cons": "Width equals number of categories. Sparse and huge for things like zip code."
+        },
+        {
+          "name": "Ordinal (integers)",
+          "pros": "One column. Right when the order is real (small, medium, large).",
+          "cons": "Invents an order and distances for unordered categories. Misleads linear models, though trees cope."
+        },
+        {
+          "name": "Target encoding",
+          "pros": "One column for high cardinality. Replaces a category with the mean of the label within it.",
+          "cons": "Leaks the label unless computed out-of-fold and smoothed toward the global mean for rare categories."
+        },
+        {
+          "name": "Hashing or learned embeddings",
+          "pros": "Fixed size whatever the number of categories. Embeddings learn similarity.",
+          "cons": "Hash collisions mix categories. Embeddings need enough data and a neural model."
+        }
+      ],
+      "why": "Whatever you pick, reserve a bucket for unseen and rare categories, or production will crash or silently fail the first time a new value appears."
+    },
+    {
+      "type": "text",
+      "heading": "Smoothed target encoding by hand",
+      "body": "A category `city = Oslo` appears in 3 training rows and all 3 are positive, so its raw mean is 1.0. The overall positive rate is 0.2. Trusting 3 rows would be reckless, so blend the two with a smoothing weight m of 10: encoded value = (3 * 1.0 + 10 * 0.2) / (3 + 10) = **0.38**. A category with 3,000 rows barely moves: (3000 * 1.0 + 10 * 0.2) / 3010 is about 1.0. Rare categories are pulled towards the global mean, which tames noise.\n\nTo avoid leaking the label, compute each row's value from the other folds, never from its own label. The encoding applied to validation and production rows uses the full training statistics."
+    },
+    {
+      "type": "text",
+      "heading": "Missing data",
+      "body": "First ask **why** the values are missing, because the reason decides what is safe:\n\n- **MCAR** (missing completely at random): a sensor dropout unrelated to anything. Safest case.\n- **MAR** (missing at random given other columns): older users skip a field. The gap can be predicted from other columns.\n- **MNAR** (missing not at random): high earners decline to state income. The missingness itself carries information about the value.\n\nA solid default for tabular data: fill numbers with the training **median** (categories with a separate `missing` value) **and add a binary column** that says the value was missing. The indicator lets the model use informative gaps. Dropping rows is fine only if few are missing and they are MCAR. Gradient boosted trees such as XGBoost and LightGBM handle gaps natively by learning which branch missing values should take."
+    },
+    {
+      "type": "list",
+      "heading": "Other transforms interviewers ask about",
+      "items": [
+        "**Log transform** for right skewed positive data such as prices and counts (use log of 1 plus x when zeros exist). It turns multiplicative effects into additive ones.",
+        "**Cyclical features** like hour of day: 23 and 0 are close but numerically far. Use sine and cosine of the angle (hour times 2 pi over 24) so they sit on a circle.",
+        "**Interactions and polynomials** (area as width times height, ratio features) give linear models the ability to express non-linear effects. Trees find interactions themselves.",
+        "**Binning** continuous values into ranges can add robustness to outliers but throws away detail.",
+        "**Text and dates**: TF-IDF or embeddings for text, and for dates extract day of week, month, is-holiday, and time since an event."
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "Fitting the scaler on all the data before splitting. Target encoding without out-of-fold computation, which hands the model the answer. Using the future to build a feature (a customer's total spend over the whole year, used to predict March). Treating an id column as a number. One-hot encoding in training with categories that differ at serving time, so the columns no longer line up."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Standardise or min-max scale?",
+          "a": "Standardise by default, especially for models with regularisation, gradient training or assumptions of roughly centred data. Min-max suits bounded inputs such as image pixels, but one outlier distorts it. Use robust scaling when outliers are heavy."
+        },
+        {
+          "q": "Do tree models need scaling or one-hot encoding?",
+          "a": "No scaling, since splits depend on order only. For categories, ordinal or native categorical support often works, though one-hot is fine at low cardinality. Very high cardinality one-hot makes trees split on tiny groups."
+        },
+        {
+          "q": "How do you handle a categorical with 100,000 values?",
+          "a": "Group rare values into an other bucket, then use target encoding computed out-of-fold with smoothing, hashing, or learn embeddings in a neural model. Also check whether a coarser grouping (region instead of zip code) carries most of the signal."
+        },
+        {
+          "q": "Why add a missing indicator when you already imputed?",
+          "a": "Once you fill a gap with the median, the model cannot tell filled values from real ones. If the fact it was missing predicts the label (MNAR), the indicator preserves that signal."
+        },
+        {
+          "q": "What is training-serving skew?",
+          "a": "The features are computed differently in training and in production, for example different code paths or different default fill values, so the model sees inputs it was never trained on. Share one implementation, or a feature store, and test for it."
+        },
+        {
+          "q": "Should you remove outliers?",
+          "a": "Only if they are errors. Real extreme values can be the point (fraud). Cap them (winsorise), transform them (log) or use a robust model, and judge by validation performance, not by looks."
+        },
+        {
+          "q": "How do you check that a new feature helps?",
+          "a": "Compare cross-validated scores with and without it, using the same folds, and look at the spread. Also confirm it is available at prediction time and does not leak the label."
+        },
+        {
+          "q": "Does an ordinary linear regression (no penalty) need scaled features?",
+          "a": "Its predictions do not change, because rescaling a column just rescales its weight. What changes is readability: weights in different units cannot be compared, and gradient-based solvers converge slowly. Scale when you compare coefficients, add a penalty, or fit by gradient descent."
+        },
+        {
+          "q": "How do you decide which features to keep when you have thousands?",
+          "a": "Start with cheap filters (drop constants and near duplicates), then use a model-based signal such as L1 coefficients or permutation importance on held-out data. Do the selection inside each cross-validation fold, or the scores will be optimistic. Keep features you can compute at serving time and can explain, and remove the rest."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Formula of the z-score?",
+          "back": "(x - mean) / standard deviation, using the training mean and standard deviation."
+        },
+        {
+          "front": "Which models do not need feature scaling?",
+          "back": "Tree-based models: decision trees, random forests, gradient boosting."
+        },
+        {
+          "front": "Safe default for missing numeric values?",
+          "back": "Fill with the training median and add a was-missing indicator column."
+        },
+        {
+          "front": "How do you encode hour of day?",
+          "back": "As sine and cosine of the angle, so 23 and 0 are neighbours."
+        },
+        {
+          "front": "Why is naive target encoding dangerous?",
+          "back": "It uses the label to build the feature, which leaks. Use out-of-fold means with smoothing."
+        }
+      ]
+    }
+  ]
+}

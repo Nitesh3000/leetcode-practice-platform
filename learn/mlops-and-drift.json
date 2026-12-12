@@ -1,0 +1,502 @@
+{
+  "title": "MLOps, monitoring and drift",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 59,
+  "summary": "Keeping a model healthy after launch: what to monitor, how to tell data drift from concept drift, when to retrain, and how to roll out a new model safely with shadow and canary deployments.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "A model is a service whose inputs keep changing",
+      "body": "Shipping is the start. The world moves: users change behaviour, upstream data pipelines change a field, a new product launches, prices shift. A model trained on yesterday's data quietly gets worse, and nothing crashes. The job of MLOps is to **notice** that, **explain** it and **fix** it with a repeatable process.\n\nThe same applies to LLM applications: the model, prompt, retriever and documents all change over time."
+    },
+    {
+      "type": "diagram",
+      "heading": "The production loop",
+      "caption": "Monitoring closes the loop that training opens.",
+      "alt": "MLOps loop",
+      "nodes": [
+        {
+          "id": "data",
+          "kind": "db",
+          "label": "Feature store",
+          "sub": "shared features",
+          "x": 90,
+          "y": 80
+        },
+        {
+          "id": "tr",
+          "kind": "worker",
+          "label": "Training job",
+          "sub": "versioned data",
+          "x": 300,
+          "y": 80
+        },
+        {
+          "id": "reg",
+          "kind": "blob",
+          "label": "Model registry",
+          "sub": "versions, metrics",
+          "x": 510,
+          "y": 80
+        },
+        {
+          "id": "srv",
+          "kind": "service",
+          "label": "Serving",
+          "sub": "online predictions",
+          "x": 700,
+          "y": 165
+        },
+        {
+          "id": "mon",
+          "kind": "service",
+          "label": "Monitoring",
+          "sub": "inputs, outputs",
+          "x": 510,
+          "y": 270
+        },
+        {
+          "id": "lab",
+          "kind": "queue",
+          "label": "Label stream",
+          "sub": "late ground truth",
+          "x": 300,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "data",
+          "to": "tr"
+        },
+        {
+          "id": "e2",
+          "from": "tr",
+          "to": "reg",
+          "label": "passes eval"
+        },
+        {
+          "id": "e3",
+          "from": "reg",
+          "to": "srv",
+          "label": "deploy"
+        },
+        {
+          "id": "e4",
+          "from": "srv",
+          "to": "mon",
+          "label": "log"
+        },
+        {
+          "id": "e5",
+          "from": "mon",
+          "to": "lab"
+        },
+        {
+          "id": "e6",
+          "from": "lab",
+          "to": "data",
+          "label": "retrain data"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Build features once",
+          "text": "Training and serving must compute features with the same code, or you get **training-serving skew**: the model sees different numbers online than it learned from.",
+          "nodes": [
+            "data",
+            "tr"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Register every model",
+          "text": "Store the model with its training data version, code version and metrics so any prediction can be traced and any release rolled back.",
+          "nodes": [
+            "reg"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Serve with logging",
+          "text": "Log inputs, outputs, model version and latency for every request, with privacy rules applied.",
+          "nodes": [
+            "srv"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Monitor continuously",
+          "text": "Compare live inputs and outputs with the training baseline, and track business and quality metrics.",
+          "nodes": [
+            "mon"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Collect labels and retrain",
+          "text": "Ground truth often arrives late, for example a fraud label weeks later. Join it back to the logged features to measure real accuracy and build the next training set.",
+          "nodes": [
+            "lab"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Kinds of drift",
+      "columns": [
+        "Kind",
+        "What changed",
+        "Example",
+        "How to detect"
+      ],
+      "rows": [
+        [
+          "**Data (covariate) drift**",
+          "Distribution of inputs",
+          "More mobile users, new country, a sensor recalibrated",
+          "Compare feature distributions with baseline: PSI, KS test, histograms"
+        ],
+        [
+          "**Concept drift**",
+          "The relationship between inputs and the right answer",
+          "Fraudsters adopt a new tactic, user taste shifts",
+          "Needs labels: falling accuracy or precision"
+        ],
+        [
+          "**Label or prior drift**",
+          "Share of each class",
+          "Fraud rate doubles at a holiday",
+          "Track predicted and true class rates"
+        ],
+        [
+          "**Upstream data break**",
+          "Pipeline bug, schema change, unit change",
+          "A field becomes null, price in cents not dollars",
+          "Data validation: null rate, ranges, types, freshness"
+        ],
+        [
+          "**Prompt or content drift (LLM)**",
+          "Users ask new things, documents change, provider updates the model",
+          "New product questions the index does not cover",
+          "Eval on fresh samples, topic clustering of queries, refusal and thumbs-down rates"
+        ]
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Rolling out a new model safely",
+      "caption": "Each stage exposes the new model to more risk only after the last one looked fine.",
+      "alt": "Shadow canary rollout",
+      "nodes": [
+        {
+          "id": "req",
+          "kind": "client",
+          "label": "Live traffic",
+          "x": 90,
+          "y": 165
+        },
+        {
+          "id": "rt",
+          "kind": "lb",
+          "label": "Router",
+          "sub": "splits requests",
+          "x": 290,
+          "y": 165
+        },
+        {
+          "id": "old",
+          "kind": "ml",
+          "label": "Model v1",
+          "sub": "serves users",
+          "x": 510,
+          "y": 60
+        },
+        {
+          "id": "new",
+          "kind": "ml",
+          "label": "Model v2",
+          "sub": "candidate",
+          "x": 510,
+          "y": 270
+        },
+        {
+          "id": "cmp",
+          "kind": "service",
+          "label": "Comparator",
+          "sub": "metrics, diffs",
+          "x": 710,
+          "y": 165
+        }
+      ],
+      "edges": [
+        {
+          "id": "g1",
+          "from": "req",
+          "to": "rt"
+        },
+        {
+          "id": "g2",
+          "from": "rt",
+          "to": "old",
+          "label": "100 percent"
+        },
+        {
+          "id": "g3",
+          "from": "rt",
+          "to": "new",
+          "label": "shadow copy"
+        },
+        {
+          "id": "g4",
+          "from": "old",
+          "to": "cmp"
+        },
+        {
+          "id": "g5",
+          "from": "new",
+          "to": "cmp"
+        }
+      ],
+      "steps": [
+        {
+          "title": "All users get the current model",
+          "text": "The router sends every request to v1. Nothing changes for users.",
+          "nodes": [
+            "req",
+            "rt",
+            "old"
+          ],
+          "edges": [
+            "g1",
+            "g2"
+          ],
+          "flow": [
+            "g1",
+            "g2"
+          ]
+        },
+        {
+          "title": "Shadow mode: v2 sees real traffic silently",
+          "text": "A copy of each request goes to v2, but its answers are never returned. You compare outputs, latency and errors with zero user risk. Extra cost is the price of the test.",
+          "nodes": [
+            "new"
+          ],
+          "edges": [
+            "g3"
+          ],
+          "flow": [
+            "g3"
+          ]
+        },
+        {
+          "title": "Compare the two",
+          "text": "Measure disagreement, score both with the eval or the late labels, and check latency and cost.",
+          "nodes": [
+            "cmp"
+          ],
+          "edges": [
+            "g4",
+            "g5"
+          ],
+          "flow": [
+            "g4",
+            "g5"
+          ]
+        },
+        {
+          "title": "Then canary, then A/B",
+          "text": "Send 1 to 5 percent of real users to v2, watch guardrail metrics, and increase gradually. Keep v1 hot so rollback is one config change.",
+          "nodes": [],
+          "edges": [],
+          "focus": [
+            "rt",
+            "new"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Rollout strategies",
+      "columns": [
+        "Strategy",
+        "User risk",
+        "Tells you",
+        "Limit"
+      ],
+      "rows": [
+        [
+          "**Shadow**",
+          "None",
+          "Technical behaviour and disagreement on real inputs",
+          "No user feedback, no effect on user behaviour"
+        ],
+        [
+          "**Canary**",
+          "Small share of users",
+          "Errors, latency, early quality signals",
+          "Small sample, slow to detect subtle drops"
+        ],
+        [
+          "**A/B test**",
+          "Half of users, by design",
+          "Causal effect on business metrics",
+          "Needs traffic, time and a clear metric"
+        ],
+        [
+          "**Blue green**",
+          "Brief at cutover",
+          "Fast switch and fast rollback",
+          "Whole-fleet cost during the overlap"
+        ],
+        [
+          "**Interleaving** (rankers)",
+          "Low",
+          "Which ranker users prefer, with fewer samples",
+          "Only for ranked lists"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Population stability index by hand",
+      "body": "Split a feature into bins using the training data. Say 50, 30 and 20 percent of training rows fall in bins A, B and C. This week 40, 30 and 30 percent do. PSI is the sum over bins of `(actual - expected) * ln(actual / expected)`: `(-0.1)(ln 0.8) + 0 + (0.1)(ln 1.5)`, which is 0.022 + 0.041 = 0.063. That is below 0.1, so stable.\n\nIf the week were 20, 30 and 50 percent instead, the sum is `(-0.3)(ln 0.4) + 0 + (0.3)(ln 2.5)`, about 0.275 + 0.275 = 0.55, a large shift. Keep the training-time bin edges fixed and watch for empty bins, which make the logarithm blow up (add a small floor)."
+    },
+    {
+      "type": "tradeoff",
+      "decision": "When to retrain.",
+      "pick": "Triggered retraining with a schedule as a floor",
+      "options": [
+        {
+          "name": "Fixed schedule",
+          "pros": "Simple, predictable, easy to automate.",
+          "cons": "Wastes effort when nothing changed, and is too slow when it did."
+        },
+        {
+          "name": "Triggered by drift or metric drop",
+          "pros": "Reacts to real change and saves cost.",
+          "cons": "Needs reliable monitors. Noisy alerts cause churn."
+        },
+        {
+          "name": "Continuous or online learning",
+          "pros": "Always fresh.",
+          "cons": "Feedback loops, poisoning risk, hard to audit and roll back."
+        }
+      ],
+      "why": "Retrain on a schedule matched to how fast the world moves, plus a trigger when monitored quality falls. Every retrain must pass the same eval gate as a new model."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Feedback loops",
+      "body": "A recommender trained on what it showed users learns to show more of the same, so the data it later trains on is biased by its own past output. Keep a small exploration share of random or diverse items to get unbiased data, and track diversity as well as clicks."
+    },
+    {
+      "type": "callout",
+      "tone": "tip",
+      "title": "Four layers of monitoring",
+      "body": "Watch the system (latency, errors, GPU and memory), the data (nulls, ranges, freshness, drift), the model (score distribution, delayed accuracy, calibration, per-segment metrics) and the business (conversion, complaints, revenue). A problem usually shows up first in the cheapest layer, so alert there, but judge impact in the last."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Accuracy cannot be computed live because labels are late. What do you monitor?",
+          "a": "Proxies: input feature distributions, the distribution of predicted scores, class rates, data quality checks, and downstream business metrics. Then compute true accuracy on a delayed cohort once labels arrive and recalibrate the proxy alerts."
+        },
+        {
+          "q": "How do you measure data drift?",
+          "a": "Compare a recent window with the training baseline per feature using population stability index, KS test, or divergence measures. As a rough convention a PSI under 0.1 is stable, 0.1 to 0.25 moderate, and above 0.25 a large shift. Always check whether the shift matters for the model's output."
+        },
+        {
+          "q": "What is training-serving skew and how do you prevent it?",
+          "a": "Features computed differently offline and online, for example different null handling or time windows. Prevent it with one shared feature definition, a feature store, logging served features for training, and tests that compare both paths."
+        },
+        {
+          "q": "What is point-in-time correctness?",
+          "a": "When building training rows, use only data that existed at the prediction time. Joining a value recorded after the event leaks the future and makes offline scores look better than production."
+        },
+        {
+          "q": "How would you monitor an LLM application?",
+          "a": "Log prompts, retrieved context, outputs, tokens, cost and latency. Track thumbs-down, retry and escalation rates, guardrail triggers, refusal rate and a sampled automatic judge score. Alert on shifts, and review a weekly sample by hand."
+        },
+        {
+          "q": "How do you roll back?",
+          "a": "Keep the previous model and config deployable, route through a flag or router so a switch takes seconds, version prompts and indexes alongside models, and pre-agree the metric thresholds that trigger an automatic rollback."
+        },
+        {
+          "q": "Why is a model registry useful?",
+          "a": "It gives each model a versioned identity linked to its data, code, metrics and approval state, supporting audit, reproducibility, promotion between stages and rollback."
+        },
+        {
+          "q": "You monitor 200 features and drift alerts fire daily. What do you do?",
+          "a": "With many tests some will fire by chance, and with millions of rows a KS test flags tiny, harmless shifts. Alert on effect size (PSI, a divergence) rather than p-values alone, rank features by importance to the model, group alerts, and page only when drift on important features coincides with a movement in the score distribution or a quality metric."
+        },
+        {
+          "q": "What belongs in the eval gate before a retrained model is promoted?",
+          "a": "A frozen test set plus a fresh recent slice, metrics per important segment and not only the average, a latency and cost check, a comparison against the current production model on the same inputs, and a check that no protected or critical slice regressed beyond a stated tolerance."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Data drift versus concept drift?",
+          "back": "Data drift: the inputs change. Concept drift: the right answer for the same input changes."
+        },
+        {
+          "front": "What is shadow deployment?",
+          "back": "Sending live traffic to a new model without using its answers, to compare safely."
+        },
+        {
+          "front": "What is training-serving skew?",
+          "back": "Features differ between training and production because they are computed differently."
+        },
+        {
+          "front": "Which drift needs labels to detect?",
+          "back": "Concept drift."
+        },
+        {
+          "front": "PSI rule of thumb?",
+          "back": "Below 0.1 stable, 0.1 to 0.25 moderate, above 0.25 significant shift."
+        }
+      ]
+    }
+  ]
+}

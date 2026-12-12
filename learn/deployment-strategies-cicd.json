@@ -1,0 +1,365 @@
+{
+  "title": "Deployment strategies and CI/CD",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 304,
+  "summary": "How code gets from a commit to production safely: the pipeline, then rolling, blue-green and canary releases, feature flags, and how to roll back and handle database changes.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "The goal is small, reversible changes",
+      "body": "Releases hurt when they are large, rare and hard to undo. Good delivery makes them **small, frequent and reversible**. Continuous integration merges and tests every change. Continuous delivery keeps the main branch always releasable. Continuous deployment goes one step further and ships every passing change automatically.\n\nThe interview question is usually: how would you release a risky change to a service with millions of users, and how do you get out if it goes wrong?"
+    },
+    {
+      "type": "diagram",
+      "heading": "A pipeline from commit to users",
+      "caption": "Each stage is a gate. A failure stops the line.",
+      "alt": "CI/CD pipeline",
+      "nodes": [
+        {
+          "id": "git",
+          "kind": "external",
+          "label": "Commit",
+          "sub": "pull request",
+          "x": 70,
+          "y": 170
+        },
+        {
+          "id": "ci",
+          "kind": "worker",
+          "label": "Build and test",
+          "sub": "unit, lint, scan",
+          "x": 260,
+          "y": 170
+        },
+        {
+          "id": "reg",
+          "kind": "blob",
+          "label": "Artifact store",
+          "sub": "immutable image",
+          "x": 450,
+          "y": 170
+        },
+        {
+          "id": "stg",
+          "kind": "service",
+          "label": "Staging",
+          "sub": "integration",
+          "x": 640,
+          "y": 70
+        },
+        {
+          "id": "can",
+          "kind": "service",
+          "label": "Canary",
+          "sub": "5 percent",
+          "x": 640,
+          "y": 170
+        },
+        {
+          "id": "prod",
+          "kind": "lb",
+          "label": "Production",
+          "sub": "everyone",
+          "x": 640,
+          "y": 280
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "git",
+          "to": "ci"
+        },
+        {
+          "id": "e2",
+          "from": "ci",
+          "to": "reg",
+          "label": "tag by sha"
+        },
+        {
+          "id": "e3",
+          "from": "reg",
+          "to": "stg",
+          "label": "deploy"
+        },
+        {
+          "id": "e4",
+          "from": "stg",
+          "to": "can",
+          "label": "pass"
+        },
+        {
+          "id": "e5",
+          "from": "can",
+          "to": "prod",
+          "label": "healthy"
+        }
+      ],
+      "steps": [
+        {
+          "title": "A change is proposed",
+          "text": "A pull request triggers the pipeline. Reviews and required checks protect the main branch.",
+          "nodes": [
+            "git",
+            "ci"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Build once",
+          "text": "The pipeline runs tests and security scans, then builds one immutable artifact tagged with the commit hash. The same artifact is promoted through every environment, never rebuilt.",
+          "nodes": [
+            "reg"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Prove it in staging",
+          "text": "The artifact is deployed to an environment that mirrors production for integration and smoke tests.",
+          "nodes": [
+            "stg"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Expose a small slice",
+          "text": "A canary takes a small share of real traffic. Automated checks compare its error rate and latency with the old version.",
+          "nodes": [
+            "can"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Promote or abort",
+          "text": "If the canary is healthy the rollout widens to everyone. If not, traffic returns to the old version in seconds.",
+          "nodes": [
+            "prod"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Release strategies compared",
+      "columns": [
+        "Strategy",
+        "How it works",
+        "Extra capacity",
+        "Rollback speed",
+        "Main risk"
+      ],
+      "rows": [
+        [
+          "**Recreate**",
+          "Stop old, start new",
+          "None",
+          "Slow, redeploy",
+          "Downtime"
+        ],
+        [
+          "**Rolling**",
+          "Replace instances a few at a time",
+          "Small surge",
+          "Moderate, roll forward or back",
+          "Two versions run together for a while"
+        ],
+        [
+          "**Blue-green**",
+          "Full second environment, flip traffic at once",
+          "Double",
+          "Seconds, flip back",
+          "Cost, and a sudden flip hits everyone"
+        ],
+        [
+          "**Canary**",
+          "Send a small, growing share to the new version",
+          "Small",
+          "Seconds, shift traffic back",
+          "Needs good metrics and traffic routing"
+        ],
+        [
+          "**Shadow**",
+          "Copy live traffic to the new version, discard its replies",
+          "Extra",
+          "Not applicable",
+          "Side effects must be suppressed"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Pick a strategy for a risky change",
+      "decision": "Releasing a new pricing engine to a busy service.",
+      "pick": "Canary",
+      "options": [
+        {
+          "name": "Blue-green",
+          "pros": "Instant switch and instant switch back. Easy to test the idle environment first.",
+          "cons": "Double the capacity during the release. All users move at once, so a subtle bug hits everyone."
+        },
+        {
+          "name": "Canary",
+          "pros": "Limits blast radius to a small share. Real traffic gives real signal.",
+          "cons": "Needs per-version metrics, weighted routing and time to observe. Rare bugs may not show in a small slice."
+        },
+        {
+          "name": "Rolling",
+          "pros": "Built into most orchestrators, no extra environment.",
+          "cons": "Rollback is another rollout. Mixed versions must be compatible."
+        }
+      ],
+      "why": "Canary limits damage while giving evidence from production. Pair it with automatic rollback when the error rate or latency crosses a threshold."
+    },
+    {
+      "type": "list",
+      "heading": "Feature flags separate deploy from release",
+      "items": [
+        "Code ships turned off. A flag then enables it for staff, 1 percent of users, then everyone, with no new deploy.",
+        "Turning a flag off is the fastest rollback, often faster than redeploying.",
+        "Flags also support experiments and gradual migrations, and **kill switches** for risky dependencies.",
+        "The cost is flag debt: old flags multiply code paths and combinations. Give each flag an owner and a removal date, and delete it once fully rolled out."
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Database changes break the clean rollback story",
+      "body": "Code can roll back in seconds, a dropped column cannot. Use the **expand and contract** pattern: first add the new column or table (compatible with old code), deploy code that writes both, backfill, switch reads, and only later remove the old structure. Every step must work with both the old and new application version."
+    },
+    {
+      "type": "table",
+      "heading": "Expand and contract for renaming a column",
+      "columns": [
+        "Step",
+        "Schema",
+        "Application",
+        "Safe to roll back?"
+      ],
+      "rows": [
+        [
+          "1. Expand",
+          "Add `full_name`, keep `name`",
+          "Old code unaffected",
+          "Yes"
+        ],
+        [
+          "2. Dual write",
+          "Both columns exist",
+          "New code writes both, still reads `name`",
+          "Yes"
+        ],
+        [
+          "3. Backfill",
+          "Copy `name` into `full_name` in batches",
+          "Unchanged",
+          "Yes"
+        ],
+        [
+          "4. Switch reads",
+          "Unchanged",
+          "Read `full_name`, still write both",
+          "Yes, switch back"
+        ],
+        [
+          "5. Contract",
+          "Drop `name` after one release of no readers",
+          "Stop writing `name`",
+          "No, restore from backup only"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Worked example: sizing a canary",
+      "body": "A service handles 2,000 requests per second and the canary takes 5 percent, so 100 requests per second. Over a 5 minute window that is 30,000 requests. The baseline error rate is 0.2 percent, so about 60 errors are expected; a bug that doubles it adds around 60 more. A threshold of 0.4 percent (120 errors) is well outside normal noise at this volume, so the canary can abort within minutes. For a rare path used by 1 request in 1,000, the canary sees only 30 such requests in the window, too few to judge, so run longer, raise the share, or use a synthetic test for that path."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How do you decide a canary is healthy?",
+          "a": "Compare it against the baseline on the same metrics: error ratio, latency percentiles, saturation and a key business metric. Use a fixed window and a threshold, or a statistical comparison. Automate the abort so a human does not need to be watching."
+        },
+        {
+          "q": "How do you keep two versions compatible during a rollout?",
+          "a": "Make API and schema changes backward compatible: add fields before using them, never change the meaning of a field, tolerate unknown fields. Ship the reader before the writer."
+        },
+        {
+          "q": "What is trunk-based development and why does it help?",
+          "a": "Everyone merges small changes to main at least daily, hiding unfinished work behind flags. It avoids long-lived branches and painful merges, and keeps releases frequent."
+        },
+        {
+          "q": "How would you roll back a bad release?",
+          "a": "First stop the bleeding: turn off the flag or shift traffic back to the previous artifact. Then investigate. Rolling forward with a fix is fine when it is faster and the change is not reversible, such as a migration."
+        },
+        {
+          "q": "What do you do about pipeline security?",
+          "a": "Protect secrets with a vault and short-lived credentials, pin dependencies, scan images and dependencies, sign artifacts, and require review for pipeline changes. The pipeline can reach production, so treat it as production."
+        },
+        {
+          "q": "Why build once and promote the same artifact?",
+          "a": "What you tested must be what you ship. Rebuilding per environment can pick up different dependencies and hide bugs. Configuration, not code, should differ by environment."
+        },
+        {
+          "q": "How does blue-green work with a database that both versions share?",
+          "a": "Both environments point at the same database, so schema changes must be backward compatible with the old version until the switch is final. Otherwise the instant flip back is not safe."
+        },
+        {
+          "q": "How do you deploy across several regions?",
+          "a": "Roll out one region at a time, starting with a small or low-traffic one, with a bake period and automatic checks between waves. Never push every region at once, so a bad release cannot take out the whole fleet."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Blue-green in one line?",
+          "back": "Two full environments, switch traffic from the old to the new, switch back to roll back."
+        },
+        {
+          "front": "Why is canary less risky than a big-bang release?",
+          "back": "Only a small share of users sees a bad version, and rollback is a traffic shift."
+        },
+        {
+          "front": "What does a feature flag decouple?",
+          "back": "Deploying code from releasing the feature."
+        },
+        {
+          "front": "What is expand and contract?",
+          "back": "Add new schema, migrate, then remove the old one, so every step works with both app versions."
+        }
+      ]
+    }
+  ]
+}

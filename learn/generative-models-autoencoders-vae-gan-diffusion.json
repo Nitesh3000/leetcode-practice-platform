@@ -1,0 +1,62 @@
+{
+  "title": "Generative models: autoencoders, VAE, GAN and diffusion",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 656,
+  "summary": "How models that are not language models create images and other data. Know what each family optimises, why GANs are unstable, what the VAE objective means, and the intuition behind diffusion.",
+  "blocks": [
+    {"type": "text", "heading": "The goal", "body": "A generative model learns the distribution of the data, `p(x)`, well enough to draw new samples from it. Discriminative models learn `p(y | x)` instead. Four families come up in interviews, and each one answers the question of how to learn a distribution that is too complicated to write down.\n\n- **Autoencoder**: compress and reconstruct. Useful for representations, not for sampling.\n- **VAE**: an autoencoder whose latent space is forced to be a smooth known distribution, so you can sample from it.\n- **GAN**: a generator and a critic that train against each other.\n- **Diffusion**: learn to remove noise step by step, then generate by denoising pure noise."},
+    {"type": "table", "heading": "The four families side by side", "columns": ["Family", "Training signal", "Sampling", "Main weakness"], "rows": [
+      ["**Autoencoder**", "Reconstruction error through a bottleneck", "Not designed for it: the latent space has gaps", "Cannot generate reliably"],
+      ["**VAE**", "ELBO: reconstruction plus KL to a prior", "One pass: draw z, decode", "Blurry samples from the pixel-wise likelihood"],
+      ["**GAN**", "Adversarial game between generator and discriminator", "One pass, very fast", "Unstable training, mode collapse, no likelihood"],
+      ["**Diffusion**", "Predict the noise added at a random step", "Many sequential denoising steps", "Slow sampling, many network evaluations"]
+    ]},
+    {"type": "diagram", "heading": "Diffusion: corrupt, learn to undo, then run it backward", "caption": "Training only ever asks the network one simple question: what noise was added?", "alt": "Diffusion training and sampling", "nodes": [
+      {"id": "x0", "kind": "db", "label": "Clean image", "x": 90, "y": 70},
+      {"id": "fw", "kind": "service", "label": "Add noise", "sub": "forward process", "x": 280, "y": 70},
+      {"id": "xt", "kind": "blob", "label": "Noisy image", "sub": "step t of T", "x": 470, "y": 70},
+      {"id": "net", "kind": "ml", "label": "Denoiser net", "sub": "often a U-Net", "x": 660, "y": 70},
+      {"id": "z", "kind": "external", "label": "Pure noise", "sub": "Gaussian", "x": 470, "y": 180},
+      {"id": "g", "kind": "client", "label": "New sample", "x": 660, "y": 180}
+    ], "edges": [
+      {"id": "e1", "from": "x0", "to": "fw"},
+      {"id": "e2", "from": "fw", "to": "xt", "label": "mix"},
+      {"id": "e3", "from": "xt", "to": "net", "label": "predict noise"},
+      {"id": "e4", "from": "z", "to": "fw", "label": "noise draw"},
+      {"id": "e5", "from": "z", "to": "net", "label": "start here"},
+      {"id": "e6", "from": "net", "to": "g", "label": "denoise T steps"}
+    ], "steps": [
+      {"title": "Corrupt real data gradually", "text": "Take a training image and a random step t. Blend it with Gaussian noise: at small t it is nearly clean, at large t it is almost pure noise.", "nodes": ["x0", "fw", "xt", "z"], "edges": ["e1", "e2", "e4"], "flow": ["e1", "e4", "e2"]},
+      {"title": "Train one network on every step", "text": "Feed the noisy image and t to the network and ask it to predict the noise that was added. The loss is a simple mean squared error. Training is stable because there is no opponent.", "nodes": ["net"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Generate from noise", "text": "To sample, start from pure Gaussian noise, which is the end state of the forward process.", "nodes": [], "edges": ["e5"], "flow": ["e5"]},
+      {"title": "Denoise step by step", "text": "At each step the network estimates the noise and a small amount is removed, moving from step T down to 0. A real image emerges. The cost is T network calls per sample.", "nodes": ["g"], "edges": ["e6"], "flow": ["e6"]}
+    ]},
+    {"type": "text", "heading": "VAE: what the objective means", "body": "The encoder does not output one latent point but a **distribution**, a mean and a variance. A latent `z` is sampled from it, and the decoder reconstructs the input. Sampling is made differentiable by the **reparameterisation trick**: `z = mu + sigma * eps` with `eps` drawn from a standard normal, so gradients flow through `mu` and `sigma`.\n\nThe loss is the negative **ELBO** (evidence lower bound): reconstruction error plus `KL(q(z|x) || p(z))`. The first term wants each input recovered. The second keeps the encoder's distributions close to a standard normal, so the latent space is smooth and any random draw decodes to something plausible. The two terms pull against each other, and weighting the KL term more gives a beta-VAE with more disentangled but blurrier results.\n\nA failure to know: **posterior collapse**, where a powerful decoder ignores `z` and the KL term goes to zero."},
+    {"type": "text", "heading": "GAN: a two player game", "body": "A **generator** maps random noise to a sample. A **discriminator** receives real and generated samples and learns to tell them apart. The generator is trained to fool it. At the ideal equilibrium the generator matches the data distribution and the discriminator outputs 0.5 everywhere.\n\nTraining is hard because two networks chase moving targets and there is no single loss that falls steadily. Typical failures:\n\n- **Mode collapse**: the generator produces a few convincing outputs and ignores the rest of the data.\n- **Vanishing gradients**: if the discriminator becomes too good, the generator gets almost no signal.\n- **Oscillation**: the two networks cycle instead of converging.\n\nCommon remedies are the non-saturating generator loss, the **Wasserstein loss** with a gradient penalty or spectral normalisation, balanced update ratios, and architectural care such as in StyleGAN."},
+    {"type": "tradeoff", "heading": "Choosing a family today", "decision": "Which generator to use for a new image or audio product.", "pick": "Latent diffusion", "options": [
+      {"name": "GAN", "pros": "One forward pass per sample, so real time generation, and sharp results on narrow domains such as faces.", "cons": "Training instability and mode collapse. Weak coverage of diverse data. Hard to condition on text."},
+      {"name": "VAE", "pros": "Stable training, a useful latent space, an explicit lower bound on likelihood.", "cons": "Samples are blurrier than GAN or diffusion output."},
+      {"name": "Latent diffusion", "pros": "Best quality and diversity, stable training, flexible text and image conditioning, and running in a compressed latent space cuts cost.", "cons": "Many sampling steps, so latency and compute are high unless distilled or sped up with fewer-step samplers."}
+    ], "why": "Latent diffusion runs diffusion not on pixels but in the latent space of a pretrained autoencoder, which is how systems such as Stable Diffusion keep compute manageable. Guidance (conditioning strength) trades diversity for fidelity to the prompt."},
+    {"type": "callout", "tone": "tip", "title": "How to compare generators", "body": "There is no single accuracy number. Use FID (Frechet Inception Distance, lower is better, compares feature statistics of real and generated sets), precision and recall for fidelity versus coverage, and human preference tests. Also check for memorisation of training examples."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Why can't a plain autoencoder generate new samples?", "a": "Nothing forces the latent space to be filled or smooth. Points between training codes may decode to garbage, and you do not know which region to sample. A VAE adds the KL term to fix exactly that."},
+      {"q": "Why are VAE samples blurry?", "a": "The reconstruction loss is typically a pixel-wise Gaussian likelihood, so when several outputs are plausible the best guess under squared error is their average. Averaging looks blurred. Adversarial or perceptual losses, or a stronger prior, reduce it."},
+      {"q": "What is mode collapse and how do you detect it?", "a": "The generator covers only a few modes of the data. You see repeated or near duplicate samples, low recall, and a discriminator loss that stalls. Fixes include Wasserstein loss, minibatch discrimination and larger or more varied batches."},
+      {"q": "Why is diffusion training more stable than GAN training?", "a": "It is plain regression on a fixed target, the added noise, with no adversary. The loss decreases steadily and means something."},
+      {"q": "How do you make diffusion sampling faster?", "a": "Use deterministic samplers such as DDIM with tens of steps instead of a thousand, distillation into few-step or one-step models, and work in a latent space instead of pixels."},
+      {"q": "What is classifier-free guidance?", "a": "Train the model with the condition sometimes dropped, then at sampling push the output away from the unconditional prediction toward the conditional one by a guidance scale. Higher scale follows the prompt more closely and reduces diversity."},
+      {"q": "Can you get exact likelihood from these models?", "a": "Not from GANs. VAEs and diffusion give a bound. Normalising flows give an exact likelihood by using invertible transforms, at the cost of architectural restrictions."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "What are the two terms of the VAE loss?", "back": "Reconstruction error and the KL divergence from the encoder distribution to the prior."},
+      {"front": "What is the reparameterisation trick?", "back": "Write z as mu + sigma * eps with eps from a standard normal, so gradients pass through mu and sigma."},
+      {"front": "What does a diffusion network predict?", "back": "The noise that was added to the input at a given step."},
+      {"front": "Name two GAN failure modes", "back": "Mode collapse and vanishing generator gradients, plus oscillating training."},
+      {"front": "What is latent diffusion?", "back": "Diffusion performed in the compressed latent space of an autoencoder, which lowers cost."},
+      {"front": "What does FID measure?", "back": "Distance between feature statistics of real and generated images. Lower is better."}
+    ]}
+  ]
+}

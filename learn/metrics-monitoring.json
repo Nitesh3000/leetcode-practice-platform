@@ -1,0 +1,389 @@
+{
+  "title": "Design a metrics and monitoring system",
+  "track": "System design",
+  "kind": "design",
+  "level": "Hard",
+  "position": 24,
+  "summary": "Collect numbers from thousands of machines, store them cheaply as time series, draw dashboards and fire alerts. Write volume, cardinality and downsampling decide the design.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Scope it",
+      "body": "Ask: how many machines and services, how many metrics each, how often is a point sampled, how long is data kept, how fast must an alert fire, and does it need to survive the failure of the thing it is monitoring. A monitoring system that goes down with production is worse than none.\n\nThe workload is the reverse of most systems: **writes are constant and huge, reads are small and bursty** (people looking at dashboards, alert rules running every minute). A time series database is built for exactly that."
+    },
+    {
+      "type": "calc",
+      "heading": "Write volume and storage",
+      "inputs": [
+        {
+          "id": "hosts",
+          "label": "Hosts",
+          "value": 10000
+        },
+        {
+          "id": "perhost",
+          "label": "Metrics per host",
+          "value": 500
+        },
+        {
+          "id": "interval",
+          "label": "Seconds between samples",
+          "value": 10
+        },
+        {
+          "id": "bpp",
+          "label": "Bytes per point after compression",
+          "value": 2
+        },
+        {
+          "id": "days",
+          "label": "Days of raw data kept",
+          "value": 15
+        }
+      ],
+      "outputs": [
+        {
+          "id": "series",
+          "label": "Active time series",
+          "formula": "hosts * perhost",
+          "fmt": "num",
+          "note": "Each unique metric name plus label set is one series."
+        },
+        {
+          "id": "pps",
+          "label": "Points written per second",
+          "formula": "series / interval",
+          "fmt": "num"
+        },
+        {
+          "label": "Raw storage for the retention",
+          "formula": "pps * 86400 * days * bpp",
+          "fmt": "bytes",
+          "note": "Time series compress very well because neighbouring values and timestamps are similar. Older data is kept at lower resolution."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "From a metric to a page at 3 a.m.",
+      "caption": "Press Play, or click the numbered dots to jump around.",
+      "alt": "Metrics monitoring pipeline",
+      "nodes": [
+        {
+          "id": "ag",
+          "kind": "client",
+          "label": "Agents",
+          "sub": "on every host",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "q",
+          "kind": "queue",
+          "label": "Metrics queue",
+          "sub": "buffer",
+          "x": 260,
+          "y": 150
+        },
+        {
+          "id": "w",
+          "kind": "worker",
+          "label": "Ingesters",
+          "x": 450,
+          "y": 150
+        },
+        {
+          "id": "ts",
+          "kind": "db",
+          "label": "Time series DB",
+          "x": 650,
+          "y": 150
+        },
+        {
+          "id": "dash",
+          "kind": "client",
+          "label": "Dashboards",
+          "x": 650,
+          "y": 40
+        },
+        {
+          "id": "al",
+          "kind": "service",
+          "label": "Alert rules",
+          "sub": "evaluated often",
+          "x": 450,
+          "y": 260
+        },
+        {
+          "id": "pg",
+          "kind": "external",
+          "label": "Pager or chat",
+          "x": 650,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "ag",
+          "to": "q",
+          "label": "push points"
+        },
+        {
+          "id": "e2",
+          "from": "q",
+          "to": "w"
+        },
+        {
+          "id": "e3",
+          "from": "w",
+          "to": "ts",
+          "label": "batch write"
+        },
+        {
+          "id": "e4",
+          "from": "dash",
+          "to": "ts",
+          "label": "query"
+        },
+        {
+          "id": "e5",
+          "from": "al",
+          "to": "ts",
+          "label": "evaluate"
+        },
+        {
+          "id": "e6",
+          "from": "al",
+          "to": "pg",
+          "label": "notify"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Agents collect on each host",
+          "text": "A small agent reads system and application numbers (CPU, request count, latency buckets) and sends them in batches. Batching cuts overhead, and the agent buffers locally if the network is down.",
+          "nodes": [
+            "ag",
+            "q"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "A queue absorbs bursts",
+          "text": "The queue decouples collection from storage. If the database is slow or restarting, points wait in the queue instead of being lost, and consumers read at their own pace.",
+          "nodes": [
+            "w"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Write in big batches",
+          "text": "Ingesters group points by series and write them in large sequential chunks. Time series stores are fast because they append in time order and compress runs of similar values.",
+          "nodes": [
+            "ts"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Dashboards read recent data",
+          "text": "A dashboard asks for a metric over a time range, aggregated across hosts. Recent data is served from memory or fast disk. Long ranges use pre-aggregated lower resolution data.",
+          "nodes": [
+            "dash"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Alerts watch the same data",
+          "text": "The rule engine runs queries on a schedule, such as error rate above 5 percent for 5 minutes, and sends a notification when a rule holds. The 'for 5 minutes' part prevents pages from a single blip.",
+          "nodes": [
+            "al",
+            "pg"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Push or pull collection",
+      "decision": "Do the agents send metrics to the system, or does the system fetch them?",
+      "pick": "Pull for services, push for short lived jobs",
+      "options": [
+        {
+          "name": "Pull (scrape)",
+          "pros": "Central control of what is scraped and how often. A failed scrape is itself a health signal. Easy to run by hand and debug.",
+          "cons": "Needs service discovery and network access to every target. Short lived jobs may finish before being scraped."
+        },
+        {
+          "name": "Push",
+          "pros": "Works through firewalls and for batch jobs. Easy to scale writers independently.",
+          "cons": "A misbehaving client can flood the system. Silence is ambiguous: dead or just quiet?"
+        }
+      ],
+      "why": "Both are used in practice. Pull gives you 'is it up' for free. Short lived jobs push to an intermediary that is then scraped."
+    },
+    {
+      "type": "table",
+      "heading": "Downsampling and retention",
+      "columns": [
+        "Age",
+        "Resolution kept",
+        "Why"
+      ],
+      "rows": [
+        [
+          "Up to 15 days",
+          "Full, every 10 seconds",
+          "Debugging a recent incident needs detail"
+        ],
+        [
+          "15 days to 3 months",
+          "1 minute averages with min and max",
+          "Trends and capacity planning"
+        ],
+        [
+          "3 months to 2 years",
+          "1 hour rollups",
+          "Year over year comparisons at a small size"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Cardinality kills time series databases",
+      "body": "Every distinct combination of labels is a new series. Putting a user id, request id or full URL in a label can create millions of series and exhaust memory. Keep labels to small bounded sets (service, region, status class) and put high cardinality detail in logs or traces."
+    },
+    {
+      "type": "table",
+      "heading": "Metric types and how to read them",
+      "columns": [
+        "Type",
+        "Meaning",
+        "Query it with",
+        "Pitfall"
+      ],
+      "rows": [
+        [
+          "Counter",
+          "A total that only rises, such as requests served",
+          "Per-second rate over a window",
+          "A process restart resets it to zero, so rate functions must handle the drop"
+        ],
+        [
+          "Gauge",
+          "A value that goes up and down, such as memory in use",
+          "Current value, average or max",
+          "A spike between two samples is invisible"
+        ],
+        [
+          "Histogram",
+          "Counts of observations in buckets, such as latency",
+          "Percentile estimated from buckets",
+          "Bucket edges set the precision, so choose them around your target"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Cardinality in numbers",
+      "body": "One metric, `http_requests_total`, with labels service (50 values), endpoint (20), status class (5) and pod (200) creates up to 50 * 20 * 5 * 200 = 1,000,000 series. That is already heavy, and most combinations are not used, so real counts are lower. Adding a user id label with 1 million users would multiply it to a trillion. Each active series costs memory for its index entry and recent points, commonly a few kilobytes, so 5 million series need tens of gigabytes spread over the shards. Drop high-cardinality labels at ingestion and report the offender to its owning team."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How do you avoid alert fatigue?",
+          "a": "Alert on symptoms users feel (error rate, latency) rather than every cause, require the condition to hold for a period, group related alerts into one notification, route by severity, and give every alert a runbook. Page only for what needs a human now."
+        },
+        {
+          "q": "Who monitors the monitor?",
+          "a": "Run a separate, small, independent watchdog. A rule that should always fire (a heartbeat) goes to an outside service, and if the heartbeat stops, that outside service pages. Keep monitoring off the same failure domain as production."
+        },
+        {
+          "q": "Why use percentiles and not averages for latency?",
+          "a": "Averages hide the slow tail. Record histograms, then compute the 50th, 95th and 99th percentile. Never average percentiles across hosts, merge the histograms first."
+        },
+        {
+          "q": "How do you scale the database?",
+          "a": "Shard by series (hash of metric name and labels) so each series lives on one shard and writes spread evenly. Replicate shards for durability, and send queries to all shards and merge results."
+        },
+        {
+          "q": "What if a data point arrives late?",
+          "a": "Accept writes into a recent window, and drop or fix up anything older. Alert rules should use a short delay so they do not evaluate a window that is still filling."
+        },
+        {
+          "q": "How do you handle a metric storm after an incident?",
+          "a": "Rate limit and sample at the edge, apply per tenant quotas, and drop the lowest priority series first. The queue buffers short bursts."
+        },
+        {
+          "q": "How do alert rules run reliably?",
+          "a": "A rule evaluator queries the store every minute. Run two evaluators for availability and deduplicate notifications downstream, so a failure of one does not silence alerts and a pair does not page twice. Missing data must be a defined state: for 'no data' an alert should fire for critical services, not stay silent."
+        },
+        {
+          "q": "How do you keep dashboards fast over a year of data?",
+          "a": "Query the rollup tier that matches the time range, so a one year chart reads hourly points (about 8,760 per series) instead of three million raw ones. Precompute expensive recurring queries as recording rules."
+        },
+        {
+          "q": "How do you define an alert from a service level objective?",
+          "a": "With a 99.9 percent target over 30 days the error budget is 0.1 percent, about 43 minutes of full outage. Alert on how fast the budget is being burned, for example paging when the error rate would use the whole budget in a few hours, and file a ticket for a slow burn."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What is a time series in this context?",
+          "back": "One metric name plus one specific set of label values, with a point per time step."
+        },
+        {
+          "front": "Why is cardinality dangerous?",
+          "back": "Each label combination is a new series, so unbounded values like user ids can blow up memory."
+        },
+        {
+          "front": "Why a queue between agents and storage?",
+          "back": "It absorbs bursts and outages so points are not lost when storage is slow."
+        },
+        {
+          "front": "Why downsample old data?",
+          "back": "Old data is read less and at coarse detail, so rollups cut storage by a large factor."
+        },
+        {
+          "front": "Why alert with a duration like 'for 5 minutes'?",
+          "back": "To avoid paging on a single spike."
+        }
+      ]
+    }
+  ]
+}

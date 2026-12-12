@@ -1,0 +1,78 @@
+{
+  "title": "Design an ML feature store and training pipeline",
+  "track": "System design",
+  "kind": "design",
+  "level": "Hard",
+  "position": 615,
+  "summary": "Compute features once, use them for training and live prediction, and retrain safely. The central problem is keeping what the model saw in training identical to what it sees in production.",
+  "blocks": [
+    {"type": "text", "heading": "The problem to name first", "body": "Teams repeat the same feature code in a notebook for training and in a service for serving. The two drift apart and the model quietly degrades. This is **training-serving skew**. A feature store exists to define each feature once and serve it two ways: in bulk for training and by key in milliseconds for prediction.\n\nAssumptions: tens of millions of entities (users, items), a few hundred features, online lookups under **10 ms**, models retrained daily or when quality drops, and several teams sharing features."},
+    {"type": "calc", "heading": "Sizing the online store", "inputs": [
+      {"id": "ent", "label": "Entities (users and items)", "value": 50000000},
+      {"id": "feat", "label": "Features per entity", "value": 200},
+      {"id": "fb", "label": "Bytes per feature value", "value": 8},
+      {"id": "rps", "label": "Predictions per second", "value": 20000},
+      {"id": "lookups", "label": "Entities looked up per prediction", "value": 3}
+    ], "outputs": [
+      {"label": "Online store size", "formula": "ent * feat * fb", "fmt": "bytes", "note": "Only the latest value per entity is kept online, so this is small enough for an in-memory or SSD key-value store."},
+      {"label": "Key lookups per second", "formula": "rps * lookups", "fmt": "num", "note": "Fetch all of an entity's features in one read, not one read per feature."}
+    ]},
+    {"type": "diagram", "heading": "One definition, two stores", "caption": "The same feature logic feeds the offline store for training and the online store for serving.", "alt": "Feature store and training pipeline", "nodes": [
+      {"id": "ev", "kind": "queue", "label": "Event stream", "sub": "clicks, orders", "x": 70, "y": 160},
+      {"id": "bt", "kind": "worker", "label": "Batch pipeline", "sub": "daily features", "x": 250, "y": 60},
+      {"id": "st", "kind": "worker", "label": "Stream job", "sub": "fresh features", "x": 250, "y": 260},
+      {"id": "off", "kind": "db", "label": "Offline store", "sub": "history by time", "x": 430, "y": 60},
+      {"id": "on", "kind": "cache", "label": "Online store", "sub": "latest by key", "x": 430, "y": 260},
+      {"id": "tr", "kind": "ml", "label": "Training job", "sub": "point in time", "x": 610, "y": 60},
+      {"id": "reg", "kind": "blob", "label": "Model registry", "sub": "versions", "x": 790, "y": 60},
+      {"id": "sv", "kind": "ml", "label": "Model server", "sub": "predict", "x": 610, "y": 260}
+    ], "edges": [
+      {"id": "e1", "from": "ev", "to": "bt"},
+      {"id": "e2", "from": "ev", "to": "st"},
+      {"id": "e3", "from": "bt", "to": "off", "label": "history"},
+      {"id": "e4", "from": "st", "to": "on", "label": "latest"},
+      {"id": "e5", "from": "bt", "to": "on", "label": "load"},
+      {"id": "e6", "from": "off", "to": "tr", "label": "training set"},
+      {"id": "e7", "from": "tr", "to": "reg", "label": "model"},
+      {"id": "e8", "from": "reg", "to": "sv", "label": "deploy"},
+      {"id": "e9", "from": "on", "to": "sv", "label": "features"}
+    ], "steps": [
+      {"title": "Raw events feed two pipelines", "text": "User and item events flow to a batch job for heavy aggregates (spend over 30 days) and to a stream job for fresh ones (clicks in the last 5 minutes).", "nodes": ["ev", "bt", "st"], "edges": ["e1", "e2"], "flow": ["e1", "e2"]},
+      {"title": "The offline store keeps history", "text": "Every feature value is stored with the time it became valid. History is what lets training rebuild what was known at any past moment.", "nodes": ["off"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "The online store keeps the latest", "text": "Fresh values are written to a low latency key-value store keyed by entity. The batch job also loads its results there, so one feature has one definition feeding both stores.", "nodes": ["on"], "edges": ["e4", "e5"], "flow": ["e4", "e5"]},
+      {"title": "Training reads point-in-time data", "text": "For each labelled example the job joins feature values as they were at that example's event time, never later values. This prevents leakage from the future.", "nodes": ["tr"], "edges": ["e6"], "flow": ["e6"]},
+      {"title": "Models are versioned in a registry", "text": "The trained model is saved with its feature list, data version, metrics and code version. Promotion to production is a deliberate step after evaluation.", "nodes": ["reg"], "edges": ["e7"], "flow": ["e7"]},
+      {"title": "Serving reads the online store", "text": "At prediction time the server fetches the entity's features by key, applies the same transforms, and scores. It uses the model version the registry marked live.", "nodes": ["sv"], "edges": ["e8", "e9"], "flow": ["e8", "e9"]}
+    ]},
+    {"type": "table", "heading": "Offline against online", "columns": ["Property", "Offline store", "Online store"], "rows": [
+      ["Purpose", "Build training sets", "Serve live predictions"],
+      ["Access", "Large scans and joins", "Single key lookup"],
+      ["Latency goal", "Minutes to hours", "Under 10 ms"],
+      ["History", "Full, with timestamps", "Latest value only"],
+      ["Typical tech", "Data warehouse or lake tables", "Key-value store or cache"]
+    ]},
+    {"type": "tradeoff", "heading": "Feature freshness", "decision": "How fresh does each feature need to be?", "pick": "Choose per feature", "options": [
+      {"name": "Batch (daily)", "pros": "Cheap, simple, easy to backfill and test.", "cons": "Stale for fast-changing signals."},
+      {"name": "Streaming (seconds)", "pros": "Captures recent behaviour, such as clicks in the last minute.", "cons": "Harder to run and to keep identical to the batch definition."},
+      {"name": "Computed at request time", "pros": "Always current, using values in the request itself.", "cons": "Adds to latency and cannot be reproduced offline unless logged."}
+    ], "why": "Start with batch for stable features and add streaming only where freshness measurably improves the model. Log the exact feature values used for each prediction, which makes training data and debugging reliable."},
+    {"type": "callout", "tone": "warn", "title": "Leakage through time", "body": "A normal join that picks the latest feature value gives training examples information from after the label event, so offline metrics look great and production disappoints. Always join as of the example's timestamp."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "What is training-serving skew and how do you prevent it?", "a": "A difference between the features used in training and in serving, from duplicated code, different data or different freshness. Prevent it with one feature definition and shared transform code, and by logging served features and comparing their distributions to the training set."},
+      {"q": "What is point-in-time correctness?", "a": "Each training row uses feature values known at its own timestamp, not later ones. The offline store keeps value history and the join is an as-of join."},
+      {"q": "How do you decide when to retrain?", "a": "On a schedule, and on triggers: drift in input distributions, a drop in online metrics, or a large change in data. Gate deploys on evaluation against a holdout and against the current model."},
+      {"q": "How do you roll out a new model safely?", "a": "Shadow mode first, scoring live traffic without acting, then a small canary share, then ramp up, with automatic rollback on metric regression. The registry makes rollback one step."},
+      {"q": "How do you handle a feature that is missing online?", "a": "Return a defined default plus a missing indicator, using the same imputation as training. Alert if the missing rate rises, since it often signals a broken pipeline."},
+      {"q": "How do you detect drift?", "a": "Compare live feature distributions with the training distribution using a statistic such as the population stability index or a distance test, and monitor prediction distribution and delayed label metrics."},
+      {"q": "How do you make training reproducible?", "a": "Version the code, the feature definitions, the dataset snapshot and the random seed together, and record them with the model in the registry."},
+      {"q": "Do you always need a feature store?", "a": "No. With one model and a few features, a shared library and a table may do. The store pays off with many models, many teams and real-time features."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "What problem does a feature store mainly solve?", "back": "Training-serving skew, by defining each feature once and serving it offline and online."},
+      {"front": "What does the online store hold?", "back": "The latest value of each feature per entity, for millisecond lookups."},
+      {"front": "What is an as-of join?", "back": "A join that picks feature values valid at the example's timestamp, preventing future leakage."},
+      {"front": "What belongs in a model registry entry?", "back": "Model version, code and data version, feature list and evaluation metrics."},
+      {"front": "How do you test a model on live traffic without risk?", "back": "Shadow mode, then a small canary."}
+    ]}
+  ]
+}

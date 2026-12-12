@@ -1,0 +1,390 @@
+{
+ "title": "Design a news feed",
+ "track": "System design",
+ "kind": "design",
+ "level": "Hard",
+ "position": 12,
+ "summary": "Show each user a fast, ranked timeline of posts from people they follow. The core question is whether to build feeds when posts are written or when they are read, and what to do about celebrities.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "Clarify the product",
+   "body": "Ask what is in the feed (posts from followed accounts, ads, suggestions), whether it is chronological or ranked, how many accounts a user follows, how fresh it must be, and whether media is included.\n\nAssumptions: **300 million daily users**, each opens the feed about **10 times a day**, posts are created about **100 million a day**, an average user follows a few hundred accounts, and a few celebrities have **tens of millions of followers**. Reads dominate writes by a wide margin."
+  },
+  {
+   "type": "calc",
+   "heading": "Back-of-envelope numbers",
+   "inputs": [
+    {
+     "id": "dau",
+     "label": "Daily active users",
+     "value": 300000000
+    },
+    {
+     "id": "opens",
+     "label": "Feed loads per user per day",
+     "value": 10
+    },
+    {
+     "id": "posts",
+     "label": "New posts per day",
+     "value": 100000000
+    },
+    {
+     "id": "fol",
+     "label": "Average followers per author",
+     "value": 200
+    },
+    {
+     "id": "entry",
+     "label": "Bytes per feed entry (ids only)",
+     "value": 24
+    }
+   ],
+   "outputs": [
+    {
+     "id": "reads",
+     "label": "Feed reads per second",
+     "formula": "dau * opens / 86400",
+     "fmt": "num",
+     "note": "Peak is a few times higher, which is why feeds must be precomputed or heavily cached."
+    },
+    {
+     "label": "Posts written per second",
+     "formula": "posts / 86400",
+     "fmt": "num"
+    },
+    {
+     "id": "fan",
+     "label": "Feed inserts per day with fan-out on write",
+     "formula": "posts * fol",
+     "fmt": "num",
+     "note": "20 billion list inserts a day is fine for an in-memory list store, which is why push works for ordinary accounts."
+    },
+    {
+     "label": "Feed storage per day of inserts",
+     "formula": "fan * entry",
+     "fmt": "bytes",
+     "note": "Store ids only and cap each feed to a few hundred entries, so total memory stays bounded."
+    }
+   ]
+  },
+  {
+   "type": "diagram",
+   "heading": "Fan-out on write",
+   "caption": "Press Play, or click the numbered dots to jump around.",
+   "alt": "News feed fan-out architecture",
+   "nodes": [
+    {
+     "id": "u",
+     "kind": "client",
+     "label": "Author",
+     "x": 70,
+     "y": 150
+    },
+    {
+     "id": "post",
+     "kind": "service",
+     "label": "Post service",
+     "x": 250,
+     "y": 150
+    },
+    {
+     "id": "pdb",
+     "kind": "db",
+     "label": "Post store",
+     "x": 250,
+     "y": 270
+    },
+    {
+     "id": "graph",
+     "kind": "db",
+     "label": "Follow graph",
+     "sub": "who follows whom",
+     "x": 430,
+     "y": 60
+    },
+    {
+     "id": "q",
+     "kind": "queue",
+     "label": "Fan-out queue",
+     "x": 430,
+     "y": 150
+    },
+    {
+     "id": "fw",
+     "kind": "worker",
+     "label": "Fan-out workers",
+     "x": 640,
+     "y": 150
+    },
+    {
+     "id": "feed",
+     "kind": "cache",
+     "label": "Feed cache",
+     "sub": "list per user",
+     "x": 640,
+     "y": 270
+    },
+    {
+     "id": "reader",
+     "kind": "client",
+     "label": "Reader",
+     "x": 430,
+     "y": 270
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "u",
+     "to": "post",
+     "label": "new post"
+    },
+    {
+     "id": "e2",
+     "from": "post",
+     "to": "pdb",
+     "label": "save"
+    },
+    {
+     "id": "e3",
+     "from": "post",
+     "to": "q",
+     "label": "publish"
+    },
+    {
+     "id": "e4",
+     "from": "q",
+     "to": "fw"
+    },
+    {
+     "id": "e5",
+     "from": "fw",
+     "to": "graph",
+     "label": "followers?"
+    },
+    {
+     "id": "e6",
+     "from": "fw",
+     "to": "feed",
+     "label": "prepend id"
+    },
+    {
+     "id": "e7",
+     "from": "reader",
+     "to": "feed",
+     "label": "read feed"
+    }
+   ],
+   "steps": [
+    {
+     "title": "A post is saved first",
+     "text": "The post service writes the post to durable storage. That is the source of truth; every feed holds only post ids.",
+     "nodes": [
+      "u",
+      "post",
+      "pdb"
+     ],
+     "edges": [
+      "e1",
+      "e2"
+     ],
+     "flow": [
+      "e1",
+      "e2"
+     ]
+    },
+    {
+     "title": "Fan-out is asynchronous",
+     "text": "The author does not wait for followers' feeds to update. The post is published to a queue so that a slow fan-out never slows down posting.",
+     "nodes": [
+      "q",
+      "fw"
+     ],
+     "edges": [
+      "e3",
+      "e4"
+     ],
+     "flow": [
+      "e3",
+      "e4"
+     ]
+    },
+    {
+     "title": "Look up the followers",
+     "text": "A worker reads the author's follower list from the graph store, in batches for large lists.",
+     "nodes": [
+      "graph"
+     ],
+     "edges": [
+      "e5"
+     ],
+     "flow": [
+      "e5"
+     ]
+    },
+    {
+     "title": "Prepend to each follower's feed",
+     "text": "The worker pushes the post id onto a capped list in every follower's feed cache. Work happens now so that reads are cheap later.",
+     "nodes": [
+      "feed"
+     ],
+     "edges": [
+      "e6"
+     ],
+     "flow": [
+      "e6"
+     ]
+    },
+    {
+     "title": "Reading is one lookup",
+     "text": "When a reader opens the app, the feed service fetches their id list from the cache, loads the posts, ranks them and returns a page. No joins, no scanning of followed accounts.",
+     "nodes": [
+      "reader"
+     ],
+     "edges": [
+      "e7"
+     ],
+     "flow": [
+      "e7"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "tradeoff",
+   "heading": "Push, pull or both",
+   "decision": "When should the work of assembling a feed be done?",
+   "pick": "Hybrid",
+   "options": [
+    {
+     "name": "Fan-out on write (push)",
+     "pros": "Reads are one cache lookup. Great for the common case of many readers per post.",
+     "cons": "A celebrity post means tens of millions of writes, much of it wasted on inactive users."
+    },
+    {
+     "name": "Fan-out on read (pull)",
+     "pros": "Cheap writes, always fresh, no work for inactive users.",
+     "cons": "Each feed load queries hundreds of authors and merges them. Slow at scale."
+    },
+    {
+     "name": "Hybrid",
+     "pros": "Push for normal accounts, pull for celebrities, merge at read time.",
+     "cons": "Two code paths and a threshold to maintain."
+    }
+   ],
+   "why": "Mark accounts above a follower threshold as celebrities. Their posts are not pushed; at read time the feed service merges the precomputed list with the latest posts of the celebrities that user follows."
+  },
+  {
+   "type": "text",
+   "heading": "Worked example: where the threshold lands",
+   "body": "Suppose the celebrity threshold is 1 million followers. An ordinary author with 200 followers posts once: that is 200 list inserts, done in milliseconds by the workers. A celebrity with 50 million followers who posts 5 times a day would cause **250 million inserts a day**, and most of those users will not open the app before the post is buried.\n\nWith the hybrid, the celebrity's posts are written once to the post store. A reader who follows 5 celebrities does 5 small lookups for recent posts (cached, since the same few authors are read by everyone) and merges them with their precomputed list. The read gets a little more work; the write path stays bounded."
+  },
+  {
+   "type": "table",
+   "heading": "Parts of the feed pipeline",
+   "columns": [
+    "Stage",
+    "Job",
+    "Typical store"
+   ],
+   "rows": [
+    [
+     "Candidate generation",
+     "Collect post ids from the feed list plus pulled celebrity posts",
+     "In-memory lists, post store"
+    ],
+    [
+     "Ranking",
+     "Score by recency, relationship, predicted engagement",
+     "Model service with features from a feature store"
+    ],
+    [
+     "Hydration",
+     "Fetch post text, author, counts, media links for the page",
+     "Post cache then database"
+    ],
+    [
+     "Filtering",
+     "Remove blocked, muted, deleted, already seen",
+     "Per-user sets, tombstones"
+    ]
+   ]
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Common mistake",
+   "body": "Storing full post bodies in every feed. Store ids, hydrate when reading, and a deleted or edited post changes in one place. Also cap feed length, since nobody scrolls through ten thousand items."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-up questions you should expect",
+   "items": [
+    {
+     "q": "How do you handle a celebrity with 50 million followers?",
+     "a": "Do not push their posts. Followers pull the celebrity's recent posts at read time and merge them into the precomputed list. The celebrity's recent posts are few and hot, so they sit in a cache."
+    },
+    {
+     "q": "What happens to inactive users?",
+     "a": "Skip fan-out for users who have not opened the app for weeks and rebuild their feed on their next visit by pulling. This removes a large part of the write load."
+    },
+    {
+     "q": "How do you paginate?",
+     "a": "Use a cursor, such as the last post id or score seen, not an offset. New posts arriving at the top would otherwise shift pages and cause repeats."
+    },
+    {
+     "q": "How do you keep the feed fresh without refreshing constantly?",
+     "a": "Show the cached list immediately, then check for newer items on open and let the client poll or receive a lightweight signal that new posts exist."
+    },
+    {
+     "q": "How does ranking fit in?",
+     "a": "Pull a few hundred candidates cheaply, then score them with a model and return the top page. Ranking runs at read time because the score depends on the viewer and the current moment."
+    },
+    {
+     "q": "What happens when a user unfollows someone or a post is deleted?",
+     "a": "Filter at read time using the follow set and a deleted marker. Removing the entries lazily from stored lists is cheaper than rewriting every list at once."
+    },
+    {
+     "q": "Where do likes and comment counts come from?",
+     "a": "A separate counter service, cached, and updated asynchronously. Counts on a feed can be slightly stale without anyone noticing."
+    },
+    {
+     "q": "How do you shard the feed cache?",
+     "a": "By user id, so one feed read touches one node. Replicate each shard, and rebuild a lost feed from the follow graph and post store."
+    },
+    {
+     "q": "A user posts and refreshes. Why might they not see their own post, and how do you fix it?",
+     "a": "Fan-out is asynchronous, so the author's own feed may not be updated yet, and a replica may lag. Insert the new post id into the author's own feed synchronously, or have the client show it locally until the feed catches up."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "What does fan-out on write mean?",
+     "back": "When a post is created, push its id into every follower's precomputed feed."
+    },
+    {
+     "front": "Why is the celebrity case special?",
+     "back": "Pushing one post to tens of millions of feeds is huge and mostly wasted, so pull their posts at read time."
+    },
+    {
+     "front": "What does a feed store per entry?",
+     "back": "Just the post id (and maybe a score), not the post body."
+    },
+    {
+     "front": "Offset or cursor pagination for feeds?",
+     "back": "Cursor, because new items shift offsets and create duplicates."
+    },
+    {
+     "front": "Why is fan-out done through a queue?",
+     "back": "So posting returns quickly and fan-out can be retried and scaled separately."
+    }
+   ]
+  }
+ ]
+}

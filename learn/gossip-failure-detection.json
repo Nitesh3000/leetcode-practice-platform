@@ -1,0 +1,82 @@
+{
+  "title": "Gossip protocols and failure detection",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 311,
+  "summary": "How large clusters learn who is alive and share state without a central coordinator: epidemic spreading, heartbeats and timeouts, SWIM-style probing and the phi accrual detector.",
+  "blocks": [
+    {"type": "text", "heading": "Two linked problems", "body": "In a cluster of hundreds or thousands of nodes you need to know **who is alive** (failure detection) and to spread **small pieces of shared state** such as membership, ring tokens or schema versions (dissemination). A central registry is a single point of failure and a bottleneck. **Gossip** has each node periodically tell a few random peers what it knows, much like a rumour spreading.\n\nThe interview angle: why this scales, what it guarantees (eventual, probabilistic) and why failure detection can never be perfect."},
+    {"type": "diagram", "heading": "Rumour spreading", "caption": "Each round, every informed node picks a random peer and shares the update.", "alt": "Gossip dissemination rounds", "nodes": [
+      {"id": "a", "kind": "service", "label": "Node A", "sub": "learns update", "x": 100, "y": 170},
+      {"id": "b", "kind": "service", "label": "Node B", "x": 290, "y": 70},
+      {"id": "c", "kind": "service", "label": "Node C", "x": 290, "y": 270},
+      {"id": "d", "kind": "service", "label": "Node D", "x": 500, "y": 70},
+      {"id": "e", "kind": "service", "label": "Node E", "x": 500, "y": 270},
+      {"id": "f", "kind": "service", "label": "Node F", "x": 700, "y": 170}
+    ], "edges": [
+      {"id": "g1", "from": "a", "to": "b", "label": "round 1"},
+      {"id": "g2", "from": "b", "to": "d", "label": "round 2"},
+      {"id": "g3", "from": "a", "to": "c", "label": "round 2"},
+      {"id": "g4", "from": "c", "to": "e", "label": "round 3"},
+      {"id": "g5", "from": "d", "to": "f", "label": "round 3"}
+    ], "steps": [
+      {"title": "One node learns something", "text": "Node A sees a change, for example a new member joined. Only A knows.", "nodes": ["a"], "edges": [], "focus": ["a"]},
+      {"title": "Round 1: tell a random peer", "text": "A picks a random node, B, and sends the update. Now 2 nodes know.", "nodes": ["b"], "edges": ["g1"], "flow": ["g1"]},
+      {"title": "Round 2: both spread it", "text": "A and B each pick a new random peer. Now 4 nodes know. The number of informed nodes roughly doubles each round.", "nodes": ["c", "d"], "edges": ["g2", "g3"], "flow": ["g2", "g3"]},
+      {"title": "Round 3: nearly everyone", "text": "Doubling continues until the cluster is covered, in about log2(N) rounds, even if some messages are lost.", "nodes": ["e", "f"], "edges": ["g4", "g5"], "flow": ["g4", "g5"]}
+    ]},
+    {"type": "calc", "heading": "Why gossip scales", "inputs": [
+      {"id": "n", "label": "Cluster size", "value": 1000},
+      {"id": "interval", "label": "Gossip interval", "value": 1, "unit": "seconds"},
+      {"id": "fan", "label": "Peers contacted per round", "value": 3}
+    ], "outputs": [
+      {"label": "Rounds to reach everyone, fanout 1 (log2 N)", "formula": "10", "fmt": "num", "note": "About log2(1000), a little under 10 rounds. With fanout 3 it is about log4(1000), roughly 5. Plan for a couple of extra rounds for stragglers."},
+      {"label": "Messages per node per second", "formula": "fan / interval", "fmt": "num", "note": "Per-node load is constant and does not grow with cluster size."},
+      {"label": "Cluster-wide messages per second", "formula": "n * fan / interval", "fmt": "num"}
+    ]},
+    {"type": "table", "heading": "Ways to detect a dead node", "columns": ["Approach", "How it works", "Problem"], "rows": [
+      ["**Central heartbeat**", "Everyone pings a monitor, or the monitor pings everyone", "Monitor is a bottleneck and single point of failure"],
+      ["**All-to-all heartbeats**", "Every node pings every other", "N squared messages, does not scale"],
+      ["**Gossip heartbeats**", "Each node's counter is spread by gossip. A stale counter means suspect", "Detection time grows slowly with size, tuning needed"],
+      ["**SWIM probing**", "Ping one random peer per round. If no answer, ask k others to ping it indirectly", "Needs a suspicion phase to cut false positives"]
+    ]},
+    {"type": "diagram", "heading": "SWIM: ping, indirect ping, suspect", "caption": "Asking others before declaring death avoids blaming a node for a bad link.", "alt": "SWIM failure detection", "nodes": [
+      {"id": "p", "kind": "service", "label": "Prober P", "x": 100, "y": 170},
+      {"id": "t", "kind": "service", "label": "Target T", "sub": "slow or dead?", "x": 440, "y": 70},
+      {"id": "h1", "kind": "service", "label": "Helper H1", "x": 300, "y": 280},
+      {"id": "h2", "kind": "service", "label": "Helper H2", "x": 600, "y": 280}
+    ], "edges": [
+      {"id": "s1", "from": "p", "to": "t", "label": "1. ping"},
+      {"id": "s2", "from": "p", "to": "h1", "label": "2. ping T for me"},
+      {"id": "s3", "from": "h1", "to": "t", "label": "3. indirect"},
+      {"id": "s4", "from": "h2", "to": "t", "label": "3. indirect"}
+    ], "steps": [
+      {"title": "Direct ping", "text": "Each round, P pings one random member, T, and waits a short time for an ack.", "nodes": ["p", "t"], "edges": ["s1"], "flow": ["s1"]},
+      {"title": "No ack, ask helpers", "text": "The link from P to T may be the broken part. P asks k other nodes to ping T on its behalf.", "nodes": ["h1", "h2"], "edges": ["s2"], "flow": ["s2"]},
+      {"title": "Indirect probes", "text": "If any helper gets an ack from T, T is alive and P was just unlucky.", "nodes": [], "edges": ["s3", "s4"], "flow": ["s3", "s4"]},
+      {"title": "Suspect, then declare dead", "text": "If nobody hears from T, it is marked suspected, and gossiped as such. T gets a window to refute it by announcing it is alive. Only after that is it declared dead and removed.", "nodes": [], "edges": [], "focus": ["t"]}
+    ]},
+    {"type": "callout", "tone": "idea", "title": "Failure detection is only ever a guess", "body": "In an asynchronous network you cannot tell a crashed node from a slow one. Every detector trades **speed against false positives**: a short timeout finds real failures fast but wrongly kills busy nodes, a long timeout is accurate but slow. The phi accrual detector (used by Cassandra) avoids a fixed cut-off by outputting a suspicion level based on the observed distribution of heartbeat gaps, and lets the application choose the threshold."},
+    {"type": "text", "heading": "SWIM in numbers and the suspicion phase", "body": "In SWIM each node sends **one** probe per protocol period (say 1 second) plus at most k indirect probes (k is often 3), so the load per node is constant however large the cluster is. The expected time for some node to probe a given failed node is about one period, and the chance that a given node is never picked in many rounds shrinks geometrically, so first detection is fast and does not grow with N. Membership news (joined, suspect, dead, alive) is **piggybacked** on the ping and ack messages, so dissemination costs no extra packets.\n\nA suspected node is not removed at once. Every node tags its own state with an **incarnation number**. When T hears it is suspected it bumps its incarnation and gossips alive with the higher number, which overrides the suspicion. A suspicion with the same or lower incarnation loses to that refutation. If the suspicion timeout (often a few multiples of the protocol period, scaled with log N) passes without a refutation, the node is declared dead."},
+    {"type": "text", "heading": "Phi accrual with a worked example", "body": "A fixed timeout asks a yes or no question. The phi accrual detector keeps a sliding window of recent gaps between heartbeats from each peer and estimates how unusual the current silence is. phi is roughly `-log10(probability that a heartbeat is still going to arrive)`. If heartbeats normally come every 1 second with little variation and 4 seconds have passed, that is very unlikely and phi is high. If the link is noisy and gaps of 3 seconds are common, the same 4 seconds gives a low phi.\n\nA threshold of 8 (the Cassandra default for `phi_convict_threshold`) means about a one in 10^8 chance of a wrong verdict under the model. Raise it on flaky networks such as cloud VMs with noisy neighbours, lower it where fast failover matters more than a few false alarms."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "What consistency does gossip give?", "a": "Eventual and probabilistic. All nodes converge with high probability in O(log N) rounds, but there is no strong ordering, so use it for membership and metadata, not for transactions."},
+      {"q": "Push, pull or push-pull gossip?", "a": "Push is quick at the start and slow to reach the last nodes. Pull is slow at the start and fast at the end. Push-pull exchanges both ways and converges fastest, so it is the common choice, often with digests to avoid sending full state."},
+      {"q": "How do you avoid gossip flooding the network?", "a": "Bound the fanout and interval, send small deltas or versioned digests, and stop spreading an update after a number of rounds (rumour mongering) with a periodic anti-entropy pass to repair misses."},
+      {"q": "What is anti-entropy?", "a": "Nodes periodically compare their full state, often with hashes or Merkle trees, and repair differences. It catches what rumour spreading missed."},
+      {"q": "Why use random peers and not a fixed ring?", "a": "Randomness makes spreading robust against failed nodes and needs no structure to maintain. A fixed pattern can be blocked by one failure."},
+      {"q": "Who uses gossip?", "a": "Cassandra and Dynamo-style stores for membership and ring state, Consul and Serf through a SWIM variant, and many peer-to-peer systems. Use consensus such as Raft instead when you need agreed, ordered decisions like leader election."},
+      {"q": "How do you handle a network partition?", "a": "Each side keeps gossiping among its members and may declare the other side dead. When the partition heals, states merge using versions or vector clocks. Decide beforehand what a minority side may do."},
+      {"q": "How does a node refute a false suspicion?", "a": "With an incarnation number. A node that learns it is suspected increments its own incarnation and gossips an alive message with that number. Alive with a higher incarnation beats suspect with a lower one, so the rumour dies out. Only the node itself may raise its own incarnation."},
+      {"q": "How do you choose the gossip interval and timeouts?", "a": "Start from the failover time you can afford. With a 1 second period, 3 indirect probes and a suspicion window of roughly 5 periods, a dead node is typically removed within 5 to 10 seconds. Shorter periods cost more traffic and risk more false positives during GC pauses or CPU stalls, so measure real pause times first and set the timeout above them."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "How many rounds does gossip need to reach N nodes?", "back": "About log N rounds."},
+      {"front": "What does SWIM's indirect ping prevent?", "back": "Declaring a node dead because of one bad link between two nodes."},
+      {"front": "Why can't failure detection be perfect?", "back": "A crashed node and a very slow node look the same in an asynchronous network."},
+      {"front": "Gossip versus consensus?", "back": "Gossip converges eventually and cheaply. Consensus gives agreed, ordered decisions at higher cost."},
+      {"front": "What is an incarnation number in SWIM?", "back": "A per-node counter that lets a node refute a suspicion by announcing alive with a higher value."}
+    ]}
+  ]
+}

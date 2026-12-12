@@ -1,0 +1,77 @@
+{
+  "title": "HTTP evolution and the WebSocket handshake",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 629,
+  "summary": "What changed between HTTP/1.1, HTTP/2 and HTTP/3, how caching headers and verbs behave, and how a WebSocket starts life as an ordinary HTTP request.",
+  "blocks": [
+    {"type": "text", "heading": "Why interviewers go beyond the URL question", "body": "Everyone can say that a browser resolves DNS, opens a connection and sends a request. Backend rounds go one level deeper: why is HTTP/2 faster, what does HTTP/3 fix that HTTP/2 could not, how does a browser decide to reuse a cached response, and which verbs are safe to retry.\n\nEach HTTP version exists to remove one specific bottleneck from the one before it. If you remember the bottleneck, you can rebuild the answer."},
+    {"type": "table", "heading": "Three versions, three bottlenecks", "columns": ["Version", "Transport", "What it fixed", "What remains"], "rows": [
+      ["**HTTP/1.1**", "TCP, text protocol", "Persistent connections (keep-alive) avoid a new handshake per request, plus `Host` header for virtual hosting and chunked transfer", "One request at a time per connection, so a slow response blocks the ones behind it. Browsers open about six connections per host to cope"],
+      ["**HTTP/2**", "TCP, binary frames", "Many streams multiplexed on one connection, header compression (HPACK), prioritisation", "TCP delivers bytes in order, so one lost packet stalls every stream: head-of-line blocking at the transport layer"],
+      ["**HTTP/3**", "QUIC over UDP", "Streams are independent, so a loss stalls only its own stream. TLS 1.3 is built in, faster setup, connections survive a change of network", "UDP can be blocked or throttled by some networks, so clients fall back to HTTP/2. More CPU cost in user space"]
+    ]},
+    {"type": "calc", "heading": "Time to first response on a new connection", "inputs": [
+      {"id": "rtt", "label": "Round trip time to the server", "value": 80, "unit": "ms"}
+    ], "outputs": [
+      {"label": "HTTP/1.1 or 2 over TCP and TLS 1.3 (TCP, TLS, request)", "formula": "rtt * 3", "fmt": "num", "unit": "ms", "note": "TCP handshake is one round trip, TLS 1.3 one more, then the request itself."},
+      {"label": "HTTP/3 on a first visit (QUIC with TLS, request)", "formula": "rtt * 2", "fmt": "num", "unit": "ms", "note": "Transport and crypto handshakes are combined."},
+      {"label": "HTTP/3 resuming a known server with 0-RTT", "formula": "rtt * 1", "fmt": "num", "unit": "ms", "note": "The request rides along with the first packet. 0-RTT data can be replayed, so use it only for safe requests."}
+    ]},
+    {"type": "diagram", "heading": "How a WebSocket begins and runs", "caption": "Press Play to follow the upgrade and a message to another user.", "alt": "WebSocket handshake through a proxy to an app server and pub/sub", "nodes": [
+      {"id": "br", "kind": "client", "label": "Browser", "sub": "Alice", "x": 70, "y": 150},
+      {"id": "px", "kind": "lb", "label": "Reverse proxy", "sub": "keeps connection", "x": 250, "y": 150},
+      {"id": "app", "kind": "service", "label": "Chat server", "sub": "holds sockets", "x": 430, "y": 150},
+      {"id": "bus", "kind": "queue", "label": "Pub/sub", "sub": "fan out", "x": 610, "y": 240},
+      {"id": "peer", "kind": "client", "label": "Other user", "sub": "Bob, server B", "x": 610, "y": 60}
+    ], "edges": [
+      {"id": "e1", "from": "br", "to": "px", "label": "GET Upgrade"},
+      {"id": "e2", "from": "px", "to": "app", "label": "forward"},
+      {"id": "e3", "from": "px", "to": "br", "label": "101 reply"},
+      {"id": "e4", "from": "app", "to": "bus", "label": "publish"},
+      {"id": "e5", "from": "bus", "to": "peer", "label": "deliver"}
+    ], "steps": [
+      {"title": "It starts as a normal HTTP request", "text": "The browser sends a `GET` with `Upgrade: websocket` and a random `Sec-WebSocket-Key`. Because it is ordinary HTTP, it passes through existing proxies, ports and cookies.", "nodes": ["br", "px", "app"], "edges": ["e1", "e2"], "flow": ["e1", "e2"]},
+      {"title": "The server agrees with 101", "text": "It replies `101 Switching Protocols` with `Sec-WebSocket-Accept`, computed from the client's key. That proves the server understood the upgrade and is not a cached or confused HTTP server.", "nodes": [], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Same TCP connection, new protocol", "text": "From now on both sides send small framed messages in either direction at any time. No new headers per message and no polling. Ping and pong frames detect dead peers.", "nodes": ["br", "app"], "edges": [], "focus": ["br", "app"]},
+      {"title": "Connections are stateful, so fan out through a bus", "text": "Alice and Bob are connected to different servers. The server publishes Alice's message to a pub/sub channel, and the server holding Bob's socket delivers it.", "nodes": ["bus", "peer"], "edges": ["e4", "e5"], "flow": ["e4", "e5"]}
+    ]},
+    {"type": "code", "heading": "The handshake on the wire", "caption": "Trimmed to the headers that matter.", "code": "GET /chat HTTP/1.1\nHost: example.com\nUpgrade: websocket\nConnection: Upgrade\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\nSec-WebSocket-Version: 13\n\nHTTP/1.1 101 Switching Protocols\nUpgrade: websocket\nConnection: Upgrade\nSec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo="},
+    {"type": "table", "heading": "Caching headers", "columns": ["Header", "Meaning", "Note"], "rows": [
+      ["`Cache-Control: max-age=3600`", "Reuse the response without asking for one hour", "Wins over `Expires` when both exist"],
+      ["`Cache-Control: no-cache`", "You may store it, but revalidate before every reuse", "Not the same as no-store"],
+      ["`Cache-Control: no-store`", "Do not keep a copy anywhere", "For sensitive data"],
+      ["`ETag` and `If-None-Match`", "Server tags a version, client asks if it changed", "Server answers `304 Not Modified` with no body"],
+      ["`Last-Modified` and `If-Modified-Since`", "Same idea using a timestamp", "Coarser than an ETag"],
+      ["`Cache-Control: public` or `private`", "Whether shared caches such as a CDN may store it", "Per-user pages should be private"]
+    ]},
+    {"type": "columns", "heading": "Verbs and status codes that get tested", "columns": [
+      {"title": "Safe and idempotent", "items": ["GET, HEAD, OPTIONS are safe: no state change", "PUT and DELETE are idempotent: repeating gives the same end state", "POST is neither, so retrying can create duplicates unless you add an idempotency key", "PATCH depends on how it is defined"]},
+      {"title": "Status families", "items": ["200 OK, 201 Created, 204 No Content", "301 permanent, 302 and 307 temporary redirects, 304 not modified", "400 bad request, 401 not authenticated, 403 not allowed, 404 missing, 409 conflict, 429 rate limited", "500 server bug, 502 bad upstream reply, 503 overloaded or down, 504 upstream timeout"]}
+    ]},
+    {"type": "tradeoff", "heading": "Pushing updates to a browser", "decision": "A page needs live updates. Which transport?", "pick": "Server-sent events", "options": [
+      {"name": "Long polling", "pros": "Works everywhere, plain HTTP.", "cons": "A request per update, latency spikes between polls, heavy at scale."},
+      {"name": "Server-sent events", "pros": "One way stream over HTTP, automatic reconnect, simple, works with HTTP/2.", "cons": "Server to client only, text only."},
+      {"name": "WebSocket", "pros": "Two way, low overhead per message, binary support.", "cons": "Stateful connections to scale, needs heartbeats, proxy and load balancer timeouts, you handle reconnects."}
+    ], "why": "Use server-sent events for feeds and notifications where the client rarely talks back. Use WebSocket for chat, games or collaborative editing where both sides send often."},
+    {"type": "callout", "tone": "warn", "title": "Retries and POST", "body": "A client that times out cannot tell whether a POST was processed. Retrying blindly can charge a card twice. Send an idempotency key so the server recognises the repeat and returns the first result."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Why is HTTP/2 faster than HTTP/1.1?", "a": "It multiplexes many requests as independent streams on one connection, compresses repeated headers, and avoids opening several TCP connections. One handshake and one congestion window serve the whole page."},
+      {"q": "If HTTP/2 multiplexes, why do we need HTTP/3?", "a": "Multiplexing sits on one TCP byte stream. A single lost packet blocks delivery of all streams until it is retransmitted. QUIC runs over UDP and tracks loss per stream, so only the affected stream waits."},
+      {"q": "What is the difference between no-cache and no-store?", "a": "`no-cache` allows storing but forces revalidation with the origin before reuse, which can end in a cheap 304. `no-store` forbids keeping any copy."},
+      {"q": "401 or 403?", "a": "401 means the caller is not authenticated, so credentials are missing or invalid. 403 means the caller is known but not allowed to do this."},
+      {"q": "How do you scale WebSockets to a million connections?", "a": "Each server holds many connections, limited by memory and file descriptors. Put a layer 4 or WebSocket-aware load balancer in front, keep no session state that cannot be rebuilt, and use pub/sub to route messages between servers. Plan for reconnect storms when a server restarts."},
+      {"q": "Why does the server hash the key in the handshake?", "a": "`Sec-WebSocket-Accept` is the base64 of the SHA-1 of the client key plus a fixed GUID. It shows the server really speaks WebSocket and prevents an ordinary cache or proxy from replaying a stale upgrade response. It is not authentication."},
+      {"q": "Do WebSockets get same-origin protection?", "a": "No. The browser sends an `Origin` header, but the server must check it itself, and cookies are attached automatically. Without an origin check a malicious page can open a socket as the logged in user."},
+      {"q": "What happens to idle WebSocket connections?", "a": "Proxies and load balancers close idle connections after a timeout, often 60 seconds. Send periodic ping frames, and have the client reconnect with backoff and resume from the last message it saw."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "What limit does HTTP/2 still have that HTTP/3 removes?", "back": "TCP head-of-line blocking: one lost packet stalls all streams."},
+      {"front": "What status does a successful WebSocket upgrade return?", "back": "101 Switching Protocols."},
+      {"front": "Which verbs are idempotent?", "back": "GET, HEAD, PUT, DELETE and OPTIONS. POST is not."},
+      {"front": "What does a 304 response mean?", "back": "The cached copy is still valid, so no body is sent."},
+      {"front": "Why is a pub/sub layer needed for chat on many servers?", "back": "Sockets are stateful, so the server that receives a message may not hold the recipient's connection."}
+    ]}
+  ]
+}

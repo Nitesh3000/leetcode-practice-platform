@@ -1,0 +1,67 @@
+{
+  "title": "SLIs, SLOs, SLAs and error budgets",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 308,
+  "summary": "How to turn reliability into numbers: the indicator you measure, the objective you promise yourself, the agreement you promise customers, and the error budget that balances speed against stability.",
+  "blocks": [
+    {"type": "text", "heading": "Three terms people mix up", "body": "An **SLI** (indicator) is a measurement of user experience, such as the share of requests that succeed in under 300 ms. An **SLO** (objective) is the internal target for that measurement over a window, for example 99.9 percent over 30 days. An **SLA** (agreement) is a contract with consequences, usually refunds, and is looser than the SLO so you have room to react before breaching it.\n\nThe key idea: 100 percent is the wrong target. It is impossibly expensive, and users cannot tell the difference beyond what their own network provides."},
+    {"type": "calc", "heading": "What the nines allow", "inputs": [
+      {"id": "slo", "label": "Availability target", "value": 99.9, "unit": "percent"},
+      {"id": "days", "label": "Window", "value": 30, "unit": "days"},
+      {"id": "req", "label": "Requests in the window", "value": 300000000}
+    ], "outputs": [
+      {"id": "minutes", "label": "Allowed downtime", "formula": "days * 24 * 60 * (100 - slo) / 100", "fmt": "num", "unit": "minutes", "note": "99.9 gives about 43 minutes a month. 99.99 gives about 4 minutes. 99 gives over 7 hours."},
+      {"label": "Allowed failed requests", "formula": "req * (100 - slo) / 100", "fmt": "num", "note": "This count is the error budget when measured by requests."}
+    ]},
+    {"type": "diagram", "heading": "From measurement to decision", "caption": "The budget turns an argument about risk into arithmetic.", "alt": "Error budget loop", "nodes": [
+      {"id": "usr", "kind": "client", "label": "Users", "sub": "real requests", "x": 70, "y": 170},
+      {"id": "sli", "kind": "service", "label": "SLI", "sub": "good / total", "x": 270, "y": 170},
+      {"id": "slo", "kind": "db", "label": "SLO target", "sub": "99.9 percent", "x": 470, "y": 70},
+      {"id": "bud", "kind": "cache", "label": "Error budget", "sub": "0.1 percent left", "x": 470, "y": 170},
+      {"id": "pol", "kind": "service", "label": "Policy", "sub": "ship or freeze", "x": 670, "y": 170},
+      {"id": "sla", "kind": "external", "label": "SLA", "sub": "customer contract", "x": 670, "y": 70}
+    ], "edges": [
+      {"id": "e1", "from": "usr", "to": "sli", "label": "measure"},
+      {"id": "e2", "from": "slo", "to": "bud", "label": "1 minus SLO"},
+      {"id": "e3", "from": "sli", "to": "bud", "label": "spend"},
+      {"id": "e4", "from": "bud", "to": "pol"},
+      {"id": "e5", "from": "sla", "to": "slo", "label": "looser than"}
+    ], "steps": [
+      {"title": "Measure what users feel", "text": "The SLI is a ratio of good events to valid events, measured at the edge as close to the user as practical, not CPU or memory.", "nodes": ["usr", "sli"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Set the target", "text": "The SLO states how good is good enough. The budget is everything left over: 100 percent minus the target.", "nodes": ["slo", "bud"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Failures spend the budget", "text": "Each failed or slow request eats into the budget. A bad deploy, an outage and a noisy dependency all draw from the same account.", "nodes": [], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "The budget drives behaviour", "text": "Budget left means ship faster and take risks. Budget spent means freeze features and fix reliability until it recovers. That agreement is written in advance.", "nodes": ["pol"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "The SLA sits behind the SLO", "text": "The contract promises less than the internal target, so you notice and fix trouble before you owe anyone money.", "nodes": ["sla"], "edges": ["e5"], "flow": ["e5"]}
+    ]},
+    {"type": "table", "heading": "Choosing SLIs by system type", "columns": ["System", "Good SLIs", "Avoid"], "rows": [
+      ["Request API", "Success ratio, p99 latency below threshold", "Server CPU, average latency"],
+      ["Data pipeline", "Freshness (age of newest data), correctness, throughput", "Job started count"],
+      ["Storage", "Durability, read success, latency", "Disk free space as a headline"],
+      ["Batch job", "Finished by deadline, output validated", "Exit code only"]
+    ]},
+    {"type": "list", "heading": "Alerting on burn rate", "items": ["**Burn rate** is how fast you spend the budget compared with a steady pace. A rate of 1 uses the whole budget exactly at window end. A rate of 14.4 spends 2 percent of a 30 day budget in one hour.", "Use **multi-window** alerts: page when both a long window (1 hour) and a short window (5 minutes) show a high burn rate. The short window makes the alert reset quickly after recovery.", "A slow burn (rate 1 to 3 over days) creates a ticket, not a page.", "This beats a plain threshold: it pages for what actually threatens the SLO, and stays silent for brief blips."]},
+    {"type": "callout", "tone": "warn", "title": "Dependencies cap you", "body": "If your service has a hard dependency with 99.9 percent availability, you cannot promise much above 99.9 yourself. Serial dependencies multiply: three at 99.9 percent give about 99.7. Use retries, fallbacks, caching and graceful degradation so a dependency failure does not become your failure."},
+    {"type": "calc", "heading": "Burn rate and time to exhaustion", "inputs": [{"id": "slo", "label": "SLO target", "value": 99.9, "unit": "percent"}, {"id": "err", "label": "Current error ratio", "value": 1.44, "unit": "percent"}, {"id": "win", "label": "SLO window", "value": 30, "unit": "days"}], "outputs": [{"id": "burn", "label": "Burn rate", "formula": "err / (100 - slo)", "fmt": "num", "note": "Observed error ratio divided by the allowed error ratio. Here 1.44 percent against 0.1 percent allowed is a burn rate of 14.4."}, {"label": "Hours until the whole budget is gone", "formula": "win * 24 / burn", "fmt": "num", "unit": "hours", "note": "At this pace a 30 day budget lasts 50 hours, and a single hour at this rate spends 2 percent of the month."}]},
+    {"type": "table", "heading": "A common alert policy for a 30 day SLO", "columns": ["Burn rate", "Long and short window", "Budget spent", "Action"], "rows": [["14.4", "1 hour and 5 minutes", "2 percent in 1 hour", "Page now"], ["6", "6 hours and 30 minutes", "5 percent in 6 hours", "Page"], ["1", "3 days and 6 hours", "10 percent in 3 days", "Ticket"]]},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Why not target 100 percent?", "a": "Cost rises steeply with each nine, change itself causes failures, and users are limited by their own networks and devices. The budget lets the team trade reliability for features on purpose."},
+      {"q": "How do you pick an SLO number?", "a": "Start from what users need and what the system achieves today, set a target slightly below current performance, and revisit it. Different user journeys can have different SLOs: checkout is stricter than a recommendation widget."},
+      {"q": "What happens when the budget is exhausted?", "a": "The agreed policy applies: pause risky releases, spend engineering time on reliability work, and review the causes. It only works with leadership agreeing in advance."},
+      {"q": "SLI measured from the server or the client?", "a": "As close to the user as feasible. Server-side logs miss requests that never arrived. Load balancer metrics are a good compromise, with synthetic probes or real user monitoring as extra views."},
+      {"q": "Why percentiles and not averages for latency SLIs?", "a": "Averages hide the slow tail that real users hit. State it as a fraction of requests faster than a threshold, for example 99 percent under 400 ms."},
+      {"q": "What is an error budget for a request count versus time?", "a": "Time-based counts minutes of downtime and treats all minutes alike. Request-based counts failed requests and weighs busy periods correctly, so it is usually the better choice."},
+      {"q": "Rolling window or calendar month for the SLO?", "a": "A rolling window (last 30 days) gives a smooth, always current view and avoids the budget resetting to full on the first of the month, which invites risky releases. A calendar window matches contracts and reports. Many teams use rolling for engineering and calendar for the SLA."},
+      {"q": "How do you set an SLO for a low-traffic service?", "a": "With 100 requests a day a single failure is 1 percent, so the ratio is noisy. Use a longer window, count a larger set of events, add synthetic probes to generate steady traffic, or alert on consecutive failures instead of a ratio."},
+      {"q": "Do planned maintenance and client errors count against the budget?", "a": "Client mistakes (4xx caused by bad input) are normally excluded from the failure count, since the service behaved correctly. Planned maintenance counts if users were affected, otherwise you are hiding real downtime. Agree the exclusions in advance and keep them few."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Monthly downtime allowed at 99.9 percent?", "back": "About 43 minutes."},
+      {"front": "Which is looser, the SLO or the SLA?", "back": "The SLA. The SLO is stricter so you act before breaching the contract."},
+      {"front": "Error budget formula?", "back": "100 percent minus the SLO, over the window."},
+      {"front": "Why alert on burn rate?", "back": "It pages when the SLO is actually at risk and ignores harmless blips."},
+      {"front": "Burn rate of 14.4 on a 30 day SLO means what?", "back": "The budget is being spent 14.4 times faster than steady pace: 2 percent of it in one hour, all of it in about 50 hours."}
+    ]}
+  ]
+}

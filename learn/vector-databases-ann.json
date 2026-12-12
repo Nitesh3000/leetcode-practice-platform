@@ -1,0 +1,515 @@
+{
+  "title": "Vector databases and approximate nearest neighbour search",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 55,
+  "summary": "Finding the closest vectors among millions without comparing them all. HNSW, IVF and quantisation, and the recall, speed and memory trade-offs interviewers ask about.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "The problem",
+      "body": "An embedding turns a piece of text or an image into a vector, often 384 to 3072 numbers. Search means: given a query vector, return the k stored vectors that are most similar. Exact search compares the query with every vector, which is fine for 100,000 items and too slow at 100 million.\n\nApproximate nearest neighbour (ANN) indexes give up a little accuracy, typically returning 95 to 99 percent of the true neighbours, in exchange for searching in milliseconds. The accuracy measure is **recall at k**: of the true top k, how many did the index return."
+    },
+    {
+      "type": "calc",
+      "heading": "How big is an index",
+      "inputs": [
+        {
+          "id": "n",
+          "label": "Vectors",
+          "value": 100000000
+        },
+        {
+          "id": "dim",
+          "label": "Dimensions",
+          "value": 768
+        },
+        {
+          "id": "b",
+          "label": "Bytes per number (float32)",
+          "value": 4
+        },
+        {
+          "id": "m",
+          "label": "HNSW links per node (M)",
+          "value": 16
+        }
+      ],
+      "outputs": [
+        {
+          "id": "raw",
+          "label": "Raw vector storage",
+          "formula": "n * dim * b",
+          "fmt": "bytes",
+          "note": "This is too large for one ordinary server's memory."
+        },
+        {
+          "id": "graph",
+          "label": "Approximate HNSW link storage",
+          "formula": "n * m * 2 * 4",
+          "fmt": "bytes",
+          "note": "About 2M links per node, 4 bytes each. Real indexes add some overhead."
+        },
+        {
+          "label": "Raw storage if 8-bit quantised",
+          "formula": "n * dim * 1",
+          "fmt": "bytes",
+          "note": "4 times smaller, with a small recall cost. Product quantisation can compress 16 to 64 times."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "HNSW: a skip list for vectors",
+      "caption": "Hierarchical navigable small world graph. Zoom out on top, refine at the bottom.",
+      "alt": "HNSW search",
+      "nodes": [
+        {
+          "id": "q",
+          "kind": "client",
+          "label": "Query vector",
+          "x": 90,
+          "y": 165
+        },
+        {
+          "id": "l2",
+          "kind": "db",
+          "label": "Top layer",
+          "sub": "few, long hops",
+          "x": 300,
+          "y": 60
+        },
+        {
+          "id": "l1",
+          "kind": "db",
+          "label": "Middle layer",
+          "sub": "more nodes",
+          "x": 300,
+          "y": 165
+        },
+        {
+          "id": "l0",
+          "kind": "db",
+          "label": "Bottom layer",
+          "sub": "every vector",
+          "x": 300,
+          "y": 270
+        },
+        {
+          "id": "ef",
+          "kind": "service",
+          "label": "Candidate list",
+          "sub": "size ef_search",
+          "x": 540,
+          "y": 270
+        },
+        {
+          "id": "res",
+          "kind": "service",
+          "label": "Top k results",
+          "x": 700,
+          "y": 165
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "q",
+          "to": "l2",
+          "label": "enter"
+        },
+        {
+          "id": "e2",
+          "from": "l2",
+          "to": "l1",
+          "label": "greedy descent"
+        },
+        {
+          "id": "e3",
+          "from": "l1",
+          "to": "l0"
+        },
+        {
+          "id": "e4",
+          "from": "l0",
+          "to": "ef",
+          "label": "best-first"
+        },
+        {
+          "id": "e5",
+          "from": "ef",
+          "to": "res"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Enter at the sparse top layer",
+          "text": "A small fraction of vectors also live in upper layers, linked to far-away neighbours. Start from a fixed entry point there.",
+          "nodes": [
+            "q",
+            "l2"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Walk greedily toward the query",
+          "text": "At each node move to the neighbour closest to the query until no neighbour is closer. Then drop one layer, keeping the current node.",
+          "nodes": [
+            "l1"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Reach the dense bottom layer",
+          "text": "The bottom layer holds every vector, connected to M nearby ones. The coarse hops have already put you in the right neighbourhood.",
+          "nodes": [
+            "l0"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Explore a wider beam here",
+          "text": "Keep a list of the ef_search best candidates and expand the closest unvisited one. A larger ef_search raises recall and latency together.",
+          "nodes": [
+            "ef"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Return the best k",
+          "text": "Search visits only a few hundred to a few thousand vectors out of millions, so it costs about logarithmic time in the dataset size.",
+          "nodes": [
+            "res"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "IVF: cluster first, search a few clusters",
+      "caption": "Inverted file index with optional product quantisation.",
+      "alt": "IVF search",
+      "nodes": [
+        {
+          "id": "q",
+          "kind": "client",
+          "label": "Query vector",
+          "x": 90,
+          "y": 165
+        },
+        {
+          "id": "cent",
+          "kind": "db",
+          "label": "Centroids",
+          "sub": "e.g. 4096 clusters",
+          "x": 300,
+          "y": 165
+        },
+        {
+          "id": "c1",
+          "kind": "blob",
+          "label": "Cluster 17",
+          "sub": "list of vectors",
+          "x": 520,
+          "y": 60
+        },
+        {
+          "id": "c2",
+          "kind": "blob",
+          "label": "Cluster 902",
+          "sub": "list of vectors",
+          "x": 520,
+          "y": 165
+        },
+        {
+          "id": "c3",
+          "kind": "blob",
+          "label": "Cluster 3011",
+          "sub": "skipped",
+          "x": 520,
+          "y": 270
+        },
+        {
+          "id": "res",
+          "kind": "service",
+          "label": "Top k results",
+          "sub": "merge and sort",
+          "x": 710,
+          "y": 165
+        }
+      ],
+      "edges": [
+        {
+          "id": "f1",
+          "from": "q",
+          "to": "cent"
+        },
+        {
+          "id": "f2",
+          "from": "cent",
+          "to": "c1",
+          "label": "nprobe=2"
+        },
+        {
+          "id": "f3",
+          "from": "cent",
+          "to": "c2"
+        },
+        {
+          "id": "f4",
+          "from": "cent",
+          "to": "c3"
+        },
+        {
+          "id": "f5",
+          "from": "c1",
+          "to": "res"
+        },
+        {
+          "id": "f6",
+          "from": "c2",
+          "to": "res"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Training: cluster the data",
+          "text": "k-means finds centroids and every vector is assigned to its nearest one. Build time is a training pass plus assignment.",
+          "nodes": [
+            "cent",
+            "c1",
+            "c2",
+            "c3"
+          ],
+          "edges": [
+            "f2",
+            "f3",
+            "f4"
+          ],
+          "focus": [
+            "cent"
+          ]
+        },
+        {
+          "title": "Compare the query with centroids only",
+          "text": "This is a cheap step: thousands of comparisons, not millions.",
+          "nodes": [
+            "q"
+          ],
+          "edges": [
+            "f1"
+          ],
+          "flow": [
+            "f1"
+          ]
+        },
+        {
+          "title": "Probe the closest nprobe clusters",
+          "text": "Only vectors in those lists are scanned. Raising nprobe scans more and raises recall. Neighbours sitting across a cluster border are the main misses.",
+          "nodes": [],
+          "edges": [],
+          "flow": [
+            "f2",
+            "f3"
+          ],
+          "focus": [
+            "c1",
+            "c2"
+          ]
+        },
+        {
+          "title": "Merge and return",
+          "text": "Scores from scanned clusters are merged. Adding product quantisation to the stored vectors shrinks memory further at some accuracy cost.",
+          "nodes": [
+            "res"
+          ],
+          "edges": [
+            "f5",
+            "f6"
+          ],
+          "flow": [
+            "f5",
+            "f6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Index families compared",
+      "columns": [
+        "Index",
+        "Recall and speed",
+        "Memory",
+        "Updates",
+        "Choose when"
+      ],
+      "rows": [
+        [
+          "**Flat (exact)**",
+          "Perfect recall, slow at scale",
+          "Raw vectors only",
+          "Trivial",
+          "Under about 100k vectors, or as ground truth for tests"
+        ],
+        [
+          "**HNSW**",
+          "Very high recall at low latency",
+          "High: vectors plus graph",
+          "Inserts fine, deletes leave holes",
+          "Memory is available and latency matters"
+        ],
+        [
+          "**IVF-Flat**",
+          "Good, tuned with nprobe",
+          "Raw vectors plus centroids",
+          "Needs retraining as data drifts",
+          "Large sets with moderate memory"
+        ],
+        [
+          "**IVF-PQ**",
+          "Lower recall, fast",
+          "Very small",
+          "Same as IVF",
+          "Billions of vectors, memory bound"
+        ],
+        [
+          "**Disk-based graph** (e.g. DiskANN style)",
+          "High recall, SSD latency",
+          "Small in RAM",
+          "Batch rebuilds typical",
+          "Huge sets that do not fit in memory"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Numbers for IVF and product quantisation",
+      "body": "**IVF:** with 1,000,000 vectors in 1,000 clusters, each cluster holds about 1,000. Probing `nprobe = 10` clusters scans roughly 10,000 vectors plus 1,000 centroid comparisons, around 1 percent of the work of a flat scan. A true neighbour that sits in an unprobed cluster is missed, which is the whole recall cost, and why raising `nprobe` raises recall.\n\n**Product quantisation:** a 768-dimension float32 vector takes 3,072 bytes. Split it into 96 sub-vectors of 8 dimensions, give each sub-vector one byte naming its nearest entry in a 256-entry codebook, and the vector is 96 bytes, a 32-fold reduction. Distances are then estimated from small lookup tables. The estimate is noisy, so engines fetch more candidates than needed and rescore the best with the full vectors."
+    },
+    {
+      "type": "tradeoff",
+      "decision": "Where do you run vector search?",
+      "pick": "Start with the vector support in your existing database",
+      "options": [
+        {
+          "name": "Vector extension in your existing database",
+          "pros": "One system, transactional with your data, simple filters and permissions.",
+          "cons": "Scale and index options may be limited past tens of millions of vectors."
+        },
+        {
+          "name": "Dedicated vector database",
+          "pros": "Purpose-built indexes, sharding, hybrid search, tuning knobs.",
+          "cons": "Another system to run, keep in sync and secure."
+        },
+        {
+          "name": "Library embedded in the app",
+          "pros": "Lowest latency, no network, full control.",
+          "cons": "You build replication, persistence and updates yourself."
+        }
+      ],
+      "why": "Most RAG workloads are under 10 million chunks and fit comfortably in an extension. Move to a dedicated engine when scale, latency or filtering demands it."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Filtering is where ANN gets hard",
+      "body": "Filter after search and a selective filter (for example one customer out of thousands) leaves you with too few results. Filter before and a graph index may become disconnected and slow. Good engines filter during traversal, or partition by tenant. Test recall with your real filters, not on an unfiltered benchmark."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What knobs trade recall for latency in HNSW?",
+          "a": "At build time: M (links per node) and ef_construction, which raise recall and memory and slow indexing. At query time: ef_search, the beam width. Tune ef_search against a measured recall target."
+        },
+        {
+          "q": "How do you measure recall for an ANN index?",
+          "a": "Take a sample of queries, compute exact top-k with a flat scan as ground truth, and compute the overlap with the ANN result. Report recall at k with the latency at that setting."
+        },
+        {
+          "q": "Cosine, dot product or Euclidean distance?",
+          "a": "If vectors are normalised to length 1, all three give the same ranking. Use the metric the embedding model was trained with. Cosine is the common default for text."
+        },
+        {
+          "q": "How does quantisation help and what does it cost?",
+          "a": "Storing 8-bit or product-quantised codes cuts memory 4 to 64 times and speeds distance calculation. It adds error, so retrieve extra candidates and rescore the top ones with full vectors."
+        },
+        {
+          "q": "How do you scale beyond one machine?",
+          "a": "Shard the vectors, query all shards in parallel and merge top-k results, and replicate shards for availability and throughput. Tenant-based sharding avoids fan-out when queries are always scoped to one tenant."
+        },
+        {
+          "q": "How do deletes and updates work?",
+          "a": "Graph indexes usually mark deletions and rebuild or compact later. IVF needs periodic re-clustering when the data distribution moves. Plan for background compaction and measure recall over time."
+        },
+        {
+          "q": "Why does the curse of dimensionality matter?",
+          "a": "In very high dimensions distances between points become similar, so exact pruning stops working. That is why practical indexes accept approximate answers, and why embedding models with fewer well-trained dimensions can be both cheaper and competitive."
+        },
+        {
+          "q": "You have 1 billion vectors. How do you choose an index?",
+          "a": "Raw float32 at 768 dimensions is about 3 TB, so memory decides. Options: IVF-PQ in memory with 64 to 128 bytes per vector (64 to 128 GB plus overhead) and rescoring from disk, or a disk-based graph with compressed vectors in RAM. Shard across machines, keep recall targets measured on real queries, and keep a smaller hot index for fresh data."
+        },
+        {
+          "q": "What happens when you upgrade the embedding model?",
+          "a": "Vectors from different models live in different spaces and cannot be compared, so the whole index must be re-embedded and rebuilt. Build the new index alongside the old, evaluate recall and downstream quality on a test set, then cut traffic over and delete the old one. Some models support truncating dimensions to cut storage, with a measured quality loss."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What is recall at k for ANN?",
+          "back": "The share of the true top k neighbours that the index returned."
+        },
+        {
+          "front": "HNSW query-time knob?",
+          "back": "ef_search: a larger beam raises recall and latency."
+        },
+        {
+          "front": "IVF query-time knob?",
+          "back": "nprobe: number of clusters scanned."
+        },
+        {
+          "front": "Memory for 100M vectors of 768 float32?",
+          "back": "About 307 GB raw, before any index overhead."
+        },
+        {
+          "front": "Main weakness of HNSW?",
+          "back": "High memory use, and awkward deletes and filtered search."
+        }
+      ]
+    }
+  ]
+}

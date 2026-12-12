@@ -1,0 +1,81 @@
+{
+  "title": "Network layers, NAT and L4 vs L7 load balancing",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 630,
+  "summary": "The layered network model, IP addressing and CIDR, how NAT shares one public address, and what a layer 4 balancer can and cannot do compared with a layer 7 proxy.",
+  "blocks": [
+    {"type": "text", "heading": "Layers are a way to say who looks at what", "body": "A packet is wrapped several times on its way out: application data inside a transport segment, inside an IP packet, inside a link frame. Each device on the path unwraps only as far as it needs. A switch reads the frame, a router reads the IP header, a layer 4 balancer reads the ports, and a layer 7 proxy reads the HTTP request.\n\nWhen an interviewer asks about L4 versus L7, the answer is really about how deep the device looks, and what that depth costs and buys."},
+    {"type": "table", "heading": "The model in one table", "columns": ["Layer", "Name and unit", "Examples", "Device that works here"], "rows": [
+      ["7", "Application: messages", "HTTP, DNS, gRPC, SMTP", "L7 load balancer, API gateway, WAF"],
+      ["4", "Transport: segments", "TCP, UDP, QUIC ports", "L4 load balancer, firewall, NAT"],
+      ["3", "Network: packets", "IP, ICMP", "Router"],
+      ["2", "Link: frames", "Ethernet, Wi-Fi, MAC addresses", "Switch"],
+      ["1", "Physical: bits", "Cable, radio, fibre", "Hub, repeater"]
+    ]},
+    {"type": "text", "body": "The seven layer OSI model is a teaching tool. Real stacks follow the four layer TCP/IP model: link, internet, transport, application. Layers 5 and 6 of OSI (session and presentation) are handled inside the application or TLS in practice, so say so if asked."},
+    {"type": "diagram", "heading": "Two balancers in series", "caption": "Press Play to follow a request through a layer 4 balancer, then a layer 7 proxy.", "alt": "Client, L4 balancer, L7 proxy, two server pools and a NAT gateway", "nodes": [
+      {"id": "cl", "kind": "client", "label": "Client", "sub": "203.0.113.7", "x": 70, "y": 150},
+      {"id": "l4", "kind": "lb", "label": "L4 balancer", "sub": "IP and port", "x": 250, "y": 150},
+      {"id": "l7", "kind": "lb", "label": "L7 proxy", "sub": "reads HTTP", "x": 430, "y": 150},
+      {"id": "api", "kind": "service", "label": "API pool", "sub": "path /api", "x": 610, "y": 60},
+      {"id": "web", "kind": "service", "label": "Static pool", "sub": "path /static", "x": 610, "y": 240},
+      {"id": "nat", "kind": "external", "label": "NAT gateway", "sub": "one public IP", "x": 790, "y": 60}
+    ], "edges": [
+      {"id": "e1", "from": "cl", "to": "l4", "label": "TCP 443"},
+      {"id": "e2", "from": "l4", "to": "l7", "label": "by 5-tuple"},
+      {"id": "e3", "from": "l7", "to": "api", "label": "/api/*"},
+      {"id": "e4", "from": "l7", "to": "web", "label": "/static/*"},
+      {"id": "e5", "from": "api", "to": "nat", "label": "egress"}
+    ], "steps": [
+      {"title": "The client opens a TCP connection", "text": "It connects to the public address on port 443. The layer 4 balancer sees only IP addresses and ports, not the bytes inside.", "nodes": ["cl", "l4"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "L4 picks a backend per connection", "text": "It hashes the source and destination address and port (the 5-tuple, with the protocol) to choose a target, then forwards packets. It does no parsing, so it is fast and handles any protocol, but every request on that connection goes to the same place.", "nodes": ["l7"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "L7 reads each request", "text": "The proxy terminates TLS, parses the HTTP request and routes by host, path or header. Different requests on one client connection can go to different pools.", "nodes": ["api", "web"], "edges": ["e3", "e4"], "flow": ["e3", "e4"]},
+      {"title": "Private servers leave through NAT", "text": "Backends in a private subnet have private addresses that cannot be routed on the internet. A NAT gateway rewrites the source to its public address and a unique port, and maps replies back.", "nodes": ["nat"], "edges": ["e5"], "flow": ["e5"]}
+    ]},
+    {"type": "table", "heading": "L4 versus L7", "columns": ["Aspect", "Layer 4 balancer", "Layer 7 proxy"], "rows": [
+      ["Looks at", "IP, port, protocol", "Full HTTP request: host, path, headers, cookies"],
+      ["Routing choice", "Per connection", "Per request"],
+      ["TLS", "Usually passes it through, or terminates at the edge", "Terminates, inspects, can re-encrypt to backends"],
+      ["Speed and cost", "Very high throughput, low latency, little CPU", "More CPU and memory per request"],
+      ["Extra features", "Static IPs, any TCP or UDP protocol", "Path routing, retries, rate limiting, caching, header rewriting, WAF"],
+      ["Examples", "AWS NLB, HAProxy in TCP mode, IPVS", "AWS ALB, Nginx, Envoy, HAProxy in HTTP mode"]
+    ]},
+    {"type": "tradeoff", "heading": "Which balancer in front?", "decision": "Where do you put load balancing for an HTTP service that also exposes a gRPC and a raw TCP port?", "pick": "L4 at the edge, L7 behind it", "options": [
+      {"name": "L4 only", "pros": "Simple, fastest, works for every protocol, easy static IPs.", "cons": "Cannot route by path, cannot retry a failed request, balances by connection so long lived connections stay uneven."},
+      {"name": "L7 only", "pros": "Smart routing, per-request balancing, observability of each request.", "cons": "Costs more CPU, protocol aware only, a single choke point to scale."},
+      {"name": "L4 at the edge, L7 behind it", "pros": "The L4 tier absorbs raw traffic and spreads it across many L7 proxies, which do the clever work and scale out.", "cons": "Two layers to operate and two places for client IP to get lost."}
+    ], "why": "Large systems usually layer them: a thin, fast L4 tier spreads connections across a fleet of L7 proxies. For a small service, one managed L7 balancer is enough."},
+    {"type": "columns", "heading": "Addressing basics you are expected to know", "columns": [
+      {"title": "CIDR", "items": ["`10.0.0.0/24` means the first 24 bits are the network, leaving 8 bits for hosts", "A /24 has 256 addresses, /16 has 65,536, /28 has 16", "Usable hosts are two fewer, for the network and broadcast addresses. Cloud subnets reserve a few more", "A smaller prefix number means a bigger network"]},
+      {"title": "Private ranges and NAT", "items": ["Private ranges: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`", "These are not routable on the internet", "NAT rewrites private source address and port to a public pair and remembers the mapping", "IPv6 has enough addresses that NAT is not needed for scarcity"]}
+    ]},
+    {"type": "calc", "heading": "NAT port budget", "inputs": [
+      {"id": "ips", "label": "Public IPs on the NAT gateway", "value": 2},
+      {"id": "ports", "label": "Usable source ports per IP and destination", "value": 28000},
+      {"id": "per", "label": "Simultaneous outbound connections per instance to one destination", "value": 40}
+    ], "outputs": [
+      {"label": "Connections the gateway can hold to one destination", "formula": "ips * ports", "fmt": "num", "note": "Ports are tracked per destination address and port, so many distinct destinations stretch this limit."},
+      {"id": "hosts", "label": "Instances supported to that destination", "formula": "ips * ports / per", "fmt": "num"}
+    ]},
+    {"type": "callout", "tone": "warn", "title": "The client IP disappears behind a proxy", "body": "After a proxy or NAT, the backend sees the proxy's address. An L7 proxy passes the original in an `X-Forwarded-For` header, an L4 balancer can use the PROXY protocol or preserve the source address. Never trust `X-Forwarded-For` from the open internet without checking that your own proxy set it."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "What is the difference between a forward proxy and a reverse proxy?", "a": "A forward proxy sits in front of clients and speaks for them to the internet, as with a corporate filter. A reverse proxy sits in front of servers and speaks for them to clients, as with Nginx or a load balancer. Clients know about the first, but not the second."},
+      {"q": "Why can an L4 balancer be so much faster?", "a": "It does not terminate the connection or parse a protocol. It looks at a few header fields and forwards packets, and some designs return replies straight to the client (direct server return) so responses skip the balancer."},
+      {"q": "How does the balancer avoid being a single point of failure?", "a": "Run at least two, with a shared virtual IP using VRRP or anycast, or use a managed service that spreads across zones. DNS can also return several balancer addresses."},
+      {"q": "Why does long lived gRPC traffic behave badly behind an L4 balancer?", "a": "gRPC multiplexes many calls on one HTTP/2 connection, and an L4 balancer picks a backend once per connection. A few busy connections pin load to a few servers. Use an L7 balancer that balances per request, or client side balancing."},
+      {"q": "Where does TLS terminate and why does it matter?", "a": "Terminating at an L7 proxy lets it read requests and offload crypto work, but traffic inside is then plain text unless re-encrypted. Passing TLS through an L4 balancer keeps end-to-end encryption but blocks path routing and inspection."},
+      {"q": "What is a subnet and why split a network?", "a": "A subnet is a slice of an address range with its own routing rules. Splitting separates public tiers from private ones such as databases, limits the blast radius and lets you apply different security groups."},
+      {"q": "What is the difference between a switch, a router and a NAT device?", "a": "A switch forwards frames inside one network by MAC address. A router forwards packets between networks by IP address. NAT is a router function that also rewrites addresses and ports at the boundary."},
+      {"q": "How would you spread load when users sit behind one corporate NAT?", "a": "Hash on something other than client IP, such as a session cookie or token, otherwise thousands of users share one source address and land on one backend."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "What does an L4 balancer read?", "back": "IP addresses, ports and protocol only."},
+      {"front": "What can L7 do that L4 cannot?", "back": "Route by path, host or header, retry per request and inspect or rewrite HTTP."},
+      {"front": "How many addresses are in a /24?", "back": "256, with 254 usable hosts in a classic IPv4 subnet."},
+      {"front": "What does NAT rewrite?", "back": "Source address and port on the way out, and the reverse for replies."},
+      {"front": "How does a backend learn the real client address behind an L7 proxy?", "back": "From the X-Forwarded-For header set by the proxy."}
+    ]}
+  ]
+}

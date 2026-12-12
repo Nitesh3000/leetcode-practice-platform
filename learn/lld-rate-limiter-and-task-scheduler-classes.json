@@ -1,0 +1,336 @@
+{
+ "title": "Rate limiter, scheduler and thread pool as classes",
+ "track": "Software engineering",
+ "kind": "design",
+ "level": "Hard",
+ "position": 608,
+ "summary": "Build an in-process token bucket, a blocking queue, a worker pool and a delayed task scheduler, with the locking, waiting and shutdown details that senior interviews examine.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "What the interviewer wants",
+   "body": "These questions bridge concurrency theory and object design. You are asked to build, in one process, a rate limiter, a delayed task scheduler, a thread pool or a bounded blocking queue. The test is whether you pick the right data structure (min-heap, deque, token counter), protect shared state with the smallest correct lock, avoid busy waiting, and handle shutdown and failure.\n\nClarify: what unit is limited (user, key, ip), per second or per window, burst allowed, one machine or many, precision needed, what a caller sees on rejection (error, wait, queue)."
+  },
+  {
+   "type": "widget",
+   "heading": "Token bucket, in motion",
+   "name": "token-bucket",
+   "caption": "Tokens refill at a steady rate up to the capacity; each request spends one. Bursts are allowed up to the capacity."
+  },
+  {
+   "type": "code",
+   "heading": "In-process rate limiter",
+   "caption": "Refill is computed lazily from elapsed time, so there is no timer thread. The clock is injected for tests.",
+   "code": "class TokenBucket:\n    def __init__(self, rate, capacity, clock=time.monotonic):\n        self.rate, self.cap, self.clock = rate, capacity, clock\n        self.tokens, self.last = capacity, clock()\n        self.lock = threading.Lock()\n    def allow(self, n=1):\n        with self.lock:\n            now = self.clock()\n            self.tokens = min(self.cap, self.tokens + (now - self.last) * self.rate)  # lazy refill\n            self.last = now\n            if self.tokens >= n:\n                self.tokens -= n; return True\n            return False\n\nclass RateLimiter:                      # one bucket per key (user, ip, api key)\n    def __init__(self, make_bucket): self.make, self.buckets, self.lock = make_bucket, {}, threading.Lock()\n    def allow(self, key):\n        with self.lock:\n            b = self.buckets.get(key) or self.buckets.setdefault(key, self.make())\n        return b.allow()"
+  },
+  {
+   "type": "table",
+   "heading": "Which rate limiting algorithm",
+   "columns": [
+    "Algorithm",
+    "State per key",
+    "Behaviour",
+    "Weakness"
+   ],
+   "rows": [
+    [
+     "Fixed window counter",
+     "One counter and a window start",
+     "Simple and cheap",
+     "Up to double the limit across a window boundary"
+    ],
+    [
+     "Sliding window log",
+     "Timestamp of every request",
+     "Exact",
+     "Memory grows with the limit"
+    ],
+    [
+     "Sliding window counter",
+     "Two counters, weighted",
+     "Close to exact, small state",
+     "Approximate"
+    ],
+    [
+     "Token bucket",
+     "Tokens and last refill time",
+     "Allows bursts, smooth average",
+     "Burst size must be chosen"
+    ],
+    [
+     "Leaky bucket",
+     "Queue and drain rate",
+     "Smooth output rate",
+     "Adds delay; full queue drops"
+    ]
+   ]
+  },
+  {
+   "type": "diagram",
+   "heading": "A task scheduler built from small classes",
+   "caption": "Delay queue decides when, blocking queue and pool decide who runs it.",
+   "alt": "Scheduler with thread pool",
+   "nodes": [
+    {
+     "id": "cl",
+     "kind": "client",
+     "label": "Caller",
+     "x": 90,
+     "y": 170
+    },
+    {
+     "id": "hp",
+     "kind": "queue",
+     "label": "Delay heap",
+     "x": 300,
+     "y": 170,
+     "sub": "by due time"
+    },
+    {
+     "id": "tm",
+     "kind": "worker",
+     "label": "Timer thread",
+     "x": 510,
+     "y": 80,
+     "sub": "sleeps until due"
+    },
+    {
+     "id": "bq",
+     "kind": "queue",
+     "label": "Blocking queue",
+     "x": 510,
+     "y": 260,
+     "sub": "bounded"
+    },
+    {
+     "id": "pl",
+     "kind": "worker",
+     "label": "Worker pool",
+     "x": 720,
+     "y": 170,
+     "sub": "N threads"
+    }
+   ],
+   "edges": [
+    {
+     "id": "s1",
+     "from": "cl",
+     "to": "hp",
+     "label": "schedule(task, delay)"
+    },
+    {
+     "id": "s2",
+     "from": "hp",
+     "to": "tm",
+     "label": "earliest due"
+    },
+    {
+     "id": "s3",
+     "from": "tm",
+     "to": "bq",
+     "label": "enqueue ready"
+    },
+    {
+     "id": "s4",
+     "from": "bq",
+     "to": "pl",
+     "label": "take"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Callers submit tasks with a delay",
+     "text": "`schedule(task, delay)` computes a due time and pushes the task onto a min-heap. This is O(log n).",
+     "nodes": [
+      "cl",
+      "hp"
+     ],
+     "edges": [
+      "s1"
+     ],
+     "flow": [
+      "s1"
+     ]
+    },
+    {
+     "title": "One timer thread watches the head",
+     "text": "It waits on a condition until the earliest due time, or until a new earlier task wakes it. No busy loop, no thread per task.",
+     "nodes": [
+      "tm"
+     ],
+     "edges": [
+      "s2"
+     ],
+     "flow": [
+      "s2"
+     ]
+    },
+    {
+     "title": "Due tasks move to the work queue",
+     "text": "When the head is due, the timer pops it and puts it on a bounded blocking queue. A full queue pushes back on the timer, which pushes back on callers.",
+     "nodes": [
+      "bq"
+     ],
+     "edges": [
+      "s3"
+     ],
+     "flow": [
+      "s3"
+     ]
+    },
+    {
+     "title": "Worker threads execute",
+     "text": "A fixed pool blocks on the queue, takes a task, runs it, and catches its exceptions so one bad task cannot kill a worker.",
+     "nodes": [
+      "pl"
+     ],
+     "edges": [
+      "s4"
+     ],
+     "flow": [
+      "s4"
+     ]
+    },
+    {
+     "title": "Results come back through futures",
+     "text": "The caller receives a Future when scheduling and can wait, cancel or read the result or error later.",
+     "nodes": [],
+     "edges": [],
+     "flow": [
+      "s4"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "heading": "Blocking queue and scheduler",
+   "caption": "The loop around wait guards against spurious wakeups. The sequence number breaks ties so equal due times never compare functions.",
+   "code": "class BlockingQueue:\n    def __init__(self, cap):\n        self.q, self.cap = collections.deque(), cap\n        self.m = threading.Lock()\n        self.not_full, self.not_empty = threading.Condition(self.m), threading.Condition(self.m)\n    def put(self, x):\n        with self.not_full:\n            while len(self.q) >= self.cap: self.not_full.wait()      # loop: guard against spurious wakeups\n            self.q.append(x); self.not_empty.notify()\n    def take(self):\n        with self.not_empty:\n            while not self.q: self.not_empty.wait()\n            x = self.q.popleft(); self.not_full.notify(); return x\n\nclass Scheduler:\n    def __init__(self, workers):\n        self.heap, self.cv, self.seq = [], threading.Condition(), itertools.count()\n        self.work = BlockingQueue(1000)\n        threading.Thread(target=self._timer, daemon=True).start()\n        for _ in range(workers): threading.Thread(target=self._worker, daemon=True).start()\n    def schedule(self, fn, delay):\n        with self.cv:\n            heapq.heappush(self.heap, (time.monotonic() + delay, next(self.seq), fn))\n            self.cv.notify()                                        # may be the new earliest\n    def _timer(self):\n        while True:\n            with self.cv:\n                while not self.heap or self.heap[0][0] > time.monotonic():\n                    wait = self.heap[0][0] - time.monotonic() if self.heap else None\n                    self.cv.wait(wait)\n                _, _, fn = heapq.heappop(self.heap)\n            self.work.put(fn)\n    def _worker(self):\n        while True:\n            try: self.work.take()()\n            except Exception: log.exception(\"task failed\")"
+  },
+  {
+   "type": "tradeoff",
+   "heading": "Thread pool sizing and queue choice",
+   "decision": "How many workers, and what happens when work arrives faster than they finish?",
+   "pick": "Fixed workers with a bounded queue",
+   "options": [
+    {
+     "name": "Thread per task",
+     "pros": "Trivial. No queue.",
+     "cons": "Thousands of threads exhaust memory and thrash the scheduler. No back-pressure."
+    },
+    {
+     "name": "Fixed pool, unbounded queue",
+     "pros": "Bounded threads. Never rejects.",
+     "cons": "The queue grows without limit under overload, so latency and memory climb until a crash."
+    },
+    {
+     "name": "Fixed pool, bounded queue plus a rejection policy",
+     "pros": "Back-pressure: callers block, run the task themselves, or get an error.",
+     "cons": "You must choose and document the rejection behaviour."
+    }
+   ],
+   "why": "For CPU-bound work use about one worker per core. For work that waits on I/O use more, roughly cores times (1 plus wait time divided by compute time)."
+  },
+  {
+   "type": "columns",
+   "heading": "Concurrency concerns, one by one",
+   "columns": [
+    {
+     "title": "Shared state",
+     "items": [
+      "Token count, heap and queue are mutated by many threads.",
+      "One lock per structure; keep critical sections tiny.",
+      "Per-key buckets: lock the map briefly, then lock the bucket."
+     ]
+    },
+    {
+     "title": "Waiting without spinning",
+     "items": [
+      "Use condition variables: wait until not empty, until due time.",
+      "Always re-check the condition in a loop.",
+      "Notify when the new item changes what the waiter should wait for."
+     ]
+    },
+    {
+     "title": "Shutdown and failure",
+     "items": [
+      "Graceful: stop accepting, drain, join workers with a timeout.",
+      "Catch exceptions inside the worker loop.",
+      "Decide whether tasks lost on shutdown matter."
+     ]
+    }
+   ]
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Where it goes wrong",
+   "body": "Computing the refill with wall-clock time that jumps backwards (use a monotonic clock), forgetting to wake the timer when a task with an earlier due time arrives, using a function as the tiebreaker in a heap, running a long task on the timer thread so every other task is late, and a per-key map that grows forever because idle buckets are never removed."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-up questions you should expect",
+   "items": [
+    {
+     "q": "How do you rate limit across many servers?",
+     "a": "Keep counters in a shared store such as Redis and make the check atomic with a Lua script or an atomic increment. Accept a small amount of overshoot, or give each server a slice of the budget and rebalance."
+    },
+    {
+     "q": "How do you avoid the boundary burst of a fixed window?",
+     "a": "Use a sliding window counter (weighting the previous window by the overlap) or a token bucket."
+    },
+    {
+     "q": "How do you clean up idle keys?",
+     "a": "Evict buckets unused for longer than the refill time, since a full bucket and a missing bucket behave the same. A background sweep or an LRU map does it."
+    },
+    {
+     "q": "Recurring and cron tasks?",
+     "a": "After running a task, compute its next due time and push it back on the heap. Use a fixed rate (from the planned time) or fixed delay (from the finish) and say which."
+    },
+    {
+     "q": "How do you cancel a scheduled task?",
+     "a": "Return a handle with a cancelled flag and skip cancelled tasks when popped. Removing from the middle of a heap is O(n), so lazy deletion is the norm."
+    },
+    {
+     "q": "Why one timer thread and not a thread per task?",
+     "a": "A thread per task costs memory and context switches for tasks that mostly sleep. One timer plus a pool is the same design as Java's ScheduledThreadPoolExecutor."
+    },
+    {
+     "q": "Priorities?",
+     "a": "Order the heap by (due time, priority) or keep one ready queue per priority and have workers poll the highest first. Add ageing so low priority tasks do not starve."
+    },
+    {
+     "q": "How would you make the scheduler durable?",
+     "a": "Persist tasks in a database with their due times. Workers claim rows with a lease (update where due and not leased), so a crashed worker's tasks reappear after the lease expires."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "Why compute token refill lazily?",
+     "back": "No timer needed: tokens added equal elapsed time times rate, capped at capacity."
+    },
+    {
+     "front": "Which structure orders delayed tasks?",
+     "back": "A min-heap by due time."
+    },
+    {
+     "front": "Why loop around condition wait?",
+     "back": "Wakeups can be spurious or another thread may take the item first."
+    },
+    {
+     "front": "Bounded queue benefit",
+     "back": "Back-pressure instead of unbounded memory growth."
+    },
+    {
+     "front": "Which clock for intervals?",
+     "back": "A monotonic clock, not wall-clock time."
+    }
+   ]
+  }
+ ]
+}

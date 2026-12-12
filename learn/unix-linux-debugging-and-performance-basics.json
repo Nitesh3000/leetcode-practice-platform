@@ -1,0 +1,305 @@
+{
+ "title": "Linux debugging and performance basics",
+ "track": "Software engineering",
+ "kind": "concept",
+ "level": "Medium",
+ "position": 640,
+ "summary": "A calm, repeatable way to answer 'the service is slow, what do you do?': read load, find the saturated resource, drill down with the right tool, then profile.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "Answer with a method, not a list of commands",
+   "body": "The interview question is usually 'a server is slow, walk me through it'. A good answer follows the **USE method**: for every resource (CPU, memory, disk, network) check **utilisation**, **saturation** and **errors**. Start broad with a few cheap commands, find which resource is the bottleneck, then narrow to a process, then to a function or system call.\n\nAlso ask first: what changed (deploy, config, traffic), since when, and for whom? A graph of latency and error rate against the deploy time often answers the question before any shell is opened."
+  },
+  {
+   "type": "diagram",
+   "heading": "Triage flow",
+   "caption": "Broad to narrow. Each box is a question you answer with one or two commands.",
+   "alt": "Linux performance triage",
+   "nodes": [
+    {
+     "id": "s",
+     "kind": "client",
+     "label": "Slow service",
+     "sub": "what changed?",
+     "x": 100,
+     "y": 150
+    },
+    {
+     "id": "u",
+     "kind": "service",
+     "label": "Load and uptime",
+     "sub": "uptime, top",
+     "x": 290,
+     "y": 150
+    },
+    {
+     "id": "c",
+     "kind": "worker",
+     "label": "CPU",
+     "sub": "pidstat, perf",
+     "x": 480,
+     "y": 60
+    },
+    {
+     "id": "m",
+     "kind": "cache",
+     "label": "Memory",
+     "sub": "free, vmstat",
+     "x": 480,
+     "y": 150
+    },
+    {
+     "id": "d",
+     "kind": "db",
+     "label": "Disk I/O",
+     "sub": "iostat, iotop",
+     "x": 480,
+     "y": 240
+    },
+    {
+     "id": "p",
+     "kind": "service",
+     "label": "Profile",
+     "sub": "flame graph",
+     "x": 670,
+     "y": 60
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "s",
+     "to": "u"
+    },
+    {
+     "id": "e2",
+     "from": "u",
+     "to": "c"
+    },
+    {
+     "id": "e3",
+     "from": "u",
+     "to": "m"
+    },
+    {
+     "id": "e4",
+     "from": "u",
+     "to": "d"
+    },
+    {
+     "id": "e5",
+     "from": "c",
+     "to": "p"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Frame the symptom",
+     "text": "Slow for everyone or one endpoint? Steady or since a deploy? Check dashboards, recent changes and error logs first.",
+     "nodes": [
+      "s"
+     ],
+     "edges": []
+    },
+    {
+     "title": "Check load and the top processes",
+     "text": "`uptime` shows load average for 1, 5 and 15 minutes. Compare it to the core count. `top` or `htop` then shows which process uses CPU or memory.",
+     "nodes": [
+      "u"
+     ],
+     "edges": [
+      "e1"
+     ],
+     "flow": [
+      "e1"
+     ]
+    },
+    {
+     "title": "CPU saturated?",
+     "text": "High user time means application code is busy; high system time means kernel work such as syscalls or networking; high iowait means the CPU is idle waiting for disk. `pidstat 1` shows per-process CPU.",
+     "nodes": [
+      "c"
+     ],
+     "edges": [
+      "e2"
+     ],
+     "flow": [
+      "e2"
+     ]
+    },
+    {
+     "title": "Memory pressure?",
+     "text": "Look at available memory, swap use and `vmstat 1` columns si and so. Swapping makes everything slow. An OOM kill appears in `dmesg`.",
+     "nodes": [
+      "m"
+     ],
+     "edges": [
+      "e3"
+     ],
+     "flow": [
+      "e3"
+     ]
+    },
+    {
+     "title": "Disk waiting?",
+     "text": "`iostat -x 1` shows utilisation and average wait. High await with a busy device means the disk is the bottleneck, and `iotop` names the process.",
+     "nodes": [
+      "d"
+     ],
+     "edges": [
+      "e4"
+     ],
+     "flow": [
+      "e4"
+     ]
+    },
+    {
+     "title": "Profile the hot process",
+     "text": "Once you know which process burns CPU, sample its stacks with `perf` or a language profiler and read a flame graph: the widest frames are where time goes.",
+     "nodes": [
+      "p"
+     ],
+     "edges": [
+      "e5"
+     ],
+     "flow": [
+      "e5"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "heading": "Commands to know",
+   "columns": [
+    "Question",
+    "Command",
+    "What to read"
+   ],
+   "rows": [
+    [
+     "Is the machine overloaded?",
+     "`uptime`, `nproc`",
+     "Load average well above the core count means runnable plus waiting tasks are queuing"
+    ],
+    [
+     "Which process uses CPU or memory?",
+     "`top`, `ps aux --sort=-%cpu`",
+     "%CPU, RES (resident memory), state D (stuck in disk wait)"
+    ],
+    [
+     "Memory and swap",
+     "`free -m`, `vmstat 1`",
+     "Available memory, si and so (swap in and out)"
+    ],
+    [
+     "Disk throughput and wait",
+     "`iostat -x 1`, `df -h`, `df -i`",
+     "%util, await. Also full disks and exhausted inodes"
+    ],
+    [
+     "Which files or sockets",
+     "`lsof -p PID`, `ss -tulpn`",
+     "Open files, listening ports, connection states"
+    ],
+    [
+     "What a process is doing",
+     "`strace -f -p PID -c`",
+     "Syscall counts and time. Shows repeated failing calls or slow I/O"
+    ],
+    [
+     "Network path",
+     "`ping`, `traceroute`, `curl -w`, `tcpdump`",
+     "Latency, loss, DNS time, connect time, retransmits"
+    ],
+    [
+     "Logs",
+     "`journalctl -u svc`, `dmesg -T`, `tail -f`",
+     "Errors, OOM kills, kernel messages"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "heading": "Reading load average correctly",
+   "body": "On Linux, load average counts tasks that are running, runnable, or in uninterruptible sleep (usually waiting for disk). A load of 8 on an 8-core machine means the cores are just busy; 8 on a 2-core machine means a long queue. The three numbers show the trend: 12, 6, 2 is a recent spike, 2, 6, 12 is recovery.\n\nHigh load with low CPU use points to tasks stuck in I/O wait, so check disk and network next. Low load with slow responses points at something that does not use the CPU much: lock contention, a slow downstream call, DNS, or a small connection pool."
+  },
+  {
+   "type": "code",
+   "heading": "A typical first minute",
+   "caption": "Ten commands that cover the main resources before any deeper work.",
+   "code": "uptime                    # load averages\ndmesg -T | tail           # OOM kills, disk errors\nvmstat 1 5                # run queue, swap, cpu split\nmpstat -P ALL 1 3         # one hot core, or all cores busy?\npidstat 1 3               # which process\niostat -xz 1 3            # disk wait and utilisation\nfree -m                   # memory and swap\nsar -n DEV 1 3            # network throughput\nss -s                     # socket counts, many TIME_WAIT?\ntop                       # confirm and watch"
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Common mistake",
+   "body": "Treating 'free memory is low' as a problem. Linux uses spare memory for the page cache, so the free column is often small on a healthy machine. Read the available column, and watch swap activity instead."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-ups interviewers ask",
+   "items": [
+    {
+     "q": "Load is high but CPU is idle. Why?",
+     "a": "Tasks in uninterruptible sleep, usually waiting for disk or a network filesystem, count toward load. Check iostat, process state D in top, and mounts."
+    },
+    {
+     "q": "A process uses lots of memory. Is it a leak?",
+     "a": "Watch resident memory over time. A steady rise that never falls under steady traffic suggests a leak. Take a heap dump or use a tool such as valgrind, or the language's profiler, to find who holds the objects."
+    },
+    {
+     "q": "How do you find what a hung process is doing?",
+     "a": "`strace -p PID` shows the syscall it is blocked in. `gdb` or the language's thread dump (jstack, py-spy dump) shows stacks. State D means disk wait, which you cannot interrupt."
+    },
+    {
+     "q": "How do you find which process is using a port?",
+     "a": "`ss -tulpn | grep :8080` or `lsof -i :8080`."
+    },
+    {
+     "q": "The disk shows 100 percent used but du shows less. Why?",
+     "a": "A deleted file is still held open by a process. `lsof +L1` lists them. Restart or truncate the holder. Also check inodes with `df -i`."
+    },
+    {
+     "q": "What is a flame graph?",
+     "a": "A chart of sampled stack traces. Width is the share of samples, so the widest frames are the most expensive code paths. It shows where time goes, not why."
+    },
+    {
+     "q": "Many connections in TIME_WAIT. Problem?",
+     "a": "Usually not by itself. It is normal after closing many short connections. It matters if you run out of ephemeral ports, in which case reuse connections with keep-alive or pooling."
+    },
+    {
+     "q": "How do you debug high latency when CPU, memory and disk look fine?",
+     "a": "Look outward: DNS time, downstream service latency, connection pool exhaustion, lock contention, garbage collection pauses, and network retransmits. Trace one slow request end to end."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "What does the USE method check per resource?",
+     "back": "Utilisation, saturation and errors."
+    },
+    {
+     "front": "Load of 8 on a 4-core box?",
+     "back": "Roughly twice as many runnable or waiting tasks as cores, so work is queuing."
+    },
+    {
+     "front": "Which command shows syscalls of a running process?",
+     "back": "strace -p PID, with -c for a summary."
+    },
+    {
+     "front": "Why can free memory look low on a healthy server?",
+     "back": "The kernel uses spare memory for the page cache. Look at available instead."
+    },
+    {
+     "front": "What does process state D mean?",
+     "back": "Uninterruptible sleep, typically waiting on I/O."
+    }
+   ]
+  }
+ ]
+}

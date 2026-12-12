@@ -1,0 +1,73 @@
+{
+  "title": "Rate limiting algorithms",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 310,
+  "summary": "Token bucket, leaky bucket, fixed window and sliding window compared: how each works, what burst behaviour it allows, how to run it across many servers, and what to return when a client is limited.",
+  "blocks": [
+    {"type": "text", "heading": "Why limit, and where", "body": "A rate limiter protects a service from overload, abuse, runaway clients and unfair sharing, and it controls cost on paid downstream calls. It usually sits at the gateway or edge, with finer limits inside services for expensive operations.\n\nFirst decide **what to count and by what key**: per user, API key, IP address, tenant or endpoint. Then choose an algorithm by the burst behaviour you want."},
+    {"type": "widget", "heading": "Token bucket, hands on", "name": "token-bucket", "caption": "Tokens refill at a steady rate up to the bucket size. Each request spends one. Try bursting, then waiting."},
+    {"type": "table", "heading": "The four algorithms", "columns": ["Algorithm", "How it works", "Bursts", "Memory per key", "Weakness"], "rows": [
+      ["**Token bucket**", "Bucket of capacity B refills at R tokens per second. A request takes a token or is rejected", "Allows bursts up to B, then average rate R", "Two numbers: tokens, last refill time", "Burst size must be chosen with care"],
+      ["**Leaky bucket**", "Requests enter a queue that drains at a fixed rate. A full queue rejects", "Smooths bursts into a constant output", "Queue size plus timestamp", "Adds queueing delay. Old requests can starve new ones"],
+      ["**Fixed window**", "Counter per time window, such as one minute. Reset at the boundary", "Up to 2 times the limit across a boundary", "One counter", "Boundary spike"],
+      ["**Sliding window log**", "Store a timestamp per request, count those in the last N seconds", "Exact, no boundary spike", "One entry per request", "Memory heavy at high limits"],
+      ["**Sliding window counter**", "Weight the previous window's count by overlap and add the current count", "Close to exact", "Two counters", "Approximate, assumes even spread"]
+    ]},
+    {"type": "callout", "tone": "idea", "title": "The fixed window boundary problem", "body": "With a limit of 100 per minute, a client can send 100 requests at 12:00:59 and another 100 at 12:01:00. That is 200 requests in two seconds while the rule is never broken. The sliding window counter fixes this cheaply: estimated count = current window count + previous window count times the share of the previous window still inside the last 60 seconds."},
+    {"type": "calc", "heading": "Sliding window counter estimate", "inputs": [
+      {"id": "prev", "label": "Requests in previous minute", "value": 84},
+      {"id": "cur", "label": "Requests so far in this minute", "value": 36},
+      {"id": "elapsed", "label": "Seconds into this minute", "value": 15},
+      {"id": "limit", "label": "Limit per minute", "value": 100}
+    ], "outputs": [
+      {"id": "overlap", "label": "Share of previous window still counted", "formula": "(60 - elapsed) / 60", "fmt": "num"},
+      {"id": "est", "label": "Estimated requests in the last 60 s", "formula": "cur + prev * overlap", "fmt": "num", "note": "Here the estimate is 99, so one more request is allowed and the next is rejected."},
+      {"label": "Headroom", "formula": "limit - est", "fmt": "num"}
+    ]},
+    {"type": "diagram", "heading": "A limiter shared by many servers", "caption": "The counter lives in a fast shared store so all gateway nodes see the same state.", "alt": "Distributed rate limiter", "nodes": [
+      {"id": "cl", "kind": "client", "label": "Client", "sub": "api key 7", "x": 70, "y": 170},
+      {"id": "gw", "kind": "lb", "label": "Gateway", "sub": "many nodes", "x": 270, "y": 170},
+      {"id": "rl", "kind": "service", "label": "Limiter logic", "sub": "atomic script", "x": 470, "y": 170},
+      {"id": "red", "kind": "cache", "label": "Redis", "sub": "counters, TTL", "x": 670, "y": 170},
+      {"id": "api", "kind": "service", "label": "Backend API", "x": 470, "y": 290},
+      {"id": "rej", "kind": "external", "label": "429 reply", "sub": "Retry-After", "x": 270, "y": 290}
+    ], "edges": [
+      {"id": "e1", "from": "cl", "to": "gw"},
+      {"id": "e2", "from": "gw", "to": "rl", "label": "check key"},
+      {"id": "e3", "from": "rl", "to": "red", "label": "atomic update"},
+      {"id": "e4", "from": "rl", "to": "api", "label": "allowed"},
+      {"id": "e5", "from": "rl", "to": "rej", "label": "over limit"}
+    ], "steps": [
+      {"title": "Request reaches any gateway node", "text": "Nodes are stateless, so the same client can hit a different one each time. The limit must therefore be shared, not local.", "nodes": ["cl", "gw", "rl"], "edges": ["e1", "e2"], "flow": ["e1", "e2"]},
+      {"title": "One atomic update in a shared store", "text": "The limiter runs a single atomic operation (a Lua script or increment with expiry) that reads, updates and decides. Separate read then write would let two nodes both pass at the limit.", "nodes": ["red"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Allowed requests continue", "text": "Under the limit, the request is forwarded to the backend.", "nodes": ["api"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Excess requests are rejected", "text": "Over the limit, return status 429 with a Retry-After header and the remaining quota, so well-behaved clients back off.", "nodes": ["rej"], "edges": ["e5"], "flow": ["e5"]}
+    ]},
+    {"type": "tradeoff", "heading": "Fail open or fail closed", "decision": "The shared store is unreachable. Do you allow or block traffic?", "pick": "Fail open with a local fallback", "options": [
+      {"name": "Fail open", "pros": "Users keep working. A limiter outage does not become a product outage.", "cons": "Protection is gone exactly when the system may be struggling."},
+      {"name": "Fail closed", "pros": "Backends stay protected. Right for security limits such as login attempts.", "cons": "A small component failure blocks everyone."}
+    ], "why": "For general traffic fail open, with a coarse local in-memory limit per node as a safety net. For abuse-sensitive endpoints such as password attempts, fail closed."},
+    {"type": "text", "heading": "Token bucket, worked example", "body": "Take a bucket with capacity B = 50 tokens and refill rate R = 10 tokens per second. A client that was idle starts with 50 tokens and can send 50 requests in the same instant. After that it is limited to 10 per second, since tokens come back at that rate. If it pauses for 3 seconds it has 30 tokens again, and after 5 seconds the bucket is full at 50, no more. You do not need a timer per client: store `(tokens, last_time)` and on each request add `(now - last_time) * R`, cap at B, then spend one. The long-run average is R and the largest burst is B, which are the two knobs to explain."},
+    {"type": "code", "caption": "Token bucket in one atomic Redis script (KEYS[1] is the bucket, ARGV are rate, capacity, now in ms, cost)", "code": "local d = redis.call('HMGET', KEYS[1], 't', 'ts')\nlocal rate, cap, now, cost = tonumber(ARGV[1]), tonumber(ARGV[2]), tonumber(ARGV[3]), tonumber(ARGV[4])\nlocal tokens = tonumber(d[1]) or cap\nlocal ts = tonumber(d[2]) or now\ntokens = math.min(cap, tokens + (now - ts) / 1000 * rate)\nlocal ok = tokens >= cost\nif ok then tokens = tokens - cost end\nredis.call('HSET', KEYS[1], 't', tokens, 'ts', now)\nredis.call('PEXPIRE', KEYS[1], math.ceil(cap / rate * 1000) * 2)\nreturn ok and 1 or 0"},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Token bucket or leaky bucket?", "a": "Token bucket allows bursts up to its capacity and is the common default for APIs. Leaky bucket produces a smooth steady rate, which suits protecting a downstream that cannot take bursts or shaping network traffic."},
+      {"q": "How do you avoid the race when many nodes update one counter?", "a": "Make the check and update one atomic operation in the store, such as a script. Do not read, compute and write in separate steps."},
+      {"q": "What if one Redis is a bottleneck?", "a": "Shard keys across several nodes by the limit key. Or have each gateway take a batch of tokens from the store and spend them locally, trading a small overshoot for far fewer calls."},
+      {"q": "What do you send back to a limited client?", "a": "Status 429, a Retry-After header, and headers showing the limit, remaining and reset time. Clients should retry with exponential backoff and jitter."},
+      {"q": "How do you limit fairly across tenants?", "a": "Use hierarchical limits: a per-user limit inside a per-tenant limit, so one noisy user cannot burn the tenant's allowance and one tenant cannot hurt others. Keep weights for paid tiers."},
+      {"q": "What are the pitfalls of limiting by IP?", "a": "Many users share one address behind carrier or office NAT, and attackers rotate addresses. Prefer an authenticated identity, and keep IP limits as a coarse outer layer."},
+      {"q": "Should the limiter be a library or a service?", "a": "A library in the gateway avoids an extra hop and keeps latency low. A separate service gives one policy for all callers but adds a network call and a dependency. Many systems use the gateway approach with shared state."},
+      {"q": "What is the difference between rate limiting and concurrency limiting?", "a": "A rate limit caps requests per unit of time. A concurrency limit caps requests in flight at once. A slow backend can be overwhelmed by a modest rate if each request takes long, so protect expensive endpoints with a concurrency limit, often adaptive, as well as a rate limit."},
+      {"q": "What goes wrong with clocks in a distributed limiter?", "a": "Gateways with skewed clocks compute different refill amounts or window boundaries. Take the time from the shared store (Redis TIME inside the script) rather than from each node, and make the key expire so abandoned buckets do not accumulate."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Which algorithm allows controlled bursts?", "back": "Token bucket, up to its capacity."},
+      {"front": "What is the fixed window weakness?", "back": "Up to double the limit across a window boundary."},
+      {"front": "Which HTTP status for a limited request?", "back": "429, with a Retry-After header."},
+      {"front": "Why must the limiter update be atomic?", "back": "Otherwise concurrent nodes can both read the same count and exceed the limit."},
+      {"front": "Token bucket: what do capacity and refill rate control?", "back": "Capacity is the largest burst. Refill rate is the long-run average rate."}
+    ]}
+  ]
+}

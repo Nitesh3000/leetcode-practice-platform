@@ -1,0 +1,75 @@
+{
+  "title": "Scalability basics",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Starter",
+  "position": 100,
+  "summary": "How a system grows from one box to many: scaling up versus out, why stateless servers matter, and how to find the next bottleneck instead of guessing.",
+  "blocks": [
+    {"type": "text", "heading": "What scalability means", "body": "A system is scalable if you can handle ten times the load by adding resources, without rewriting it and without the cost or latency growing out of proportion. Note what is not in that sentence: it says nothing about being fast for one user. Speed is **latency**. Scalability is about **throughput under growth**.\n\nInterviewers rarely ask you to define it. They ask: \"traffic is 10x next quarter, what breaks first?\" The honest answer is always the same shape: find the resource that saturates first (CPU, memory, disk, network, a lock, a connection pool), relieve it, and then find the next one."},
+    {"type": "columns", "heading": "Vertical versus horizontal", "columns": [
+      {"title": "Scale up (vertical)", "items": ["Buy a bigger machine: more cores, RAM, faster disk", "No code changes, no distributed-systems problems", "Hard ceiling, and price climbs steeply near the top", "One machine is still one failure domain", "Often the right first move for a database"]},
+      {"title": "Scale out (horizontal)", "items": ["Add more ordinary machines behind a balancer", "Near-linear capacity growth if the work splits cleanly", "Survives the loss of a machine", "Needs stateless servers, partitioned data, and coordination", "Operational cost: more things to deploy, monitor and debug"]}
+    ]},
+    {"type": "diagram", "heading": "From one server to a scaled-out tier", "caption": "Press Play to watch each bottleneck get removed.", "alt": "Scaling a web tier", "nodes": [
+      {"id": "c", "kind": "client", "label": "Users", "x": 70, "y": 150},
+      {"id": "lb", "kind": "lb", "label": "Load balancer", "x": 260, "y": 150},
+      {"id": "a1", "kind": "service", "label": "App server 1", "sub": "stateless", "x": 450, "y": 70},
+      {"id": "a2", "kind": "service", "label": "App server 2", "sub": "stateless", "x": 450, "y": 230},
+      {"id": "ss", "kind": "cache", "label": "Session store", "sub": "shared state", "x": 650, "y": 60},
+      {"id": "db", "kind": "db", "label": "Primary DB", "sub": "writes", "x": 650, "y": 150},
+      {"id": "rep", "kind": "db", "label": "Read replica", "sub": "reads", "x": 650, "y": 250}
+    ], "edges": [
+      {"id": "e1", "from": "c", "to": "lb"},
+      {"id": "e2", "from": "lb", "to": "a1"},
+      {"id": "e3", "from": "lb", "to": "a2"},
+      {"id": "e4", "from": "a1", "to": "ss", "label": "session"},
+      {"id": "e5", "from": "a2", "to": "db", "label": "SQL"},
+      {"id": "e6", "from": "db", "to": "rep", "label": "replicate"}
+    ], "steps": [
+      {"title": "One server does everything", "text": "Users hit a single app server. It is simple, but CPU is the limit and one crash means an outage. Scaling up buys time here, not safety.", "nodes": ["c", "lb", "a1"], "edges": ["e1", "e2"], "flow": ["e1", "e2"]},
+      {"title": "Put identical copies behind a balancer", "text": "A second server and a load balancer double the capacity and remove the single point of failure in the app tier. This only works if any server can answer any request.", "nodes": ["a2"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Move state out of the servers", "text": "If a login session lived in server 1's memory, server 2 would not know the user. Keep sessions in a shared store (or in a signed token) so servers stay interchangeable.", "nodes": ["ss"], "edges": ["e4"], "flow": ["e4"], "focus": ["ss"]},
+      {"title": "The database is now the bottleneck", "text": "Adding app servers just sends more queries to one database. Stateless tiers scale easily; stateful ones are where the real work is.", "nodes": ["db"], "edges": ["e5"], "flow": ["e5"], "focus": ["db"]},
+      {"title": "Offload reads to replicas", "text": "Most workloads read far more than they write. Replicas absorb the reads, at the price of replication lag. When writes saturate, the next move is sharding.", "nodes": ["rep"], "edges": ["e6"], "flow": ["e6"]}
+    ]},
+    {"type": "calc", "heading": "How many servers do I need?", "inputs": [
+      {"id": "peak", "label": "Peak requests per second", "value": 20000},
+      {"id": "per", "label": "Max requests per second per server", "value": 1500},
+      {"id": "util", "label": "Target utilisation (0 to 1)", "value": 0.6}
+    ], "outputs": [
+      {"id": "need", "label": "Servers needed", "formula": "peak / (per * util)", "fmt": "num", "note": "Round up, then add one so a single failure does not push the rest past their limit (N+1)."},
+      {"label": "Servers if run at 100 percent", "formula": "peak / per", "fmt": "num", "note": "Running hot leaves no room for spikes, deploys or a dead node."}
+    ]},
+    {"type": "text", "heading": "Why stateless is the key idea", "body": "A **stateless** server keeps nothing between requests that another server could not rebuild. Everything it needs arrives with the request (a token, an ID) or lives in a shared store. That gives you three things: the balancer can use any server, you can add or remove servers freely (autoscaling), and a crashed server loses nothing.\n\nState does not vanish, it moves. Sessions go to a cache or into a signed token, uploads go to object storage, and durable data goes to the database. The hard part of scaling is that last box, because state cannot simply be copied around."},
+    {"type": "table", "heading": "Common bottlenecks and the usual relief", "columns": ["Bottleneck", "Symptom", "Typical fix"], "rows": [
+      ["CPU on app servers", "High CPU, latency grows with load", "More instances, cheaper code paths, cache computed results"],
+      ["Database reads", "Slow queries, high read IOPS", "Indexes, cache, read replicas"],
+      ["Database writes", "Replication lag, lock waits, disk saturation", "Batching, queue in front, sharding"],
+      ["Connection limits", "Errors under load while CPU is idle", "Connection pooling, fewer long-held connections"],
+      ["Network bandwidth", "Large responses slow, egress costs", "Compression, CDN, smaller payloads"],
+      ["A single hot key or lock", "One shard or row far busier than the rest", "Split the key, cache it, redesign the contention"]
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Common mistake", "body": "Saying \"we will just add more servers\" for a stateful component. Extra database nodes do not help unless the data is partitioned or replicated on purpose. Always say which resource saturates and why more copies relieve it."},
+    {"type": "text", "heading": "Worked example: where does 20,000 requests per second land?", "body": "Take the traffic from the calculator above: 20,000 requests per second at peak, 95 percent of them reads. That is 19,000 reads and 1,000 writes per second. With a cache holding a 90 percent hit ratio for reads, only 1,900 reads per second reach the database, so the database sees about 2,900 queries per second instead of 20,000. Raising the hit ratio from 90 to 99 percent drops reads to 190, which shows why caching is the cheapest scaling step. Writes are untouched by the cache, and 1,000 per second may be near the limit of one database, which is where batching, queues and sharding enter."},
+    {"type": "calc", "heading": "The limit of horizontal scaling (Amdahl's law)", "inputs": [{"id": "s", "label": "Fraction of work that cannot be parallelised (0 to 1)", "value": 0.05}, {"id": "n", "label": "Number of nodes", "value": 100}], "outputs": [{"label": "Speedup with n nodes", "formula": "1 / (s + (1 - s) / n)", "fmt": "num", "note": "With 5 percent serial work, 100 nodes give about 17 times, not 100. The ceiling is 1 divided by s, which is 20 times, however many nodes you add. The serial part is often a lock, a single leader or a shared database."}]},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "When would you scale up instead of out?", "a": "When the component is stateful and hard to split, such as a primary database, and a bigger box is cheaper than the engineering cost of sharding. It is also the right first step for small teams. Plan for the ceiling, though."},
+      {"q": "Your service is stateful. How do you scale it?", "a": "Partition the state by a key so each node owns a slice, replicate each slice for safety, and route requests to the owner. Sticky sessions are a weak substitute: they pin users to a server that can still die."},
+      {"q": "What are sticky sessions and why avoid them?", "a": "The balancer sends a user to the same server each time. It hides statefulness but causes uneven load and loses the session when that server dies."},
+      {"q": "How do you find the bottleneck?", "a": "Measure. Watch utilisation, saturation and errors for each resource, then load test and see which saturates first. Latency percentiles (p95, p99) show queueing before averages do."},
+      {"q": "What does autoscaling need to work well?", "a": "Stateless servers, fast startup, a metric that tracks load (requests per instance, queue depth), and a cool-down to avoid flapping. Scaling on CPU alone reacts late for I/O-bound services."},
+      {"q": "Does horizontal scaling always give linear speedup?", "a": "No. Shared components (database, lock, a coordinator) and coordination cost limit it. Past a point extra nodes add overhead, which is what Amdahl's law describes."},
+      {"q": "What is the ceiling on scaling out a job where 5 percent is serial?", "a": "20 times, by Amdahl's law: speedup is at most 1 divided by the serial fraction. 100 nodes give about 17 times. To go further you must shrink the serial part, for example by partitioning a single lock or leader."},
+      {"q": "How do you absorb a sudden traffic spike?", "a": "Put a queue in front of work that can be delayed, cache hot reads, shed or degrade low-value requests, and pre-scale for known events because autoscaling takes minutes to add capacity. Rate limit per client so one source cannot take the whole budget."},
+      {"q": "How do you load test credibly?", "a": "Use production-shaped traffic (mix of reads and writes, realistic key skew), ramp up in steps until latency percentiles break, find which resource saturates first, and test failure modes such as one node lost, not just the happy path."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Latency versus scalability?", "back": "Latency is how fast one request is. Scalability is whether throughput grows when you add resources."},
+      {"front": "Why must app servers be stateless to scale out?", "back": "So the balancer can send any request to any server, and servers can be added or lost without losing user data."},
+      {"front": "What usually becomes the bottleneck after the app tier is scaled?", "back": "The database, because it holds state."},
+      {"front": "Why target 50 to 70 percent utilisation?", "back": "Headroom for spikes, deploys and the loss of a node."},
+      {"front": "What limits speedup from adding nodes?", "back": "The serial fraction of the work. Speedup can never exceed 1 divided by that fraction (Amdahl's law)."}
+    ]}
+  ]
+}

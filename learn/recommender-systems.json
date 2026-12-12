@@ -1,0 +1,432 @@
+{
+  "title": "Recommender systems",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 39,
+  "summary": "Predict what a user will want from what everyone has done. Know collaborative and content-based filtering, how matrix factorisation works with small numbers, the retrieve-then-rank pipeline, cold start and how to evaluate.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "The problem and the data",
+      "body": "You have users, items and a log of interactions: ratings, clicks, purchases, watch time. The goal is to rank items the user has not seen so the best ones appear first. The interaction table is a huge **sparse matrix**: most user-item cells are empty, because nobody sees most of the catalogue.\n\nTwo kinds of feedback are worth separating. **Explicit** feedback (a 1 to 5 star rating) is clean but rare. **Implicit** feedback (clicks, plays, purchases) is plentiful but noisy, and a missing interaction does not mean dislike, only that the user may never have seen the item."
+    },
+    {
+      "type": "table",
+      "heading": "The main families",
+      "columns": [
+        "Approach",
+        "How it recommends",
+        "Strength",
+        "Weakness"
+      ],
+      "rows": [
+        [
+          "Popularity",
+          "Show what is most popular overall or recently",
+          "A strong baseline, needs no user data",
+          "Same for everyone, no personalisation"
+        ],
+        [
+          "Content-based",
+          "Describe items by features (genre, text, image embedding). Recommend items similar to those the user liked.",
+          "Works for brand new items, explainable",
+          "Stays in a bubble, needs good item features"
+        ],
+        [
+          "Collaborative, user-user",
+          "Find users with similar history, recommend what they liked",
+          "Intuitive",
+          "Slow to scale, users change quickly"
+        ],
+        [
+          "Collaborative, item-item",
+          "Recommend items that are co-consumed with items the user liked",
+          "Stable and precomputable, used widely in early e-commerce",
+          "Weak for new items and sparse data"
+        ],
+        [
+          "Matrix factorisation",
+          "Learn a short vector per user and per item, score is their dot product",
+          "Handles sparsity, captures hidden tastes",
+          "Needs interactions, cold start, hard to add side features"
+        ],
+        [
+          "Neural two-tower and rankers",
+          "Towers embed users and items. A deeper model scores candidates with many features.",
+          "Uses all features and context, state of the art in industry",
+          "More data, more engineering, harder to explain"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Matrix factorisation with real numbers",
+      "body": "Approximate the rating matrix R as the product of a user matrix U (one row per user) and an item matrix V (one row per item), each row a vector of, say, 64 numbers called **latent factors**. The predicted score for user u and item i is the dot product of their vectors.\n\nIf the two factors loosely mean 'action' and 'romance', a user vector `(1.2, 0.5)` likes action more, and an item vector `(0.8, 1.0)` is half action, half romance. The score is `1.2 x 0.8 + 0.5 x 1.0 = 1.46`. Nobody tells the model what the factors mean: they emerge from training.\n\nTraining minimises the squared error between predictions and **observed** ratings only, plus an L2 penalty so the vectors do not overfit: loss = sum of (r minus u . v) squared + lambda times (size of u squared + size of v squared). Two ways to solve it: **stochastic gradient descent** over observed pairs, or **alternating least squares** (ALS), which fixes V and solves for U exactly, then swaps. ALS parallelises well and suits implicit data."
+    },
+    {
+      "type": "calc",
+      "heading": "A prediction and a sparsity check",
+      "inputs": [
+        {
+          "id": "u1",
+          "label": "User factor 1",
+          "value": 1.2
+        },
+        {
+          "id": "u2",
+          "label": "User factor 2",
+          "value": 0.5
+        },
+        {
+          "id": "i1",
+          "label": "Item factor 1",
+          "value": 0.8
+        },
+        {
+          "id": "i2",
+          "label": "Item factor 2",
+          "value": 1.0
+        },
+        {
+          "id": "users",
+          "label": "Users",
+          "value": 10000000
+        },
+        {
+          "id": "items",
+          "label": "Items",
+          "value": 1000000
+        },
+        {
+          "id": "inter",
+          "label": "Known interactions",
+          "value": 1000000000
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Predicted score (dot product)",
+          "formula": "u1 * i1 + u2 * i2",
+          "fmt": "num"
+        },
+        {
+          "label": "Cells in the full matrix",
+          "formula": "users * items",
+          "fmt": "num",
+          "note": "Storing it densely is impossible, which is why we store only observed entries."
+        },
+        {
+          "label": "Share of cells observed",
+          "formula": "inter / (users * items)",
+          "fmt": "num",
+          "note": "0.0001 means 0.01 percent. 99.99 percent of the matrix is empty."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "How production recommenders are laid out",
+      "caption": "Scoring every item for every user is far too slow, so the work is split into cheap broad retrieval and expensive precise ranking.",
+      "alt": "Retrieval and ranking pipeline",
+      "nodes": [
+        {
+          "id": "log",
+          "kind": "db",
+          "label": "Interaction log",
+          "sub": "clicks, plays",
+          "x": 90,
+          "y": 170
+        },
+        {
+          "id": "emb",
+          "kind": "ml",
+          "label": "Embeddings",
+          "sub": "user and item",
+          "x": 260,
+          "y": 290
+        },
+        {
+          "id": "cg",
+          "kind": "service",
+          "label": "Retrieval",
+          "sub": "nearest neighbours",
+          "x": 260,
+          "y": 170
+        },
+        {
+          "id": "fs",
+          "kind": "db",
+          "label": "Feature store",
+          "sub": "user, item, ctx",
+          "x": 430,
+          "y": 290
+        },
+        {
+          "id": "rk",
+          "kind": "ml",
+          "label": "Ranker",
+          "sub": "predict click",
+          "x": 430,
+          "y": 170
+        },
+        {
+          "id": "rr",
+          "kind": "service",
+          "label": "Re-rank",
+          "sub": "rules, variety",
+          "x": 600,
+          "y": 170
+        },
+        {
+          "id": "fd",
+          "kind": "client",
+          "label": "User feed",
+          "sub": "top 20",
+          "x": 770,
+          "y": 170
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "log",
+          "to": "emb",
+          "label": "train"
+        },
+        {
+          "id": "e2",
+          "from": "emb",
+          "to": "cg",
+          "label": "index"
+        },
+        {
+          "id": "e3",
+          "from": "cg",
+          "to": "rk",
+          "label": "~500 items"
+        },
+        {
+          "id": "e4",
+          "from": "fs",
+          "to": "rk",
+          "label": "features"
+        },
+        {
+          "id": "e5",
+          "from": "rk",
+          "to": "rr",
+          "label": "scores"
+        },
+        {
+          "id": "e6",
+          "from": "rr",
+          "to": "fd"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Learn embeddings from the log",
+          "text": "Factorisation or a two-tower network turns users and items into vectors so that users sit close to items they interact with.",
+          "nodes": [
+            "log",
+            "emb"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Retrieve a few hundred candidates",
+          "text": "Search an approximate nearest-neighbour index for items whose vectors are near the user vector. This narrows millions of items to hundreds in milliseconds. Several retrievers (similar to recent clicks, popular nearby, new items) are often merged.",
+          "nodes": [
+            "cg"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Rank with a richer model",
+          "text": "A gradient-boosted tree or deep model uses many features (time of day, device, price, past behaviour) to predict the chance of a click or purchase for each candidate.",
+          "nodes": [
+            "fs",
+            "rk"
+          ],
+          "edges": [
+            "e3",
+            "e4"
+          ],
+          "flow": [
+            "e3",
+            "e4"
+          ]
+        },
+        {
+          "title": "Re-rank for the business and the user",
+          "text": "Apply rules: remove items already seen, diversify so one topic does not fill the page, boost fresh items, enforce policy and stock limits.",
+          "nodes": [
+            "rr"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        },
+        {
+          "title": "Serve the feed, log the reaction",
+          "text": "The shown list and the user's reaction go back into the log, which is the training data for the next model. That loop creates feedback effects, discussed below.",
+          "nodes": [
+            "fd"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "NDCG by hand",
+      "body": "A list of three items where the 1st and 3rd are relevant. Each relevant item earns `1 / log2(position + 1)`: position 1 gives 1, position 3 gives 0.5, so DCG = 1.5. The ideal list puts both relevant items first: 1 + 0.631 = 1.631. NDCG is 1.5 / 1.631, about 0.92. Moving the relevant item from position 3 to position 2 raises the score to 1.631, which is 1.0. The log discount is why a hit near the top matters more than one deep in the list."
+    },
+    {
+      "type": "tradeoff",
+      "decision": "A new item or user has no history. How do you handle cold start?",
+      "pick": "Combine several tactics",
+      "options": [
+        {
+          "name": "Content features",
+          "pros": "A new item can be recommended through its text, image or category embedding straight away.",
+          "cons": "Weaker than behaviour signals, and needs quality metadata."
+        },
+        {
+          "name": "Popularity and onboarding",
+          "pros": "Simple for new users: show trending items, or ask them to pick a few interests.",
+          "cons": "Not personal, and onboarding adds friction."
+        },
+        {
+          "name": "Exploration (bandits)",
+          "pros": "Deliberately show new items to a small share of users to collect data, for example with epsilon-greedy or Thompson sampling.",
+          "cons": "Costs some short-term engagement, needs care in logging."
+        }
+      ],
+      "why": "The usual answer is hybrid: use content-based scores until enough interactions exist, plus a small exploration budget so new items get seen."
+    },
+    {
+      "type": "table",
+      "heading": "Evaluation",
+      "columns": [
+        "Measure",
+        "What it tells you"
+      ],
+      "rows": [
+        [
+          "Precision at k, recall at k",
+          "Of the top k shown, how many were relevant. Of all relevant, how many made the top k."
+        ],
+        [
+          "NDCG at k",
+          "Rewards putting relevant items higher in the list, with a log discount for lower positions"
+        ],
+        [
+          "MAP, MRR",
+          "Average precision over ranks, and the reciprocal rank of the first relevant item"
+        ],
+        [
+          "Coverage, diversity, novelty",
+          "How much of the catalogue is ever shown, how varied a list is, how unfamiliar it is"
+        ],
+        [
+          "Online A/B test",
+          "The real answer: click-through, watch time, retention, revenue. Offline gains often do not carry over."
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "Splitting interactions randomly instead of by time: the model then trains on the future. Treating missing feedback as negative without care: sample negatives, and remember exposure bias (users only react to what you showed). Ignoring position bias: items at the top get clicks because they are at the top. And optimising clicks alone, which promotes clickbait."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Explain collaborative filtering in one sentence.",
+          "a": "It recommends by finding patterns in what similar users or co-consumed items have done, without knowing anything about the content of the items."
+        },
+        {
+          "q": "Why does matrix factorisation work on sparse data?",
+          "a": "It forces a low-rank structure: each user and item is summarised by a few factors shared across all their interactions, so a few observed entries constrain many unobserved ones."
+        },
+        {
+          "q": "How do you handle implicit feedback?",
+          "a": "Treat interactions as positive with a confidence weight (more plays means more confidence), treat unobserved items as weak negatives or sample them, and use ranking losses such as BPR (a positive item should score above a sampled negative)."
+        },
+        {
+          "q": "What is the feedback loop problem?",
+          "a": "The system shows items, users click the shown items, and the next model learns that shown items are good. Popular items get more popular, niche ones vanish. Mitigate with exploration, debiasing by exposure or position, and diversity constraints."
+        },
+        {
+          "q": "How do you scale scoring to a catalogue of millions?",
+          "a": "Two stages: approximate nearest-neighbour retrieval on embeddings (HNSW or product quantisation) for candidates, then a heavier ranker on a few hundred."
+        },
+        {
+          "q": "User-user versus item-item collaborative filtering?",
+          "a": "Item-item usually wins at scale: there are fewer items than users, item similarities change slowly so they can be precomputed, and recommendations are easier to explain."
+        },
+        {
+          "q": "How would you evaluate offline and why is it not enough?",
+          "a": "Hold out the latest interactions by time and measure recall or NDCG at k. It cannot see items the logging policy never showed, so it is biased. Confirm with an online experiment."
+        },
+        {
+          "q": "What is cosine similarity and why use it for item-item?",
+          "a": "The cosine of the angle between two vectors, so it ignores magnitude. For items it compares which users interacted with them, so popular and unpopular items can still be similar."
+        },
+        {
+          "q": "How is a two-tower model trained, and what is the catch with negatives?",
+          "a": "Each tower maps its input to a vector, the score is a dot product, and the loss pushes a clicked pair above other items in the batch (in-batch negatives, softmax over the batch). Popular items appear as negatives more often than their share warrants, so the model is biased against them unless you correct the logits using item sampling probability. Mixed or hard negatives help the model learn finer distinctions."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Matrix factorisation score for user u and item i?",
+          "back": "The dot product of the user vector and the item vector."
+        },
+        {
+          "front": "ALS in one line?",
+          "back": "Fix item vectors and solve user vectors exactly, then swap, and repeat."
+        },
+        {
+          "front": "Standard two-stage architecture?",
+          "back": "Retrieval of hundreds of candidates, then ranking with a richer model, then re-ranking with business rules."
+        },
+        {
+          "front": "What is cold start?",
+          "back": "Having no interaction history for a new user or item."
+        },
+        {
+          "front": "Why is a time-based split needed?",
+          "back": "A random split lets the model learn from interactions that happen after the ones it is tested on."
+        }
+      ]
+    }
+  ]
+}

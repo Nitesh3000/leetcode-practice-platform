@@ -1,0 +1,413 @@
+{
+  "title": "Design file storage and sync (Dropbox style)",
+  "track": "System design",
+  "kind": "design",
+  "level": "Hard",
+  "position": 15,
+  "summary": "Keep files identical across a user's devices, upload only what changed, and handle two devices editing at once. The key ideas are chunking, content hashes, a metadata service and conflict handling.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Clarify the scope",
+      "body": "Ask about file sizes (documents or multi-gigabyte videos), number of devices per user, sharing between users, version history, offline editing, and how fast a change must appear on other devices (seconds is typical).\n\nAssumptions: **50 million users**, **10 GB stored per user on average**, files up to a few GB, a handful of devices each, and sync within seconds. Most edits touch a small part of a large file, and most files are never read again."
+    },
+    {
+      "type": "calc",
+      "heading": "Back-of-envelope numbers",
+      "inputs": [
+        {
+          "id": "users",
+          "label": "Users",
+          "value": 50000000
+        },
+        {
+          "id": "gb",
+          "label": "Average GB stored per user",
+          "value": 10
+        },
+        {
+          "id": "dedupe",
+          "label": "Share of data that is duplicate (percent)",
+          "value": 30
+        },
+        {
+          "id": "chunk",
+          "label": "Chunk size in MB",
+          "value": 4
+        }
+      ],
+      "outputs": [
+        {
+          "id": "logical",
+          "label": "Logical data stored",
+          "formula": "users * gb * 1000000000",
+          "fmt": "bytes"
+        },
+        {
+          "label": "Physical data after deduplication",
+          "formula": "logical * (100 - dedupe) / 100",
+          "fmt": "bytes",
+          "note": "Chunk-level dedupe across users saves real money. Replication then multiplies it, usually by about 3 or erasure coding at lower overhead."
+        },
+        {
+          "label": "Chunks in the system",
+          "formula": "logical / (chunk * 1000000)",
+          "fmt": "num",
+          "note": "Over a hundred billion chunk records (500 PB of logical data in 4 MB pieces), so the chunk index must be sharded by hash and its entries kept very small."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Syncing an edited file",
+      "caption": "Press Play, or click the numbered dots to jump around.",
+      "alt": "File sync architecture",
+      "nodes": [
+        {
+          "id": "d1",
+          "kind": "client",
+          "label": "Device A",
+          "sub": "sync agent",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "meta",
+          "kind": "service",
+          "label": "Metadata server",
+          "x": 300,
+          "y": 150
+        },
+        {
+          "id": "mdb",
+          "kind": "db",
+          "label": "Metadata DB",
+          "sub": "files, versions",
+          "x": 530,
+          "y": 150
+        },
+        {
+          "id": "blob",
+          "kind": "blob",
+          "label": "Chunk store",
+          "sub": "object storage",
+          "x": 300,
+          "y": 270
+        },
+        {
+          "id": "up",
+          "kind": "service",
+          "label": "Block service",
+          "sub": "upload, dedupe",
+          "x": 70,
+          "y": 270
+        },
+        {
+          "id": "n",
+          "kind": "queue",
+          "label": "Change feed",
+          "x": 300,
+          "y": 50
+        },
+        {
+          "id": "d2",
+          "kind": "client",
+          "label": "Device B",
+          "sub": "sync agent",
+          "x": 530,
+          "y": 50
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "d1",
+          "to": "meta",
+          "label": "chunk hashes"
+        },
+        {
+          "id": "e2",
+          "from": "meta",
+          "to": "d1",
+          "label": "missing ones"
+        },
+        {
+          "id": "e3",
+          "from": "d1",
+          "to": "up",
+          "label": "upload chunks"
+        },
+        {
+          "id": "e4",
+          "from": "up",
+          "to": "blob"
+        },
+        {
+          "id": "e5",
+          "from": "up",
+          "to": "meta",
+          "label": "commit"
+        },
+        {
+          "id": "e6",
+          "from": "meta",
+          "to": "mdb",
+          "label": "new version"
+        },
+        {
+          "id": "e7",
+          "from": "meta",
+          "to": "n",
+          "label": "publish"
+        },
+        {
+          "id": "e8",
+          "from": "n",
+          "to": "d2",
+          "label": "notify, then pull"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The client splits and hashes",
+          "text": "Device A's agent watches the folder. When a file changes it splits the file into fixed chunks (a few MB) or content-defined chunks, and computes a hash of each.",
+          "nodes": [
+            "d1",
+            "meta"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Ask what the server already has",
+          "text": "The metadata service compares the hashes with its chunk index and returns only the ones it lacks. Unchanged chunks, and chunks that any other user already uploaded, are never sent.",
+          "nodes": [],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Upload just the new chunks",
+          "text": "The client sends the missing chunks to the block service, which writes them to object storage keyed by hash. A failed upload resumes at the chunk level.",
+          "nodes": [
+            "up",
+            "blob"
+          ],
+          "edges": [
+            "e3",
+            "e4"
+          ],
+          "flow": [
+            "e3",
+            "e4"
+          ]
+        },
+        {
+          "title": "Commit a new version",
+          "text": "Once all chunks are stored, the file's metadata is updated to a new version listing the chunk hashes in order. The commit is the moment the change becomes real.",
+          "nodes": [
+            "mdb"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ]
+        },
+        {
+          "title": "Notify other devices",
+          "text": "The metadata service publishes a change event. Device B, holding a long-lived connection, hears about it and asks for the new chunk list.",
+          "nodes": [
+            "n",
+            "d2"
+          ],
+          "edges": [
+            "e7",
+            "e8"
+          ],
+          "flow": [
+            "e7",
+            "e8"
+          ]
+        },
+        {
+          "title": "Download only the difference",
+          "text": "Device B compares the new list with what it holds locally and downloads just the missing chunks, then reassembles the file.",
+          "nodes": [],
+          "edges": []
+        }
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "How to cut files into chunks",
+      "decision": "Chunking decides how much has to be re-uploaded after an edit.",
+      "pick": "Content-defined chunks",
+      "options": [
+        {
+          "name": "Whole file",
+          "pros": "Simplest possible.",
+          "cons": "A one byte edit re-uploads gigabytes, and an interrupted upload starts again."
+        },
+        {
+          "name": "Fixed-size chunks",
+          "pros": "Easy, predictable, good resume.",
+          "cons": "Inserting a byte near the start shifts every later boundary, so all later chunks change."
+        },
+        {
+          "name": "Content-defined chunks",
+          "pros": "Boundaries come from a rolling hash of the content, so an insert changes only nearby chunks.",
+          "cons": "More CPU on the client and variable-size chunks to track."
+        }
+      ],
+      "why": "Many products use fixed chunks for simplicity. Mention content-defined chunking as the fix for inserts and note that it costs client CPU."
+    },
+    {
+      "type": "table",
+      "heading": "What lives where",
+      "columns": [
+        "Data",
+        "Store",
+        "Why"
+      ],
+      "rows": [
+        [
+          "File bytes (chunks)",
+          "Object storage, keyed by hash",
+          "Cheap, durable, immutable, deduplicates naturally"
+        ],
+        [
+          "Chunk index",
+          "Sharded key-value store",
+          "Hash to location and reference count"
+        ],
+        [
+          "File tree, versions, sharing",
+          "Relational or strongly consistent database",
+          "Needs transactions: rename, move, permissions"
+        ],
+        [
+          "Sync cursors and events",
+          "Log or queue",
+          "Each device resumes from its last position"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistake",
+      "body": "Sending the file through your API servers, or skipping the metadata and chunk split. File bytes go straight to object storage, and the metadata database must be strongly consistent, because two devices disagreeing about the file tree is a data-loss bug."
+    },
+    {
+      "type": "text",
+      "heading": "A worked edit",
+      "body": "A 1 GB file cut into 4 MB chunks has 250 chunks. The user edits a paragraph and the client rehashes the file, finds that 1 chunk hash changed, asks the server which hashes it lacks, and uploads that one 4 MB chunk instead of 1 GB. It then commits a new version listing the 250 hashes, 249 of them unchanged. If instead the user inserts one byte at the start, fixed boundaries shift and all 250 chunks change; content-defined chunking would still change only the one or two chunks around the insert. The commit is a small metadata write, so other devices learn about it in a second or two and fetch only the missing chunk."
+    },
+    {
+      "type": "table",
+      "heading": "Operations that look expensive but are cheap",
+      "columns": [
+        "Operation",
+        "What it costs",
+        "Why"
+      ],
+      "rows": [
+        [
+          "Rename or move a folder with a million files",
+          "One metadata update on the parent",
+          "Children are found through the tree, no chunk is touched"
+        ],
+        [
+          "Restore an old version",
+          "One metadata write pointing at old chunk hashes",
+          "The chunks are immutable and still stored"
+        ],
+        [
+          "Copy a file",
+          "A new version entry with the same chunk hashes",
+          "Reference counts go up, no bytes are copied"
+        ],
+        [
+          "Upload a file already stored by someone else",
+          "A hash check and a metadata entry",
+          "Only possible with the ownership proof described below"
+        ]
+      ]
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What happens when two devices edit the same file offline?",
+          "a": "The server accepts the first commit. The second commit is based on an old version, so it is detected (version mismatch) and saved as a conflicted copy, for example with the device name in the file name. Never silently overwrite."
+        },
+        {
+          "q": "How do you detect a conflict?",
+          "a": "Each commit states the version it was based on. The metadata service only accepts it if that is still the latest, a compare-and-swap, otherwise it reports a conflict."
+        },
+        {
+          "q": "How does deduplication work and is it safe?",
+          "a": "Chunks are stored by content hash with a reference count. Across users it needs care: revealing whether a hash exists can leak that someone else has the file, so verify ownership by proof of knowledge or limit dedupe to within an account."
+        },
+        {
+          "q": "How do you tell devices about changes without polling?",
+          "a": "A long-lived connection or long poll per device receives a small notification with a cursor, then the device calls an API for changes since that cursor."
+        },
+        {
+          "q": "How do you support version history and undelete?",
+          "a": "A version is just a list of chunk hashes, so keeping old versions costs only the chunks that differ. A garbage collector deletes chunks whose reference count is zero, after the retention period."
+        },
+        {
+          "q": "How do you share a folder with others?",
+          "a": "Store access control entries in the metadata database, enforce them in the metadata service on every call, and treat a shared folder as one tree that appears in several users' roots."
+        },
+        {
+          "q": "How do you keep data durable?",
+          "a": "Replicate or erasure-code chunks across zones, verify hashes on read and by periodic scrubbing, and keep the metadata database replicated with backups, as lost metadata makes the chunks useless."
+        },
+        {
+          "q": "A 5 GB upload drops at 80 percent. What happens?",
+          "a": "The client uploaded chunks independently, and the server knows which hashes it already holds. On retry the client asks which chunks are missing and sends only those, so the work resumes with at most one chunk lost. The file only becomes a version when the commit succeeds, so a partial upload is never visible."
+        },
+        {
+          "q": "How does the client notice a local change?",
+          "a": "It watches the file system through the operating system's change notifications, with a periodic scan as a safety net because events can be missed. It waits briefly for a file to stop changing, so an application that saves in several writes is not uploaded half way."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Why split files into chunks?",
+          "back": "To upload only the changed parts, resume interrupted transfers, and deduplicate identical data."
+        },
+        {
+          "front": "How is a chunk named in storage?",
+          "back": "By the hash of its content, so equal content is stored once."
+        },
+        {
+          "front": "How is an edit conflict detected?",
+          "back": "The commit names the base version; if it is no longer the latest, it conflicts and becomes a separate copy."
+        },
+        {
+          "front": "What must be strongly consistent?",
+          "back": "The metadata: file tree, versions and permissions."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,310 @@
+{
+ "title": "String algorithms: KMP, rolling hash, tries, edit distance",
+ "track": "Software engineering",
+ "kind": "concept",
+ "level": "Hard",
+ "position": 637,
+ "summary": "The string-matching toolkit interviewers expect: why naive search is slow, how KMP and the Z array avoid rework, how Rabin-Karp hashes windows, plus tries, suffix structures and edit distance.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "Why naive search is slow",
+   "body": "Finding a pattern of length m in a text of length n by trying every start position costs O(n m) in the worst case, for example text `aaaa...ab` and pattern `aaab`. After a mismatch the naive method forgets everything it learned about the text.\n\nEvery fast algorithm below does one thing: reuse what a partial match already told us, so the text pointer never moves backwards. KMP and Z do it with precomputed structure on the pattern, Rabin-Karp with a hash that slides by one character in O(1)."
+  },
+  {
+   "type": "diagram",
+   "heading": "How KMP avoids rework",
+   "caption": "Pattern `abab c` against a text. The failure table tells us how far to fall back inside the pattern.",
+   "alt": "KMP matching flow",
+   "nodes": [
+    {
+     "id": "p",
+     "kind": "service",
+     "label": "Pattern",
+     "sub": "ababc",
+     "x": 100,
+     "y": 150
+    },
+    {
+     "id": "f",
+     "kind": "db",
+     "label": "Failure table",
+     "sub": "0 0 1 2 0",
+     "x": 290,
+     "y": 150
+    },
+    {
+     "id": "s",
+     "kind": "worker",
+     "label": "Scan text",
+     "sub": "i never goes back",
+     "x": 480,
+     "y": 150
+    },
+    {
+     "id": "m",
+     "kind": "service",
+     "label": "Mismatch",
+     "sub": "j = table[j-1]",
+     "x": 670,
+     "y": 70
+    },
+    {
+     "id": "h",
+     "kind": "service",
+     "label": "Match found",
+     "sub": "j reaches m",
+     "x": 670,
+     "y": 230
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "p",
+     "to": "f",
+     "label": "preprocess"
+    },
+    {
+     "id": "e2",
+     "from": "f",
+     "to": "s",
+     "label": "used by"
+    },
+    {
+     "id": "e3",
+     "from": "s",
+     "to": "m",
+     "label": "chars differ"
+    },
+    {
+     "id": "e4",
+     "from": "m",
+     "to": "s",
+     "label": "reuse prefix"
+    },
+    {
+     "id": "e5",
+     "from": "s",
+     "to": "h",
+     "label": "all matched"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Study the pattern first",
+     "text": "For each prefix of the pattern, find the longest proper prefix that is also a suffix of it. For `ababc` that gives 0, 0, 1, 2, 0. This takes O(m).",
+     "nodes": [
+      "p",
+      "f"
+     ],
+     "edges": [
+      "e1"
+     ],
+     "flow": [
+      "e1"
+     ]
+    },
+    {
+     "title": "Scan the text once",
+     "text": "Keep j as the number of pattern characters currently matched. Advance the text index i on every step and bump j when characters agree.",
+     "nodes": [
+      "s"
+     ],
+     "edges": [
+      "e2"
+     ],
+     "flow": [
+      "e2"
+     ]
+    },
+    {
+     "title": "On a mismatch, fall back inside the pattern",
+     "text": "If we matched `aba` and the next character differs, the table says the last 1 character `a` is still a valid prefix, so set j to 1 and compare again without moving i back.",
+     "nodes": [
+      "m"
+     ],
+     "edges": [
+      "e3"
+     ],
+     "flow": [
+      "e3"
+     ]
+    },
+    {
+     "title": "Keep scanning",
+     "text": "After the fallback, matching resumes from the shorter prefix. Each text character causes at most one forward move and the fallbacks are paid for by earlier forward moves.",
+     "nodes": [],
+     "edges": [
+      "e4"
+     ],
+     "flow": [
+      "e4"
+     ]
+    },
+    {
+     "title": "Total cost O(n + m)",
+     "text": "When j reaches m, a match is reported at i - m + 1. Then set j to table[m-1] to look for overlapping matches.",
+     "nodes": [
+      "h"
+     ],
+     "edges": [
+      "e5"
+     ],
+     "flow": [
+      "e5"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "heading": "KMP failure table and search",
+   "code": "def prefix_function(p):\n    pi = [0] * len(p)\n    k = 0\n    for i in range(1, len(p)):\n        while k and p[i] != p[k]:\n            k = pi[k - 1]\n        if p[i] == p[k]:\n            k += 1\n        pi[i] = k\n    return pi\n\ndef kmp_search(t, p):\n    pi, j, out = prefix_function(p), 0, []\n    for i, ch in enumerate(t):\n        while j and ch != p[j]:\n            j = pi[j - 1]\n        if ch == p[j]:\n            j += 1\n        if j == len(p):\n            out.append(i - j + 1)\n            j = pi[j - 1]\n    return out"
+  },
+  {
+   "type": "table",
+   "heading": "The algorithms side by side",
+   "columns": [
+    "Algorithm",
+    "Time",
+    "Idea",
+    "Best for"
+   ],
+   "rows": [
+    [
+     "Naive",
+     "O(n m)",
+     "Try every offset",
+     "Tiny inputs"
+    ],
+    [
+     "KMP",
+     "O(n + m)",
+     "Failure table of the pattern",
+     "One pattern, guaranteed linear time"
+    ],
+    [
+     "Z algorithm",
+     "O(n + m)",
+     "z[i] = longest match of the string with its own prefix at i. Search on pattern + separator + text",
+     "Prefix-related problems, easy to code"
+    ],
+    [
+     "Rabin-Karp",
+     "O(n + m) expected, O(n m) worst",
+     "Rolling hash of each window, verify on hash match",
+     "Many patterns of the same length, 2D matching, plagiarism checks"
+    ],
+    [
+     "Aho-Corasick",
+     "O(n + m + matches)",
+     "Trie with failure links",
+     "Many patterns at once, such as keyword filters"
+    ],
+    [
+     "Suffix array or automaton",
+     "O(n log n) to build",
+     "Sorted suffixes",
+     "Repeated queries on one text, longest repeated substring"
+    ]
+   ]
+  },
+  {
+   "type": "code",
+   "heading": "Rolling hash idea",
+   "caption": "Treat a window as a number in base B modulo a large prime. Sliding by one character is O(1).",
+   "code": "def rabin_karp(t, p, B=256, M=(1 << 61) - 1):\n    n, m = len(t), len(p)\n    if m > n: return []\n    top = pow(B, m - 1, M)\n    hp = ht = 0\n    for i in range(m):\n        hp = (hp * B + ord(p[i])) % M\n        ht = (ht * B + ord(t[i])) % M\n    out = []\n    for i in range(n - m + 1):\n        if hp == ht and t[i:i + m] == p:      # verify to rule out collisions\n            out.append(i)\n        if i + m < n:\n            ht = ((ht - ord(t[i]) * top) * B + ord(t[i + m])) % M\n    return out"
+  },
+  {
+   "type": "columns",
+   "heading": "Tries and edit distance",
+   "columns": [
+    {
+     "title": "Trie (prefix tree)",
+     "items": [
+      "Each edge is a character, a path spells a prefix",
+      "Insert, search, prefix check in O(length of the word), independent of how many words are stored",
+      "Powers autocomplete, spell check, IP routing (longest prefix)",
+      "Memory heavy, compress with radix trees or store children in a map"
+     ]
+    },
+    {
+     "title": "Edit distance (Levenshtein)",
+     "items": [
+      "dp[i][j] = cost to turn the first i chars of a into the first j of b",
+      "If chars match: dp[i-1][j-1]. Else 1 + min(insert, delete, replace)",
+      "O(n m) time, O(min(n, m)) space with two rows",
+      "Variants: longest common subsequence, longest common substring"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Common mistake",
+   "body": "A rolling hash match is only a candidate. Always compare the actual strings on a hash hit, or accept a known collision probability. Also keep the subtraction modulo-safe: in languages with signed remainder, add M before taking the remainder."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-ups interviewers ask",
+   "items": [
+    {
+     "q": "Why is KMP linear even though it has a while loop inside a for loop?",
+     "a": "The pattern index j increases by at most one per text character and each fallback decreases it, so total fallbacks cannot exceed total increases, which is at most n."
+    },
+    {
+     "q": "When is Rabin-Karp better than KMP?",
+     "a": "When searching for many patterns of equal length at once (put all hashes in a set) or in two dimensions. For a single pattern KMP has a stronger worst-case bound."
+    },
+    {
+     "q": "How do you find the longest palindromic substring?",
+     "a": "Expand around each of 2n-1 centres in O(n^2), or use Manacher's algorithm for O(n). A DP over (i, j) is O(n^2) time and memory."
+    },
+    {
+     "q": "How do you do autocomplete with a trie?",
+     "a": "Walk to the node for the prefix, then collect words below it. To rank, store a top-k list or a count at each node, so the query is O(prefix length + k)."
+    },
+    {
+     "q": "How do you reduce edit distance memory?",
+     "a": "Each row depends only on the previous row, so keep two rows. To recover the actual edits, keep the full table or use Hirschberg's divide and conquer."
+    },
+    {
+     "q": "What is a suffix array and what does it give you?",
+     "a": "The sorted list of all suffix start positions. Binary search finds any pattern in O(m log n), and the LCP array of neighbouring suffixes gives longest repeated substring and distinct substring counts."
+    },
+    {
+     "q": "How do you check whether one string is a rotation of another?",
+     "a": "Check equal lengths, then test whether b occurs in a + a with a linear algorithm such as KMP."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "What does the KMP table store?",
+     "back": "For each pattern prefix, the length of its longest proper prefix that is also a suffix."
+    },
+    {
+     "front": "Why does KMP never move the text pointer back?",
+     "back": "The failure table tells how much of the current match is still valid, so only the pattern index falls back."
+    },
+    {
+     "front": "Rabin-Karp worst case?",
+     "back": "O(n m) when many windows collide, so verify matches and use a large modulus."
+    },
+    {
+     "front": "Edit distance recurrence on a mismatch?",
+     "back": "1 + min of insert, delete, replace over the three neighbouring cells."
+    },
+    {
+     "front": "Trie lookup cost?",
+     "back": "O(length of the key), not dependent on the number of stored keys."
+    }
+   ]
+  }
+ ]
+}

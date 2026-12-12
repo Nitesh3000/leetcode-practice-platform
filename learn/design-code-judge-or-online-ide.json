@@ -1,0 +1,79 @@
+{
+  "title": "Design a code judge and online IDE",
+  "track": "System design",
+  "kind": "design",
+  "level": "Medium",
+  "position": 625,
+  "summary": "Run strangers' code safely and report a verdict within seconds. The design is about sandboxing, resource limits, queueing under contest spikes, and keeping results fair and repeatable.",
+  "blocks": [
+    {"type": "text", "heading": "What the interviewer wants to hear first", "body": "This is a system that runs untrusted code on purpose, so security comes before scale. Clarify: languages supported, time and memory limits, whether it is a contest platform (huge spikes when a contest starts) or an everyday practice site, whether the code reads standard input or interacts with a harness, and whether output must be streamed live as in an online IDE.\n\nThe two ideas to lead with: a **queue between submissions and execution**, so a spike delays verdicts instead of crashing the site, and a **sandbox that assumes the code is hostile** (fork bombs, infinite loops, memory hogs, file and network access, attempts to read the test answers)."},
+    {"type": "calc", "heading": "Back-of-envelope numbers", "inputs": [
+      {"id": "subs", "label": "Submissions per second at peak (contest start)", "value": 300},
+      {"id": "tests", "label": "Test cases per submission", "value": 30},
+      {"id": "ms", "label": "Average run time per test (ms)", "value": 100},
+      {"id": "cores", "label": "Cores per worker machine used for judging", "value": 8}
+    ], "outputs": [
+      {"id": "cpu", "label": "CPU seconds needed per second of peak", "formula": "subs * tests * ms / 1000", "fmt": "num", "note": "Includes only run time. Add compile time, which can dominate for compiled languages, and container start cost."},
+      {"label": "Worker machines for the peak", "formula": "cpu / cores", "fmt": "num", "note": "Judging must not oversubscribe cores, because timing measurements would then be unreliable. Allow headroom."},
+      {"label": "Submissions queued if you serve only half of the peak for 60 seconds", "formula": "subs * 60 / 2", "fmt": "num", "note": "A queue turns a short shortage of workers into a slower verdict, not a failure."}
+    ]},
+    {"type": "diagram", "heading": "From submit to verdict", "caption": "Press Play, or click the numbered dots to jump around.", "alt": "Online judge architecture", "nodes": [
+      {"id": "user", "kind": "client", "label": "User", "sub": "code editor", "x": 90, "y": 170},
+      {"id": "api", "kind": "service", "label": "Submit API", "sub": "validate, limit", "x": 290, "y": 170},
+      {"id": "q", "kind": "queue", "label": "Job queue", "sub": "priority lanes", "x": 490, "y": 170},
+      {"id": "wk", "kind": "worker", "label": "Judge worker", "sub": "one job at a time", "x": 690, "y": 170},
+      {"id": "tc", "kind": "blob", "label": "Test data", "sub": "inputs, answers", "x": 690, "y": 70},
+      {"id": "sb", "kind": "service", "label": "Sandbox", "sub": "no network, limits", "x": 690, "y": 270},
+      {"id": "res", "kind": "db", "label": "Results", "sub": "verdict per test", "x": 490, "y": 270},
+      {"id": "push", "kind": "service", "label": "Status push", "sub": "poll or stream", "x": 290, "y": 270}
+    ], "edges": [
+      {"id": "e1", "from": "user", "to": "api", "label": "submit"},
+      {"id": "e2", "from": "api", "to": "q", "label": "enqueue"},
+      {"id": "e3", "from": "q", "to": "wk", "label": "pull job"},
+      {"id": "e4", "from": "tc", "to": "wk", "label": "fetch tests"},
+      {"id": "e5", "from": "wk", "to": "sb", "label": "compile, run"},
+      {"id": "e6", "from": "wk", "to": "res", "label": "verdict"},
+      {"id": "e7", "from": "res", "to": "push"},
+      {"id": "e8", "from": "push", "to": "user", "label": "status"}
+    ], "steps": [
+      {"title": "Accept and queue the submission", "text": "The API checks size, language and a per-user rate limit, stores the code and returns a submission id immediately. It then puts a job on a queue. The user never waits on a worker inside this request.", "nodes": ["user", "api", "q"], "edges": ["e1", "e2"], "flow": ["e1", "e2"]},
+      {"title": "A worker takes one job", "text": "A judge worker pulls a job and fetches the test data, which is cached locally because it is reused thousands of times. Test inputs and expected outputs are never given to the sandbox beyond what each run needs.", "nodes": ["wk", "tc"], "edges": ["e3", "e4"], "flow": ["e3", "e4"]},
+      {"title": "Compile and run in a sandbox", "text": "Code is compiled and run in a locked-down sandbox with no network, a read-only filesystem, CPU time, wall time, memory and process limits. Each test runs as a fresh process, and the worker records time, memory and output.", "nodes": ["sb"], "edges": ["e5"], "flow": ["e5"]},
+      {"title": "Compare and store", "text": "Output is compared with the expected answer, using a checker program where more than one answer is valid. The worker stores a verdict per test (accepted, wrong answer, time limit, memory limit, runtime error, compile error).", "nodes": ["res"], "edges": ["e6"], "flow": ["e6"]},
+      {"title": "Tell the user", "text": "The page polls the submission id or receives a pushed update over WebSocket or server-sent events, and shows progress test by test.", "nodes": ["push"], "edges": ["e7", "e8"], "flow": ["e7", "e8"]}
+    ]},
+    {"type": "table", "heading": "What the sandbox must limit", "columns": ["Threat", "Control"], "rows": [
+      ["Infinite loop or slow code", "CPU time limit plus a wall clock limit, and kill the process group on expiry"],
+      ["Memory exhaustion", "Memory cgroup limit, so the out of memory kill hits only that run"],
+      ["Fork bomb", "Cap on processes and threads (pids limit)"],
+      ["File and system access", "Read-only root, a small writable temp directory, dropped capabilities, seccomp to allow only needed system calls"],
+      ["Network use", "No network namespace, so no calls out and no scanning inside"],
+      ["Huge output", "Cap on bytes written, and truncate before comparing"],
+      ["Escape to the host", "Defence in depth: container plus user namespace, or a microVM, on dedicated machines with nothing valuable on them"],
+      ["Reading answers", "Tests are not mounted in the sandbox. A harness feeds input and collects output from outside."]
+    ]},
+    {"type": "tradeoff", "heading": "Isolation technology", "decision": "What do you run user code in?", "pick": "Containers with seccomp for practice, microVMs for hostile or paid use", "options": [
+      {"name": "Plain process with ulimits", "pros": "Fastest start and simplest.", "cons": "Weak isolation. A kernel bug or a missed limit lets code reach the host."},
+      {"name": "Container with cgroups, namespaces, seccomp", "pros": "Good isolation and resource control, starts in tens of milliseconds, common choice.", "cons": "Shares the host kernel, so a kernel exploit is the risk."},
+      {"name": "MicroVM (for example Firecracker)", "pros": "Separate kernel per run. Strongest isolation.", "cons": "More startup cost and operational work."},
+      {"name": "WebAssembly runtime", "pros": "Small, fast, capability based by design.", "cons": "Limited language and library support."}
+    ], "why": "Choose by threat. For a practice site with a pool of workers that hold nothing sensitive, hardened containers are normal. Anything that executes arbitrary code for paying tenants deserves a kernel boundary."},
+    {"type": "callout", "tone": "warn", "title": "Common trap", "body": "Do not measure time on a busy machine and call it fair. Pin each job to its own cores, disable other work on them, and judge time against CPU time rather than wall time, with a generous wall limit as a backstop. Re-run borderline time limit verdicts, and normalise limits per language, so a Python solution is not judged like C++."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "A contest starts and 50,000 users submit in a minute. What happens?", "a": "The queue absorbs it and verdicts slow down, while the site stays up. Autoscale workers on queue depth and age, with capacity pre-warmed before a known contest start. Use priority lanes so contest submissions go ahead of practice ones, and a per-user limit stops one account from flooding."},
+      {"q": "How do you make verdicts repeatable?", "a": "Fixed compiler and runtime versions in the image, the same limits, a dedicated core per run, and no dependence on wall time of the machine. Store the image version with each verdict so a rejudge is explainable."},
+      {"q": "How do you handle a worker that crashes mid-job?", "a": "Use a lease. A job taken from the queue is invisible for a timeout, and if the worker does not finish or renew it, the job reappears. Verdict writes are idempotent by submission id, so a repeat judge does not double count."},
+      {"q": "How would you support an interactive online IDE with live output?", "a": "Keep a per-session container for a short time, stream stdout and stderr over a WebSocket, and allow stdin. Enforce an idle timeout and a total session limit, and apply the same sandbox limits. This costs more per user than batch judging."},
+      {"q": "How do you judge problems with several valid answers?", "a": "Use a checker program per problem that reads the input, the contestant's output and the reference, and returns accepted or not. The checker runs in its own sandbox, since it is also code."},
+      {"q": "How do you stop people from copying or leaking test data?", "a": "Keep hidden tests out of the sandbox, show only a few sample tests, and return only a verdict and the first failing test number, not its content, for hidden data. Add plagiarism detection offline across submissions."},
+      {"q": "How do you reduce compile cost?", "a": "Cache compiled artefacts by code hash, keep warm containers with compilers installed, and run all tests against one compile. Start a new sandbox per test run from a pre-built image or a snapshot."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Why a queue between submit and execution?", "back": "Spikes make verdicts slower instead of crashing the site, and workers pull at their own pace."},
+      {"front": "Name the main sandbox limits.", "back": "CPU time, wall time, memory, process count, output size, no network, restricted system calls."},
+      {"front": "How is a crashed worker's job recovered?", "back": "A lease expires and the job returns to the queue. Writes are idempotent per submission."},
+      {"front": "How do you handle problems with many valid outputs?", "back": "A sandboxed checker program decides correctness."},
+      {"front": "Why pin jobs to dedicated cores?", "back": "So timing is not distorted by other jobs and verdicts stay fair."}
+    ]}
+  ]
+}

@@ -1,0 +1,644 @@
+{
+  "title": "Transformers and self-attention",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 37,
+  "summary": "Self-attention lets every token look directly at every other token and mix their information by relevance. Know the query, key and value steps with numbers, why heads and positions are needed, and why this replaced RNNs.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "The core idea",
+      "body": "In the sentence `The animal didn't cross the street because it was tired`, the word `it` should borrow meaning from `animal`. Attention gives each token a way to **ask** the other tokens what they know and then **blend** their answers.\n\nEach token vector is turned into three new vectors by three learned matrices:\n\n- a **query** Q: what am I looking for?\n- a **key** K: what do I offer, for matching?\n- a **value** V: the content I hand over if matched.\n\nA token's query is compared with every key by a dot product. High score means a good match. The scores become weights with softmax, and the output is the weighted sum of the values. In one line: `Attention(Q, K, V) = softmax(Q K^T / sqrt(d_k)) V`."
+    },
+    {
+      "type": "diagram",
+      "heading": "Self-attention, step by step",
+      "caption": "All tokens go through this at once as matrix multiplications, which is why it trains so well on parallel hardware.",
+      "alt": "Self-attention computation",
+      "nodes": [
+        {
+          "id": "x",
+          "kind": "db",
+          "label": "Token vectors",
+          "sub": "n tokens, d dims",
+          "x": 90,
+          "y": 170
+        },
+        {
+          "id": "q",
+          "kind": "ml",
+          "label": "Queries Q",
+          "sub": "X times Wq",
+          "x": 300,
+          "y": 60
+        },
+        {
+          "id": "k",
+          "kind": "ml",
+          "label": "Keys K",
+          "sub": "X times Wk",
+          "x": 300,
+          "y": 170
+        },
+        {
+          "id": "v",
+          "kind": "ml",
+          "label": "Values V",
+          "sub": "X times Wv",
+          "x": 300,
+          "y": 280
+        },
+        {
+          "id": "sc",
+          "kind": "service",
+          "label": "Scores",
+          "sub": "Q K^T / sqrt dk",
+          "x": 520,
+          "y": 110
+        },
+        {
+          "id": "sm",
+          "kind": "service",
+          "label": "Softmax",
+          "sub": "rows sum to 1",
+          "x": 720,
+          "y": 110
+        },
+        {
+          "id": "o",
+          "kind": "db",
+          "label": "Output",
+          "sub": "weights times V",
+          "x": 720,
+          "y": 280
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "x",
+          "to": "q"
+        },
+        {
+          "id": "e2",
+          "from": "x",
+          "to": "k"
+        },
+        {
+          "id": "e3",
+          "from": "x",
+          "to": "v"
+        },
+        {
+          "id": "e4",
+          "from": "q",
+          "to": "sc"
+        },
+        {
+          "id": "e5",
+          "from": "k",
+          "to": "sc"
+        },
+        {
+          "id": "e6",
+          "from": "sc",
+          "to": "sm"
+        },
+        {
+          "id": "e7",
+          "from": "sm",
+          "to": "o",
+          "label": "weights"
+        },
+        {
+          "id": "e8",
+          "from": "v",
+          "to": "o"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Project each token three ways",
+          "text": "The same input matrix X is multiplied by three learned weight matrices, giving Q, K and V. These are not different data, only three different views of each token.",
+          "nodes": [
+            "x",
+            "q",
+            "k",
+            "v"
+          ],
+          "edges": [
+            "e1",
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e1",
+            "e2",
+            "e3"
+          ]
+        },
+        {
+          "title": "Score every pair of tokens",
+          "text": "Q times K transposed gives an n by n table: the score for each token looking at each other token. Dividing by the square root of the key size stops the scores growing with dimension.",
+          "nodes": [
+            "sc"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "title": "Softmax turns scores into weights",
+          "text": "Each row becomes positive numbers that sum to 1: how much this token attends to each token.",
+          "nodes": [
+            "sm"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ]
+        },
+        {
+          "title": "Blend the values",
+          "text": "The output for each token is the weighted sum of all value vectors. A token that attends strongly to `animal` pulls in `animal` content. The result has the same shape as the input, so layers can be stacked.",
+          "nodes": [
+            "o"
+          ],
+          "edges": [
+            "e7",
+            "e8"
+          ],
+          "flow": [
+            "e7",
+            "e8"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Small worked numbers",
+      "columns": [
+        "Step",
+        "Value",
+        "Comment"
+      ],
+      "rows": [
+        [
+          "Raw dot-product scores of one query against two keys",
+          "4 and 0",
+          "Key dimension is 16, so sqrt is 4"
+        ],
+        [
+          "After dividing by sqrt(d_k)",
+          "1 and 0",
+          "Smaller range, softer softmax"
+        ],
+        [
+          "Softmax",
+          "e/(e+1) = 0.73 and 1/(e+1) = 0.27",
+          "Weights sum to 1"
+        ],
+        [
+          "Values are (1, 0) and (0, 1)",
+          "Output = 0.73 x (1, 0) + 0.27 x (0, 1) = (0.73, 0.27)",
+          "A blend, leaning towards the better match"
+        ],
+        [
+          "Without scaling the scores 4 and 0",
+          "Softmax gives 0.98 and 0.02",
+          "Nearly one-hot, gradients become tiny"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Why the square root",
+      "body": "If query and key entries have mean 0 and variance 1, their dot product over d_k dimensions has variance d_k. With d_k = 64 the scores have a spread near 8, so softmax is pushed into its saturated, almost one-hot region where gradients are near zero. Dividing by `sqrt(d_k)` brings the variance back to 1 and keeps learning healthy."
+    },
+    {
+      "type": "diagram",
+      "heading": "One transformer block",
+      "caption": "A full model is a stack of these blocks, 12 to over 100 of them.",
+      "alt": "Transformer block",
+      "nodes": [
+        {
+          "id": "emb",
+          "kind": "db",
+          "label": "Token embedding",
+          "sub": "meaning",
+          "x": 90,
+          "y": 100
+        },
+        {
+          "id": "pos",
+          "kind": "service",
+          "label": "Position info",
+          "sub": "order",
+          "x": 90,
+          "y": 240
+        },
+        {
+          "id": "att",
+          "kind": "ml",
+          "label": "Multi-head attn",
+          "sub": "mix tokens",
+          "x": 290,
+          "y": 170
+        },
+        {
+          "id": "n1",
+          "kind": "service",
+          "label": "Add and norm",
+          "sub": "residual",
+          "x": 490,
+          "y": 170
+        },
+        {
+          "id": "ff",
+          "kind": "ml",
+          "label": "Feed-forward",
+          "sub": "per token MLP",
+          "x": 690,
+          "y": 170
+        },
+        {
+          "id": "n2",
+          "kind": "service",
+          "label": "Add and norm",
+          "sub": "residual",
+          "x": 690,
+          "y": 300
+        },
+        {
+          "id": "nx",
+          "kind": "db",
+          "label": "Next block",
+          "sub": "or output head",
+          "x": 490,
+          "y": 300
+        }
+      ],
+      "edges": [
+        {
+          "id": "g1",
+          "from": "emb",
+          "to": "att"
+        },
+        {
+          "id": "g2",
+          "from": "pos",
+          "to": "att",
+          "label": "added"
+        },
+        {
+          "id": "g3",
+          "from": "att",
+          "to": "n1"
+        },
+        {
+          "id": "g4",
+          "from": "n1",
+          "to": "ff"
+        },
+        {
+          "id": "g5",
+          "from": "ff",
+          "to": "n2"
+        },
+        {
+          "id": "g6",
+          "from": "n2",
+          "to": "nx"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Embeddings plus positions",
+          "text": "Attention by itself ignores order: shuffle the tokens and each one gets the same output, just reordered. So position information is added to the token embeddings.",
+          "nodes": [
+            "emb",
+            "pos",
+            "att"
+          ],
+          "edges": [
+            "g1",
+            "g2"
+          ],
+          "flow": [
+            "g1",
+            "g2"
+          ]
+        },
+        {
+          "title": "Multi-head attention",
+          "text": "The model runs several attention computations in parallel, each with smaller Q, K and V (size d divided by the number of heads), then concatenates and mixes them with one more matrix. Different heads can specialise, for instance in nearby words, in grammar, or in references.",
+          "nodes": [],
+          "edges": [],
+          "flow": [],
+          "focus": [
+            "att"
+          ]
+        },
+        {
+          "title": "Residual connection and normalisation",
+          "text": "The block adds its input back to its output and normalises. The shortcut keeps gradients flowing in deep stacks.",
+          "nodes": [
+            "n1"
+          ],
+          "edges": [
+            "g3"
+          ],
+          "flow": [
+            "g3"
+          ]
+        },
+        {
+          "title": "A feed-forward network on each token",
+          "text": "A small two-layer network, usually 4 times wider in the middle, is applied to every position separately. Attention moves information between tokens, and this layer transforms it and stores much of the model's knowledge.",
+          "nodes": [
+            "ff"
+          ],
+          "edges": [
+            "g4"
+          ],
+          "flow": [
+            "g4"
+          ]
+        },
+        {
+          "title": "Second shortcut, then onwards",
+          "text": "Add and normalise again, then pass to the next identical block, or to the output layer after the last one.",
+          "nodes": [
+            "n2",
+            "nx"
+          ],
+          "edges": [
+            "g5",
+            "g6"
+          ],
+          "flow": [
+            "g5",
+            "g6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Positional information",
+      "columns": [
+        "Method",
+        "How it works",
+        "Note"
+      ],
+      "rows": [
+        [
+          "Sinusoidal (original paper)",
+          "Fixed sine and cosine waves of different frequencies added to embeddings",
+          "No parameters, in principle works at lengths not seen in training"
+        ],
+        [
+          "Learned absolute",
+          "A trained vector per position",
+          "Capped at the maximum trained length"
+        ],
+        [
+          "Rotary (RoPE)",
+          "Rotates queries and keys by an angle that depends on position, so scores depend on relative distance",
+          "Widely used in recent language models"
+        ],
+        [
+          "ALiBi",
+          "Adds a penalty to scores that grows with distance",
+          "Extrapolates to longer inputs fairly well"
+        ]
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "Cost of attention",
+      "inputs": [
+        {
+          "id": "n",
+          "label": "Sequence length (tokens)",
+          "value": 4096
+        },
+        {
+          "id": "hd",
+          "label": "Attention heads",
+          "value": 32
+        },
+        {
+          "id": "by",
+          "label": "Bytes per score (16-bit)",
+          "value": 2
+        },
+        {
+          "id": "dm",
+          "label": "Model width d",
+          "value": 4096
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Score matrix memory, one layer, if stored",
+          "formula": "n * n * hd * by",
+          "fmt": "bytes",
+          "note": "Grows with the square of length: doubling the context quadruples it. FlashAttention avoids storing this matrix by computing it in tiles, with the same exact result."
+        },
+        {
+          "label": "Attention parameters (Wq, Wk, Wv, Wo)",
+          "formula": "4 * dm * dm",
+          "fmt": "num"
+        },
+        {
+          "label": "Feed-forward parameters (4x wide)",
+          "formula": "8 * dm * dm",
+          "fmt": "num",
+          "note": "Two matrices of d by 4d. The feed-forward part holds about two thirds of a block's parameters."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Why transformers replaced RNNs",
+      "columns": [
+        "Question",
+        "RNN or LSTM",
+        "Transformer"
+      ],
+      "rows": [
+        [
+          "Training parallelism over the sequence",
+          "None: step t needs step t-1",
+          "Full: all positions in one matrix multiply"
+        ],
+        [
+          "Path between two distant tokens",
+          "As many steps as the distance, signal fades",
+          "One attention hop"
+        ],
+        [
+          "Memory of the past",
+          "One fixed-size state",
+          "Every token is directly accessible"
+        ],
+        [
+          "Cost per layer",
+          "Linear in length",
+          "Quadratic in length"
+        ],
+        [
+          "Scaling with data and compute",
+          "Hard to scale, slow",
+          "Scales smoothly, the basis for large language models"
+        ]
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "Memory of the KV cache during generation",
+      "inputs": [
+        {
+          "id": "lay",
+          "label": "Layers",
+          "value": 32
+        },
+        {
+          "id": "kv",
+          "label": "Key/value heads",
+          "value": 32
+        },
+        {
+          "id": "hdim",
+          "label": "Head size",
+          "value": 128
+        },
+        {
+          "id": "seq",
+          "label": "Tokens in context",
+          "value": 4096
+        },
+        {
+          "id": "bytes",
+          "label": "Bytes per number (16-bit)",
+          "value": 2
+        }
+      ],
+      "outputs": [
+        {
+          "label": "KV cache for one sequence",
+          "formula": "2 * lay * kv * hdim * seq * bytes",
+          "fmt": "bytes",
+          "note": "The factor 2 is for keys and values. This is about 2 GiB for one 4,096-token request, so many concurrent users are limited by cache memory, not compute. Grouped-query attention with 8 key/value heads would cut it to a quarter."
+        }
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "decision": "Which transformer layout fits the task?",
+      "pick": "Match the layout to the task",
+      "options": [
+        {
+          "name": "Encoder only (BERT style)",
+          "pros": "Each token sees the whole input in both directions. Great for classification, search embeddings, tagging.",
+          "cons": "Does not generate text naturally."
+        },
+        {
+          "name": "Decoder only (GPT style)",
+          "pros": "A causal mask lets each token see only earlier ones, so the model is trained to predict the next token. One simple recipe that scales and generates.",
+          "cons": "Context is one-directional during generation, and long outputs cost one pass per token."
+        },
+        {
+          "name": "Encoder and decoder (T5 style)",
+          "pros": "Encoder reads the input fully, decoder generates while cross-attending to it. Natural for translation and summarisation.",
+          "cons": "Two stacks to manage. Decoder-only is now more common."
+        }
+      ],
+      "why": "Most current large language models are decoder only. Mention the causal mask, which sets scores for future positions to minus infinity before softmax."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "Saying attention is O(n) (it is O(n squared) in time and in memory unless you use special kernels or sparse variants). Forgetting the causal mask in the decoder, which lets the model cheat by seeing the answer during training. Describing multi-head attention as more parameters per head: heads split the width, so total parameters stay about the same."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Why do we need multiple heads?",
+          "a": "One attention pattern per layer would have to average all the relationships a token cares about. Several heads, each in a smaller subspace, can attend to different things at once, at the same total cost as a single full-width head."
+        },
+        {
+          "q": "Why do we need positional encoding?",
+          "a": "Self-attention treats the input as a set: it is permutation equivariant. Without position signals the model cannot tell `dog bites man` from `man bites dog`."
+        },
+        {
+          "q": "What is the complexity, and how do you cope with long inputs?",
+          "a": "O(n squared times d) time and O(n squared) attention memory per layer. Options: FlashAttention (exact, memory efficient), sparse or sliding-window attention, chunking with retrieval, and linear-attention approximations."
+        },
+        {
+          "q": "What is the KV cache?",
+          "a": "When generating one token at a time, the keys and values of earlier tokens do not change, so they are stored and reused instead of recomputed. It makes each step cheap but memory grows with length, and multi-query or grouped-query attention share keys and values across heads to shrink it."
+        },
+        {
+          "q": "Self-attention versus cross-attention?",
+          "a": "In self-attention Q, K and V all come from the same sequence. In cross-attention the queries come from one sequence (the decoder) and the keys and values from another (the encoder output)."
+        },
+        {
+          "q": "Why layer norm and not batch norm?",
+          "a": "Batch statistics are unstable with variable-length sequences and small per-device batches. Layer norm normalises across the features of each token independently."
+        },
+        {
+          "q": "What is the role of the feed-forward sublayer?",
+          "a": "It adds nonlinearity and per-token capacity. Without it, a block would be nearly linear in the values. Analyses suggest it stores much of the factual knowledge."
+        },
+        {
+          "q": "Training processes all positions in parallel, yet generation is one token at a time. Why?",
+          "a": "In training the whole target sequence is known, so with the causal mask every position predicts its next token in one pass (teacher forcing). At inference the next token depends on the one just sampled, so each step needs a new pass. Reading the prompt (prefill) is parallel and compute-bound, while generating (decode) is sequential and bound by memory bandwidth for weights and cache."
+        },
+        {
+          "q": "What is grouped-query attention and why was it adopted?",
+          "a": "Query heads are split into groups and each group shares one key and value head. Multi-query attention is the extreme of one shared pair. It shrinks the KV cache and the memory traffic during decoding by the group factor, with a small quality loss compared with full multi-head attention."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Attention formula?",
+          "back": "softmax(Q K^T / sqrt(d_k)) V."
+        },
+        {
+          "front": "What does the causal mask do?",
+          "back": "Blocks attention to later tokens by setting those scores to minus infinity before softmax."
+        },
+        {
+          "front": "Attention cost in sequence length?",
+          "back": "Quadratic in time and memory per layer."
+        },
+        {
+          "front": "Why add positional information?",
+          "back": "Attention alone ignores token order."
+        },
+        {
+          "front": "Why did transformers beat RNNs?",
+          "back": "Parallel training, direct links between any tokens, and better scaling."
+        }
+      ]
+    }
+  ]
+}

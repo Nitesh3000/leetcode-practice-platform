@@ -1,0 +1,310 @@
+{
+  "title": "Bloom filters",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 207,
+  "summary": "A tiny bit array that answers 'definitely not present' or 'probably present'. It saves expensive lookups in databases, caches and crawlers, at the price of occasional false positives.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "The idea in one paragraph",
+      "body": "A Bloom filter is a set of **m bits**, all starting at 0, plus **k hash functions**. To add an item, hash it k times and set those k bit positions to 1. To check an item, hash it the same way: if **any** of those bits is 0, the item was **never added**. If **all** are 1, it was **probably** added, because other items may have set those bits.\n\nSo it has **no false negatives** and a tunable rate of **false positives**. It never stores the items, only bits, which is why it is so small. You cannot list its contents, and you cannot delete from a plain Bloom filter."
+    },
+    {
+      "type": "diagram",
+      "heading": "Using a Bloom filter to skip useless lookups",
+      "caption": "Press Play, or click the numbered dots.",
+      "alt": "Query path with Bloom filter in front of a database",
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "client",
+          "label": "Client",
+          "x": 70,
+          "y": 120
+        },
+        {
+          "id": "svc",
+          "kind": "service",
+          "label": "Lookup service",
+          "x": 270,
+          "y": 120
+        },
+        {
+          "id": "bf",
+          "kind": "cache",
+          "label": "Bloom filter",
+          "sub": "in memory",
+          "x": 470,
+          "y": 120
+        },
+        {
+          "id": "db",
+          "kind": "db",
+          "label": "Database",
+          "sub": "slow, on disk",
+          "x": 680,
+          "y": 120
+        },
+        {
+          "id": "w",
+          "kind": "worker",
+          "label": "Writer",
+          "x": 470,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "c",
+          "to": "svc",
+          "label": "get key"
+        },
+        {
+          "id": "e2",
+          "from": "svc",
+          "to": "bf",
+          "label": "might exist?"
+        },
+        {
+          "id": "e3",
+          "from": "bf",
+          "to": "db",
+          "label": "maybe"
+        },
+        {
+          "id": "e4",
+          "from": "w",
+          "to": "bf",
+          "label": "set bits"
+        },
+        {
+          "id": "e5",
+          "from": "w",
+          "to": "db",
+          "label": "insert"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Ask the filter first",
+          "text": "Before a lookup that would hit disk, the service hashes the key k times and checks those bits in memory. This takes well under a microsecond.",
+          "nodes": [
+            "c",
+            "svc",
+            "bf"
+          ],
+          "edges": [
+            "e1",
+            "e2"
+          ],
+          "flow": [
+            "e1",
+            "e2"
+          ]
+        },
+        {
+          "title": "A zero bit means definitely absent",
+          "text": "If any bit is 0 the key was never inserted. The service answers 'not found' at once and the database sees no traffic. For workloads with many misses this removes most of the load.",
+          "nodes": [
+            "db"
+          ],
+          "edges": [],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "bf"
+          ]
+        },
+        {
+          "title": "All ones means maybe",
+          "text": "If every bit is 1, the service goes to the database to be sure. Usually the key is there. Occasionally it is a false positive, and the database simply says not found.",
+          "nodes": [],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Writes update both",
+          "text": "Every insert also sets the bits in the filter, so the filter never misses a real key. Deleted keys stay marked, which only costs extra false positives.",
+          "nodes": [
+            "w"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Sizing it",
+      "body": "With n items, m bits and k hash functions, the false positive rate is about `(1 - e^(-kn/m))^k`. For a target rate p, the best choices are `m = -n ln(p) / (ln 2)^2` and `k = (m/n) ln 2`.\n\nRules of thumb worth remembering: **about 9.6 bits per item for 1 percent** false positives (k near 7), and **about 14.4 bits per item for 0.1 percent** (k near 10). Every extra 4.8 bits per item cuts the rate roughly tenfold."
+    },
+    {
+      "type": "calc",
+      "heading": "How much memory?",
+      "inputs": [
+        {
+          "id": "n",
+          "label": "Items",
+          "value": 1000000000
+        },
+        {
+          "id": "bits",
+          "label": "Bits per item (9.6 for 1 percent, 14.4 for 0.1 percent)",
+          "value": 9.6
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Filter size",
+          "formula": "n * bits / 8",
+          "fmt": "bytes",
+          "note": "About 1.2 GB for a billion items at 1 percent. Storing the keys themselves would take tens of GB."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Where it is used",
+      "columns": [
+        "System",
+        "Why a Bloom filter"
+      ],
+      "rows": [
+        [
+          "LSM databases (Cassandra, HBase, RocksDB, LevelDB)",
+          "Each SSTable file has one, so a read skips files that cannot contain the key instead of reading from disk"
+        ],
+        [
+          "Web crawler",
+          "Quick check whether a URL was already visited, a rare false positive just skips one page"
+        ],
+        [
+          "Cache in front of a database",
+          "Stop requests for nonexistent keys (cache penetration) from reaching the database"
+        ],
+        [
+          "Username or email taken check",
+          "Reject obviously new names quickly, confirm the maybe cases in the database"
+        ],
+        [
+          "Browser or password safety lists",
+          "Ship a compact list of bad entries, confirm hits with a server"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Membership test options",
+      "decision": "Is this key in a very large set?",
+      "pick": "Bloom filter",
+      "options": [
+        {
+          "name": "Hash set",
+          "pros": "Exact, supports delete and listing.",
+          "cons": "Stores every key, so memory is large. Billions of keys do not fit."
+        },
+        {
+          "name": "Bloom filter",
+          "pros": "Around 10 bits per item, constant time, mergeable by OR.",
+          "cons": "False positives, no delete, no listing, size must be planned for n."
+        },
+        {
+          "name": "Cuckoo filter",
+          "pros": "Supports deletion and often lower space at low error rates.",
+          "cons": "More complex, inserts can fail when the table is nearly full."
+        },
+        {
+          "name": "Counting Bloom filter",
+          "pros": "Supports delete by using small counters instead of bits.",
+          "cons": "About four times the memory of a plain filter."
+        }
+      ],
+      "why": "When a wrong 'maybe' only costs one extra lookup, the false positives are cheap and the memory saving is huge."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Pitfalls",
+      "body": "Exceeding the planned n makes the false positive rate climb quickly, because more bits are 1. Plan for growth or use a scalable (layered) filter. Poor hash functions or correlated hashes also hurt. A Bloom filter is also unsafe when a false positive is harmful on its own, for example as the only check before allowing access."
+    },
+    {
+      "type": "text",
+      "heading": "Worked example: ten bits, three hashes",
+      "body": "Start with 10 zero bits and k = 3. Add `cat`: its hashes point at positions 1, 4 and 7, so those bits become 1. Add `dog`: positions 2, 4 and 9 become 1 (position 4 was already set). Now query `eel`, which hashes to 1, 2 and 9. All three bits are 1, so the filter says 'probably present', yet `eel` was never added. That is a false positive, caused by bits that other keys set.\n\nQuery `fox` hashing to 0, 4 and 5: bit 0 is 0, so `fox` is definitely absent. At the optimal size about half of all bits are 1, and the false positive rate is roughly the chance that k random bits are all among them."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Can a Bloom filter give a false negative?",
+          "a": "Not if it is only added to and never corrupted. An item that was added always has all its k bits set."
+        },
+        {
+          "q": "How do you remove an item?",
+          "a": "A plain filter cannot, since bits are shared. Use a counting Bloom filter or a cuckoo filter, or rebuild periodically from the source of truth."
+        },
+        {
+          "q": "How do you get k different hash functions?",
+          "a": "Compute two good hashes h1 and h2 and derive the rest as h1 + i * h2 (double hashing). It performs as well as k independent hashes in practice."
+        },
+        {
+          "q": "How do you use it in a distributed system?",
+          "a": "Each node keeps a filter for its data, filters can be merged with a bitwise OR if they share size and hashes, and they can be sent over the network as a compact summary."
+        },
+        {
+          "q": "What else is it similar to?",
+          "a": "HyperLogLog counts distinct items, a count-min sketch estimates frequencies. Bloom filters answer membership. All trade exactness for small memory."
+        },
+        {
+          "q": "How do you choose the false positive rate?",
+          "a": "Compare the cost of a wasted lookup with the memory cost. If a false positive costs one disk read, 1 percent is usually a good balance, and lowering it costs about 4.8 more bits per item per tenfold."
+        },
+        {
+          "q": "What happens when the filter fills up?",
+          "a": "More bits turn to 1 and the false positive rate rises toward 100 percent. A scalable Bloom filter adds a new, larger layer when the current one reaches its target fill, and queries check every layer."
+        },
+        {
+          "q": "Why do databases use blocked Bloom filters?",
+          "a": "A plain filter touches k random cache lines per lookup. A blocked filter picks one cache line (or block) first and sets all k bits inside it, which is faster in memory at a small cost in false positive rate."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What answers can a Bloom filter give?",
+          "back": "Definitely not present, or probably present."
+        },
+        {
+          "front": "Memory per item for a 1 percent false positive rate?",
+          "back": "About 9.6 bits, with about 7 hash functions."
+        },
+        {
+          "front": "Why can't you delete from it?",
+          "back": "Several items share bits, so clearing one item's bits could erase others."
+        },
+        {
+          "front": "Best-known use in databases?",
+          "back": "Skipping SSTable files that cannot hold the key in LSM trees."
+        }
+      ]
+    }
+  ]
+}

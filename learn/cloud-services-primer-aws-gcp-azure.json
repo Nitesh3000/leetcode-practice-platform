@@ -1,0 +1,447 @@
+{
+ "title": "Cloud services primer: AWS, GCP and Azure",
+ "track": "Design fundamentals",
+ "kind": "concept",
+ "level": "Starter",
+ "position": 641,
+ "summary": "The vocabulary of the three big clouds: compute, storage, networking, managed databases and queues, regions and zones, serverless, and how the bill works.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "What the cloud actually gives you",
+   "body": "A public cloud rents you building blocks by the hour or the request: machines, disks, networks, databases and queues, all reachable by API. You trade capital cost and slow procurement for a pay-as-you-go bill and a **shared responsibility** split: the provider secures and runs the hardware and the managed service; you secure your data, identities, configuration and code.\n\nAll three big providers offer the same categories under different names. Learn the category first, the product name second."
+  },
+  {
+   "type": "diagram",
+   "heading": "One region, two zones",
+   "caption": "A typical highly available web tier. Each zone is a separate data centre group within a region.",
+   "alt": "Region with two availability zones",
+   "nodes": [
+    {
+     "id": "u",
+     "kind": "client",
+     "label": "Users",
+     "x": 100,
+     "y": 150
+    },
+    {
+     "id": "lb",
+     "kind": "lb",
+     "label": "Load balancer",
+     "sub": "spans both zones",
+     "x": 290,
+     "y": 150
+    },
+    {
+     "id": "a",
+     "kind": "service",
+     "label": "App, zone A",
+     "sub": "virtual machine",
+     "x": 480,
+     "y": 70
+    },
+    {
+     "id": "b",
+     "kind": "service",
+     "label": "App, zone B",
+     "sub": "virtual machine",
+     "x": 480,
+     "y": 230
+    },
+    {
+     "id": "db",
+     "kind": "db",
+     "label": "DB primary",
+     "sub": "zone A",
+     "x": 670,
+     "y": 70
+    },
+    {
+     "id": "sb",
+     "kind": "db",
+     "label": "DB standby",
+     "sub": "zone B",
+     "x": 670,
+     "y": 230
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "u",
+     "to": "lb"
+    },
+    {
+     "id": "e2",
+     "from": "lb",
+     "to": "a"
+    },
+    {
+     "id": "e3",
+     "from": "lb",
+     "to": "b"
+    },
+    {
+     "id": "e4",
+     "from": "a",
+     "to": "db"
+    },
+    {
+     "id": "e5",
+     "from": "b",
+     "to": "db"
+    },
+    {
+     "id": "e6",
+     "from": "db",
+     "to": "sb",
+     "label": "sync copy"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Traffic arrives at a managed load balancer",
+     "text": "The load balancer is a regional service with an address that does not change when machines come and go.",
+     "nodes": [
+      "u",
+      "lb"
+     ],
+     "edges": [
+      "e1"
+     ],
+     "flow": [
+      "e1"
+     ]
+    },
+    {
+     "title": "App servers in two zones",
+     "text": "Machines in separate zones fail independently (power, network, a bad rollout of the zone itself). Spreading across two or three zones survives the loss of one.",
+     "nodes": [
+      "a",
+      "b"
+     ],
+     "edges": [
+      "e2",
+      "e3"
+     ],
+     "flow": [
+      "e2",
+      "e3"
+     ]
+    },
+    {
+     "title": "One writer database",
+     "text": "Both zones talk to the managed database primary. The provider handles patching, backups and failover.",
+     "nodes": [
+      "db"
+     ],
+     "edges": [
+      "e4",
+      "e5"
+     ],
+     "flow": [
+      "e4",
+      "e5"
+     ]
+    },
+    {
+     "title": "A standby in the other zone",
+     "text": "Synchronous replication keeps a standby copy. If zone A fails, the service promotes the standby, usually within a minute or two, and the endpoint name is unchanged.",
+     "nodes": [
+      "sb"
+     ],
+     "edges": [
+      "e6"
+     ],
+     "flow": [
+      "e6"
+     ]
+    },
+    {
+     "title": "Regions are the next level",
+     "text": "A region is a geographic area containing several zones. Surviving the loss of a whole region needs a second region, which costs more and adds replication lag. Choose it only if the business needs it.",
+     "nodes": [
+      "u"
+     ],
+     "edges": []
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "heading": "The same idea under three names",
+   "columns": [
+    "Category",
+    "AWS",
+    "GCP",
+    "Azure"
+   ],
+   "rows": [
+    [
+     "Virtual machines",
+     "EC2",
+     "Compute Engine",
+     "Virtual Machines"
+    ],
+    [
+     "Containers on Kubernetes",
+     "EKS",
+     "GKE",
+     "AKS"
+    ],
+    [
+     "Serverless functions",
+     "Lambda",
+     "Cloud Functions, Cloud Run",
+     "Functions"
+    ],
+    [
+     "Object storage",
+     "S3",
+     "Cloud Storage",
+     "Blob Storage"
+    ],
+    [
+     "Block disks",
+     "EBS",
+     "Persistent Disk",
+     "Managed Disks"
+    ],
+    [
+     "Managed relational DB",
+     "RDS, Aurora",
+     "Cloud SQL, AlloyDB, Spanner",
+     "Azure SQL, Database for PostgreSQL"
+    ],
+    [
+     "Key-value or document NoSQL",
+     "DynamoDB",
+     "Firestore, Bigtable",
+     "Cosmos DB"
+    ],
+    [
+     "Message queue and pub/sub",
+     "SQS, SNS, Kinesis",
+     "Pub/Sub",
+     "Service Bus, Event Hubs"
+    ],
+    [
+     "Private network",
+     "VPC",
+     "VPC",
+     "Virtual Network"
+    ],
+    [
+     "CDN and DNS",
+     "CloudFront, Route 53",
+     "Cloud CDN, Cloud DNS",
+     "Front Door, Azure DNS"
+    ],
+    [
+     "Identity and access",
+     "IAM",
+     "IAM",
+     "Entra ID and RBAC"
+    ],
+    [
+     "Encryption keys",
+     "KMS",
+     "Cloud KMS",
+     "Key Vault"
+    ]
+   ]
+  },
+  {
+   "type": "columns",
+   "heading": "Compute choices",
+   "columns": [
+    {
+     "title": "Virtual machines",
+     "items": [
+      "Full control of the operating system",
+      "You patch, scale and pay while it runs, even idle",
+      "Good for legacy software, special hardware, steady load"
+     ]
+    },
+    {
+     "title": "Containers",
+     "items": [
+      "Package app and dependencies, schedule many per machine",
+      "Orchestrators such as Kubernetes restart and scale them",
+      "Good default for services you own"
+     ]
+    },
+    {
+     "title": "Serverless",
+     "items": [
+      "You supply code, the provider runs it per request and bills per use",
+      "Scales to zero. Cold starts add latency to the first request",
+      "Limits on run time, memory and local state. Good for spiky or event-driven work"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "calc",
+   "heading": "A rough monthly cost",
+   "inputs": [
+    {
+     "id": "vms",
+     "label": "Virtual machines",
+     "value": 6
+    },
+    {
+     "id": "rate",
+     "label": "Price per machine hour",
+     "value": 0.1,
+     "unit": "USD"
+    },
+    {
+     "id": "hours",
+     "label": "Hours per month",
+     "value": 730
+    },
+    {
+     "id": "gb",
+     "label": "Object storage",
+     "value": 5000,
+     "unit": "GB"
+    },
+    {
+     "id": "gbp",
+     "label": "Price per GB-month",
+     "value": 0.023,
+     "unit": "USD"
+    },
+    {
+     "id": "egress",
+     "label": "Data sent to the internet",
+     "value": 2000,
+     "unit": "GB"
+    },
+    {
+     "id": "eprice",
+     "label": "Egress price per GB",
+     "value": 0.09,
+     "unit": "USD"
+    }
+   ],
+   "outputs": [
+    {
+     "id": "c1",
+     "label": "Compute",
+     "formula": "vms * rate * hours",
+     "fmt": "num",
+     "unit": "USD"
+    },
+    {
+     "id": "c2",
+     "label": "Storage",
+     "formula": "gb * gbp",
+     "fmt": "num",
+     "unit": "USD"
+    },
+    {
+     "id": "c3",
+     "label": "Egress",
+     "formula": "egress * eprice",
+     "fmt": "num",
+     "unit": "USD",
+     "note": "Data leaving the provider is often the surprise line item. Traffic inside a zone is usually free, across zones or regions it is billed."
+    },
+    {
+     "label": "Total per month",
+     "formula": "c1 + c2 + c3",
+     "fmt": "num",
+     "unit": "USD",
+     "note": "Illustrative prices, check the current price list before quoting a figure."
+    }
+   ]
+  },
+  {
+   "type": "tradeoff",
+   "heading": "Managed service or run it yourself",
+   "decision": "Run a database on a virtual machine, or use the managed offering?",
+   "pick": "Managed service",
+   "options": [
+    {
+     "name": "Managed",
+     "pros": "Backups, patching, failover and monitoring are handled. Fast to start.",
+     "cons": "Higher unit price, fewer tuning options, tied to the provider's feature set"
+    },
+    {
+     "name": "Self-managed on VMs",
+     "pros": "Full control, can be cheaper at large scale, portable",
+     "cons": "You own upgrades, backups, failover drills and on-call"
+    }
+   ],
+   "why": "A small team should buy operations time with the managed price. Revisit when the bill is large enough to fund a dedicated team."
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Common mistakes",
+   "body": "Putting everything in one zone and calling it highly available. Leaving a storage bucket public. Forgetting that stopped machines still bill for their disks. Ignoring egress and cross-zone traffic in the cost estimate."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-ups interviewers ask",
+   "items": [
+    {
+     "q": "Region versus availability zone?",
+     "a": "A region is a geographic location with several isolated zones. Zones have separate power and networking and low latency between them (a few milliseconds or less), so you can replicate synchronously across zones but usually asynchronously across regions."
+    },
+    {
+     "q": "When would you pick serverless?",
+     "a": "Spiky or low traffic, event-driven glue, jobs that run seconds to minutes. Avoid for steady heavy load where reserved machines cost less, or when cold starts and execution limits hurt."
+    },
+    {
+     "q": "How do you cut a cloud bill?",
+     "a": "Right-size machines, turn off idle environments, commit to reserved or savings plans for the steady base, use spot or preemptible capacity for fault-tolerant jobs, set storage lifecycle rules, and keep traffic inside a zone or region."
+    },
+    {
+     "q": "How do object, block and file storage differ?",
+     "a": "Object storage holds whole objects by key over HTTP, is cheap and very durable, and is not for in-place edits. Block storage is a raw disk for one machine, fast and for databases. File storage is a shared filesystem several machines mount."
+    },
+    {
+     "q": "What is a VPC?",
+     "a": "A private virtual network you define: address ranges, subnets (public and private), route tables and firewalls (security groups). Databases normally sit in private subnets with no direct internet route."
+    },
+    {
+     "q": "How do you avoid lock-in?",
+     "a": "Be honest that complete avoidance has a cost. Use open standards where cheap (containers, PostgreSQL, Kubernetes), keep business logic out of provider-specific glue, and accept lock-in where the managed service saves real effort."
+    },
+    {
+     "q": "What does shared responsibility mean?",
+     "a": "The provider secures the infrastructure and the managed service's internals. You are responsible for identity and access, network rules, data encryption choices, patching what you run, and application security."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "Why spread an app across zones?",
+     "back": "Zones fail independently, so losing one does not take the service down."
+    },
+    {
+     "front": "Object storage product on AWS, GCP, Azure?",
+     "back": "S3, Cloud Storage, Blob Storage."
+    },
+    {
+     "front": "What is a cold start?",
+     "back": "The extra delay when a serverless function runs on a fresh instance that must start first."
+    },
+    {
+     "front": "Which cost is often overlooked?",
+     "back": "Egress, data leaving the provider or crossing zones and regions."
+    },
+    {
+     "front": "What do you secure under shared responsibility?",
+     "back": "Your data, identities, configuration and code. The provider secures the underlying infrastructure."
+    }
+   ]
+  }
+ ]
+}

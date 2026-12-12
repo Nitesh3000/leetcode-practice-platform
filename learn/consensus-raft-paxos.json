@@ -1,0 +1,325 @@
+{
+  "title": "Consensus: Raft and Paxos",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 206,
+  "summary": "How a group of machines agree on one value, or one ordered log, even when some of them crash. Leader election, log replication and why quorums make it safe.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "What problem consensus solves",
+      "body": "Several servers must agree on a sequence of decisions, for example who is the leader, or the order of writes to a replicated state machine, even though servers crash and messages are delayed or lost. Systems like etcd, ZooKeeper, Consul and the metadata layers of many databases are built on it.\n\nThe key tool is the **quorum**: a majority of the nodes. Any two majorities overlap in at least one node, so a decision made by one majority is always seen by the next. That overlap is what stops two halves of a split cluster from both making progress with different answers."
+    },
+    {
+      "type": "calc",
+      "heading": "Quorum arithmetic",
+      "inputs": [
+        {
+          "id": "n",
+          "label": "Nodes in the cluster",
+          "value": 5
+        }
+      ],
+      "outputs": [
+        {
+          "id": "q",
+          "label": "Majority needed (odd n)",
+          "formula": "n / 2 + 0.5",
+          "fmt": "num",
+          "note": "For odd n this is (n+1)/2. With 5 nodes it is 3."
+        },
+        {
+          "label": "Failures tolerated",
+          "formula": "n - q",
+          "fmt": "num",
+          "note": "3 nodes tolerate 1, 5 tolerate 2, 7 tolerate 3. Even sizes add cost without tolerating more: 4 nodes still tolerate only 1."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Raft: replicate a write",
+      "caption": "Press Play, or click the numbered dots.",
+      "alt": "Raft leader replicating a log entry to four followers",
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "client",
+          "label": "Client",
+          "x": 70,
+          "y": 170
+        },
+        {
+          "id": "l",
+          "kind": "service",
+          "label": "Leader",
+          "sub": "term 7",
+          "x": 300,
+          "y": 170
+        },
+        {
+          "id": "f1",
+          "kind": "db",
+          "label": "Follower 1",
+          "x": 540,
+          "y": 50
+        },
+        {
+          "id": "f2",
+          "kind": "db",
+          "label": "Follower 2",
+          "x": 540,
+          "y": 130
+        },
+        {
+          "id": "f3",
+          "kind": "db",
+          "label": "Follower 3",
+          "x": 540,
+          "y": 210
+        },
+        {
+          "id": "f4",
+          "kind": "db",
+          "label": "Follower 4",
+          "x": 540,
+          "y": 290
+        }
+      ],
+      "edges": [
+        {
+          "id": "e0",
+          "from": "c",
+          "to": "l",
+          "label": "write x=5"
+        },
+        {
+          "id": "e1",
+          "from": "l",
+          "to": "f1",
+          "label": "append"
+        },
+        {
+          "id": "e2",
+          "from": "l",
+          "to": "f2"
+        },
+        {
+          "id": "e3",
+          "from": "l",
+          "to": "f3"
+        },
+        {
+          "id": "e4",
+          "from": "l",
+          "to": "f4"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Only the leader accepts writes",
+          "text": "At any time one node is leader for the current term. Clients send writes to it (followers redirect). The leader appends the command to its own log.",
+          "nodes": [
+            "c",
+            "l"
+          ],
+          "edges": [
+            "e0"
+          ],
+          "flow": [
+            "e0"
+          ]
+        },
+        {
+          "title": "Replicate the entry",
+          "text": "The leader sends the new entry to all followers with an AppendEntries message. Each follower writes it to its log on disk, then acknowledges.",
+          "nodes": [
+            "f1",
+            "f2",
+            "f3",
+            "f4"
+          ],
+          "edges": [
+            "e1",
+            "e2",
+            "e3",
+            "e4"
+          ],
+          "flow": [
+            "e1",
+            "e2",
+            "e3",
+            "e4"
+          ]
+        },
+        {
+          "title": "Commit on a majority",
+          "text": "Once the entry is on 3 of 5 nodes (the leader counts), it is committed. The leader applies it to its state machine and answers the client. The slow or dead followers can catch up later.",
+          "nodes": [],
+          "edges": [],
+          "flow": [
+            "e1",
+            "e2"
+          ],
+          "focus": [
+            "l"
+          ]
+        },
+        {
+          "title": "Tell followers it is committed",
+          "text": "The next message carries the new commit index, so followers apply the entry too. All nodes apply the same commands in the same order, ending in the same state.",
+          "nodes": [],
+          "edges": [],
+          "flow": [
+            "e3",
+            "e4"
+          ]
+        },
+        {
+          "title": "If the leader dies",
+          "text": "Followers stop hearing heartbeats. After a randomised election timeout (the paper suggests 150 to 300 ms) one becomes a candidate, increments the term and asks for votes. A majority makes it the new leader, and only a node with an up-to-date log can win.",
+          "nodes": [],
+          "edges": [],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "f2"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "heading": "Raft in five rules",
+      "items": [
+        "**Roles:** each node is a follower, candidate or leader. There is at most one leader per term.",
+        "**Terms:** a logical clock that increases at every election. A node that sees a higher term steps down.",
+        "**Election:** each node votes for at most one candidate per term, and only for one whose log is at least as up to date as its own. This guarantees a new leader holds every committed entry.",
+        "**Log matching:** if two logs have an entry with the same index and term, all earlier entries are identical. The leader repairs divergent followers by overwriting their tails.",
+        "**Commit:** an entry is committed once stored on a majority. A leader only commits entries from its own term directly, which closes a subtle safety hole."
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Raft or Paxos",
+      "columns": [
+        "Aspect",
+        "Raft",
+        "Paxos"
+      ],
+      "rows": [
+        [
+          "Goal",
+          "Replicated log with a strong leader",
+          "Agree on a single value, extended to a log by Multi-Paxos"
+        ],
+        [
+          "Phases",
+          "Leader election, then AppendEntries",
+          "Prepare and promise, then accept and accepted"
+        ],
+        [
+          "Understandability",
+          "Designed to be easy to teach and implement",
+          "Famous for being hard to get right, many variants"
+        ],
+        [
+          "Leader",
+          "Built in, one per term",
+          "Optional, but Multi-Paxos uses a stable leader for speed"
+        ],
+        [
+          "Used by",
+          "etcd, Consul, CockroachDB, TiKV",
+          "Chubby, Spanner (Paxos groups), many internal systems"
+        ],
+        [
+          "Safety",
+          "Same guarantees. Both are correct under crash failures with a majority alive",
+          "Same"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "idea",
+      "title": "What the theory says",
+      "body": "The FLP result shows no deterministic algorithm can guarantee consensus in a fully asynchronous network with even one crash. Raft and Paxos stay **safe** always (never disagree) and are **live** only when the network is reasonably timely and a majority is up. In a partition the minority side stops accepting writes, which is the consistency over availability choice."
+    },
+    {
+      "type": "text",
+      "heading": "Worked example: why the vote checks the log",
+      "body": "Five nodes. The leader accepts entry 8 and replicates it to nodes B and C, so it is on three nodes (leader, B, C) and committed. Then the leader and B crash. C, D and E remain. D and E do not have entry 8, but C does. If D could win the election with votes from D, E and C, it would overwrite entry 8 and a committed write would be lost. Raft prevents this: C refuses to vote for D because D's log is less up to date (lower last term, or same term and shorter). D cannot gather a majority, so only C, or a node as current as C, can become leader. Committed entries are never lost.\n\nTwo more details that interviewers like. The current term and the vote must be written to disk before replying, otherwise a restarted node could vote twice in the same term. And a node cut off from the cluster keeps increasing its term, so when it returns it can force a healthy leader to step down. **Pre-vote** avoids this by asking whether an election would succeed before bumping the term."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Why an odd number of nodes?",
+          "a": "Majority size is what matters. 4 nodes need 3 for a quorum and tolerate 1 failure, the same as 3 nodes, so the fourth adds cost and more chances of failure without more tolerance."
+        },
+        {
+          "q": "What stops split brain?",
+          "a": "Writes need a majority. A partition leaves at most one side with a majority, so only that side can elect a leader and commit. A stale leader on the minority side cannot commit, and steps down when it sees a higher term."
+        },
+        {
+          "q": "Can a read be stale?",
+          "a": "A read served from any single node can be, since it may lag or be a deposed leader. For linearizable reads the leader confirms it still holds leadership (a heartbeat round or a lease) or sends reads through the log."
+        },
+        {
+          "q": "How does a cluster change membership?",
+          "a": "Raft changes one node at a time, or uses joint consensus for larger changes, so old and new majorities can never both make decisions at once."
+        },
+        {
+          "q": "Why not run consensus on every request of a large database?",
+          "a": "It adds a network round trip and a disk flush per write and funnels writes through one leader. Systems partition data into many small Raft groups and keep the consensus group for metadata or per-shard logs."
+        },
+        {
+          "q": "What does latency look like across regions?",
+          "a": "A commit costs a round trip to the nearest majority. Spreading 5 nodes over 3 regions means writes wait for the second-closest region, so placement of the quorum decides write latency."
+        },
+        {
+          "q": "How is the log kept from growing forever?",
+          "a": "Take periodic snapshots of the state machine, discard the log up to the snapshot, and send a snapshot to a follower that is too far behind."
+        },
+        {
+          "q": "Why must Raft nodes fsync before acknowledging?",
+          "a": "Acknowledging an append or a vote promises it will survive a crash. If the node loses it on restart, a committed entry may exist on fewer than a majority, or a node may vote twice in a term, and safety is broken."
+        },
+        {
+          "q": "What is a leader lease and what does it assume?",
+          "a": "The leader treats itself as valid for a bounded time after a majority heartbeat, and serves reads locally without another round. It depends on bounded clock drift, so a badly drifting clock can allow a stale read."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Why do two majorities always overlap?",
+          "back": "Together they exceed the cluster size, so they share at least one node."
+        },
+        {
+          "front": "How many failures does a 5 node Raft cluster tolerate?",
+          "back": "Two."
+        },
+        {
+          "front": "What triggers a Raft election?",
+          "back": "A follower hears no leader heartbeat within its randomised election timeout."
+        },
+        {
+          "front": "When is a Raft entry committed?",
+          "back": "When it is stored on a majority of nodes."
+        },
+        {
+          "front": "Raft versus Paxos in one line?",
+          "back": "Same safety, Raft is structured around a leader and a log and is easier to implement."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,348 @@
+{
+ "title": "Design a vending machine and the State pattern",
+ "track": "Software engineering",
+ "kind": "design",
+ "level": "Medium",
+ "position": 603,
+ "summary": "Model a vending machine, traffic light or order lifecycle as a state machine, with a State class per state, an explicit transition table and safe handling of money and faults.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "What the interviewer wants",
+   "body": "Vending machine, traffic light, ATM, elevator and order status are all the same question: an object whose valid actions depend on where it is in a lifecycle. The test is whether you replace a tangle of `if state == ...` checks with a clean State pattern, and whether you handle the unhappy paths: not enough money, out of stock, change that cannot be made, hardware fault.\n\nClarify first: coins only or notes too, can it give change, how many slots, one item per transaction, what happens to money on a fault."
+  },
+  {
+   "type": "diagram",
+   "heading": "Vending machine as a state machine",
+   "caption": "Each box is a State object. Arrows are the transitions allowed by actions.",
+   "alt": "Vending machine states",
+   "nodes": [
+    {
+     "id": "idle",
+     "kind": "service",
+     "label": "Idle",
+     "x": 90,
+     "y": 170,
+     "sub": "waiting for coins"
+    },
+    {
+     "id": "has",
+     "kind": "service",
+     "label": "HasMoney",
+     "x": 300,
+     "y": 80,
+     "sub": "balance above 0"
+    },
+    {
+     "id": "disp",
+     "kind": "service",
+     "label": "Dispensing",
+     "x": 510,
+     "y": 170,
+     "sub": "motor running"
+    },
+    {
+     "id": "chg",
+     "kind": "service",
+     "label": "Return change",
+     "x": 510,
+     "y": 260,
+     "sub": "coins out"
+    },
+    {
+     "id": "oos",
+     "kind": "service",
+     "label": "Out of service",
+     "x": 90,
+     "y": 260,
+     "sub": "fault or empty"
+    }
+   ],
+   "edges": [
+    {
+     "id": "t1",
+     "from": "idle",
+     "to": "has",
+     "label": "insert coin"
+    },
+    {
+     "id": "t2",
+     "from": "has",
+     "to": "idle",
+     "label": "cancel"
+    },
+    {
+     "id": "t3",
+     "from": "has",
+     "to": "disp",
+     "label": "select item"
+    },
+    {
+     "id": "t4",
+     "from": "disp",
+     "to": "chg",
+     "label": "item out"
+    },
+    {
+     "id": "t5",
+     "from": "idle",
+     "to": "oos",
+     "label": "fault"
+    },
+    {
+     "id": "t6",
+     "from": "chg",
+     "to": "idle",
+     "label": "done"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Start in Idle",
+     "text": "The machine accepts only coins. Selecting an item in this state is an error, not a crash: the state object decides what each action means.",
+     "nodes": [
+      "idle"
+     ],
+     "edges": []
+    },
+    {
+     "title": "Inserting money changes state",
+     "text": "`insert_coin` in Idle adds to the balance and moves to HasMoney. More coins stay in HasMoney.",
+     "nodes": [
+      "has"
+     ],
+     "edges": [
+      "t1"
+     ],
+     "flow": [
+      "t1"
+     ]
+    },
+    {
+     "title": "Cancel returns the balance",
+     "text": "From HasMoney, cancel refunds the balance and goes back to Idle. Two edges between the same states are drawn side by side.",
+     "nodes": [],
+     "edges": [
+      "t2"
+     ],
+     "flow": [
+      "t2"
+     ]
+    },
+    {
+     "title": "Selecting an item",
+     "text": "If the item exists and the balance covers it, move to Dispensing. Otherwise stay and report the reason.",
+     "nodes": [
+      "disp"
+     ],
+     "edges": [
+      "t3"
+     ],
+     "flow": [
+      "t3"
+     ]
+    },
+    {
+     "title": "Dispense, then change",
+     "text": "Dispensing drives the motor and decrements stock, then Return change pays out the difference.",
+     "nodes": [
+      "chg"
+     ],
+     "edges": [
+      "t4"
+     ],
+     "flow": [
+      "t4"
+     ]
+    },
+    {
+     "title": "Back to Idle, or stop",
+     "text": "After change the machine is Idle again. A jam or empty stock moves it to Out of service, where every action is rejected until a technician resets it.",
+     "nodes": [
+      "oos"
+     ],
+     "edges": [
+      "t5",
+      "t6"
+     ],
+     "flow": [
+      "t5",
+      "t6"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "heading": "Core code sketch (State pattern)",
+   "caption": "The base class rejects every action. Each state overrides only the actions that are legal in it.",
+   "code": "class State(ABC):\n    def insert_coin(self, m, c):   raise IllegalAction(\"insert_coin\", self)\n    def select_item(self, m, code): raise IllegalAction(\"select_item\", self)\n    def cancel(self, m):           raise IllegalAction(\"cancel\", self)\n\nclass Idle(State):\n    def insert_coin(self, m, c):\n        m.balance += c; m.set_state(HasMoney())\n\nclass HasMoney(State):\n    def insert_coin(self, m, c): m.balance += c\n    def cancel(self, m):\n        m.refund(m.balance); m.balance = 0; m.set_state(Idle())\n    def select_item(self, m, code):\n        slot = m.inventory.get(code)\n        if slot is None or slot.count == 0: raise OutOfStock(code)\n        if m.balance < slot.price:          raise NotEnoughMoney(slot.price - m.balance)\n        m.set_state(Dispensing()); m.state.dispense(m, slot)\n\nclass Dispensing(State):                 # no user actions are valid here\n    def dispense(self, m, slot):\n        slot.count -= 1\n        m.hardware.drop(slot.code)\n        change = m.balance - slot.price\n        m.balance = 0\n        if change: m.refund(change)\n        m.set_state(Idle())\n\nclass VendingMachine:\n    def __init__(self, inventory, hardware):\n        self.inventory, self.hardware, self.balance = inventory, hardware, 0\n        self.state = Idle()\n    def set_state(self, s): self.state = s\n    def insert_coin(self, c): self.state.insert_coin(self, c)\n    def select_item(self, code): self.state.select_item(self, code)\n    def cancel(self): self.state.cancel(self)"
+  },
+  {
+   "type": "table",
+   "heading": "Transition table: the design on one page",
+   "columns": [
+    "State",
+    "insert_coin",
+    "select_item",
+    "cancel",
+    "Next"
+   ],
+   "rows": [
+    [
+     "Idle",
+     "add balance",
+     "reject",
+     "reject",
+     "HasMoney"
+    ],
+    [
+     "HasMoney",
+     "add balance",
+     "check stock and funds",
+     "refund",
+     "Dispensing or stay"
+    ],
+    [
+     "Dispensing",
+     "reject",
+     "reject",
+     "reject",
+     "Idle"
+    ],
+    [
+     "Out of service",
+     "reject",
+     "reject",
+     "reject",
+     "Idle after reset"
+    ]
+   ]
+  },
+  {
+   "type": "tradeoff",
+   "heading": "State pattern or an enum with a switch",
+   "decision": "How should behaviour depend on state?",
+   "pick": "State pattern",
+   "options": [
+    {
+     "name": "Enum plus switch",
+     "pros": "Few classes, easy to read for three states, the whole machine is in one place.",
+     "cons": "Every new state edits every method. Easy to forget a case."
+    },
+    {
+     "name": "State pattern",
+     "pros": "Each state is a class that owns its rules. A new state is a new class, existing ones stay untouched.",
+     "cons": "More classes. Transitions are scattered, so keep the transition table nearby to see the whole machine."
+    },
+    {
+     "name": "Table-driven (map of state and event to handler)",
+     "pros": "Transitions are data, easy to validate and print. Good when states are many.",
+     "cons": "Handlers lose access to per-state fields unless you pass context."
+    }
+   ],
+   "why": "Say you would start with the enum for a three-state toy, and move to State classes when a fourth state or per-state data appears. In an interview, use the pattern."
+  },
+  {
+   "type": "columns",
+   "heading": "Same shape, different domain",
+   "columns": [
+    {
+     "title": "Traffic light",
+     "items": [
+      "States: Red, Green, Yellow with a duration each.",
+      "A timer, not a user, triggers the transition.",
+      "Extension: pedestrian button, emergency override that jumps to Red."
+     ]
+    },
+    {
+     "title": "Order lifecycle",
+     "items": [
+      "Created, Paid, Packed, Shipped, Delivered, Cancelled.",
+      "Cancel is legal only before Shipped; refund on Paid.",
+      "Persist the state; move only through allowed transitions."
+     ]
+    },
+    {
+     "title": "Document workflow",
+     "items": [
+      "Draft, Review, Approved, Published.",
+      "Guard conditions: approver must differ from author.",
+      "Record who moved it and when for audit."
+     ]
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "heading": "Inventory, money and change",
+   "body": "Keep inventory as a map from slot code to a `Slot` with item, price and count, so adding items never touches the state classes. Store money as integer cents to avoid rounding errors.\n\nChange making is a coin problem. With canonical coin sets (1, 5, 10, 25) a greedy approach, largest coin first, is optimal. With arbitrary denominations greedy can fail, so use dynamic programming over the coins the machine actually holds. The machine must check it can make change before dispensing, otherwise refund the balance and report that exact change is required."
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Concurrency and failure",
+   "body": "A physical machine serves one customer, but the control software has concurrent inputs: keypad, coin sensor, timeout timer, remote refill. Serialise them through one event queue or a lock on the machine. Decide the failure rule up front: if the motor jams after payment, refund and move to Out of service, never keep the money silently."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-up questions you should expect",
+   "items": [
+    {
+     "q": "How do you add a new payment mode such as a card or UPI?",
+     "a": "Introduce a `PaymentMethod` interface with `authorize(amount)` and `refund`. Coins become one implementation. The states call the interface, so only construction changes."
+    },
+    {
+     "q": "How do you add a new state, for example Maintenance?",
+     "a": "Add a class that extends the base State and rejects user actions. Only the states that can enter it (for example Idle on a technician key) need an edit. That is the open-closed argument for the pattern."
+    },
+    {
+     "q": "How do you stop illegal transitions?",
+     "a": "The base class throws on every action, so a state is legal only for what it overrides. The transition table doubles as a test list: for each state and action, assert the result."
+    },
+    {
+     "q": "Where do you create the state objects?",
+     "a": "States without fields can be shared singletons or static instances, which avoids allocating on every transition. States that carry data are created per use."
+    },
+    {
+     "q": "What if power is lost mid-transaction?",
+     "a": "Persist balance and state before the irreversible step (the motor). On restart, if the state is Dispensing, check a sensor or log and refund or complete, so money is never lost or duplicated."
+    },
+    {
+     "q": "How would you restock and report sales?",
+     "a": "Add an Admin interface separate from the customer interface (interface segregation). Emit a sale event on each dispense so reporting and low stock alerts use Observer and do not touch the core."
+    },
+    {
+     "q": "How do you test it?",
+     "a": "Fake hardware and a fake clock. Drive each state with each action, check balance after cancel, change amounts, out of stock, and that Dispensing rejects everything."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "When do you reach for the State pattern?",
+     "back": "When behaviour changes with a lifecycle and a switch on state would be repeated in many methods."
+    },
+    {
+     "front": "What does the base State class do by default?",
+     "back": "Rejects every action, so each state overrides only what is legal."
+    },
+    {
+     "front": "How do you store money?",
+     "back": "As integer cents, never floating point."
+    },
+    {
+     "front": "Is greedy change always optimal?",
+     "back": "Only for canonical coin sets. Otherwise use dynamic programming."
+    },
+    {
+     "front": "What triggers transitions in a traffic light?",
+     "back": "A timer, not a user action."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,76 @@
+{
+  "title": "System design interview framework",
+  "track": "System design",
+  "kind": "concept",
+  "level": "Starter",
+  "position": 647,
+  "summary": "A repeatable order for a 45 minute design interview: pin down requirements, sketch the API and data, draw the high-level design, then spend your time on the hard parts.",
+  "blocks": [
+    {"type": "text", "heading": "Why a framework helps", "body": "A design question is open on purpose. Most weak answers fail for process reasons, not knowledge: jumping to boxes before knowing the requirements, spending 30 minutes on one component, or never stating a trade-off. A fixed order keeps you calm, shows the interviewer how you think, and leaves time for the part they care about most, the deep dive.\n\nThe interviewer is grading four things: do you clarify, do you structure, do you know the building blocks, and can you weigh options out loud."},
+    {"type": "diagram", "heading": "The seven stages", "caption": "Press Play. The times are a guide for a 45 minute session.", "alt": "Flow of design interview stages", "nodes": [
+      {"id": "req", "kind": "client", "label": "Requirements", "sub": "5 min", "x": 100, "y": 70},
+      {"id": "api", "kind": "service", "label": "API", "sub": "3 min", "x": 290, "y": 70},
+      {"id": "data", "kind": "db", "label": "Data model", "sub": "5 min", "x": 480, "y": 70},
+      {"id": "hld", "kind": "lb", "label": "High level", "sub": "10 min", "x": 670, "y": 70},
+      {"id": "deep", "kind": "cache", "label": "Deep dive", "sub": "15 min", "x": 670, "y": 170},
+      {"id": "bott", "kind": "worker", "label": "Bottlenecks", "sub": "5 min", "x": 480, "y": 170},
+      {"id": "wrap", "kind": "external", "label": "Wrap up", "sub": "2 min", "x": 290, "y": 170}
+    ], "edges": [
+      {"id": "e1", "from": "req", "to": "api"},
+      {"id": "e2", "from": "api", "to": "data"},
+      {"id": "e3", "from": "data", "to": "hld"},
+      {"id": "e4", "from": "hld", "to": "deep"},
+      {"id": "e5", "from": "deep", "to": "bott"},
+      {"id": "e6", "from": "bott", "to": "wrap"}
+    ], "steps": [
+      {"title": "Requirements and scope", "text": "Ask what the system must do and how well. Split functional needs (what users can do) from non-functional ones (scale, latency, availability, consistency). Agree what is out of scope.", "nodes": ["req"], "edges": [], "flow": []},
+      {"title": "API", "text": "Write the two or three calls that matter, with inputs and outputs. It fixes the scope and exposes hidden requirements such as pagination or idempotency.", "nodes": ["api"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Data model", "text": "List the main entities, their keys and relationships, and the questions you must answer fast. Choose the store from the access pattern, not the other way round.", "nodes": ["data"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "High-level design", "text": "Draw the simplest design that works end to end: clients, load balancer, services, store, cache, queue. Walk one read and one write through it.", "nodes": ["hld"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Deep dive", "text": "Take the one or two hardest components, often chosen with the interviewer, and go deep: algorithm, partitioning, consistency, failure handling.", "nodes": ["deep"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Bottlenecks and failures", "text": "Find single points of failure, hot keys and growth limits. Say what you would monitor and how the system degrades.", "nodes": ["bott"], "edges": ["e5"], "flow": ["e5"]},
+      {"title": "Wrap up", "text": "Summarise the design in a few sentences, name the main trade-offs you made and what you would do next with more time.", "nodes": ["wrap"], "edges": ["e6"], "flow": ["e6"]}
+    ]},
+    {"type": "list", "heading": "Questions that unlock the requirements", "items": [
+      "Who are the users and what are the top three actions? Is there a read-heavy or write-heavy skew?",
+      "How many users, requests per second, and how fast will it grow?",
+      "What latency is acceptable? What counts as down, and what availability is expected?",
+      "Is stale data acceptable? Where must reads be strongly consistent?",
+      "What is the data size and how long is it kept? Any legal or regional constraints?",
+      "What is explicitly not needed in this session?"
+    ]},
+    {"type": "calc", "heading": "Quick estimation drill", "inputs": [
+      {"id": "dau", "label": "Daily active users", "value": 10000000},
+      {"id": "acts", "label": "Actions per user per day", "value": 20},
+      {"id": "peak", "label": "Peak to average ratio", "value": 3},
+      {"id": "size", "label": "Bytes stored per action", "value": 300}
+    ], "outputs": [
+      {"id": "avg", "label": "Average requests per second", "formula": "dau * acts / 86400", "fmt": "num", "note": "A day has about 86,400 seconds. Round to 100,000 in your head."},
+      {"label": "Peak requests per second", "formula": "avg * peak", "fmt": "num", "note": "Design the front end for this number."},
+      {"label": "New data per day", "formula": "dau * acts * size", "fmt": "bytes", "note": "Multiply by retention to size storage."}
+    ]},
+    {"type": "table", "heading": "Trade-off language that sounds senior", "columns": ["Instead of", "Say"], "rows": [
+      ["I will use Cassandra.", "The access pattern is key lookups at high write volume, so a wide-column store fits. I give up joins and strong consistency, which this feature does not need."],
+      ["Add a cache.", "Reads are about 100 times writes and the hot set is small, so a cache absorbs most of the load. The cost is staleness, so I will invalidate on write with a short expiry as a backstop."],
+      ["It scales.", "It scales to about 10 times today's load by adding service copies. Beyond that the single primary database is the limit and we would shard by user id."],
+      ["We need to be consistent.", "Payments need strong consistency. The timeline can be eventually consistent, within seconds."]
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Mistakes that cost the most", "body": "Starting to draw before asking anything. Listing technologies with no reason. Going deep everywhere and never finishing the end-to-end flow. Ignoring failure. Sitting silent while thinking, because the interviewer can grade only what you say."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "How do you choose where to go deep?", "a": "Pick the part that is hardest or most specific to this problem, such as the feed fan-out, the unique id generator or the matching algorithm. Offer two candidates and let the interviewer steer."},
+      {"q": "What do you do when you do not know a technology?", "a": "Say so, describe the properties you need (ordered, durable, replayable), and design to those. Naming the property shows more than guessing a product."},
+      {"q": "The interviewer changes a requirement mid-way. What now?", "a": "Restate the new requirement, say which parts of the design it affects, and adjust only those. Treat it as a good sign."},
+      {"q": "How do you handle running out of time?", "a": "Finish the end-to-end flow first, then list what you would cover next. A complete simple design beats an unfinished clever one."},
+      {"q": "How detailed should capacity estimates be?", "a": "Only enough to decide an architecture question: does it fit on one machine, is it read or write heavy, does the data need sharding. Round aggressively and state assumptions."},
+      {"q": "Should I start with a single server design?", "a": "Often yes. Show the simplest working version, then evolve it as each requirement exposes a limit. It makes the reason for every added component clear."},
+      {"q": "How do you show you think about operations?", "a": "Mention metrics and alerts, deployment and rollback, data backup and recovery, and how a dependency failure is contained."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "List the stages of a design interview in order.", "back": "Requirements, API, data model, high level, deep dive, bottlenecks, wrap up."},
+      {"front": "How many seconds in a day, for estimation?", "back": "About 86,400. Round to 100,000."},
+      {"front": "What do you do before drawing any box?", "back": "Clarify functional and non-functional requirements and scope."},
+      {"front": "What is the goal of the deep dive?", "back": "Show depth on the hardest components with explicit trade-offs."},
+      {"front": "Why state trade-offs aloud?", "back": "They are what is graded. A choice without a cost looks unconsidered."}
+    ]}
+  ]
+}

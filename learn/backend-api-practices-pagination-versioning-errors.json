@@ -1,0 +1,67 @@
+{
+  "title": "Backend API practices: pagination, versioning and errors",
+  "track": "Software engineering",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 645,
+  "summary": "The day-to-day decisions that make an HTTP API pleasant and safe to run: how to page through data, how to change it without breaking clients, how to report errors, and how to make retries harmless.",
+  "blocks": [
+    {"type": "text", "heading": "Why interviewers ask about this", "body": "Protocol choice (REST, gRPC, GraphQL) is one question. The practices below are another, and they decide whether the API survives its first year of real clients. The questions are usually concrete: how do you list a million orders, what happens when a client retries a payment, how do you ship a breaking change."},
+    {"type": "diagram", "heading": "One request, end to end", "caption": "Press Play to follow a create-order call and a list call.", "alt": "API request with validation, idempotency key store, database and webhook queue", "nodes": [
+      {"id": "c", "kind": "client", "label": "Client", "x": 100, "y": 170},
+      {"id": "api", "kind": "service", "label": "API", "sub": "validate, version", "x": 290, "y": 170},
+      {"id": "idem", "kind": "cache", "label": "Key store", "sub": "idempotency", "x": 480, "y": 70},
+      {"id": "db", "kind": "db", "label": "Orders", "sub": "indexed by id", "x": 480, "y": 270},
+      {"id": "q", "kind": "queue", "label": "Event queue", "sub": "webhooks", "x": 670, "y": 270}
+    ], "edges": [
+      {"id": "e1", "from": "c", "to": "api", "label": "POST /v1/orders"},
+      {"id": "e2", "from": "api", "to": "idem", "label": "seen this key?"},
+      {"id": "e3", "from": "api", "to": "db", "label": "insert"},
+      {"id": "e4", "from": "db", "to": "q", "label": "order created"}
+    ], "steps": [
+      {"title": "Validate at the edge", "text": "The API checks the version in the path, parses the body and rejects bad input with a 400 and a clear error body before doing any work.", "nodes": ["c", "api"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Look up the idempotency key", "text": "The client sent an `Idempotency-Key` header. If that key was already processed, the API returns the stored response instead of creating a second order.", "nodes": ["idem"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Write once", "text": "On a new key the API inserts the order and stores the key with the result in the same transaction or a guarded step, so a retry cannot slip between them.", "nodes": ["db"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Tell others asynchronously", "text": "An event goes to a queue so webhooks and other consumers are told without slowing the response. Consumers must also tolerate duplicates.", "nodes": ["q"], "edges": ["e4"], "flow": ["e4"]}
+    ]},
+    {"type": "table", "heading": "Offset or cursor pagination", "columns": ["Aspect", "Offset (page=500)", "Cursor (after=last seen)"], "rows": [
+      ["How it works", "`LIMIT 20 OFFSET 10000`", "`WHERE (created_at, id) < (?, ?) ORDER BY created_at DESC, id DESC LIMIT 20`"],
+      ["Cost on deep pages", "Database reads and discards every skipped row, so it slows with depth", "Uses the index to jump to the position, constant cost"],
+      ["Rows added during paging", "Items shift, so users see duplicates or miss rows", "Stable, the position is a value not a count"],
+      ["Jump to page N", "Easy", "Not possible, only next and previous"],
+      ["Use when", "Small, admin-style lists with page numbers", "Feeds, logs, large or fast-changing data"]
+    ]},
+    {"type": "code", "heading": "A keyset query and its response", "caption": "The cursor is opaque to clients. Encode the last sort key and id, and sign it if tampering matters. The sort must be total, so include a unique column as the tie-breaker.", "code": "SELECT id, created_at, total\nFROM orders\nWHERE (created_at, id) < ($1, $2)\nORDER BY created_at DESC, id DESC\nLIMIT 21;            -- ask for one extra row\n\n{ \"items\": [ ...20 rows... ],\n  \"next_cursor\": \"eyJ0IjoiMjAyNi0xMi0wMSIsImkiOjQyfQ\",   // null when no 21st row\n  \"has_more\": true }"},
+    {"type": "tradeoff", "heading": "How to version a public API", "decision": "A field must change meaning, which breaks existing clients.", "pick": "Version in the path, evolve additively inside a version", "options": [
+      {"name": "Path (`/v2/orders`)", "pros": "Visible, easy to route, cache and document.", "cons": "Whole-API versions encourage big breaking jumps. Old versions must be kept running."},
+      {"name": "Header or media type", "pros": "Clean URLs, per-resource versioning.", "cons": "Harder to test from a browser and to cache correctly. Easy for clients to forget."},
+      {"name": "No versions, only additive change", "pros": "Nothing to migrate, ideal for internal APIs with one team.", "cons": "Works only if you never remove or reinterpret a field, and clients ignore unknown fields."}
+    ], "why": "Adding fields and endpoints is safe. Removing or changing them needs a new version, a deprecation date announced in advance, and usage metrics per version so you know when the old one is empty."},
+    {"type": "code", "heading": "A consistent error model", "caption": "Use the right status code, and put a stable machine code plus a human message in the body. Never leak stack traces or SQL.", "code": "HTTP/1.1 422 Unprocessable Entity\nContent-Type: application/json\n\n{ \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are invalid.\",\n    \"request_id\": \"req_8f21\",\n    \"details\": [ { \"field\": \"quantity\", \"issue\": \"must be at least 1\" } ] } }"},
+    {"type": "table", "heading": "Status codes that matter", "columns": ["Code", "Meaning", "Client should"], "rows": [
+      ["400 / 422", "Malformed request / valid shape but invalid content", "Fix the request, do not retry as is"],
+      ["401 / 403", "Not authenticated / not allowed", "Re-authenticate / stop"],
+      ["404 / 409", "Not found / conflict with current state", "Check the resource / reload and retry"],
+      ["429", "Rate limited, with `Retry-After`", "Back off then retry"],
+      ["500 / 503", "Server fault / temporarily unavailable", "Retry with exponential backoff and jitter"]
+    ]},
+    {"type": "callout", "tone": "warn", "title": "The N+1 trap", "body": "Listing 50 orders and then querying the customer for each one costs 51 queries. Fix it by joining, batching ids into one `WHERE id IN (...)` query, or using a loader that collects lookups per request. Mention it whenever an endpoint returns nested objects, and especially for GraphQL resolvers."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "How does an idempotency key work, and how long do you keep it?", "a": "The client generates a unique key per logical operation. The server stores the key with the response (and a hash of the request body) on first success, and replays that response for repeats. If the same key arrives with a different body, reject it. Keep keys for a day or longer than the client's longest retry window."},
+      {"q": "Which HTTP methods are idempotent?", "a": "GET, PUT, DELETE, HEAD and OPTIONS by definition. POST is not, which is why payment and order creation need an explicit key. PATCH depends on the operation."},
+      {"q": "How do you let clients paginate a result sorted by a non-unique column?", "a": "Add a unique tie-breaker such as the id to both the ORDER BY and the cursor condition. Without it, rows sharing the sort value are skipped or repeated across pages."},
+      {"q": "Should the API return a total count?", "a": "Counting a large filtered table is expensive and the number is stale as soon as it returns. Offer it only when needed, often as an approximate value, and default to a has_more flag."},
+      {"q": "How do you deprecate an endpoint?", "a": "Announce a date, send `Deprecation` and `Sunset` headers, log which clients still call it, contact them directly, and remove it only when traffic is near zero."},
+      {"q": "Where should validation live?", "a": "At the edge for shape and types, so bad requests are cheap to reject, and again in the domain layer for business rules. Client-side validation is a convenience, never a control."},
+      {"q": "How do you document and keep the contract honest?", "a": "Describe the API in OpenAPI, generate docs and client libraries from it, and run contract tests in CI so the code and the spec cannot drift."},
+      {"q": "How do you handle partial failure in a bulk endpoint?", "a": "Either make it atomic and fail the whole batch, or return per-item results with a 207-style body that says which items succeeded. State clearly which one it is."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "Why is deep offset pagination slow?", "back": "The database must read and skip every earlier row."},
+      {"front": "What makes a cursor stable under inserts?", "back": "It stores a sort-key value, not a row count."},
+      {"front": "What is an idempotency key for?", "back": "Letting a client retry a non-idempotent request without repeating its effect."},
+      {"front": "Which changes are safe inside one API version?", "back": "Adding optional fields and new endpoints."},
+      {"front": "What is the N+1 query problem?", "back": "One query for a list plus one per item for related data. Batch or join instead."}
+    ]}
+  ]
+}

@@ -1,0 +1,432 @@
+{
+  "title": "Event sourcing, CQRS and sagas",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 307,
+  "summary": "Three patterns that often travel together: store changes instead of current state, split writes from reads, and coordinate multi-service workflows with compensating steps instead of distributed transactions.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Three patterns, three problems",
+      "body": "**Event sourcing** stores every change as an immutable event and derives current state by replaying them. **CQRS** (command query responsibility segregation) uses separate models for changing data and for reading it. A **saga** completes a business process that spans services by running local transactions in sequence, and undoing them with compensating actions on failure.\n\nThey are independent ideas. Interviewers like to ask whether you need all three, and the honest answer is usually no."
+    },
+    {
+      "type": "diagram",
+      "heading": "Event sourcing with CQRS",
+      "caption": "The event log is the source of truth. Read models are disposable views built from it.",
+      "alt": "Event sourcing and CQRS",
+      "nodes": [
+        {
+          "id": "cmd",
+          "kind": "client",
+          "label": "Command",
+          "sub": "PlaceOrder",
+          "x": 70,
+          "y": 100
+        },
+        {
+          "id": "agg",
+          "kind": "service",
+          "label": "Order aggregate",
+          "sub": "checks rules",
+          "x": 280,
+          "y": 100
+        },
+        {
+          "id": "log",
+          "kind": "db",
+          "label": "Event store",
+          "sub": "append only",
+          "x": 490,
+          "y": 100
+        },
+        {
+          "id": "proj",
+          "kind": "worker",
+          "label": "Projector",
+          "sub": "builds views",
+          "x": 490,
+          "y": 230
+        },
+        {
+          "id": "rm",
+          "kind": "cache",
+          "label": "Read model",
+          "sub": "query shaped",
+          "x": 280,
+          "y": 230
+        },
+        {
+          "id": "qry",
+          "kind": "client",
+          "label": "Query",
+          "sub": "list my orders",
+          "x": 70,
+          "y": 230
+        },
+        {
+          "id": "bus",
+          "kind": "queue",
+          "label": "Event bus",
+          "sub": "other services",
+          "x": 690,
+          "y": 165
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "cmd",
+          "to": "agg"
+        },
+        {
+          "id": "e2",
+          "from": "agg",
+          "to": "log",
+          "label": "append event"
+        },
+        {
+          "id": "e3",
+          "from": "log",
+          "to": "proj",
+          "label": "subscribe"
+        },
+        {
+          "id": "e4",
+          "from": "proj",
+          "to": "rm",
+          "label": "update"
+        },
+        {
+          "id": "e5",
+          "from": "qry",
+          "to": "rm",
+          "label": "read"
+        },
+        {
+          "id": "e6",
+          "from": "log",
+          "to": "bus",
+          "label": "publish"
+        }
+      ],
+      "steps": [
+        {
+          "title": "A command asks for a change",
+          "text": "The write side receives an intent such as PlaceOrder. It loads the aggregate by replaying its events and checks business rules against current state.",
+          "nodes": [
+            "cmd",
+            "agg"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Success appends an event",
+          "text": "If the rules pass, the aggregate emits OrderPlaced. It is appended to the log with an expected version, so two concurrent writers cannot both win.",
+          "nodes": [
+            "log"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Projectors build read models",
+          "text": "A projector subscribes to new events and updates tables shaped for specific queries, such as orders by customer.",
+          "nodes": [
+            "proj",
+            "rm"
+          ],
+          "edges": [
+            "e3",
+            "e4"
+          ],
+          "flow": [
+            "e3",
+            "e4"
+          ]
+        },
+        {
+          "title": "Queries never touch the log",
+          "text": "Reads go to the read model, which can be a different database type, scaled and cached independently. It lags the write side slightly: eventual consistency.",
+          "nodes": [
+            "qry"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        },
+        {
+          "title": "Other services listen too",
+          "text": "The same events are published so other services can react. This is the hook that sagas use.",
+          "nodes": [
+            "bus"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "columns",
+      "heading": "What you gain and what you pay",
+      "columns": [
+        {
+          "title": "Event sourcing gains",
+          "items": [
+            "Complete audit history for free",
+            "Rebuild or add new read models by replaying",
+            "Debug by replaying the exact sequence",
+            "Natural fit for event-driven integration"
+          ]
+        },
+        {
+          "title": "Event sourcing costs",
+          "items": [
+            "Hard to query current state without projections",
+            "Event schemas live forever, so versioning is a real task",
+            "Replay gets slow, so snapshots are needed",
+            "Deleting personal data conflicts with immutability (crypto-shredding is one answer)"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "An orchestrated saga for an order",
+      "caption": "No distributed transaction. Each service commits locally, failures run compensations in reverse.",
+      "alt": "Saga with compensation",
+      "nodes": [
+        {
+          "id": "orc",
+          "kind": "service",
+          "label": "Orchestrator",
+          "sub": "keeps state",
+          "x": 70,
+          "y": 170
+        },
+        {
+          "id": "ord",
+          "kind": "service",
+          "label": "Order service",
+          "x": 300,
+          "y": 60
+        },
+        {
+          "id": "pay",
+          "kind": "service",
+          "label": "Payment",
+          "x": 300,
+          "y": 170
+        },
+        {
+          "id": "inv",
+          "kind": "service",
+          "label": "Inventory",
+          "x": 300,
+          "y": 280
+        },
+        {
+          "id": "ship",
+          "kind": "external",
+          "label": "Shipping",
+          "x": 540,
+          "y": 170
+        }
+      ],
+      "edges": [
+        {
+          "id": "s1",
+          "from": "orc",
+          "to": "ord",
+          "label": "1. create"
+        },
+        {
+          "id": "s2",
+          "from": "orc",
+          "to": "pay",
+          "label": "2. charge"
+        },
+        {
+          "id": "s3",
+          "from": "orc",
+          "to": "inv",
+          "label": "3. reserve"
+        },
+        {
+          "id": "s4",
+          "from": "pay",
+          "to": "ship",
+          "label": "4. ship"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Step one commits locally",
+          "text": "The orchestrator tells the order service to create a pending order. That is a normal local transaction in its own database.",
+          "nodes": [
+            "orc",
+            "ord"
+          ],
+          "edges": [
+            "s1"
+          ],
+          "flow": [
+            "s1"
+          ]
+        },
+        {
+          "title": "Charge the customer",
+          "text": "Payment commits its own charge. Its undo action, a refund, is defined up front.",
+          "nodes": [
+            "pay"
+          ],
+          "edges": [
+            "s2"
+          ],
+          "flow": [
+            "s2"
+          ]
+        },
+        {
+          "title": "Reserve stock",
+          "text": "Inventory reserves items. If it fails (out of stock), the saga now runs compensations in reverse: refund the payment, cancel the order.",
+          "nodes": [
+            "inv"
+          ],
+          "edges": [
+            "s3"
+          ],
+          "flow": [
+            "s3"
+          ]
+        },
+        {
+          "title": "Only then ship",
+          "text": "Shipping is last because it is hard to undo. Order steps so the hard-to-reverse ones come after the ones that can fail.",
+          "nodes": [
+            "ship"
+          ],
+          "edges": [
+            "s4"
+          ],
+          "flow": [
+            "s4"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Orchestration or choreography",
+      "decision": "Who drives the saga?",
+      "pick": "Orchestration for non-trivial flows",
+      "options": [
+        {
+          "name": "Orchestration",
+          "pros": "One place holds the flow, easy to see state, timeouts and retries. Easier to change.",
+          "cons": "The orchestrator is a central component that must be durable and can become a coupling point."
+        },
+        {
+          "name": "Choreography",
+          "pros": "No central coordinator. Services react to each other's events and stay loosely coupled.",
+          "cons": "The flow is spread across services, hard to follow, and cyclic dependencies creep in."
+        }
+      ],
+      "why": "Choreography is fine for two or three steps. Beyond that, an orchestrator with persisted state makes failures visible and recoverable."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Sagas are not atomic",
+      "body": "Between steps, other users can see the half-finished state (a charged order with no reservation yet). Compensations can fail too, so they must be idempotent and retried until they succeed. Design each step with a pending state, and make every command safe to deliver twice."
+    },
+    {
+      "type": "code",
+      "heading": "A tiny event stream and its replay",
+      "caption": "State is a fold over events. The expected version on append makes concurrent writers conflict instead of silently overwriting.",
+      "code": "stream account-7\n  v1 AccountOpened   {owner: \"Ada\"}\n  v2 MoneyDeposited  {amount: 100}\n  v3 MoneyWithdrawn  {amount: 30}\n\nreplay -> balance = 0 + 100 - 30 = 70\n\ncommand Withdraw(50), loaded at v3\n  rule: 70 >= 50, ok\n  append MoneyWithdrawn(50) with expectedVersion = 3\n  if another writer already appended v4, the append is rejected: reload and retry"
+    },
+    {
+      "type": "text",
+      "heading": "Worked example: snapshots and rebuilds",
+      "body": "An account with 100,000 events and a snapshot every 100 events loads the latest snapshot plus at most 99 events, instead of replaying all 100,000. Rebuilding a read model is the other replay cost: at 20,000 events per second, a projection over 2 billion events takes about 28 hours. Teams therefore build the new projection alongside the old one, let it catch up, then switch queries over, rather than rebuilding in place."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Why not use two-phase commit across services?",
+          "a": "It blocks while the coordinator is unavailable, holds locks across services, and many stores and message brokers do not support it. Sagas trade isolation for availability and loose coupling."
+        },
+        {
+          "q": "How do you publish an event and update state atomically?",
+          "a": "Use a transactional outbox: write the state change and an outbox row in the same local transaction, then a relay publishes outbox rows to the bus. Consumers dedupe, since delivery is at least once. In event sourcing the event store write is the publish source."
+        },
+        {
+          "q": "How do you evolve event schemas?",
+          "a": "Keep events backward compatible by adding optional fields, and use versioned types with upcasters that convert old events when they are read. Never rewrite history casually."
+        },
+        {
+          "q": "What are snapshots?",
+          "a": "A saved aggregate state at some version, so loading replays only events after it. Take one every N events, for example 100."
+        },
+        {
+          "q": "What about read-your-writes in CQRS?",
+          "a": "The read model lags. Return the new version number from the command and have the UI wait for the projection to reach it, or show the result optimistically, or read from the write side for that one case."
+        },
+        {
+          "q": "When would you avoid these patterns?",
+          "a": "For simple create, read, update, delete systems with one database, where a transaction already solves the problem. The added moving parts are only worth it when audit, replay or independent scaling of reads is a real requirement."
+        },
+        {
+          "q": "What happens if the saga orchestrator crashes mid-flow?",
+          "a": "It persists its state (current step and results) after every step, so a restarted instance reads the saved state and continues or compensates. Commands carry ids so a step already done is not repeated."
+        },
+        {
+          "q": "How do you reduce the effect of seeing half-finished saga state?",
+          "a": "Use semantic locks such as a pending status that blocks conflicting actions, order steps so that hard-to-undo ones come last, and design the UI around pending states instead of pretending the operation is instant."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What is the source of truth in event sourcing?",
+          "back": "The append-only sequence of events. Current state is derived."
+        },
+        {
+          "front": "What does CQRS separate?",
+          "back": "The model that handles commands (writes) from the models that serve queries (reads)."
+        },
+        {
+          "front": "What is a compensating action?",
+          "back": "A new business step that semantically undoes an earlier committed step, such as a refund."
+        },
+        {
+          "front": "What problem does the transactional outbox solve?",
+          "back": "Atomically changing state and publishing an event without a distributed transaction."
+        }
+      ]
+    }
+  ]
+}

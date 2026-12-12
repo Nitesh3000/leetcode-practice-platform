@@ -1,0 +1,459 @@
+{
+ "title": "Design a logger and a notification library",
+ "track": "Software engineering",
+ "kind": "design",
+ "level": "Medium",
+ "position": 607,
+ "summary": "A logging framework with levels, appenders and async writes, and a notification library built on Observer, covering patterns, thread safety and the failure cases interviewers probe.",
+ "blocks": [
+  {
+   "type": "text",
+   "heading": "What the interviewer wants",
+   "body": "A logger looks trivial, which is why it is asked: the answer separates candidates who know patterns from those who just write a class with a print. Expect to cover log levels, several destinations, formatting, thread safety, asynchronous writing, and how callers get a logger. The notification library is the same family: one event, many subscribers.\n\nClarify: levels needed, destinations (console, file, remote), format, one global logger or named loggers, async or sync, what happens when the queue is full, rotation and retention."
+  },
+  {
+   "type": "diagram",
+   "heading": "Logging framework path",
+   "caption": "Filter early, format once, write on a background thread.",
+   "alt": "Logger architecture",
+   "nodes": [
+    {
+     "id": "ap",
+     "kind": "client",
+     "label": "Application",
+     "x": 90,
+     "y": 170
+    },
+    {
+     "id": "lg",
+     "kind": "service",
+     "label": "Logger",
+     "x": 300,
+     "y": 170,
+     "sub": "level filter"
+    },
+    {
+     "id": "co",
+     "kind": "service",
+     "label": "Console",
+     "x": 510,
+     "y": 80
+    },
+    {
+     "id": "q",
+     "kind": "queue",
+     "label": "Log queue",
+     "x": 510,
+     "y": 260,
+     "sub": "bounded"
+    },
+    {
+     "id": "wk",
+     "kind": "worker",
+     "label": "Writer thread",
+     "x": 720,
+     "y": 260
+    },
+    {
+     "id": "fl",
+     "kind": "blob",
+     "label": "File appender",
+     "x": 720,
+     "y": 170,
+     "sub": "rolls by size"
+    }
+   ],
+   "edges": [
+    {
+     "id": "l1",
+     "from": "ap",
+     "to": "lg",
+     "label": "log(level, msg)"
+    },
+    {
+     "id": "l2",
+     "from": "lg",
+     "to": "co",
+     "label": "sync"
+    },
+    {
+     "id": "l3",
+     "from": "lg",
+     "to": "q",
+     "label": "async"
+    },
+    {
+     "id": "l4",
+     "from": "q",
+     "to": "wk",
+     "label": "drain"
+    },
+    {
+     "id": "l5",
+     "from": "wk",
+     "to": "fl",
+     "label": "write"
+    }
+   ],
+   "steps": [
+    {
+     "title": "The application logs",
+     "text": "A call such as `logger.info(msg)` carries a level and a message. Cheap rejection comes first: if INFO is below the logger's threshold, return before building the string.",
+     "nodes": [
+      "ap",
+      "lg"
+     ],
+     "edges": [
+      "l1"
+     ],
+     "flow": [
+      "l1"
+     ]
+    },
+    {
+     "title": "Appenders are destinations",
+     "text": "A logger holds several appenders, each with its own level and formatter. The console appender writes immediately.",
+     "nodes": [
+      "co"
+     ],
+     "edges": [
+      "l2"
+     ],
+     "flow": [
+      "l2"
+     ]
+    },
+    {
+     "title": "Slow destinations go async",
+     "text": "File and network writes are placed on a bounded queue so the calling thread returns in microseconds.",
+     "nodes": [
+      "q"
+     ],
+     "edges": [
+      "l3"
+     ],
+     "flow": [
+      "l3"
+     ]
+    },
+    {
+     "title": "One writer drains the queue",
+     "text": "A single thread takes batches from the queue, which also keeps lines from interleaving.",
+     "nodes": [
+      "wk"
+     ],
+     "edges": [
+      "l4"
+     ],
+     "flow": [
+      "l4"
+     ]
+    },
+    {
+     "title": "The file appender rolls files",
+     "text": "It writes the batch and starts a new file when size or date limits pass, deleting the oldest beyond retention.",
+     "nodes": [
+      "fl"
+     ],
+     "edges": [
+      "l5"
+     ],
+     "flow": [
+      "l5"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "heading": "Core code sketch",
+   "caption": "Level check first, then appenders with their own levels. Async wraps any appender without changing it (Decorator).",
+   "code": "class Level(IntEnum): DEBUG=10; INFO=20; WARN=30; ERROR=40\n\nclass Appender(ABC):\n    def __init__(self, level=Level.DEBUG, fmt=None): self.level, self.fmt = level, fmt\n    def handle(self, rec):                         # chain of responsibility step\n        if rec.level >= self.level: self.write(self.fmt.format(rec))\n    @abstractmethod\n    def write(self, line): ...\n\nclass Logger:\n    def __init__(self, name, level=Level.INFO, appenders=()):\n        self.name, self.level, self.appenders = name, level, list(appenders)\n    def log(self, level, msg, *args):\n        if level < self.level: return              # before any formatting work\n        rec = Record(time.time(), level, self.name, msg % args if args else msg)\n        for a in self.appenders: a.handle(rec)\n    def info(self, msg, *a): self.log(Level.INFO, msg, *a)\n\nclass AsyncAppender(Appender):\n    def __init__(self, inner, capacity=10000):\n        self.inner, self.q = inner, queue.Queue(capacity)\n        threading.Thread(target=self._run, daemon=True).start()\n    def handle(self, rec):\n        try: self.q.put_nowait(rec)\n        except queue.Full: self.dropped += 1       # never block the caller\n    def _run(self):\n        while True: self.inner.handle(self.q.get())"
+  },
+  {
+   "type": "table",
+   "heading": "Patterns in the design",
+   "columns": [
+    "Pattern",
+    "Where",
+    "Why"
+   ],
+   "rows": [
+    [
+     "Chain of responsibility",
+     "Logger to appenders, each with its own threshold",
+     "A record passes through handlers that each decide to act or skip"
+    ],
+    [
+     "Strategy",
+     "Formatter and rotation policy",
+     "Swap JSON, plain text or size/date rotation without touching the logger"
+    ],
+    [
+     "Observer",
+     "Appenders subscribe to a logger",
+     "Add a destination without changing callers"
+    ],
+    [
+     "Decorator",
+     "AsyncAppender around any appender",
+     "Adds queueing behaviour with the same interface"
+    ],
+    [
+     "Factory or registry",
+     "`get_logger(name)`",
+     "Hierarchical names (app.db inherits from app) and shared config"
+    ],
+    [
+     "Singleton (careful)",
+     "The root logger registry",
+     "Acceptable as a registry; avoid global mutable state elsewhere"
+    ]
+   ]
+  },
+  {
+   "type": "tradeoff",
+   "heading": "Sync or async writing",
+   "decision": "Should the caller wait for the disk?",
+   "pick": "Async with a bounded queue",
+   "options": [
+    {
+     "name": "Synchronous",
+     "pros": "Simple. Lines are on disk before the call returns, so a crash loses nothing.",
+     "cons": "Every log call pays disk or network latency and contends on a lock. A slow disk slows the app."
+    },
+    {
+     "name": "Async with a bounded queue",
+     "pros": "Call returns fast. One writer batches writes for throughput.",
+     "cons": "A crash loses queued lines. A full queue forces a choice: block, drop newest, or drop oldest."
+    },
+    {
+     "name": "Async with unbounded queue",
+     "pros": "Never blocks or drops.",
+     "cons": "Memory grows without limit if the writer falls behind, turning a slow disk into an out-of-memory crash."
+    }
+   ],
+   "why": "Bounded queue, drop low-priority levels first when full, and flush on shutdown. Always count dropped lines so the loss is visible. ERROR may use a sync path."
+  },
+  {
+   "type": "diagram",
+   "heading": "Notification library with Observer",
+   "caption": "Publishers know only the notifier; channels subscribe to event types.",
+   "alt": "Notification observer design",
+   "nodes": [
+    {
+     "id": "pu",
+     "kind": "client",
+     "label": "Publisher",
+     "x": 90,
+     "y": 170,
+     "sub": "order service"
+    },
+    {
+     "id": "nt",
+     "kind": "service",
+     "label": "Notifier",
+     "x": 300,
+     "y": 170,
+     "sub": "subscriber list"
+    },
+    {
+     "id": "em",
+     "kind": "external",
+     "label": "Email channel",
+     "x": 510,
+     "y": 80
+    },
+    {
+     "id": "sm",
+     "kind": "external",
+     "label": "SMS channel",
+     "x": 510,
+     "y": 170
+    },
+    {
+     "id": "pn",
+     "kind": "external",
+     "label": "Push channel",
+     "x": 510,
+     "y": 260
+    }
+   ],
+   "edges": [
+    {
+     "id": "n1",
+     "from": "pu",
+     "to": "nt",
+     "label": "publish event"
+    },
+    {
+     "id": "n2",
+     "from": "nt",
+     "to": "em",
+     "label": "if opted in"
+    },
+    {
+     "id": "n3",
+     "from": "nt",
+     "to": "sm",
+     "label": "if opted in"
+    },
+    {
+     "id": "n4",
+     "from": "nt",
+     "to": "pn",
+     "label": "if opted in"
+    }
+   ],
+   "steps": [
+    {
+     "title": "A publisher raises an event",
+     "text": "The order service says OrderShipped with a user id. It does not know who listens or how.",
+     "nodes": [
+      "pu",
+      "nt"
+     ],
+     "edges": [
+      "n1"
+     ],
+     "flow": [
+      "n1"
+     ]
+    },
+    {
+     "title": "The notifier fans out",
+     "text": "It looks up the user's preferences and the channels subscribed to this event type.",
+     "nodes": [
+      "em"
+     ],
+     "edges": [
+      "n2"
+     ],
+     "flow": [
+      "n2"
+     ]
+    },
+    {
+     "title": "Each channel formats its own message",
+     "text": "SMS needs 160 characters, email needs HTML, push needs a short title. A channel is a class behind a common interface.",
+     "nodes": [
+      "sm",
+      "pn"
+     ],
+     "edges": [
+      "n3",
+      "n4"
+     ],
+     "flow": [
+      "n3",
+      "n4"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "heading": "Notification library design points",
+   "columns": [
+    "Concern",
+    "Design"
+   ],
+   "rows": [
+    [
+     "Channels",
+     "`Channel` interface with `send(user, message)`; Email, SMS, Push implement it"
+    ],
+    [
+     "Templates",
+     "Template per event and locale, filled with event data; kept out of channel code"
+    ],
+    [
+     "Preferences",
+     "Per user per channel opt in or out, quiet hours, critical events that bypass"
+    ],
+    [
+     "Reliability",
+     "Retry with backoff per channel, fallback to another channel, dead-letter on repeated failure"
+    ],
+    [
+     "Duplicates",
+     "Idempotency key per event and user, so a retried event does not send twice"
+    ],
+    [
+     "Rate limits",
+     "Cap per user per hour so one chatty event cannot flood a phone"
+    ]
+   ]
+  },
+  {
+   "type": "callout",
+   "tone": "warn",
+   "title": "Concurrency traps",
+   "body": "Two threads writing one file produce interleaved lines unless writes go through one lock or one writer. Lazy singleton creation is racy without a lock or a static initialiser. Changing the level while other threads log needs a volatile or atomic field. And never log inside the logging path itself: an error in the appender that logs an error recurses forever."
+  },
+  {
+   "type": "qa",
+   "heading": "Follow-up questions you should expect",
+   "items": [
+    {
+     "q": "Why is the level check before formatting?",
+     "a": "Building a message string can be expensive, for example serialising an object. If DEBUG is off, skip the work. Languages offer lazy forms such as passing a lambda or format arguments for this reason."
+    },
+    {
+     "q": "What happens when the async queue is full?",
+     "a": "Choose by policy. Dropping DEBUG and INFO while keeping WARN and ERROR is common. Blocking preserves lines but can stall the app. Report the drop count periodically."
+    },
+    {
+     "q": "How do you guarantee logs are not lost on exit?",
+     "a": "Flush the queue in a shutdown hook, with a timeout. For crashes, accept possible loss or write ERROR synchronously. Do not claim zero loss with async."
+    },
+    {
+     "q": "How does log rotation work?",
+     "a": "The file appender checks size or date before writing. When over the limit it closes the file, renames it with a suffix, opens a new one and deletes files beyond retention. Do it under the appender lock."
+    },
+    {
+     "q": "How would you add structured logging?",
+     "a": "Make the record a map of fields, not only a message, and add a JSON formatter. Add context fields (request id, user id) from a context variable so every line in one request is linkable."
+    },
+    {
+     "q": "Why not make Logger a singleton?",
+     "a": "A global with mutable state is hard to test and configure per module. Use a registry that returns named loggers, injected where needed."
+    },
+    {
+     "q": "Notification: what if the email provider is down?",
+     "a": "Retry with exponential backoff and jitter, then fall back to another channel or provider, and finally park in a dead-letter queue. The event keeps an id so a retry never double-sends."
+    },
+    {
+     "q": "How do you add a new channel such as WhatsApp?",
+     "a": "Implement Channel and register it. The notifier and publishers are unchanged."
+    }
+   ]
+  },
+  {
+   "type": "flashcards",
+   "heading": "Quick recall",
+   "items": [
+    {
+     "front": "Which pattern passes a record through levelled handlers?",
+     "back": "Chain of responsibility."
+    },
+    {
+     "front": "Why check level before formatting?",
+     "back": "Avoid expensive string building for records that will be discarded."
+    },
+    {
+     "front": "Safe async logging queue",
+     "back": "Bounded, with a drop policy, a drop counter and a flush on shutdown."
+    },
+    {
+     "front": "Why does Observer fit notifications?",
+     "back": "Publishers do not know the subscribers; channels subscribe to event types."
+    },
+    {
+     "front": "How do you avoid duplicate notifications?",
+     "back": "An idempotency key per event and user."
+    }
+   ]
+  }
+ ]
+}

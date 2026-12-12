@@ -1,0 +1,389 @@
+{
+  "title": "Embeddings and similarity search",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 13,
+  "summary": "Turn words, documents, images or users into vectors where closeness means similarity. Cosine versus distance, how embeddings are trained, and how to search millions of them quickly.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "What an embedding is",
+      "body": "An **embedding** maps an item (a word, a sentence, an image, a product, a user) to a list of numbers, typically 128 to 3072 of them, so that similar items land near each other. A model learns the mapping so that the geometry is useful: the vector for \"king\" is near \"queen\", a question is near the passage that answers it, two photos of the same dog are near each other.\n\nThis turns fuzzy ideas like \"similar meaning\" into arithmetic that a computer can do fast. It powers semantic search, recommendations, deduplication, clustering, and retrieval for language models."
+    },
+    {
+      "type": "widget",
+      "name": "embedding-space",
+      "heading": "Try it: cosine versus distance",
+      "caption": "Move the points. Notice that a long vector and a short vector pointing the same way have cosine 1 but a large distance."
+    },
+    {
+      "type": "table",
+      "heading": "Three ways to compare two vectors",
+      "columns": [
+        "Measure",
+        "Formula in words",
+        "Sees length?",
+        "Use when"
+      ],
+      "rows": [
+        [
+          "**Cosine similarity**",
+          "Dot product divided by the product of lengths. Range -1 to 1.",
+          "No, only direction",
+          "Text and most learned embeddings, where direction carries meaning"
+        ],
+        [
+          "**Dot product**",
+          "Sum of element-wise products",
+          "Yes",
+          "The model was trained with it (many recommenders, retrieval models), where length can mean popularity or confidence"
+        ],
+        [
+          "**Euclidean distance**",
+          "Square root of the sum of squared differences",
+          "Yes",
+          "Features that are real measurements, clustering such as k-means"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Worked numbers",
+      "body": "Take `a = (3, 4)` and `b = (6, 8)`. They point the same way. Dot product: 18 + 32 = 50. Lengths: 5 and 10. Cosine: 50 / 50 = **1**. Euclidean distance: sqrt(9 + 16) = **5**, even though the \"meaning\" is identical.\n\nNow `c = (4, -3)`. Dot with a: 12 - 12 = 0, so cosine **0**: unrelated (perpendicular). And `d = (-3, -4)` gives cosine **-1**: opposite.\n\nIf every vector is normalised to length 1, then squared distance equals `2 - 2 * cosine`. So ranking by cosine, by dot product and by Euclidean distance all give the same order. That is why most systems normalise once and then use the cheapest operation, the dot product."
+    },
+    {
+      "type": "diagram",
+      "heading": "How an embedding system is built",
+      "alt": "Embedding retrieval pipeline",
+      "caption": "The document side runs offline. Only the query side runs at request time.",
+      "nodes": [
+        {
+          "id": "docs",
+          "kind": "blob",
+          "label": "Documents",
+          "sub": "millions",
+          "x": 70,
+          "y": 110
+        },
+        {
+          "id": "enc",
+          "kind": "ml",
+          "label": "Encoder model",
+          "sub": "text to vector",
+          "x": 270,
+          "y": 110
+        },
+        {
+          "id": "idx",
+          "kind": "db",
+          "label": "Vector index",
+          "sub": "ANN structure",
+          "x": 470,
+          "y": 110
+        },
+        {
+          "id": "q",
+          "kind": "client",
+          "label": "Query",
+          "sub": "user question",
+          "x": 70,
+          "y": 250
+        },
+        {
+          "id": "qe",
+          "kind": "ml",
+          "label": "Same encoder",
+          "sub": "same model",
+          "x": 270,
+          "y": 250
+        },
+        {
+          "id": "res",
+          "kind": "service",
+          "label": "Top-k results",
+          "sub": "nearest ids",
+          "x": 470,
+          "y": 250
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "docs",
+          "to": "enc"
+        },
+        {
+          "id": "e2",
+          "from": "enc",
+          "to": "idx",
+          "label": "store vectors"
+        },
+        {
+          "id": "e3",
+          "from": "q",
+          "to": "qe"
+        },
+        {
+          "id": "e4",
+          "from": "qe",
+          "to": "idx",
+          "label": "nearest?"
+        },
+        {
+          "id": "e5",
+          "from": "idx",
+          "to": "res"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Embed the corpus once",
+          "text": "Every document is passed through the encoder to get one vector. This is done in batches, ahead of time.",
+          "nodes": [
+            "docs",
+            "enc"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Index the vectors",
+          "text": "The vectors go into an approximate nearest neighbour index so that lookup does not scan everything.",
+          "nodes": [
+            "idx"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Embed the query with the same model",
+          "text": "Query and documents must come from the same model, or the same space. Vectors from different models are not comparable.",
+          "nodes": [
+            "q",
+            "qe"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Search the index",
+          "text": "The index returns the ids of the vectors closest to the query vector.",
+          "nodes": [],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Return the top results",
+          "text": "The top k ids map back to documents. Often a slower reranking model then reorders those k for better precision.",
+          "nodes": [
+            "res"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "How big is an index?",
+      "inputs": [
+        {
+          "id": "n",
+          "label": "Number of vectors",
+          "value": 100000000
+        },
+        {
+          "id": "d",
+          "label": "Dimensions",
+          "value": 768
+        },
+        {
+          "id": "b",
+          "label": "Bytes per number (float32 = 4)",
+          "value": 4
+        }
+      ],
+      "outputs": [
+        {
+          "id": "ops",
+          "label": "Multiply-adds for one exact query",
+          "formula": "n * d",
+          "fmt": "num",
+          "note": "Roughly 77 billion operations per query at these defaults, far too many to spend on every request without an index or a GPU."
+        },
+        {
+          "label": "Raw vector storage",
+          "formula": "n * d * b",
+          "fmt": "bytes",
+          "note": "Too big for one machine's RAM. Half precision, quantisation or sharding is needed."
+        },
+        {
+          "id": "pq",
+          "label": "Storage at 64 bytes per vector (product quantisation)",
+          "formula": "n * 64",
+          "fmt": "bytes",
+          "note": "A 48 times saving, paid for with some recall."
+        }
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Approximate nearest neighbour index",
+      "decision": "Exact search compares the query to every vector: n times d work. At 100 million vectors that is too slow per query.",
+      "pick": "HNSW or IVF with quantisation",
+      "options": [
+        {
+          "name": "Exact (brute force)",
+          "pros": "Perfect recall. No tuning. Fine up to a few hundred thousand vectors, and fast on a GPU.",
+          "cons": "Cost grows linearly with the collection."
+        },
+        {
+          "name": "HNSW graph",
+          "pros": "Very fast and high recall. Walks a layered neighbour graph from coarse to fine.",
+          "cons": "Big memory (graph links plus vectors). Slow to build, and deletes and heavy updates are awkward."
+        },
+        {
+          "name": "IVF (clusters) plus quantisation",
+          "pros": "Cluster vectors, search only the few nearest clusters, compress vectors with product quantisation. Fits huge collections.",
+          "cons": "Lower recall unless you probe more clusters. Needs training on a data sample."
+        }
+      ],
+      "why": "Always measure recall against exact search on a sample. ANN is a speed versus recall dial."
+    },
+    {
+      "type": "table",
+      "heading": "Index settings that trade recall for speed",
+      "columns": [
+        "Index",
+        "Setting",
+        "Raise it and you get"
+      ],
+      "rows": [
+        [
+          "HNSW",
+          "Links per node (M)",
+          "Better recall and more memory"
+        ],
+        [
+          "HNSW",
+          "Search breadth (efSearch)",
+          "Better recall and slower queries"
+        ],
+        [
+          "IVF",
+          "Clusters probed (nprobe)",
+          "Better recall and slower queries"
+        ],
+        [
+          "Product quantisation",
+          "Bytes per vector",
+          "Better recall and more memory"
+        ]
+      ]
+    },
+    {
+      "type": "list",
+      "heading": "How embeddings are learned",
+      "items": [
+        "**Predict context** (word2vec idea): words that appear in similar contexts get similar vectors. Famous side effect: some relations are roughly directions, so king - man + woman lands near queen.",
+        "**Contrastive learning**: pull matching pairs (query and answer, image and caption) together and push random other items apart, using in-batch negatives. Most modern text and image embeddings are trained this way.",
+        "**Byproduct of a task**: the layer before the output in a classifier or recommender is an embedding of the input."
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistakes",
+      "body": "Mixing embeddings from two different models or versions. Forgetting to normalise when the index assumes it. Embedding long documents whole, which blurs many topics into one vector, rather than chunking. Treating the similarity score as a probability: a cosine of 0.8 means different things for different models."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Why cosine rather than Euclidean distance for text?",
+          "a": "Text embedding length is often an artefact of frequency or sentence length, while direction carries the meaning. Cosine ignores length. With normalised vectors the two rank identically anyway."
+        },
+        {
+          "q": "Why do high dimensional spaces cause trouble for nearest neighbour search?",
+          "a": "Distances concentrate: in very high dimension the nearest and farthest points look almost equally far, so tree-based exact indexes stop pruning. Learned embeddings sit on a lower dimensional structure, which is why graph and cluster methods still work well."
+        },
+        {
+          "q": "How do you evaluate an embedding model?",
+          "a": "On the real task. For retrieval, build labelled query and relevant-document pairs and measure recall at k and nDCG or MRR. Public benchmarks are a starting point only."
+        },
+        {
+          "q": "How do you handle a new embedding model version?",
+          "a": "Re-embed the whole corpus into a new index, run both in parallel, compare quality, then switch. You cannot mix old and new vectors in one index."
+        },
+        {
+          "q": "Why is dimension not simply as large as possible?",
+          "a": "Storage, memory and search cost grow with dimension, and returns diminish. Some models are trained so that the first few hundred dimensions are useful alone, so you can truncate to trade quality for cost."
+        },
+        {
+          "q": "What is the cold start problem with embeddings in recommenders?",
+          "a": "A new user or item has no interactions, so no learned vector. Use content features (text, image, category) to produce an initial embedding, or fall back to popularity until behaviour arrives."
+        },
+        {
+          "q": "Why is a retriever followed by a reranker?",
+          "a": "The retriever compares two independently computed vectors, which is fast but coarse. A reranker reads the query and document together, which is more accurate but too slow for the whole corpus, so it only reorders the top 50 to 200."
+        },
+        {
+          "q": "How do you combine keyword search with vector search?",
+          "a": "Run both and merge the ranked lists, commonly with reciprocal rank fusion (each list contributes 1 divided by a constant plus the rank). Keywords are strong for exact names, ids and rare terms that embeddings blur. Vectors are strong for paraphrase. Hybrid usually beats either alone, and a reranker on the merged top results improves it further."
+        },
+        {
+          "q": "What happens when a query also has a metadata filter, such as one user's documents only?",
+          "a": "Filtering after the ANN search can leave fewer than k results, because most of the top neighbours belong to other users. Filtering during the search keeps recall but is harder for graph indexes. Very selective filters are often better served by partitioning the index by tenant, or by brute force over the small filtered set."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Cosine similarity range and meaning?",
+          "back": "-1 to 1. 1 means same direction, 0 means perpendicular, -1 means opposite. It ignores vector length."
+        },
+        {
+          "front": "When do cosine, dot product and distance give the same ranking?",
+          "back": "When all vectors are normalised to length 1."
+        },
+        {
+          "front": "Why approximate nearest neighbour?",
+          "back": "Exact search is linear in the collection size. ANN trades a little recall for large speed gains."
+        },
+        {
+          "front": "How does contrastive training work?",
+          "back": "Pull the vectors of matching pairs together and push non-matching ones apart."
+        },
+        {
+          "front": "What must hold between query and document vectors?",
+          "back": "They must come from the same model, so they share one space."
+        }
+      ]
+    }
+  ]
+}

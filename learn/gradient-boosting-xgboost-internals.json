@@ -1,0 +1,77 @@
+{
+  "title": "Gradient boosting and XGBoost internals",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 653,
+  "summary": "Boosting builds many small trees in sequence, each one correcting the mistakes of the ensemble so far. Know the residual idea, shrinkage, the XGBoost objective, and how LightGBM and CatBoost differ.",
+  "blocks": [
+    {"type": "text", "heading": "The idea in one paragraph", "body": "Start with a constant prediction. Measure how wrong it is on every row, then fit a small tree to that error. Add the tree to the model, but only a fraction of it. Measure the error again and repeat a few hundred times.\n\nFor squared loss the error is the plain residual, `y - prediction`. For any other differentiable loss the tree is fitted to the **negative gradient** of the loss with respect to the current prediction. That is why it is called gradient boosting: it is gradient descent, but the step is a whole tree in function space instead of a change to a weight vector."},
+    {"type": "diagram", "heading": "One boosting round", "caption": "Each round fits a weak tree to what the ensemble still gets wrong.", "alt": "Boosting loop", "nodes": [
+      {"id": "d", "kind": "db", "label": "Training rows", "x": 90, "y": 70},
+      {"id": "b", "kind": "service", "label": "Base guess", "sub": "mean or log odds", "x": 280, "y": 70},
+      {"id": "r", "kind": "worker", "label": "Residuals", "sub": "negative gradient", "x": 470, "y": 70},
+      {"id": "t", "kind": "ml", "label": "Small tree", "sub": "depth 3 to 8", "x": 660, "y": 70},
+      {"id": "s", "kind": "service", "label": "Scale by eta", "sub": "shrinkage 0.05", "x": 660, "y": 180},
+      {"id": "o", "kind": "ml", "label": "Ensemble", "sub": "sum of trees", "x": 470, "y": 180}
+    ], "edges": [
+      {"id": "e1", "from": "d", "to": "b"},
+      {"id": "e2", "from": "b", "to": "r", "label": "errors"},
+      {"id": "e3", "from": "r", "to": "t", "label": "fit"},
+      {"id": "e4", "from": "t", "to": "s"},
+      {"id": "e5", "from": "s", "to": "o", "label": "add"},
+      {"id": "e6", "from": "o", "to": "r", "label": "repeat"}
+    ], "steps": [
+      {"title": "Begin with a constant", "text": "The first prediction is the mean of the target for regression, or the log odds of the positive rate for classification. It is cheap and already unbiased overall.", "nodes": ["d", "b"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "Compute what is left to explain", "text": "Every row gets an error term. With squared loss it is the residual. With log loss it is the label minus the predicted probability.", "nodes": ["r"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "Fit a weak tree to the errors", "text": "A shallow tree groups rows with similar errors. It is a poor model on its own, which is the point: weak learners are cheap and hard to overfit.", "nodes": ["t"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "Shrink the step", "text": "Multiply the tree by a small learning rate. Many small steps generalise better than few large ones, at the price of needing more trees.", "nodes": ["s"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Update the ensemble", "text": "The scaled tree is added to the running sum. The prediction for a row is the base value plus the output of every tree it falls into.", "nodes": ["o"], "edges": ["e5"], "flow": ["e5"]},
+      {"title": "Loop until validation stops improving", "text": "Recompute errors from the new ensemble and fit again. Stop on a fixed tree count or, better, when a validation metric has not improved for a set number of rounds.", "nodes": [], "edges": ["e6"], "flow": ["e6"]}
+    ]},
+    {"type": "table", "heading": "Bagging versus boosting versus stacking", "columns": ["Method", "How models are combined", "Mainly reduces", "Parallel training"], "rows": [
+      ["**Bagging** (random forest)", "Deep trees trained independently on bootstrap samples, averaged", "Variance", "Yes, every tree is independent"],
+      ["**Boosting** (GBM, XGBoost)", "Shallow trees trained in sequence, each on the previous errors", "Bias, and some variance through shrinkage", "No across trees, yes inside one tree"],
+      ["**Stacking**", "A meta model learns how to weigh the predictions of different base models", "Both, by mixing diverse models", "Base models yes"]
+    ]},
+    {"type": "text", "heading": "What XGBoost adds", "body": "XGBoost optimises a regularised objective: the loss plus a penalty on tree complexity, `gamma * leaves + 0.5 * lambda * sum(w^2)`. It expands the loss to **second order**, so every row carries a gradient `g` and a hessian `h`.\n\nFor a leaf holding a set of rows, the best weight is `w = -G / (H + lambda)`, where `G` and `H` are the sums of `g` and `h` in that leaf. The gain of a split is the score of the two children minus the score of the parent, minus `gamma`. If the gain is negative the split is not made, so `gamma` acts as built in pruning.\n\nEngineering matters as much as the maths: column blocks sorted once, a histogram or approximate split finder for large data, cache aware access, and a learned default direction for missing values at every split, so no imputation is needed."},
+    {"type": "calc", "heading": "Why histogram splits are fast", "inputs": [
+      {"id": "rows", "label": "Rows", "value": 10000000},
+      {"id": "feats", "label": "Features", "value": 100},
+      {"id": "bins", "label": "Histogram bins per feature", "value": 255}
+    ], "outputs": [
+      {"id": "exact", "label": "Exact split candidates at the root", "formula": "rows * feats", "fmt": "num", "note": "Every distinct value of every feature is a threshold."},
+      {"id": "hist", "label": "Histogram split candidates", "formula": "bins * feats", "fmt": "num", "note": "Rows are bucketed once; each node then scans bins, not rows."},
+      {"label": "Reduction in candidates", "formula": "exact / hist", "fmt": "num", "note": "Binning costs a little accuracy and saves a great deal of time and memory."}
+    ]},
+    {"type": "tradeoff", "heading": "Which library", "decision": "All three are gradient boosted trees. They differ in how trees grow and how data is prepared.", "pick": "LightGBM", "options": [
+      {"name": "XGBoost", "pros": "Mature, very well documented, level-wise growth is balanced and stable, strong regularisation controls.", "cons": "Slower than LightGBM on very large data unless the histogram method is used. Categoricals need encoding or newer native support."},
+      {"name": "LightGBM", "pros": "Leaf-wise growth reaches a lower loss with fewer leaves. Histogram binning, gradient based row sampling and feature bundling make it fast and light on memory.", "cons": "Leaf-wise trees overfit small data easily unless `num_leaves` and `min_data_in_leaf` are set with care."},
+      {"name": "CatBoost", "pros": "Native categorical handling with ordered target statistics, symmetric trees, good defaults and less tuning.", "cons": "Training can be slower on CPU, and the symmetric tree structure is less flexible."}
+    ], "why": "On large tabular data with many rows LightGBM is usually the quickest to a good score. Choose CatBoost when categorical columns dominate and you want little tuning, and XGBoost when you want the most predictable behaviour."},
+    {"type": "list", "heading": "Parameters that matter, in the order to touch them", "items": [
+      "**learning_rate** (eta): 0.02 to 0.1. Lower is better but needs more trees. Fix it first, then let early stopping choose the tree count.",
+      "**max_depth** or **num_leaves**: model capacity. Depth 4 to 8 for XGBoost. For LightGBM keep `num_leaves` well below `2^max_depth`.",
+      "**min_child_weight** or **min_data_in_leaf**: stops leaves that rest on a handful of rows.",
+      "**subsample** and **colsample_bytree**: 0.6 to 0.9. Row and column sampling add randomness and cut variance, as in a forest.",
+      "**lambda**, **alpha**, **gamma**: L2, L1 and split-gain penalties. Raise them when training loss keeps falling and validation loss does not."
+    ]},
+    {"type": "callout", "tone": "warn", "title": "Common mistake", "body": "Using the validation set both for early stopping and for the final score. The early stopping round is tuned on that data, so the score is optimistic. Hold out a separate test set, or use nested cross validation."},
+    {"type": "qa", "heading": "Follow-up questions you should expect", "items": [
+      {"q": "Why does shrinkage help when it only makes each step smaller?", "a": "Small steps stop any one tree from fitting noise that the next trees cannot undo. The model approaches the solution along a smoother path, so more trees at a lower rate usually generalise better. It is the same reason a lower learning rate helps gradient descent near a noisy minimum."},
+      {"q": "Why is boosting more prone to overfitting than a random forest?", "a": "Each tree is fitted to the remaining error, so the ensemble keeps chasing noise once the signal is gone. A forest averages independent trees, so adding trees never raises variance. With boosting the tree count is a tuning parameter and needs early stopping."},
+      {"q": "What does the hessian add in XGBoost?", "a": "Curvature. A first order method only knows the direction, while the hessian scales the step, giving the closed form leaf weight `-G/(H+lambda)`. It also lets the same code handle any twice differentiable loss."},
+      {"q": "How does XGBoost handle missing values?", "a": "For each split it tries sending all missing rows left and then right, and keeps the direction with the higher gain. That default direction is stored in the tree, so prediction needs no imputation."},
+      {"q": "How do you handle class imbalance?", "a": "Use `scale_pos_weight` or per-row weights, choose a metric such as PR AUC instead of accuracy, and tune the decision threshold afterwards. Resampling is rarely needed with trees."},
+      {"q": "How do you stack models without leakage?", "a": "Train base models with K-fold cross validation and keep only the out-of-fold predictions as features for the meta model. Predictions on rows a model has seen in training would leak the label."},
+      {"q": "Boosted trees or a neural network for tabular data?", "a": "Boosted trees are the strong default: they need little preprocessing, cope with mixed types and missing values, and train quickly. Neural networks win with very large data, with embeddings of high cardinality ids, or when the model is part of a larger differentiable system."}
+    ]},
+    {"type": "flashcards", "heading": "Quick recall", "items": [
+      {"front": "What does each new tree in gradient boosting fit?", "back": "The negative gradient of the loss at the current prediction. For squared loss that is the residual."},
+      {"front": "What is the XGBoost optimal leaf weight?", "back": "-G / (H + lambda), from sums of gradients and hessians in the leaf."},
+      {"front": "Bagging versus boosting in one line", "back": "Bagging averages independent deep trees to cut variance. Boosting adds shallow trees in sequence to cut bias."},
+      {"front": "How does LightGBM grow trees?", "back": "Leaf-wise: always split the leaf with the largest gain, rather than level by level."},
+      {"front": "What does gamma do?", "back": "It is the minimum gain a split must achieve, so it prunes weak splits."}
+    ]}
+  ]
+}

@@ -1,0 +1,327 @@
+{
+  "title": "API design: REST, gRPC and GraphQL",
+  "track": "Design fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 208,
+  "summary": "Pick the right style for the job, then get the details right: pagination, versioning, idempotent methods, errors and rate limits. These details are what interviewers probe.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Three styles, three jobs",
+      "body": "**REST** models resources as URLs and uses HTTP methods and status codes: `GET /orders/42`. It is simple, cacheable and understood everywhere, which makes it the default for public APIs.\n\n**gRPC** calls typed remote procedures over HTTP/2 using Protocol Buffers. It is compact, fast, supports streaming and generates client code, so it suits internal service to service calls.\n\n**GraphQL** gives the client one endpoint and a query language to ask for exactly the fields it needs, which suits apps with many screens and varied data needs, such as mobile."
+    },
+    {
+      "type": "diagram",
+      "heading": "A common layout: friendly outside, fast inside",
+      "caption": "Press Play, or click the numbered dots.",
+      "alt": "Web and mobile clients to a gateway then gRPC to services",
+      "nodes": [
+        {
+          "id": "web",
+          "kind": "client",
+          "label": "Web app",
+          "x": 70,
+          "y": 70
+        },
+        {
+          "id": "mob",
+          "kind": "client",
+          "label": "Mobile app",
+          "x": 70,
+          "y": 240
+        },
+        {
+          "id": "gw",
+          "kind": "lb",
+          "label": "API gateway",
+          "sub": "auth, limits",
+          "x": 310,
+          "y": 150
+        },
+        {
+          "id": "u",
+          "kind": "service",
+          "label": "Users",
+          "x": 560,
+          "y": 55
+        },
+        {
+          "id": "o",
+          "kind": "service",
+          "label": "Orders",
+          "x": 560,
+          "y": 150
+        },
+        {
+          "id": "b",
+          "kind": "service",
+          "label": "Billing",
+          "x": 560,
+          "y": 245
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "web",
+          "to": "gw",
+          "label": "REST"
+        },
+        {
+          "id": "e2",
+          "from": "mob",
+          "to": "gw",
+          "label": "GraphQL"
+        },
+        {
+          "id": "e3",
+          "from": "gw",
+          "to": "u",
+          "label": "gRPC"
+        },
+        {
+          "id": "e4",
+          "from": "gw",
+          "to": "o",
+          "label": "gRPC"
+        },
+        {
+          "id": "e5",
+          "from": "gw",
+          "to": "b",
+          "label": "gRPC"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Public face: REST or GraphQL",
+          "text": "External clients use plain HTTP and JSON. REST is easy to cache and debug. A GraphQL endpoint lets the mobile app fetch one screen's data in a single round trip.",
+          "nodes": [
+            "web",
+            "mob",
+            "gw"
+          ],
+          "edges": [
+            "e1",
+            "e2"
+          ],
+          "flow": [
+            "e1",
+            "e2"
+          ]
+        },
+        {
+          "title": "The gateway does the shared chores",
+          "text": "It authenticates the caller, applies rate limits, validates input, and routes. Services behind it stay focused on business logic.",
+          "nodes": [],
+          "edges": [],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "gw"
+          ]
+        },
+        {
+          "title": "Inside: gRPC between services",
+          "text": "Binary Protocol Buffers over HTTP/2 give smaller messages, multiplexed calls on one connection, deadlines and streaming. The gateway composes the answer from several services.",
+          "nodes": [
+            "u",
+            "o",
+            "b"
+          ],
+          "edges": [
+            "e3",
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e3",
+            "e4",
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Choosing a style",
+      "columns": [
+        "Aspect",
+        "REST",
+        "gRPC",
+        "GraphQL"
+      ],
+      "rows": [
+        [
+          "Format",
+          "JSON over HTTP/1.1 or 2",
+          "Protobuf over HTTP/2",
+          "JSON, one query endpoint"
+        ],
+        [
+          "Strength",
+          "Simple, cacheable, universal",
+          "Fast, typed, streaming, code generation",
+          "Client picks fields, one round trip, strong schema"
+        ],
+        [
+          "Weakness",
+          "Over-fetching, many round trips",
+          "Not browser-native (needs gRPC-web), binary is hard to inspect",
+          "N+1 queries, HTTP caching is hard, query cost control needed"
+        ],
+        [
+          "Best for",
+          "Public APIs, CRUD",
+          "Internal microservices, low latency",
+          "Varied clients, aggregating many sources"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Pagination",
+      "decision": "Returning a long list: how does the client ask for the next page?",
+      "pick": "Cursor (keyset)",
+      "options": [
+        {
+          "name": "Offset and limit",
+          "pros": "Easy, supports jumping to page 50.",
+          "cons": "The database scans and discards `offset` rows: page 5,000 at 20 per page skips 100,000 rows on every request. Inserts and deletes between requests cause duplicates or skips."
+        },
+        {
+          "name": "Cursor (keyset)",
+          "pros": "Fast at any depth using an index (`WHERE id < last_seen ORDER BY id DESC LIMIT 20`), stable under inserts.",
+          "cons": "No jump to an arbitrary page. Needs a unique, ordered sort key. The cursor is opaque to clients."
+        },
+        {
+          "name": "Time-based window",
+          "pros": "Natural for feeds and logs, easy to cache.",
+          "cons": "Uneven page sizes, ties need a tiebreaker such as the id."
+        }
+      ],
+      "why": "Feeds, logs and anything that grows need cursors. Return `next_cursor` in the response, cap `limit` (for example 100) and make the sort order explicit."
+    },
+    {
+      "type": "table",
+      "heading": "Versioning options",
+      "columns": [
+        "Approach",
+        "Example",
+        "Note"
+      ],
+      "rows": [
+        [
+          "Path",
+          "`/v2/orders`",
+          "Most visible and easy to route, the common choice"
+        ],
+        [
+          "Header or media type",
+          "`Accept: application/vnd.shop.v2+json`",
+          "Clean URLs, harder to test in a browser"
+        ],
+        [
+          "Additive changes only",
+          "New optional fields, no removals",
+          "Best default. Avoids a new version for most changes"
+        ],
+        [
+          "GraphQL",
+          "Deprecate fields, evolve the schema",
+          "No versions, clients migrate at their pace"
+        ]
+      ]
+    },
+    {
+      "type": "list",
+      "heading": "Details that signal experience",
+      "items": [
+        "**Idempotency:** GET, PUT and DELETE are idempotent by definition. Make POST safe to retry with an `Idempotency-Key` header.",
+        "**Status codes:** 200 and 201 for success, 400 for bad input, 401 unauthenticated, 403 not allowed, 404 missing, 409 conflict, 422 failed validation, 429 too many requests, 503 try later.",
+        "**Errors:** one consistent body with a stable machine-readable code, a human message and a request id.",
+        "**Concurrency:** use `ETag` with `If-Match` so two editors cannot silently overwrite each other (optimistic locking).",
+        "**Rate limits:** return 429 with `Retry-After`, and expose limits in headers.",
+        "**Naming:** nouns for resources, plural collections, no verbs in paths, sub-resources like `/orders/42/items`."
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "GraphQL N+1",
+      "body": "A query for 50 orders and each order's customer can run 1 query for the orders plus 50 for the customers. Batch the lookups per request with a loader (collect ids, fetch once). Also limit query depth and cost, or one client can ask for a huge nested graph."
+    },
+    {
+      "type": "callout",
+      "tone": "tip",
+      "title": "Making POST safe to retry",
+      "body": "The client sends `Idempotency-Key: <uuid>` with a payment request. The server stores the key with the response in the same transaction as the charge. A retry with the same key returns the stored response instead of charging again; the same key with a different body is rejected with 422. Keep keys for at least 24 hours."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "PUT or PATCH to update a resource?",
+          "a": "PUT replaces the whole resource and is idempotent. PATCH applies a partial change and is idempotent only if it sets values rather than incrementing them. Document which one you use."
+        },
+        {
+          "q": "How do you evolve an API without breaking clients?",
+          "a": "Add fields and endpoints but never remove or change meaning. Mark things deprecated, measure usage, announce a sunset date, and only then remove. Clients must ignore unknown fields."
+        },
+        {
+          "q": "How do you handle a long running operation in REST?",
+          "a": "Return 202 Accepted with a status URL. The client polls it or receives a webhook. Never hold an HTTP request open for minutes."
+        },
+        {
+          "q": "How do you secure it?",
+          "a": "TLS everywhere, short-lived tokens (OAuth 2 / JWT), authorise per resource not only per endpoint, validate all input, rate limit, and never put secrets in URLs, which get logged."
+        },
+        {
+          "q": "When is gRPC a poor fit?",
+          "a": "Public APIs consumed by browsers and third parties, where debuggability and caching through standard HTTP infrastructure matter more than raw speed."
+        },
+        {
+          "q": "How do you cache REST responses?",
+          "a": "Use Cache-Control, ETag and conditional requests so clients and CDNs can revalidate with a cheap 304. GET on a stable URL is what makes this possible."
+        },
+        {
+          "q": "How would you design an Idempotency-Key for a payments endpoint?",
+          "a": "Store key, request hash and final response in one unique-keyed row written atomically with the side effect. On a repeat return the saved response, on a concurrent duplicate return 409 or wait, and on the same key with different content return an error."
+        },
+        {
+          "q": "How do deadlines work in gRPC and why do they matter?",
+          "a": "The client sets a deadline that travels with the call and every downstream service sees the remaining time. A server stops work once it expires, which prevents retry storms and wasted work further down a call chain."
+        },
+        {
+          "q": "REST versus GraphQL caching: what is the real difference?",
+          "a": "REST GETs map to URLs, so browsers, CDNs and proxies cache them for free. GraphQL usually sends POST to one URL, so you need persisted queries or client-side normalised caches; HTTP caching largely stops working."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Why prefer cursor pagination for feeds?",
+          "back": "Constant cost at any depth and stable when rows are inserted or deleted."
+        },
+        {
+          "front": "Which HTTP methods are idempotent?",
+          "back": "GET, HEAD, PUT, DELETE (and OPTIONS). POST is not, PATCH depends."
+        },
+        {
+          "front": "What makes gRPC fast?",
+          "back": "Binary Protocol Buffers and multiplexed HTTP/2 streams."
+        },
+        {
+          "front": "What is the GraphQL N+1 problem and the fix?",
+          "back": "One query per item in a list. Batch with a data loader."
+        }
+      ]
+    }
+  ]
+}
