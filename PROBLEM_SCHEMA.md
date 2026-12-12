@@ -1,6 +1,6 @@
 # problem.json schema
 
-Each problem is a folder `<slug>/` containing `problem.json` (and a `solution.py` that the app creates from `starter`).
+Each problem is authored as a folder `<slug>/` containing `problem.json`. The server copies it into the problem database (`app/data/problems.db`) at startup; the app reads only from the database, and your code is saved there too (no `solution.py` is written).
 
 Folder naming: LeetCode `0001-two-sum`; other platforms `<prefix>-<id>-<slug>`, prefixes:
 `cf` Codeforces, `hr` HackerRank, `gfg` GeeksforGeeks, `cw` Codewars, `abc` AtCoder, `cu` Custom.
