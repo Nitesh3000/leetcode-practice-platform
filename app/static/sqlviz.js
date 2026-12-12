@@ -41,7 +41,7 @@ const SqlViz = (() => {
     box.innerHTML = `
       <div class="dctl"><div class="row">
         <button id="sqReset" title="Back to the first step (Home)">⟲</button><button id="sqPrev" title="Previous step (←)">◀ Back</button>
-        <button id="sqNext" class="primary" title="Next step (→)">Next ▶</button><button id="sqEnd" title="Jump to the end (End)">⏩ End</button>
+        <button id="sqNext" class="primary" title="Next step (→)">Next ▶</button><button id="sqEnd" title="Jump to the end (End)">End</button>
         <button id="sqPlay" title="Play (Space)">▶ Play</button>
         <select id="sqSpeed" title="Play speed"><option value="2600">slow</option><option value="1700">normal</option><option value="1000">fast</option></select>
         <span class="sp"></span><button id="sqFocus" title="Give the debugger more room">⤢ Wide</button><span class="muted small" id="sqInfo"></span>
@@ -213,7 +213,7 @@ const SqlViz = (() => {
     function toggle() {
       if (play) return pause();
       if (i >= stages.length - 1) go(0, false);
-      $("#sqPlay").textContent = "⏸ Pause";
+      $("#sqPlay").textContent = "Pause";
       play = setInterval(() => { if (i >= stages.length - 1) { pause(); return; } go(i + 1, true); }, +sp.value);
     }
     $("#sqReset").onclick = () => { pause(); go(0, false); };
