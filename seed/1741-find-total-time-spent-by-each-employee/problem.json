@@ -1,0 +1,421 @@
+{
+  "platform": "LeetCode",
+  "number": 1741,
+  "code": "1741",
+  "title": "Find Total Time Spent by Each Employee",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "aggregation"
+  ],
+  "url": "https://leetcode.com/problems/find-total-time-spent-by-each-employee/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>An office door logs each visit of an employee: the <code>emp_id</code>, the day, the minute they came in (<code>in_time</code>) and the minute they left (<code>out_time</code>, always greater than <code>in_time</code>). An employee can come and go several times a day, and the time spent in a visit is <code>out_time - in_time</code>.</p><p>Return, for every day and employee that appears, the total minutes spent in the office that day as <code>total_time</code>. Columns: <code>day</code>, <code>emp_id</code>, <code>total_time</code>. Any order.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Employees</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>emp_id</code></td><td>integer (primary key)</td></tr><tr><td><code>event_day</code></td><td>text (primary key)</td></tr><tr><td><code>in_time</code></td><td>integer (primary key)</td></tr><tr><td><code>out_time</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Employees</code></p><table class=\"ex\"><thead><tr><th>emp_id</th><th>event_day</th><th>in_time</th><th>out_time</th></tr></thead><tbody><tr><td>1</td><td>2024-05-01</td><td>8</td><td>15</td></tr><tr><td>1</td><td>2024-05-01</td><td>20</td><td>30</td></tr><tr><td>2</td><td>2024-05-01</td><td>5</td><td>12</td></tr><tr><td>3</td><td>2024-05-02</td><td>4</td><td>9</td></tr><tr><td>1</td><td>2024-05-02</td><td>2</td><td>30</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>day</th><th>emp_id</th><th>total_time</th></tr></thead><tbody><tr><td>2024-05-01</td><td>1</td><td>17</td></tr><tr><td>2024-05-01</td><td>2</td><td>7</td></tr><tr><td>2024-05-02</td><td>3</td><td>5</td></tr><tr><td>2024-05-02</td><td>1</td><td>28</td></tr></tbody></table>",
+  "hints": [
+    "One visit lasts out_time - in_time.",
+    "An employee may have several visits on the same day.",
+    "Group by the day and the employee and sum the durations."
+  ],
+  "starter": "-- day, emp_id and the total minutes spent that day\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Employees (emp_id INTEGER, event_day TEXT, in_time INTEGER, out_time INTEGER, PRIMARY KEY (emp_id, event_day, in_time));\nINSERT INTO Employees VALUES\n  (1, '2024-05-01', 8, 15),\n  (1, '2024-05-01', 20, 30),\n  (2, '2024-05-01', 5, 12),\n  (3, '2024-05-02', 4, 9),\n  (1, '2024-05-02', 2, 30);\n",
+      "expected": {
+        "columns": [
+          "day",
+          "emp_id",
+          "total_time"
+        ],
+        "rows": [
+          [
+            "2024-05-01",
+            1,
+            17
+          ],
+          [
+            "2024-05-01",
+            2,
+            7
+          ],
+          [
+            "2024-05-02",
+            3,
+            5
+          ],
+          [
+            "2024-05-02",
+            1,
+            28
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Employees (emp_id INTEGER, event_day TEXT, in_time INTEGER, out_time INTEGER, PRIMARY KEY (emp_id, event_day, in_time));\n",
+      "expected": {
+        "columns": [
+          "day",
+          "emp_id",
+          "total_time"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (emp_id INTEGER, event_day TEXT, in_time INTEGER, out_time INTEGER, PRIMARY KEY (emp_id, event_day, in_time));\nINSERT INTO Employees VALUES\n  (1, '2024-01-01', 0, 1);\n",
+      "expected": {
+        "columns": [
+          "day",
+          "emp_id",
+          "total_time"
+        ],
+        "rows": [
+          [
+            "2024-01-01",
+            1,
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (emp_id INTEGER, event_day TEXT, in_time INTEGER, out_time INTEGER, PRIMARY KEY (emp_id, event_day, in_time));\nINSERT INTO Employees VALUES\n  (1, '2024-01-01', 1, 2),\n  (1, '2024-01-02', 1, 2),\n  (2, '2024-01-01', 1, 2);\n",
+      "expected": {
+        "columns": [
+          "day",
+          "emp_id",
+          "total_time"
+        ],
+        "rows": [
+          [
+            "2024-01-01",
+            1,
+            1
+          ],
+          [
+            "2024-01-02",
+            1,
+            1
+          ],
+          [
+            "2024-01-01",
+            2,
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (emp_id INTEGER, event_day TEXT, in_time INTEGER, out_time INTEGER, PRIMARY KEY (emp_id, event_day, in_time));\nINSERT INTO Employees VALUES\n  (4, '2024-05-03', 49, 138),\n  (4, '2024-05-04', 116, 192);\n",
+      "expected": {
+        "columns": [
+          "day",
+          "emp_id",
+          "total_time"
+        ],
+        "rows": [
+          [
+            "2024-05-03",
+            4,
+            89
+          ],
+          [
+            "2024-05-04",
+            4,
+            76
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (emp_id INTEGER, event_day TEXT, in_time INTEGER, out_time INTEGER, PRIMARY KEY (emp_id, event_day, in_time));\nINSERT INTO Employees VALUES\n  (4, '2024-05-03', 64, 142),\n  (4, '2024-05-02', 29, 86),\n  (4, '2024-05-03', 126, 184),\n  (2, '2024-05-04', 147, 154),\n  (2, '2024-05-02', 153, 211),\n  (4, '2024-05-02', 200, 229),\n  (2, '2024-05-04', 30, 64);\n",
+      "expected": {
+        "columns": [
+          "day",
+          "emp_id",
+          "total_time"
+        ],
+        "rows": [
+          [
+            "2024-05-03",
+            4,
+            136
+          ],
+          [
+            "2024-05-02",
+            4,
+            86
+          ],
+          [
+            "2024-05-04",
+            2,
+            41
+          ],
+          [
+            "2024-05-02",
+            2,
+            58
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (emp_id INTEGER, event_day TEXT, in_time INTEGER, out_time INTEGER, PRIMARY KEY (emp_id, event_day, in_time));\nINSERT INTO Employees VALUES\n  (2, '2024-05-04', 113, 190),\n  (1, '2024-05-01', 91, 124),\n  (2, '2024-05-04', 198, 267),\n  (2, '2024-05-02', 9, 71),\n  (4, '2024-05-04', 7, 79),\n  (1, '2024-05-01', 65, 100),\n  (2, '2024-05-01', 155, 224),\n  (3, '2024-05-01', 183, 246),\n  (2, '2024-05-03', 116, 166),\n  (2, '2024-05-03', 96, 119);\n",
+      "expected": {
+        "columns": [
+          "day",
+          "emp_id",
+          "total_time"
+        ],
+        "rows": [
+          [
+            "2024-05-04",
+            2,
+            146
+          ],
+          [
+            "2024-05-01",
+            1,
+            68
+          ],
+          [
+            "2024-05-02",
+            2,
+            62
+          ],
+          [
+            "2024-05-04",
+            4,
+            72
+          ],
+          [
+            "2024-05-01",
+            2,
+            69
+          ],
+          [
+            "2024-05-01",
+            3,
+            63
+          ],
+          [
+            "2024-05-03",
+            2,
+            73
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (emp_id INTEGER, event_day TEXT, in_time INTEGER, out_time INTEGER, PRIMARY KEY (emp_id, event_day, in_time));\nINSERT INTO Employees VALUES\n  (2, '2024-05-01', 70, 126);\n",
+      "expected": {
+        "columns": [
+          "day",
+          "emp_id",
+          "total_time"
+        ],
+        "rows": [
+          [
+            "2024-05-01",
+            2,
+            56
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (emp_id INTEGER, event_day TEXT, in_time INTEGER, out_time INTEGER, PRIMARY KEY (emp_id, event_day, in_time));\nINSERT INTO Employees VALUES\n  (1, '2024-05-04', 158, 218),\n  (3, '2024-05-02', 153, 197),\n  (4, '2024-05-01', 28, 91),\n  (2, '2024-05-03', 123, 163),\n  (1, '2024-05-02', 141, 210);\n",
+      "expected": {
+        "columns": [
+          "day",
+          "emp_id",
+          "total_time"
+        ],
+        "rows": [
+          [
+            "2024-05-04",
+            1,
+            60
+          ],
+          [
+            "2024-05-02",
+            3,
+            44
+          ],
+          [
+            "2024-05-01",
+            4,
+            63
+          ],
+          [
+            "2024-05-03",
+            2,
+            40
+          ],
+          [
+            "2024-05-02",
+            1,
+            69
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (emp_id INTEGER, event_day TEXT, in_time INTEGER, out_time INTEGER, PRIMARY KEY (emp_id, event_day, in_time));\nINSERT INTO Employees VALUES\n  (3, '2024-05-01', 89, 97),\n  (1, '2024-05-01', 159, 203),\n  (4, '2024-05-04', 164, 167),\n  (3, '2024-05-01', 170, 238),\n  (3, '2024-05-01', 124, 129),\n  (1, '2024-05-04', 84, 125),\n  (2, '2024-05-02', 29, 114),\n  (3, '2024-05-01', 46, 111),\n  (1, '2024-05-04', 133, 143),\n  (4, '2024-05-03', 129, 183),\n  (2, '2024-05-04', 123, 179);\n",
+      "expected": {
+        "columns": [
+          "day",
+          "emp_id",
+          "total_time"
+        ],
+        "rows": [
+          [
+            "2024-05-01",
+            3,
+            146
+          ],
+          [
+            "2024-05-01",
+            1,
+            44
+          ],
+          [
+            "2024-05-04",
+            4,
+            3
+          ],
+          [
+            "2024-05-04",
+            1,
+            51
+          ],
+          [
+            "2024-05-02",
+            2,
+            85
+          ],
+          [
+            "2024-05-03",
+            4,
+            54
+          ],
+          [
+            "2024-05-04",
+            2,
+            56
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (emp_id INTEGER, event_day TEXT, in_time INTEGER, out_time INTEGER, PRIMARY KEY (emp_id, event_day, in_time));\nINSERT INTO Employees VALUES\n  (1, '2024-05-01', 61, 100),\n  (1, '2024-05-01', 143, 177),\n  (2, '2024-05-02', 123, 173),\n  (1, '2024-05-03', 114, 131),\n  (3, '2024-05-03', 149, 190),\n  (4, '2024-05-01', 192, 213),\n  (1, '2024-05-04', 12, 81),\n  (1, '2024-05-01', 63, 136);\n",
+      "expected": {
+        "columns": [
+          "day",
+          "emp_id",
+          "total_time"
+        ],
+        "rows": [
+          [
+            "2024-05-01",
+            1,
+            146
+          ],
+          [
+            "2024-05-02",
+            2,
+            50
+          ],
+          [
+            "2024-05-03",
+            1,
+            17
+          ],
+          [
+            "2024-05-03",
+            3,
+            41
+          ],
+          [
+            "2024-05-01",
+            4,
+            21
+          ],
+          [
+            "2024-05-04",
+            1,
+            69
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (emp_id INTEGER, event_day TEXT, in_time INTEGER, out_time INTEGER, PRIMARY KEY (emp_id, event_day, in_time));\nINSERT INTO Employees VALUES\n  (3, '2024-05-04', 97, 98),\n  (2, '2024-05-02', 157, 208),\n  (1, '2024-05-01', 116, 166);\n",
+      "expected": {
+        "columns": [
+          "day",
+          "emp_id",
+          "total_time"
+        ],
+        "rows": [
+          [
+            "2024-05-04",
+            3,
+            1
+          ],
+          [
+            "2024-05-02",
+            2,
+            51
+          ],
+          [
+            "2024-05-01",
+            1,
+            50
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "GROUP BY day and employee",
+      "time": "O(n)",
+      "space": "O(g)",
+      "explanation": "Sum the visit lengths for each day/employee pair.",
+      "code": "SELECT event_day AS day, emp_id, SUM(out_time - in_time) AS total_time\nFROM Employees\nGROUP BY event_day, emp_id;\n"
+    },
+    {
+      "name": "Window sum with DISTINCT",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Compute the same totals with a window function and keep one row per group.",
+      "code": "SELECT DISTINCT event_day AS day, emp_id, SUM(out_time - in_time) OVER (PARTITION BY event_day, emp_id) AS total_time\nFROM Employees;\n"
+    }
+  ]
+}

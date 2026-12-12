@@ -1,0 +1,345 @@
+{
+  "platform": "LeetCode",
+  "number": 1350,
+  "code": "1350",
+  "title": "Students With Invalid Departments",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "anti-join"
+  ],
+  "url": "https://leetcode.com/problems/students-with-invalid-departments/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>A university keeps its departments in <code>Departments</code> and its students in <code>Students</code>. Each student row names the id of the department the student belongs to, but some departments were closed and removed from <code>Departments</code> afterwards, so the reference is now dangling.</p><p>Return the <code>id</code> and <code>name</code> of every student whose <code>department_id</code> no longer exists in <code>Departments</code>. Any order.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Departments</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>name</code></td><td>text</td></tr></tbody></table>\n<p><b>Table <code>Students</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>name</code></td><td>text</td></tr><tr><td><code>department_id</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Departments</code></p><table class=\"ex\"><thead><tr><th>id</th><th>name</th></tr></thead><tbody><tr><td>1</td><td>Electrical Engineering</td></tr><tr><td>7</td><td>Computer Engineering</td></tr><tr><td>13</td><td>Bussiness Administration</td></tr></tbody></table>\n<p>Input: <code>Students</code></p><table class=\"ex\"><thead><tr><th>id</th><th>name</th><th>department_id</th></tr></thead><tbody><tr><td>23</td><td>Alice</td><td>1</td></tr><tr><td>1</td><td>Bob</td><td>7</td></tr><tr><td>5</td><td>Jennifer</td><td>13</td></tr><tr><td>2</td><td>John</td><td>14</td></tr><tr><td>4</td><td>Jasmine</td><td>77</td></tr><tr><td>3</td><td>Steve</td><td>74</td></tr><tr><td>6</td><td>Luis</td><td>1</td></tr><tr><td>8</td><td>Jonathan</td><td>7</td></tr><tr><td>7</td><td>Daiana</td><td>33</td></tr><tr><td>11</td><td>Madelynn</td><td>1</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>id</th><th>name</th></tr></thead><tbody><tr><td>2</td><td>John</td></tr><tr><td>4</td><td>Jasmine</td></tr><tr><td>3</td><td>Steve</td></tr><tr><td>7</td><td>Daiana</td></tr></tbody></table>",
+  "hints": [
+    "You are looking for rows with no match in the other table.",
+    "A LEFT JOIN leaves NULLs on the department side when nothing matches.",
+    "WHERE NOT EXISTS (SELECT 1 FROM Departments ...) also works."
+  ],
+  "starter": "-- Students whose department no longer exists\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Departments (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Students (id INTEGER PRIMARY KEY, name TEXT, department_id INTEGER);\nINSERT INTO Departments VALUES\n  (1, 'Electrical Engineering'),\n  (7, 'Computer Engineering'),\n  (13, 'Bussiness Administration');\nINSERT INTO Students VALUES\n  (23, 'Alice', 1),\n  (1, 'Bob', 7),\n  (5, 'Jennifer', 13),\n  (2, 'John', 14),\n  (4, 'Jasmine', 77),\n  (3, 'Steve', 74),\n  (6, 'Luis', 1),\n  (8, 'Jonathan', 7),\n  (7, 'Daiana', 33),\n  (11, 'Madelynn', 1);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            2,
+            "John"
+          ],
+          [
+            4,
+            "Jasmine"
+          ],
+          [
+            3,
+            "Steve"
+          ],
+          [
+            7,
+            "Daiana"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Departments (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Students (id INTEGER PRIMARY KEY, name TEXT, department_id INTEGER);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Departments (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Students (id INTEGER PRIMARY KEY, name TEXT, department_id INTEGER);\nINSERT INTO Students VALUES\n  (1, 'A', 5);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "A"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Departments (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Students (id INTEGER PRIMARY KEY, name TEXT, department_id INTEGER);\nINSERT INTO Departments VALUES\n  (1, 'X');\nINSERT INTO Students VALUES\n  (1, 'A', 1),\n  (2, 'B', 1);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Departments (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Students (id INTEGER PRIMARY KEY, name TEXT, department_id INTEGER);\nINSERT INTO Departments VALUES\n  (3, 'Dept3');\nINSERT INTO Students VALUES\n  (1, 'Ben', 30),\n  (2, 'Cara', 40),\n  (3, 'Dev', 3),\n  (4, 'Eli', 30);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "Ben"
+          ],
+          [
+            2,
+            "Cara"
+          ],
+          [
+            4,
+            "Eli"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Departments (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Students (id INTEGER PRIMARY KEY, name TEXT, department_id INTEGER);\nINSERT INTO Departments VALUES\n  (3, 'Dept3'),\n  (1, 'Dept1'),\n  (5, 'Dept5'),\n  (7, 'Dept7');\nINSERT INTO Students VALUES\n  (1, 'Ben', 40),\n  (2, 'Cara', 40),\n  (3, 'Dev', 40),\n  (4, 'Eli', 40),\n  (5, 'Fay', 7),\n  (6, 'Gus', 40);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "Ben"
+          ],
+          [
+            2,
+            "Cara"
+          ],
+          [
+            3,
+            "Dev"
+          ],
+          [
+            4,
+            "Eli"
+          ],
+          [
+            6,
+            "Gus"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Departments (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Students (id INTEGER PRIMARY KEY, name TEXT, department_id INTEGER);\nINSERT INTO Departments VALUES\n  (1, 'Dept1');\nINSERT INTO Students VALUES\n  (1, 'Ben', 40),\n  (2, 'Cara', 20),\n  (3, 'Dev', 40),\n  (4, 'Eli', 1),\n  (5, 'Fay', 20),\n  (6, 'Gus', 1),\n  (7, 'Hana', 1),\n  (8, 'Ivan', 40),\n  (9, 'Jo', 40);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "Ben"
+          ],
+          [
+            2,
+            "Cara"
+          ],
+          [
+            3,
+            "Dev"
+          ],
+          [
+            5,
+            "Fay"
+          ],
+          [
+            8,
+            "Ivan"
+          ],
+          [
+            9,
+            "Jo"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Departments (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Students (id INTEGER PRIMARY KEY, name TEXT, department_id INTEGER);\nINSERT INTO Departments VALUES\n  (4, 'Dept4'),\n  (2, 'Dept2'),\n  (3, 'Dept3');\nINSERT INTO Students VALUES\n  (1, 'Ben', 4),\n  (2, 'Cara', 40),\n  (3, 'Dev', 30),\n  (4, 'Eli', 40),\n  (5, 'Fay', 20),\n  (6, 'Gus', 4),\n  (7, 'Hana', 3),\n  (8, 'Ivan', 3),\n  (9, 'Jo', 30);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            2,
+            "Cara"
+          ],
+          [
+            3,
+            "Dev"
+          ],
+          [
+            4,
+            "Eli"
+          ],
+          [
+            5,
+            "Fay"
+          ],
+          [
+            9,
+            "Jo"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Departments (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Students (id INTEGER PRIMARY KEY, name TEXT, department_id INTEGER);\nINSERT INTO Departments VALUES\n  (4, 'Dept4');\nINSERT INTO Students VALUES\n  (1, 'Ben', 30);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "Ben"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Departments (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Students (id INTEGER PRIMARY KEY, name TEXT, department_id INTEGER);\nINSERT INTO Departments VALUES\n  (4, 'Dept4'),\n  (5, 'Dept5'),\n  (1, 'Dept1'),\n  (7, 'Dept7');\nINSERT INTO Students VALUES\n  (1, 'Ben', 5),\n  (2, 'Cara', 5),\n  (3, 'Dev', 5),\n  (4, 'Eli', 40),\n  (5, 'Fay', 1),\n  (6, 'Gus', 7),\n  (7, 'Hana', 5);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            4,
+            "Eli"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Departments (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Students (id INTEGER PRIMARY KEY, name TEXT, department_id INTEGER);\nINSERT INTO Departments VALUES\n  (2, 'Dept2');\nINSERT INTO Students VALUES\n  (1, 'Ben', 30),\n  (2, 'Cara', 40),\n  (3, 'Dev', 2),\n  (4, 'Eli', 30),\n  (5, 'Fay', 40),\n  (6, 'Gus', 40),\n  (7, 'Hana', 40);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "Ben"
+          ],
+          [
+            2,
+            "Cara"
+          ],
+          [
+            4,
+            "Eli"
+          ],
+          [
+            5,
+            "Fay"
+          ],
+          [
+            6,
+            "Gus"
+          ],
+          [
+            7,
+            "Hana"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Departments (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Students (id INTEGER PRIMARY KEY, name TEXT, department_id INTEGER);\nINSERT INTO Departments VALUES\n  (6, 'Dept6');\nINSERT INTO Students VALUES\n  (1, 'Ben', 6),\n  (2, 'Cara', 20),\n  (3, 'Dev', 6),\n  (4, 'Eli', 30),\n  (5, 'Fay', 6),\n  (6, 'Gus', 20),\n  (7, 'Hana', 40),\n  (8, 'Ivan', 40),\n  (9, 'Jo', 20);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            2,
+            "Cara"
+          ],
+          [
+            4,
+            "Eli"
+          ],
+          [
+            6,
+            "Gus"
+          ],
+          [
+            7,
+            "Hana"
+          ],
+          [
+            8,
+            "Ivan"
+          ],
+          [
+            9,
+            "Jo"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "LEFT JOIN and IS NULL",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Keep students for which the join finds no department.",
+      "code": "SELECT s.id, s.name\nFROM Students s\nLEFT JOIN Departments d ON d.id = s.department_id\nWHERE d.id IS NULL;\n"
+    },
+    {
+      "name": "NOT EXISTS",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Correlated anti-join.",
+      "code": "SELECT id, name\nFROM Students s\nWHERE NOT EXISTS (SELECT 1 FROM Departments d WHERE d.id = s.department_id);\n"
+    }
+  ]
+}

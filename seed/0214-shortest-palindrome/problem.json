@@ -1,0 +1,258 @@
+{
+  "platform": "LeetCode",
+  "number": 214,
+  "code": "214",
+  "title": "Shortest Palindrome",
+  "difficulty": "Hard",
+  "tags": [
+    "string",
+    "string-matching",
+    "rolling-hash"
+  ],
+  "url": "https://leetcode.com/problems/shortest-palindrome/",
+  "style": "solution",
+  "function": "shortestPalindrome",
+  "statement": "<p>You may add characters <b>only in front</b> of a string <code>s</code>. Return the shortest palindrome you can obtain this way.</p>\n<p>A palindrome reads the same forwards and backwards. Adding nothing is allowed when <code>s</code> is already a palindrome.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"aacecaaa\"\nOutput: \"aaacecaaa\"</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"abcd\"\nOutput: \"dcbabcd\"\nExplanation: Prepend the reverse of 'bcd'.</pre>\n<p><b>Constraints:</b></p>\n<pre>0 &lt;= s.length &lt;= 5 * 10^4\ns consists of lowercase English letters</pre>",
+  "hints": [
+    "Whatever you add in front must mirror the end of s. Find the longest prefix of s that is already a palindrome.",
+    "If that prefix has length p, prepend the reverse of s[p:].",
+    "Finding p fast: compute the prefix function (KMP failure table) of s + '#' + reverse(s); its last value is p."
+  ],
+  "starter": "class Solution:\n    def shortestPalindrome(self, s: str) -> str:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "aacecaaa"
+      ],
+      "expected": "aaacecaaa",
+      "example": true
+    },
+    {
+      "args": [
+        "abcd"
+      ],
+      "expected": "dcbabcd",
+      "example": true
+    },
+    {
+      "args": [
+        ""
+      ],
+      "expected": ""
+    },
+    {
+      "args": [
+        "a"
+      ],
+      "expected": "a"
+    },
+    {
+      "args": [
+        "aa"
+      ],
+      "expected": "aa"
+    },
+    {
+      "args": [
+        "ab"
+      ],
+      "expected": "bab"
+    },
+    {
+      "args": [
+        "abb"
+      ],
+      "expected": "bbabb"
+    },
+    {
+      "args": [
+        "aba"
+      ],
+      "expected": "aba"
+    },
+    {
+      "args": [
+        "abcba"
+      ],
+      "expected": "abcba"
+    },
+    {
+      "args": [
+        "aabba"
+      ],
+      "expected": "abbaabba"
+    },
+    {
+      "args": [
+        "bbbbbbbb"
+      ],
+      "expected": "bbbbbbbb"
+    },
+    {
+      "args": [
+        "baabbba"
+      ],
+      "expected": "abbbaabbba"
+    },
+    {
+      "args": [
+        "ababbabab"
+      ],
+      "expected": "bababbabab"
+    },
+    {
+      "args": [
+        "aaaabb"
+      ],
+      "expected": "bbaaaabb"
+    },
+    {
+      "args": [
+        "abbbbbbb"
+      ],
+      "expected": "bbbbbbbabbbbbbb"
+    },
+    {
+      "args": [
+        "aaa"
+      ],
+      "expected": "aaa"
+    },
+    {
+      "args": [
+        "aabbbaa"
+      ],
+      "expected": "aabbbaa"
+    },
+    {
+      "args": [
+        "bbba"
+      ],
+      "expected": "abbba"
+    },
+    {
+      "args": [
+        "babb"
+      ],
+      "expected": "bbabb"
+    },
+    {
+      "args": [
+        "aaaaa"
+      ],
+      "expected": "aaaaa"
+    },
+    {
+      "args": [
+        "aabaaa"
+      ],
+      "expected": "aaabaaa"
+    },
+    {
+      "args": [
+        "baaaaaab"
+      ],
+      "expected": "baaaaaab"
+    },
+    {
+      "args": [
+        "abbbbabb"
+      ],
+      "expected": "bbabbbbabb"
+    },
+    {
+      "args": [
+        "babaaaa"
+      ],
+      "expected": "aaaababaaaa"
+    },
+    {
+      "args": [
+        "babaababba"
+      ],
+      "expected": "abbabaababba"
+    },
+    {
+      "args": [
+        "b"
+      ],
+      "expected": "b"
+    },
+    {
+      "args": [
+        "bbbbbbba"
+      ],
+      "expected": "abbbbbbba"
+    },
+    {
+      "args": [
+        "bbbab"
+      ],
+      "expected": "babbbab"
+    },
+    {
+      "args": [
+        "baabbaa"
+      ],
+      "expected": "aabbaabbaa"
+    },
+    {
+      "args": [
+        "abababaa"
+      ],
+      "expected": "aabababaa"
+    },
+    {
+      "args": [
+        "babaa"
+      ],
+      "expected": "aababaa"
+    },
+    {
+      "args": [
+        "aaabaaa"
+      ],
+      "expected": "aaabaaa"
+    },
+    {
+      "args": [
+        "abbbbaa"
+      ],
+      "expected": "aabbbbaa"
+    },
+    {
+      "args": [
+        "bbbbbbbba"
+      ],
+      "expected": "abbbbbbbba"
+    },
+    {
+      "args": [
+        "ababab"
+      ],
+      "expected": "bababab"
+    },
+    {
+      "args": [
+        "bbabb"
+      ],
+      "expected": "bbabb"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "KMP on s + '#' + reverse(s)",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "The last value of the failure table is the length of the longest palindromic prefix.",
+      "code": "class Solution:\n    def shortestPalindrome(self, s: str) -> str:\n        t = s + '#' + s[::-1]\n        fail = [0] * len(t)\n        k = 0\n        for i in range(1, len(t)):\n            while k and t[i] != t[k]:\n                k = fail[k - 1]\n            if t[i] == t[k]:\n                k += 1\n            fail[i] = k\n        return s[fail[-1]:][::-1] + s\n"
+    },
+    {
+      "name": "Longest palindromic prefix by checking",
+      "time": "O(n^2)",
+      "space": "O(n)",
+      "explanation": "Try prefix lengths from longest to shortest and test each for being a palindrome.",
+      "code": "class Solution:\n    def shortestPalindrome(self, s: str) -> str:\n        for p in range(len(s), -1, -1):\n            pre = s[:p]\n            if pre == pre[::-1]:\n                return s[p:][::-1] + s\n        return s\n"
+    }
+  ]
+}

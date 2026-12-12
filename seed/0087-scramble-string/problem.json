@@ -1,0 +1,309 @@
+{
+  "platform": "LeetCode",
+  "number": 87,
+  "code": "87",
+  "title": "Scramble String",
+  "difficulty": "Hard",
+  "tags": [
+    "dynamic-programming",
+    "string",
+    "recursion"
+  ],
+  "url": "https://leetcode.com/problems/scramble-string/",
+  "style": "solution",
+  "function": "isScramble",
+  "statement": "<p>A string can be <i>scrambled</i> by this recursive process: if its length is 1 stop. Otherwise cut it at some position into two non-empty parts <code>x</code> and <code>y</code>, optionally swap them (giving <code>y + x</code> instead of <code>x + y</code>), and scramble each of the two parts the same way, independently.</p>\n<p>Given two strings of equal length, return <code>True</code> if <code>s2</code> can be obtained by scrambling <code>s1</code>.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s1 = \"great\", s2 = \"rgeat\"\nOutput: true\nExplanation: great -&gt; gr|eat -&gt; swap not needed at the first cut, then gr -&gt; rg and eat stays.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s1 = \"abcde\", s2 = \"caebd\"\nOutput: false</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: s1 = \"a\", s2 = \"a\"\nOutput: true</pre>\n<p><b>Constraints:</b></p>\n<pre>s1.length == s2.length\n1 &lt;= s1.length &lt;= 30\nStrings use lowercase letters</pre>",
+  "hints": [
+    "Try every cut position of s1. For a cut of length k the left part of s1 must match either the first k characters of s2 (no swap) or the last k characters (swap).",
+    "Write isScramble(a, b) recursively and memoise it on the pair of substrings.",
+    "Prune early: two strings with different letter counts can never be scrambles of each other."
+  ],
+  "starter": "class Solution:\n    def isScramble(self, s1: str, s2: str) -> bool:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "great",
+        "rgeat"
+      ],
+      "expected": true,
+      "example": true
+    },
+    {
+      "args": [
+        "abcde",
+        "caebd"
+      ],
+      "expected": false,
+      "example": true
+    },
+    {
+      "args": [
+        "a",
+        "a"
+      ],
+      "expected": true,
+      "example": true
+    },
+    {
+      "args": [
+        "a",
+        "b"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "ab",
+        "ba"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "ab",
+        "ab"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "abc",
+        "bca"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "abcd",
+        "dacb"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "aab",
+        "aba"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "abb",
+        "bba"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "acab",
+        "aacb"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "bbccb",
+        "bccbb"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "bbbdcd",
+        "bddbcb"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "abcbcc",
+        "baccbc"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "bbc",
+        "dcb"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "bcbaac",
+        "cbbaac"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "da",
+        "ad"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "aac",
+        "bca"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "bbb",
+        "bbb"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "ca",
+        "bc"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "cbbcbcb",
+        "cbbcbcb"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "ccbbddd",
+        "ddcbcbc"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "bbcab",
+        "bcbba"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "cc",
+        "cc"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "bbcca",
+        "dcbbc"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "acbdabb",
+        "bbacabd"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "bc",
+        "cb"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "bcaaaca",
+        "aaacacb"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "cadbbcd",
+        "acdbbdc"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "c",
+        "d"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "caaa",
+        "acaa"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "aaa",
+        "aaa"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "caba",
+        "abca"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "ba",
+        "bb"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "bbbadca",
+        "bbabaca"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "ccbb",
+        "bbcb"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "cacc",
+        "dccc"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "bba",
+        "bbb"
+      ],
+      "expected": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Memoised recursion with count pruning",
+      "time": "O(n^4)",
+      "space": "O(n^3)",
+      "explanation": "Split at every position and test both the no-swap and swap pairings recursively; cache results per (start1, start2, length) or per substring pair.",
+      "code": "from functools import lru_cache\n\n\nclass Solution:\n    def isScramble(self, s1: str, s2: str) -> bool:\n        @lru_cache(None)\n        def go(a, b):\n            if a == b:\n                return True\n            if sorted(a) != sorted(b):\n                return False\n            n = len(a)\n            for k in range(1, n):\n                if go(a[:k], b[:k]) and go(a[k:], b[k:]):\n                    return True\n                if go(a[:k], b[n - k:]) and go(a[k:], b[:n - k]):\n                    return True\n            return False\n\n        return go(s1, s2)\n"
+    },
+    {
+      "name": "Bottom-up interval DP",
+      "time": "O(n^4)",
+      "space": "O(n^3)",
+      "explanation": "dp[len][i][j] says whether s1[i:i + len] is a scramble of s2[j:j + len]; build it from shorter lengths.",
+      "code": "class Solution:\n    def isScramble(self, s1: str, s2: str) -> bool:\n        n = len(s1)\n        dp = [[[False] * n for _ in range(n)] for _ in range(n + 1)]\n        for i in range(n):\n            for j in range(n):\n                dp[1][i][j] = s1[i] == s2[j]\n        for length in range(2, n + 1):\n            for i in range(n - length + 1):\n                for j in range(n - length + 1):\n                    for k in range(1, length):\n                        if (dp[k][i][j] and dp[length - k][i + k][j + k]) or \\\n                           (dp[k][i][j + length - k] and dp[length - k][i + k][j]):\n                            dp[length][i][j] = True\n                            break\n        return dp[n][0][0]\n"
+    }
+  ]
+}

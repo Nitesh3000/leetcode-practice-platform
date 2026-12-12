@@ -1,0 +1,143 @@
+{
+  "platform": "AtCoder",
+  "code": "ABC085C",
+  "title": "Otoshidama",
+  "difficulty": "Medium",
+  "tags": [
+    "brute-force",
+    "math"
+  ],
+  "url": "https://atcoder.jp/contests/abc085/tasks",
+  "style": "stdin",
+  "statement": "<p>A new-year envelope holds exactly <code>N</code> bills, each worth 10000, 5000 or 1000 yen, with a total value of <code>Y</code> yen. You do not know how many bills of each kind there are.</p>\n<p>Print three integers <code>x y z</code>: the numbers of 10000-yen, 5000-yen and 1000-yen bills of a possible content. If several contents are possible, print the one with the <b>largest</b> <code>x</code>. If no content is possible print <code>-1 -1 -1</code>.</p>\n<p><b>Example 1:</b></p>\n<pre>Input:\n9 45000\nOutput:\n4 0 5\nExplanation: Also 0 9 0 works, but 4 0 5 has more 10000-yen bills.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input:\n20 196000\nOutput:\n-1 -1 -1</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= N &lt;= 2000\n1000 &lt;= Y &lt;= 2 * 10^7\nY is a multiple of 1000</pre>",
+  "hints": [
+    "Choose x and y by two nested loops; then z = N - x - y is determined.",
+    "Check that 10000x + 5000y + 1000z equals Y.",
+    "If you loop x from high to low, the first valid combination you meet has the largest x."
+  ],
+  "starter": "n, y = map(int, input().split())\n# print x y z or -1 -1 -1\n",
+  "tests": [
+    {
+      "input": "9 45000\n",
+      "expected": "4 0 5\n",
+      "example": true
+    },
+    {
+      "input": "20 196000\n",
+      "expected": "-1 -1 -1\n",
+      "example": true
+    },
+    {
+      "input": "1 1000\n",
+      "expected": "0 0 1\n"
+    },
+    {
+      "input": "1 10000\n",
+      "expected": "1 0 0\n"
+    },
+    {
+      "input": "1 5000\n",
+      "expected": "0 1 0\n"
+    },
+    {
+      "input": "2 3000\n",
+      "expected": "-1 -1 -1\n"
+    },
+    {
+      "input": "3 30000\n",
+      "expected": "3 0 0\n"
+    },
+    {
+      "input": "10 100000\n",
+      "expected": "10 0 0\n"
+    },
+    {
+      "input": "40 46000\n",
+      "expected": "-1 -1 -1\n"
+    },
+    {
+      "input": "13 45000\n",
+      "expected": "0 8 5\n"
+    },
+    {
+      "input": "30 45000\n",
+      "expected": "-1 -1 -1\n"
+    },
+    {
+      "input": "31 158000\n",
+      "expected": "11 7 13\n"
+    },
+    {
+      "input": "14 91000\n",
+      "expected": "5 8 1\n"
+    },
+    {
+      "input": "31 141000\n",
+      "expected": "10 5 16\n"
+    },
+    {
+      "input": "39 25000\n",
+      "expected": "-1 -1 -1\n"
+    },
+    {
+      "input": "29 57000\n",
+      "expected": "0 7 22\n"
+    },
+    {
+      "input": "28 230000\n",
+      "expected": "22 1 5\n"
+    },
+    {
+      "input": "39 185000\n",
+      "expected": "14 5 20\n"
+    },
+    {
+      "input": "16 160000\n",
+      "expected": "16 0 0\n"
+    },
+    {
+      "input": "23 59000\n",
+      "expected": "4 0 19\n"
+    },
+    {
+      "input": "28 245000\n",
+      "expected": "21 7 0\n"
+    },
+    {
+      "input": "28 227000\n",
+      "expected": "19 7 2\n"
+    },
+    {
+      "input": "14 101000\n",
+      "expected": "7 6 1\n"
+    },
+    {
+      "input": "33 200000\n",
+      "expected": "15 8 10\n"
+    },
+    {
+      "input": "21 186000\n",
+      "expected": "17 3 1\n"
+    },
+    {
+      "input": "35 315000\n",
+      "expected": "28 7 0\n"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Two loops",
+      "time": "O(N^2)",
+      "space": "O(1)",
+      "explanation": "Try all x and y; z follows. Iterate x downwards so the first hit has the largest x.",
+      "code": "n, yen = map(int, input().split())\nfor x in range(n, -1, -1):\n    for y in range(n - x + 1):\n        z = n - x - y\n        if 10000 * x + 5000 * y + 1000 * z == yen:\n            print(x, y, z)\n            raise SystemExit\nprint(-1, -1, -1)\n"
+    },
+    {
+      "name": "One loop and algebra",
+      "time": "O(N)",
+      "space": "O(1)",
+      "explanation": "For a fixed x, the other two counts satisfy y + z = N - x and 5y + z = Y/1000 - 10x, so y is determined by a division.",
+      "code": "n, yen = map(int, input().split())\nk = yen // 1000\nfor x in range(n, -1, -1):\n    rem = n - x\n    extra = k - 10 * x - rem  # equals 4 * y\n    if extra >= 0 and extra % 4 == 0 and extra // 4 <= rem:\n        y = extra // 4\n        print(x, y, rem - y)\n        break\nelse:\n    print(-1, -1, -1)\n"
+    }
+  ]
+}

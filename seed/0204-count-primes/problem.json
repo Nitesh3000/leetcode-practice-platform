@@ -1,0 +1,271 @@
+{
+  "platform": "LeetCode",
+  "number": 204,
+  "code": "204",
+  "title": "Count Primes",
+  "difficulty": "Medium",
+  "tags": [
+    "math",
+    "number-theory",
+    "sieve"
+  ],
+  "url": "https://leetcode.com/problems/count-primes/",
+  "style": "solution",
+  "function": "countPrimes",
+  "statement": "<p>Return the number of prime numbers that are <b>strictly less than</b> <code>n</code>.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: n = 10\nOutput: 4\nExplanation: 2, 3, 5 and 7.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: n = 0\nOutput: 0</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: n = 1\nOutput: 0</pre>\n<p><b>Constraints:</b></p>\n<pre>0 &lt;= n &lt;= 5 * 10^6</pre>",
+  "hints": [
+    "Testing every number separately is too slow for large n.",
+    "Use a Boolean array: start with all numbers from 2 assumed prime and cross out the multiples of each prime.",
+    "Start crossing at p * p and only loop p up to sqrt(n)."
+  ],
+  "starter": "class Solution:\n    def countPrimes(self, n: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        10
+      ],
+      "expected": 4,
+      "example": true
+    },
+    {
+      "args": [
+        0
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        1
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        2
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        3
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        4
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        5
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        100
+      ],
+      "expected": 25
+    },
+    {
+      "args": [
+        301
+      ],
+      "expected": 62
+    },
+    {
+      "args": [
+        166
+      ],
+      "expected": 38
+    },
+    {
+      "args": [
+        366
+      ],
+      "expected": 72
+    },
+    {
+      "args": [
+        390
+      ],
+      "expected": 77
+    },
+    {
+      "args": [
+        93
+      ],
+      "expected": 24
+    },
+    {
+      "args": [
+        190
+      ],
+      "expected": 42
+    },
+    {
+      "args": [
+        18
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        336
+      ],
+      "expected": 67
+    },
+    {
+      "args": [
+        367
+      ],
+      "expected": 72
+    },
+    {
+      "args": [
+        125
+      ],
+      "expected": 30
+    },
+    {
+      "args": [
+        337
+      ],
+      "expected": 67
+    },
+    {
+      "args": [
+        333
+      ],
+      "expected": 67
+    },
+    {
+      "args": [
+        128
+      ],
+      "expected": 31
+    },
+    {
+      "args": [
+        268
+      ],
+      "expected": 56
+    },
+    {
+      "args": [
+        295
+      ],
+      "expected": 62
+    },
+    {
+      "args": [
+        265
+      ],
+      "expected": 56
+    },
+    {
+      "args": [
+        386
+      ],
+      "expected": 76
+    },
+    {
+      "args": [
+        389
+      ],
+      "expected": 76
+    },
+    {
+      "args": [
+        184
+      ],
+      "expected": 42
+    },
+    {
+      "args": [
+        118
+      ],
+      "expected": 30
+    },
+    {
+      "args": [
+        33
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        32
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        193
+      ],
+      "expected": 43
+    },
+    {
+      "args": [
+        55
+      ],
+      "expected": 16
+    },
+    {
+      "args": [
+        136
+      ],
+      "expected": 32
+    },
+    {
+      "args": [
+        297
+      ],
+      "expected": 62
+    },
+    {
+      "args": [
+        226
+      ],
+      "expected": 48
+    },
+    {
+      "args": [
+        66
+      ],
+      "expected": 18
+    },
+    {
+      "args": [
+        322
+      ],
+      "expected": 66
+    },
+    {
+      "args": [
+        16
+      ],
+      "expected": 6
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Sieve of Eratosthenes",
+      "time": "O(n log log n)",
+      "space": "O(n)",
+      "explanation": "Cross out multiples of every prime up to sqrt(n); the survivors are primes.",
+      "code": "class Solution:\n    def countPrimes(self, n: int) -> int:\n        if n < 3:\n            return 0\n        sieve = bytearray([1]) * n\n        sieve[0] = sieve[1] = 0\n        for p in range(2, int(n ** 0.5) + 1):\n            if sieve[p]:\n                sieve[p * p::p] = bytearray(len(range(p * p, n, p)))\n        return sum(sieve)\n"
+    },
+    {
+      "name": "Trial division by smaller primes",
+      "time": "O(n sqrt(n) / log n)",
+      "space": "O(pi(n))",
+      "explanation": "Keep the list of primes found so far and test each new number against primes up to its square root. Slower, fine for small n.",
+      "code": "class Solution:\n    def countPrimes(self, n: int) -> int:\n        primes = []\n        for x in range(2, n):\n            if all(x % p for p in primes if p * p <= x):\n                primes.append(x)\n        return len(primes)\n"
+    }
+  ]
+}

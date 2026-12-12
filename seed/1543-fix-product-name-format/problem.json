@@ -1,0 +1,458 @@
+{
+  "platform": "LeetCode",
+  "number": 1543,
+  "code": "1543",
+  "title": "Fix Product Name Format",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "string-functions",
+    "group-by"
+  ],
+  "url": "https://leetcode.com/problems/fix-product-name-format/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>The sales log <code>Sales</code> was filled by hand, so the <code>product_name</code> column has inconsistent capitals and stray spaces at the start or the end. The column <code>sale_date</code> holds a timestamp text such as <code>2024-03-17 14:05:00</code>.</p><p>Clean the names (trim spaces on both sides and make them lowercase), reduce the date to its month <code>YYYY-MM</code>, and count how many sales each cleaned product has in each month. Return <code>product_name</code>, <code>sale_month</code> and <code>total</code>, sorted by product_name and then sale_month.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Sales</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>sale_id</code></td><td>integer (primary key)</td></tr><tr><td><code>product_name</code></td><td>text</td></tr><tr><td><code>sale_date</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows matters here.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Sales</code></p><table class=\"ex\"><thead><tr><th>sale_id</th><th>product_name</th><th>sale_date</th></tr></thead><tbody><tr><td>1</td><td>LCPHONE</td><td>2024-01-25 00:00:00</td></tr><tr><td>2</td><td>LCPhone</td><td>2024-01-05 05:00:00</td></tr><tr><td>3</td><td> LcPhOnE </td><td>2024-02-06 23:00:00</td></tr><tr><td>4</td><td>LCKeyCHAiN</td><td>2024-01-30 00:00:00</td></tr><tr><td>5</td><td>  lckeychain</td><td>2024-02-15 00:00:00</td></tr><tr><td>6</td><td>Matryoshka</td><td>2024-01-23 00:00:00</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>product_name</th><th>sale_month</th><th>total</th></tr></thead><tbody><tr><td>lckeychain</td><td>2024-01</td><td>1</td></tr><tr><td>lckeychain</td><td>2024-02</td><td>1</td></tr><tr><td>lcphone</td><td>2024-01</td><td>2</td></tr><tr><td>lcphone</td><td>2024-02</td><td>1</td></tr><tr><td>matryoshka</td><td>2024-01</td><td>1</td></tr></tbody></table>",
+  "hints": [
+    "TRIM removes surrounding spaces and LOWER changes the case; apply both before grouping.",
+    "The first 7 characters of the timestamp are the month: SUBSTR(sale_date, 1, 7) or strftime('%Y-%m', sale_date).",
+    "Group by the two cleaned expressions (or their aliases)."
+  ],
+  "starter": "-- Cleaned product name, month and number of sales, sorted by name then month\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_name TEXT, sale_date TEXT);\nINSERT INTO Sales VALUES\n  (1, 'LCPHONE', '2024-01-25 00:00:00'),\n  (2, 'LCPhone', '2024-01-05 05:00:00'),\n  (3, ' LcPhOnE ', '2024-02-06 23:00:00'),\n  (4, 'LCKeyCHAiN', '2024-01-30 00:00:00'),\n  (5, '  lckeychain', '2024-02-15 00:00:00'),\n  (6, 'Matryoshka', '2024-01-23 00:00:00');\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "sale_month",
+          "total"
+        ],
+        "rows": [
+          [
+            "lckeychain",
+            "2024-01",
+            1
+          ],
+          [
+            "lckeychain",
+            "2024-02",
+            1
+          ],
+          [
+            "lcphone",
+            "2024-01",
+            2
+          ],
+          [
+            "lcphone",
+            "2024-02",
+            1
+          ],
+          [
+            "matryoshka",
+            "2024-01",
+            1
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_name TEXT, sale_date TEXT);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "sale_month",
+          "total"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_name TEXT, sale_date TEXT);\nINSERT INTO Sales VALUES\n  (1, '  A  ', '2024-01-01 00:00:00'),\n  (2, 'a', '2024-01-31 23:59:59'),\n  (3, 'A', '2024-02-01 00:00:00');\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "sale_month",
+          "total"
+        ],
+        "rows": [
+          [
+            "a",
+            "2024-01",
+            2
+          ],
+          [
+            "a",
+            "2024-02",
+            1
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_name TEXT, sale_date TEXT);\nINSERT INTO Sales VALUES\n  (1, '  LCPHONE ', '2024-04-05 20:43:00'),\n  (2, ' LCphone ', '2024-03-20 16:39:00'),\n  (3, '  matryoshka  ', '2024-01-14 01:20:00'),\n  (4, '  LcPhOnE', '2024-01-04 04:38:00'),\n  (5, 'LcPhOnE  ', '2024-04-05 13:31:00'),\n  (6, 'LCSlipper  ', '2024-02-20 08:35:00'),\n  (7, 'Matryoshka ', '2024-01-01 12:33:00'),\n  (8, 'lckeychain ', '2024-03-11 07:39:00');\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "sale_month",
+          "total"
+        ],
+        "rows": [
+          [
+            "lckeychain",
+            "2024-03",
+            1
+          ],
+          [
+            "lcphone",
+            "2024-01",
+            1
+          ],
+          [
+            "lcphone",
+            "2024-03",
+            1
+          ],
+          [
+            "lcphone",
+            "2024-04",
+            2
+          ],
+          [
+            "lcslipper",
+            "2024-02",
+            1
+          ],
+          [
+            "matryoshka",
+            "2024-01",
+            2
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_name TEXT, sale_date TEXT);\nINSERT INTO Sales VALUES\n  (1, ' LCSlipper ', '2024-03-07 01:25:00'),\n  (2, '  Matryoshka ', '2024-03-14 09:03:00'),\n  (3, ' LCphone ', '2024-04-01 19:04:00'),\n  (4, '  LcPhOnE ', '2024-03-03 08:47:00');\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "sale_month",
+          "total"
+        ],
+        "rows": [
+          [
+            "lcphone",
+            "2024-03",
+            1
+          ],
+          [
+            "lcphone",
+            "2024-04",
+            1
+          ],
+          [
+            "lcslipper",
+            "2024-03",
+            1
+          ],
+          [
+            "matryoshka",
+            "2024-03",
+            1
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_name TEXT, sale_date TEXT);\nINSERT INTO Sales VALUES\n  (1, ' matryoshka', '2024-01-19 02:28:00'),\n  (2, '  LcPhOnE ', '2024-03-08 20:26:00'),\n  (3, '  LCSlipper ', '2024-04-26 22:13:00'),\n  (4, ' lcphone ', '2024-03-05 06:12:00'),\n  (5, 'Matryoshka  ', '2024-01-03 04:19:00');\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "sale_month",
+          "total"
+        ],
+        "rows": [
+          [
+            "lcphone",
+            "2024-03",
+            2
+          ],
+          [
+            "lcslipper",
+            "2024-04",
+            1
+          ],
+          [
+            "matryoshka",
+            "2024-01",
+            2
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_name TEXT, sale_date TEXT);\nINSERT INTO Sales VALUES\n  (1, 'LCphone', '2024-04-13 10:28:00'),\n  (2, 'LCSlipper  ', '2024-04-05 20:13:00'),\n  (3, ' LcPhOnE', '2024-04-23 09:51:00'),\n  (4, 'matryoshka  ', '2024-03-22 19:06:00'),\n  (5, 'LCKeyCHAiN  ', '2024-01-07 08:11:00'),\n  (6, ' LcPhOnE', '2024-02-04 11:12:00'),\n  (7, ' LCSlipper', '2024-02-04 08:09:00'),\n  (8, ' Matryoshka ', '2024-04-12 04:38:00'),\n  (9, ' lckeychain', '2024-03-09 11:47:00'),\n  (10, 'lcphone ', '2024-04-02 11:44:00'),\n  (11, ' LcPhOnE', '2024-04-18 13:43:00');\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "sale_month",
+          "total"
+        ],
+        "rows": [
+          [
+            "lckeychain",
+            "2024-01",
+            1
+          ],
+          [
+            "lckeychain",
+            "2024-03",
+            1
+          ],
+          [
+            "lcphone",
+            "2024-02",
+            1
+          ],
+          [
+            "lcphone",
+            "2024-04",
+            4
+          ],
+          [
+            "lcslipper",
+            "2024-02",
+            1
+          ],
+          [
+            "lcslipper",
+            "2024-04",
+            1
+          ],
+          [
+            "matryoshka",
+            "2024-03",
+            1
+          ],
+          [
+            "matryoshka",
+            "2024-04",
+            1
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_name TEXT, sale_date TEXT);\nINSERT INTO Sales VALUES\n  (1, 'LCKeyCHAiN ', '2024-02-21 17:24:00'),\n  (2, ' matryoshka  ', '2024-03-02 01:10:00'),\n  (3, ' LcPhOnE ', '2024-01-18 11:27:00'),\n  (4, '  lcphone  ', '2024-02-17 19:19:00'),\n  (5, ' LcPhOnE', '2024-04-20 08:25:00'),\n  (6, '  LCphone ', '2024-01-11 01:19:00');\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "sale_month",
+          "total"
+        ],
+        "rows": [
+          [
+            "lckeychain",
+            "2024-02",
+            1
+          ],
+          [
+            "lcphone",
+            "2024-01",
+            2
+          ],
+          [
+            "lcphone",
+            "2024-02",
+            1
+          ],
+          [
+            "lcphone",
+            "2024-04",
+            1
+          ],
+          [
+            "matryoshka",
+            "2024-03",
+            1
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_name TEXT, sale_date TEXT);\nINSERT INTO Sales VALUES\n  (1, '  LCKeyCHAiN  ', '2024-02-14 15:25:00'),\n  (2, 'matryoshka  ', '2024-01-08 13:33:00'),\n  (3, 'lcphone  ', '2024-02-14 09:53:00'),\n  (4, '  matryoshka', '2024-03-20 00:30:00'),\n  (5, ' LcPhOnE', '2024-01-06 21:44:00');\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "sale_month",
+          "total"
+        ],
+        "rows": [
+          [
+            "lckeychain",
+            "2024-02",
+            1
+          ],
+          [
+            "lcphone",
+            "2024-01",
+            1
+          ],
+          [
+            "lcphone",
+            "2024-02",
+            1
+          ],
+          [
+            "matryoshka",
+            "2024-01",
+            1
+          ],
+          [
+            "matryoshka",
+            "2024-03",
+            1
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_name TEXT, sale_date TEXT);\nINSERT INTO Sales VALUES\n  (1, ' lcphone ', '2024-02-05 16:13:00'),\n  (2, ' LcPhOnE ', '2024-03-18 12:58:00'),\n  (3, 'LCphone', '2024-01-10 09:23:00'),\n  (4, '  matryoshka', '2024-02-20 22:14:00'),\n  (5, ' matryoshka ', '2024-03-20 05:54:00'),\n  (6, 'lcphone ', '2024-02-02 08:46:00'),\n  (7, ' LCphone ', '2024-04-11 12:23:00'),\n  (8, '  LCPHONE  ', '2024-01-04 23:09:00'),\n  (9, 'lcphone  ', '2024-03-01 16:46:00'),\n  (10, 'LcPhOnE ', '2024-01-05 18:59:00'),\n  (11, 'LCPHONE', '2024-03-06 11:49:00');\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "sale_month",
+          "total"
+        ],
+        "rows": [
+          [
+            "lcphone",
+            "2024-01",
+            3
+          ],
+          [
+            "lcphone",
+            "2024-02",
+            2
+          ],
+          [
+            "lcphone",
+            "2024-03",
+            3
+          ],
+          [
+            "lcphone",
+            "2024-04",
+            1
+          ],
+          [
+            "matryoshka",
+            "2024-02",
+            1
+          ],
+          [
+            "matryoshka",
+            "2024-03",
+            1
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Sales (sale_id INTEGER PRIMARY KEY, product_name TEXT, sale_date TEXT);\nINSERT INTO Sales VALUES\n  (1, ' LCSlipper', '2024-04-12 17:40:00'),\n  (2, 'lckeychain ', '2024-04-03 14:42:00'),\n  (3, '  Matryoshka', '2024-02-15 13:04:00'),\n  (4, 'Matryoshka ', '2024-01-17 20:12:00'),\n  (5, ' LCSlipper  ', '2024-02-03 22:28:00'),\n  (6, '  LCphone ', '2024-01-25 01:15:00'),\n  (7, ' lckeychain  ', '2024-03-19 16:29:00'),\n  (8, 'LcPhOnE ', '2024-03-05 12:43:00'),\n  (9, 'lckeychain  ', '2024-02-25 20:30:00');\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "sale_month",
+          "total"
+        ],
+        "rows": [
+          [
+            "lckeychain",
+            "2024-02",
+            1
+          ],
+          [
+            "lckeychain",
+            "2024-03",
+            1
+          ],
+          [
+            "lckeychain",
+            "2024-04",
+            1
+          ],
+          [
+            "lcphone",
+            "2024-01",
+            1
+          ],
+          [
+            "lcphone",
+            "2024-03",
+            1
+          ],
+          [
+            "lcslipper",
+            "2024-02",
+            1
+          ],
+          [
+            "lcslipper",
+            "2024-04",
+            1
+          ],
+          [
+            "matryoshka",
+            "2024-01",
+            1
+          ],
+          [
+            "matryoshka",
+            "2024-02",
+            1
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "TRIM, LOWER and SUBSTR",
+      "time": "O(n log n)",
+      "space": "O(g)",
+      "explanation": "Group by the cleaned name and the month prefix.",
+      "code": "SELECT LOWER(TRIM(product_name)) AS product_name, SUBSTR(sale_date, 1, 7) AS sale_month, COUNT(*) AS total\nFROM Sales\nGROUP BY LOWER(TRIM(product_name)), SUBSTR(sale_date, 1, 7)\nORDER BY product_name, sale_month;\n"
+    },
+    {
+      "name": "strftime in a subquery",
+      "time": "O(n log n)",
+      "space": "O(g)",
+      "explanation": "Clean the columns in a derived table first, then group.",
+      "code": "SELECT product_name, sale_month, COUNT(*) AS total\nFROM (SELECT LOWER(TRIM(product_name)) AS product_name, strftime('%Y-%m', sale_date) AS sale_month FROM Sales)\nGROUP BY product_name, sale_month\nORDER BY product_name, sale_month;\n"
+    }
+  ]
+}

@@ -1,0 +1,482 @@
+{
+  "platform": "LeetCode",
+  "number": 474,
+  "code": "474",
+  "title": "Ones and Zeroes",
+  "difficulty": "Medium",
+  "tags": [
+    "dynamic-programming",
+    "knapsack",
+    "string"
+  ],
+  "url": "https://leetcode.com/problems/ones-and-zeroes/",
+  "style": "solution",
+  "function": "findMaxForm",
+  "statement": "<p>You are given a list <code>strs</code> of binary strings and two budgets: at most <code>m</code> zeros and at most <code>n</code> ones may be used in total. Choose a subset of the strings whose combined number of <code>0</code> characters is at most <code>m</code> and combined number of <code>1</code> characters is at most <code>n</code>.</p>\n<p>Return the largest possible size of such a subset.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: strs = [\"10\",\"0001\",\"111001\",\"1\",\"0\"], m = 5, n = 3\nOutput: 4\nExplanation: Take \"10\", \"0001\", \"1\" and \"0\": five zeros and three ones.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: strs = [\"10\",\"0\",\"1\"], m = 1, n = 1\nOutput: 2</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= strs.length &lt;= 600\n1 &lt;= strs[i].length &lt;= 100\nstrs[i] consists of '0' and '1'\n1 &lt;= m, n &lt;= 100</pre>",
+  "hints": [
+    "This is a 0/1 knapsack where every item costs two different resources (zeros and ones) and has value 1.",
+    "Let dp[z][o] be the most strings you can pick with at most z zeros and o ones.",
+    "For each string with (a zeros, b ones), update dp[z][o] = max(dp[z][o], dp[z - a][o - b] + 1) going down in z and o so each string is used once."
+  ],
+  "starter": "class Solution:\n    def findMaxForm(self, strs: list[str], m: int, n: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          "10",
+          "0001",
+          "111001",
+          "1",
+          "0"
+        ],
+        5,
+        3
+      ],
+      "expected": 4,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "10",
+          "0",
+          "1"
+        ],
+        1,
+        1
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "0"
+        ],
+        0,
+        0
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          "0"
+        ],
+        1,
+        0
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "1",
+          "1"
+        ],
+        0,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "00",
+          "11",
+          "01"
+        ],
+        2,
+        2
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "0",
+          "0",
+          "0"
+        ],
+        2,
+        5
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "10",
+          "01",
+          "1100"
+        ],
+        2,
+        2
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "00111",
+          "1100"
+        ],
+        3,
+        4
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "1",
+          "1001",
+          "101",
+          "101",
+          "10101"
+        ],
+        3,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "110",
+          "100",
+          "0",
+          "11000",
+          "11100",
+          "1"
+        ],
+        4,
+        5
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          "001",
+          "101",
+          "000",
+          "00011"
+        ],
+        4,
+        3
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "10",
+          "010",
+          "101",
+          "0",
+          "00",
+          "10",
+          "110",
+          "10"
+        ],
+        4,
+        6
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          "1110",
+          "01",
+          "0",
+          "1101",
+          "000",
+          "00",
+          "011"
+        ],
+        1,
+        3
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "00111"
+        ],
+        4,
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          "1101",
+          "10",
+          "1",
+          "11011",
+          "1",
+          "1111",
+          "010",
+          "11",
+          "10100"
+        ],
+        1,
+        3
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "101",
+          "0",
+          "001",
+          "1",
+          "101",
+          "11",
+          "10",
+          "1010"
+        ],
+        3,
+        1
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "01",
+          "1001",
+          "0",
+          "1000",
+          "0",
+          "1010"
+        ],
+        3,
+        4
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "10000",
+          "111",
+          "01"
+        ],
+        6,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "1001"
+        ],
+        6,
+        0
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          "1000",
+          "10",
+          "11101",
+          "0"
+        ],
+        6,
+        0
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "0",
+          "01010",
+          "11",
+          "0",
+          "001",
+          "0",
+          "00",
+          "1",
+          "001"
+        ],
+        2,
+        4
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          "0",
+          "0",
+          "0110",
+          "0101",
+          "0",
+          "00"
+        ],
+        0,
+        6
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          "1",
+          "00000"
+        ],
+        6,
+        1
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "0",
+          "1",
+          "0",
+          "0",
+          "01",
+          "1010",
+          "01"
+        ],
+        5,
+        6
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          "00",
+          "111",
+          "0110",
+          "00",
+          "11",
+          "0101",
+          "0"
+        ],
+        1,
+        4
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "00010",
+          "0",
+          "00100",
+          "01010",
+          "001"
+        ],
+        3,
+        2
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "010",
+          "10101",
+          "1",
+          "1",
+          "000",
+          "100",
+          "011"
+        ],
+        4,
+        0
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "01010",
+          "1",
+          "11010",
+          "10",
+          "0",
+          "1110",
+          "10100",
+          "0101",
+          "1"
+        ],
+        2,
+        2
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "0010",
+          "10",
+          "1",
+          "01",
+          "11010"
+        ],
+        0,
+        3
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "0111",
+          "0",
+          "10",
+          "00111",
+          "111",
+          "01111"
+        ],
+        4,
+        5
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "11",
+          "1001",
+          "010",
+          "001"
+        ],
+        6,
+        1
+      ],
+      "expected": 1
+    }
+  ],
+  "solutions": [
+    {
+      "name": "2D knapsack",
+      "time": "O(L * m * n)",
+      "space": "O(m * n)",
+      "explanation": "Treat each string as an item with weights (zeros, ones) and value 1; iterate the capacities downwards so no string is counted twice.",
+      "code": "class Solution:\n    def findMaxForm(self, strs: list[str], m: int, n: int) -> int:\n        dp = [[0] * (n + 1) for _ in range(m + 1)]\n        for s in strs:\n            a, b = s.count('0'), s.count('1')\n            for z in range(m, a - 1, -1):\n                for o in range(n, b - 1, -1):\n                    dp[z][o] = max(dp[z][o], dp[z - a][o - b] + 1)\n        return dp[m][n]\n"
+    },
+    {
+      "name": "Top-down with memo",
+      "time": "O(L * m * n)",
+      "space": "O(L * m * n)",
+      "explanation": "f(i, z, o) is the best from strings i.. with z zeros and o ones left: skip string i or, when it fits, take it.",
+      "code": "from functools import lru_cache\n\n\nclass Solution:\n    def findMaxForm(self, strs: list[str], m: int, n: int) -> int:\n        counts = [(s.count('0'), s.count('1')) for s in strs]\n\n        @lru_cache(None)\n        def f(i, z, o):\n            if i == len(counts):\n                return 0\n            best = f(i + 1, z, o)\n            a, b = counts[i]\n            if a <= z and b <= o:\n                best = max(best, 1 + f(i + 1, z - a, o - b))\n            return best\n\n        return f(0, m, n)\n"
+    }
+  ]
+}

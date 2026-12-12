@@ -1,0 +1,407 @@
+{
+  "platform": "LeetCode",
+  "number": 1308,
+  "code": "1308",
+  "title": "Running Total for Different Genders",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "window",
+    "aggregate"
+  ],
+  "url": "https://leetcode.com/problems/running-total-for-different-genders/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Players of a two-team tournament score points on match days, stored one row per team gender and day in the <code>Scores</code> table. The gender is <code>F</code> or <code>M</code>, and a gender has at most one row per day.</p><p>For each gender, show the <b>running total</b>: on every day, the points scored by that gender up to and including that day. Return <code>gender</code>, <code>day</code> and <code>total</code>, sorted by gender and then day.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Scores</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>player_name</code></td><td>text</td></tr><tr><td><code>gender</code></td><td>text (primary key)</td></tr><tr><td><code>day</code></td><td>text (primary key)</td></tr><tr><td><code>score_points</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows matters here.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Scores</code></p><table class=\"ex\"><thead><tr><th>player_name</th><th>gender</th><th>day</th><th>score_points</th></tr></thead><tbody><tr><td>Aron</td><td>F</td><td>2020-01-01</td><td>17</td></tr><tr><td>Alice</td><td>F</td><td>2020-01-07</td><td>23</td></tr><tr><td>Bajrang</td><td>M</td><td>2019-12-25</td><td>7</td></tr><tr><td>Khali</td><td>M</td><td>2019-12-30</td><td>11</td></tr><tr><td>Slaman</td><td>M</td><td>2019-12-31</td><td>13</td></tr><tr><td>Joe</td><td>M</td><td>2020-01-07</td><td>3</td></tr><tr><td>Jose</td><td>M</td><td>2019-12-18</td><td>2</td></tr><tr><td>Priya</td><td>F</td><td>2019-12-31</td><td>23</td></tr><tr><td>Priyanka</td><td>F</td><td>2019-12-30</td><td>17</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>gender</th><th>day</th><th>total</th></tr></thead><tbody><tr><td>F</td><td>2019-12-30</td><td>17</td></tr><tr><td>F</td><td>2019-12-31</td><td>40</td></tr><tr><td>F</td><td>2020-01-01</td><td>57</td></tr><tr><td>F</td><td>2020-01-07</td><td>80</td></tr><tr><td>M</td><td>2019-12-18</td><td>2</td></tr><tr><td>M</td><td>2019-12-25</td><td>9</td></tr><tr><td>M</td><td>2019-12-30</td><td>20</td></tr><tr><td>M</td><td>2019-12-31</td><td>33</td></tr><tr><td>M</td><td>2020-01-07</td><td>36</td></tr></tbody></table>",
+  "hints": [
+    "A running total adds up every earlier row of the same group plus the current one.",
+    "Window functions can do this: SUM(...) OVER (PARTITION BY gender ORDER BY day).",
+    "The default frame of an ordered SUM OVER already runs from the first row to the current one."
+  ],
+  "starter": "-- Return gender, day and total (running sum of score_points within the gender), sorted by gender then day\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Scores (player_name TEXT, gender TEXT, day TEXT, score_points INTEGER, PRIMARY KEY (gender, day));\nINSERT INTO Scores VALUES\n  ('Aron', 'F', '2020-01-01', 17),\n  ('Alice', 'F', '2020-01-07', 23),\n  ('Bajrang', 'M', '2019-12-25', 7),\n  ('Khali', 'M', '2019-12-30', 11),\n  ('Slaman', 'M', '2019-12-31', 13),\n  ('Joe', 'M', '2020-01-07', 3),\n  ('Jose', 'M', '2019-12-18', 2),\n  ('Priya', 'F', '2019-12-31', 23),\n  ('Priyanka', 'F', '2019-12-30', 17);\n",
+      "expected": {
+        "columns": [
+          "gender",
+          "day",
+          "total"
+        ],
+        "rows": [
+          [
+            "F",
+            "2019-12-30",
+            17
+          ],
+          [
+            "F",
+            "2019-12-31",
+            40
+          ],
+          [
+            "F",
+            "2020-01-01",
+            57
+          ],
+          [
+            "F",
+            "2020-01-07",
+            80
+          ],
+          [
+            "M",
+            "2019-12-18",
+            2
+          ],
+          [
+            "M",
+            "2019-12-25",
+            9
+          ],
+          [
+            "M",
+            "2019-12-30",
+            20
+          ],
+          [
+            "M",
+            "2019-12-31",
+            33
+          ],
+          [
+            "M",
+            "2020-01-07",
+            36
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Scores (player_name TEXT, gender TEXT, day TEXT, score_points INTEGER, PRIMARY KEY (gender, day));\n",
+      "expected": {
+        "columns": [
+          "gender",
+          "day",
+          "total"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Scores (player_name TEXT, gender TEXT, day TEXT, score_points INTEGER, PRIMARY KEY (gender, day));\nINSERT INTO Scores VALUES\n  ('Z', 'M', '2020-01-01', 5);\n",
+      "expected": {
+        "columns": [
+          "gender",
+          "day",
+          "total"
+        ],
+        "rows": [
+          [
+            "M",
+            "2020-01-01",
+            5
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Scores (player_name TEXT, gender TEXT, day TEXT, score_points INTEGER, PRIMARY KEY (gender, day));\nINSERT INTO Scores VALUES\n  ('A', 'F', '2020-01-02', 4),\n  ('B', 'F', '2020-01-01', 6),\n  ('C', 'M', '2020-01-01', 1);\n",
+      "expected": {
+        "columns": [
+          "gender",
+          "day",
+          "total"
+        ],
+        "rows": [
+          [
+            "F",
+            "2020-01-01",
+            6
+          ],
+          [
+            "F",
+            "2020-01-02",
+            10
+          ],
+          [
+            "M",
+            "2020-01-01",
+            1
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Scores (player_name TEXT, gender TEXT, day TEXT, score_points INTEGER, PRIMARY KEY (gender, day));\nINSERT INTO Scores VALUES\n  ('Omar', 'M', '2020-06-14', 7),\n  ('Tom', 'F', '2020-06-08', 3);\n",
+      "expected": {
+        "columns": [
+          "gender",
+          "day",
+          "total"
+        ],
+        "rows": [
+          [
+            "F",
+            "2020-06-08",
+            3
+          ],
+          [
+            "M",
+            "2020-06-14",
+            7
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Scores (player_name TEXT, gender TEXT, day TEXT, score_points INTEGER, PRIMARY KEY (gender, day));\nINSERT INTO Scores VALUES\n  ('Ana', 'M', '2020-06-06', 3),\n  ('Eli', 'M', '2020-06-08', 17),\n  ('Raj', 'F', '2020-06-10', 10),\n  ('Lena', 'F', '2020-06-15', 17),\n  ('Ana', 'M', '2020-06-10', 20),\n  ('Omar', 'F', '2020-06-13', 5),\n  ('Fay', 'M', '2020-06-12', 11);\n",
+      "expected": {
+        "columns": [
+          "gender",
+          "day",
+          "total"
+        ],
+        "rows": [
+          [
+            "F",
+            "2020-06-10",
+            10
+          ],
+          [
+            "F",
+            "2020-06-13",
+            15
+          ],
+          [
+            "F",
+            "2020-06-15",
+            32
+          ],
+          [
+            "M",
+            "2020-06-06",
+            3
+          ],
+          [
+            "M",
+            "2020-06-08",
+            20
+          ],
+          [
+            "M",
+            "2020-06-10",
+            40
+          ],
+          [
+            "M",
+            "2020-06-12",
+            51
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Scores (player_name TEXT, gender TEXT, day TEXT, score_points INTEGER, PRIMARY KEY (gender, day));\nINSERT INTO Scores VALUES\n  ('Quin', 'M', '2020-06-04', 15),\n  ('Omar', 'M', '2020-06-06', 7),\n  ('Ben', 'M', '2020-06-07', 7);\n",
+      "expected": {
+        "columns": [
+          "gender",
+          "day",
+          "total"
+        ],
+        "rows": [
+          [
+            "M",
+            "2020-06-04",
+            15
+          ],
+          [
+            "M",
+            "2020-06-06",
+            22
+          ],
+          [
+            "M",
+            "2020-06-07",
+            29
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Scores (player_name TEXT, gender TEXT, day TEXT, score_points INTEGER, PRIMARY KEY (gender, day));\nINSERT INTO Scores VALUES\n  ('Cara', 'M', '2020-06-09', 5),\n  ('Omar', 'M', '2020-06-03', 9);\n",
+      "expected": {
+        "columns": [
+          "gender",
+          "day",
+          "total"
+        ],
+        "rows": [
+          [
+            "M",
+            "2020-06-03",
+            9
+          ],
+          [
+            "M",
+            "2020-06-09",
+            14
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Scores (player_name TEXT, gender TEXT, day TEXT, score_points INTEGER, PRIMARY KEY (gender, day));\nINSERT INTO Scores VALUES\n  ('Fay', 'M', '2020-06-11', 3),\n  ('Hana', 'M', '2020-06-02', 11),\n  ('Hana', 'M', '2020-06-14', 12),\n  ('Cara', 'M', '2020-06-08', 14);\n",
+      "expected": {
+        "columns": [
+          "gender",
+          "day",
+          "total"
+        ],
+        "rows": [
+          [
+            "M",
+            "2020-06-02",
+            11
+          ],
+          [
+            "M",
+            "2020-06-08",
+            25
+          ],
+          [
+            "M",
+            "2020-06-11",
+            28
+          ],
+          [
+            "M",
+            "2020-06-14",
+            40
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Scores (player_name TEXT, gender TEXT, day TEXT, score_points INTEGER, PRIMARY KEY (gender, day));\nINSERT INTO Scores VALUES\n  ('Hana', 'M', '2020-06-02', 1),\n  ('Ivan', 'F', '2020-06-07', 15),\n  ('Cara', 'F', '2020-06-03', 11),\n  ('Ivan', 'F', '2020-06-10', 4),\n  ('Gus', 'M', '2020-06-14', 2);\n",
+      "expected": {
+        "columns": [
+          "gender",
+          "day",
+          "total"
+        ],
+        "rows": [
+          [
+            "F",
+            "2020-06-03",
+            11
+          ],
+          [
+            "F",
+            "2020-06-07",
+            26
+          ],
+          [
+            "F",
+            "2020-06-10",
+            30
+          ],
+          [
+            "M",
+            "2020-06-02",
+            1
+          ],
+          [
+            "M",
+            "2020-06-14",
+            3
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Scores (player_name TEXT, gender TEXT, day TEXT, score_points INTEGER, PRIMARY KEY (gender, day));\nINSERT INTO Scores VALUES\n  ('Omar', 'M', '2020-06-14', 5);\n",
+      "expected": {
+        "columns": [
+          "gender",
+          "day",
+          "total"
+        ],
+        "rows": [
+          [
+            "M",
+            "2020-06-14",
+            5
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Scores (player_name TEXT, gender TEXT, day TEXT, score_points INTEGER, PRIMARY KEY (gender, day));\nINSERT INTO Scores VALUES\n  ('Kai', 'F', '2020-06-08', 2),\n  ('Tom', 'F', '2020-06-06', 15),\n  ('Dev', 'F', '2020-06-07', 6);\n",
+      "expected": {
+        "columns": [
+          "gender",
+          "day",
+          "total"
+        ],
+        "rows": [
+          [
+            "F",
+            "2020-06-06",
+            15
+          ],
+          [
+            "F",
+            "2020-06-07",
+            21
+          ],
+          [
+            "F",
+            "2020-06-08",
+            23
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "SUM window per gender",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "SUM OVER partitioned by gender and ordered by day gives the running total directly.",
+      "code": "SELECT gender, day,\n       SUM(score_points) OVER (PARTITION BY gender ORDER BY day) AS total\nFROM Scores\nORDER BY gender, day;\n"
+    },
+    {
+      "name": "Correlated subquery",
+      "time": "O(n^2)",
+      "space": "O(1)",
+      "explanation": "For each row, add every row of the same gender whose day is not later.",
+      "code": "SELECT s.gender, s.day,\n       (SELECT SUM(t.score_points) FROM Scores t WHERE t.gender = s.gender AND t.day <= s.day) AS total\nFROM Scores s\nORDER BY s.gender, s.day;\n"
+    }
+  ]
+}

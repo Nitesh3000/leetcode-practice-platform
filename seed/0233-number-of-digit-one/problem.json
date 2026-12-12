@@ -1,0 +1,264 @@
+{
+  "platform": "LeetCode",
+  "number": 233,
+  "code": "233",
+  "title": "Number of Digit One",
+  "difficulty": "Hard",
+  "tags": [
+    "math",
+    "dynamic-programming",
+    "recursion"
+  ],
+  "url": "https://leetcode.com/problems/number-of-digit-one/",
+  "style": "solution",
+  "function": "countDigitOne",
+  "statement": "<p>Count how many times the digit <code>1</code> appears when you write down every integer from <code>0</code> to <code>n</code> in decimal. For example, the numbers up to 13 contain the digit 1 in 1, 10, 11 (twice), 12 and 13, which is 6 occurrences.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: n = 13\nOutput: 6</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: n = 0\nOutput: 0</pre>\n<p><b>Constraints:</b></p>\n<pre>0 &lt;= n &lt;= 10^9</pre>",
+  "hints": [
+    "Counting digit by digit for every number is too slow for n up to a billion. Count per decimal position instead.",
+    "For the position with place value m (1, 10, 100, ...), split n into high = n // (10m), cur = (n // m) % 10 and low = n % m.",
+    "Ones at that position: high * m if cur == 0; high * m + low + 1 if cur == 1; (high + 1) * m if cur > 1. Sum over all positions."
+  ],
+  "starter": "class Solution:\n    def countDigitOne(self, n: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        13
+      ],
+      "expected": 6,
+      "example": true
+    },
+    {
+      "args": [
+        0
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        9
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        10
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        11
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        99
+      ],
+      "expected": 20
+    },
+    {
+      "args": [
+        100
+      ],
+      "expected": 21
+    },
+    {
+      "args": [
+        101
+      ],
+      "expected": 23
+    },
+    {
+      "args": [
+        199
+      ],
+      "expected": 140
+    },
+    {
+      "args": [
+        1000
+      ],
+      "expected": 301
+    },
+    {
+      "args": [
+        75
+      ],
+      "expected": 18
+    },
+    {
+      "args": [
+        8521
+      ],
+      "expected": 3613
+    },
+    {
+      "args": [
+        85
+      ],
+      "expected": 19
+    },
+    {
+      "args": [
+        4626
+      ],
+      "expected": 2433
+    },
+    {
+      "args": [
+        18758
+      ],
+      "expected": 16415
+    },
+    {
+      "args": [
+        14206
+      ],
+      "expected": 10548
+    },
+    {
+      "args": [
+        1017
+      ],
+      "expected": 328
+    },
+    {
+      "args": [
+        28
+      ],
+      "expected": 13
+    },
+    {
+      "args": [
+        73
+      ],
+      "expected": 18
+    },
+    {
+      "args": [
+        43
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        4658
+      ],
+      "expected": 2436
+    },
+    {
+      "args": [
+        14023
+      ],
+      "expected": 10237
+    },
+    {
+      "args": [
+        37
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        17
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        1906
+      ],
+      "expected": 1488
+    },
+    {
+      "args": [
+        41
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        14257
+      ],
+      "expected": 10614
+    },
+    {
+      "args": [
+        8391
+      ],
+      "expected": 3580
+    },
+    {
+      "args": [
+        87
+      ],
+      "expected": 19
+    },
+    {
+      "args": [
+        557
+      ],
+      "expected": 216
+    },
+    {
+      "args": [
+        1568
+      ],
+      "expected": 1086
+    },
+    {
+      "args": [
+        46
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        15113
+      ],
+      "expected": 11654
+    },
+    {
+      "args": [
+        1728
+      ],
+      "expected": 1282
+    },
+    {
+      "args": [
+        1393
+      ],
+      "expected": 874
+    },
+    {
+      "args": [
+        16677
+      ],
+      "expected": 13716
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Per-position formula",
+      "time": "O(log n)",
+      "space": "O(1)",
+      "explanation": "For every decimal position count the numbers up to n that have a 1 there, using the digits before (high), at (cur) and after (low) that position.",
+      "code": "class Solution:\n    def countDigitOne(self, n: int) -> int:\n        total = 0\n        m = 1\n        while m <= n:\n            high, cur, low = n // (m * 10), (n // m) % 10, n % m\n            if cur == 0:\n                total += high * m\n            elif cur == 1:\n                total += high * m + low + 1\n            else:\n                total += (high + 1) * m\n            m *= 10\n        return total\n"
+    },
+    {
+      "name": "Recursion on the leading digit",
+      "time": "O(log n)",
+      "space": "O(log n)",
+      "explanation": "Write n = lead * 10^k + rest. Numbers below lead * 10^k contribute lead full blocks plus the leading-digit ones; the remaining numbers repeat the problem for rest.",
+      "code": "class Solution:\n    def countDigitOne(self, n: int) -> int:\n        if n <= 0:\n            return 0\n        if n < 10:\n            return 1\n        k = len(str(n)) - 1\n        p = 10 ** k\n        lead, rest = divmod(n, p)\n        full = k * 10 ** (k - 1)  # ones in 0 .. 10^k - 1\n        ones_in_front = p if lead > 1 else (rest + 1 if lead == 1 else 0)\n        return lead * full + ones_in_front + self.countDigitOne(rest)\n"
+    }
+  ]
+}

@@ -1,0 +1,324 @@
+{
+  "platform": "LeetCode",
+  "number": 44,
+  "code": "44",
+  "title": "Wildcard Matching",
+  "difficulty": "Hard",
+  "tags": [
+    "dynamic-programming",
+    "greedy",
+    "string",
+    "two-pointers"
+  ],
+  "url": "https://leetcode.com/problems/wildcard-matching/",
+  "style": "solution",
+  "function": "isMatch",
+  "statement": "<p>Decide whether the whole text <code>s</code> matches the pattern <code>p</code>. In the pattern, <code>'?'</code> matches any single character and <code>'*'</code> matches any sequence of characters, including the empty one. Every other character must match itself. The match has to cover all of <code>s</code>, not just a part.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"aa\", p = \"a\"\nOutput: false\nExplanation: The pattern only covers one character.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"aa\", p = \"*\"\nOutput: true</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: s = \"cb\", p = \"?a\"\nOutput: false\nExplanation: '?' matches 'c' but 'a' does not match 'b'.</pre>\n<p><b>Constraints:</b></p>\n<pre>0 &lt;= s.length, p.length &lt;= 2000\ns has only lowercase letters\np has lowercase letters, '?' and '*'</pre>",
+  "hints": [
+    "Define match[i][j] as 'the first i characters of s match the first j characters of p'.",
+    "For '?' or an equal letter: match[i][j] = match[i - 1][j - 1]. For '*': it matches empty (match[i][j - 1]) or swallows one more character (match[i - 1][j]).",
+    "A greedy alternative remembers the position of the last '*' and, on a mismatch, lets that star absorb one more character of s."
+  ],
+  "starter": "class Solution:\n    def isMatch(self, s: str, p: str) -> bool:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "aa",
+        "a"
+      ],
+      "expected": false,
+      "example": true
+    },
+    {
+      "args": [
+        "aa",
+        "*"
+      ],
+      "expected": true,
+      "example": true
+    },
+    {
+      "args": [
+        "cb",
+        "?a"
+      ],
+      "expected": false,
+      "example": true
+    },
+    {
+      "args": [
+        "",
+        ""
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "",
+        "*"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "",
+        "?"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "a",
+        ""
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "abc",
+        "a*c"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "abc",
+        "*?*"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "ab",
+        "*a"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "acdcb",
+        "a*c?b"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "adceb",
+        "*a*b"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "cbbc",
+        "?a"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "cbba",
+        "cb*a"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "bcc",
+        "**?"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "cbbb",
+        "c"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "cabacb",
+        ""
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "bbcca",
+        "?*??"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "bab",
+        ""
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "caccbbc",
+        "*?c*b*??"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "ccaaa",
+        "c?*??"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "ccb",
+        "c??"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "accaabb",
+        "*?"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "cacaaac",
+        "caa*a?"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "",
+        "a***"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "cca",
+        "c*"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "b",
+        "*"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "cb",
+        "??"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "a",
+        "ca"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "ca",
+        "c"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "aacc",
+        "??c"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "bbc",
+        "*bb"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "aacbba",
+        "b?a?"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "ccbacb",
+        "*?ab"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "",
+        "?b"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "ccaab",
+        "*?a?"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "cacbb",
+        "bb??*"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "bcbaca",
+        "*????"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "cbaa",
+        "c??"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "cb",
+        "*?"
+      ],
+      "expected": true
+    }
+  ],
+  "solutions": [
+    {
+      "name": "2D DP",
+      "time": "O(|s| * |p|)",
+      "space": "O(|s| * |p|)",
+      "explanation": "match[i][j] combines the three rules: letters/'?' consume one character of each, '*' either vanishes or consumes one character of s.",
+      "code": "class Solution:\n    def isMatch(self, s: str, p: str) -> bool:\n        m, n = len(s), len(p)\n        dp = [[False] * (n + 1) for _ in range(m + 1)]\n        dp[0][0] = True\n        for j in range(1, n + 1):\n            if p[j - 1] == '*':\n                dp[0][j] = dp[0][j - 1]\n        for i in range(1, m + 1):\n            for j in range(1, n + 1):\n                if p[j - 1] == '*':\n                    dp[i][j] = dp[i][j - 1] or dp[i - 1][j]\n                elif p[j - 1] in ('?', s[i - 1]):\n                    dp[i][j] = dp[i - 1][j - 1]\n        return dp[m][n]\n"
+    },
+    {
+      "name": "Greedy with star backtracking",
+      "time": "O(|s| * |p|) worst, usually linear",
+      "space": "O(1)",
+      "explanation": "Walk both strings. Remember where the last star was and which character of s it had reached; on a mismatch return to it and let it swallow one more character.",
+      "code": "class Solution:\n    def isMatch(self, s: str, p: str) -> bool:\n        i = j = 0\n        star = -1\n        mark = 0\n        while i < len(s):\n            if j < len(p) and (p[j] == '?' or p[j] == s[i]):\n                i += 1\n                j += 1\n            elif j < len(p) and p[j] == '*':\n                star = j\n                mark = i\n                j += 1\n            elif star != -1:\n                j = star + 1\n                mark += 1\n                i = mark\n            else:\n                return False\n        while j < len(p) and p[j] == '*':\n            j += 1\n        return j == len(p)\n"
+    }
+  ]
+}

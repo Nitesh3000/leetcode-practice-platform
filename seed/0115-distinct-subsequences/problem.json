@@ -1,0 +1,272 @@
+{
+  "platform": "LeetCode",
+  "number": 115,
+  "code": "115",
+  "title": "Distinct Subsequences",
+  "difficulty": "Hard",
+  "tags": [
+    "dynamic-programming",
+    "string"
+  ],
+  "url": "https://leetcode.com/problems/distinct-subsequences/",
+  "style": "solution",
+  "function": "numDistinct",
+  "statement": "<p>Given two strings <code>s</code> and <code>t</code>, count in how many different ways <code>t</code> can be formed by deleting some (possibly zero) characters of <code>s</code> without reordering the rest. Two ways are different when they keep different sets of positions of <code>s</code>.</p>\n<p>Return that number.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"rabbbit\", t = \"rabbit\"\nOutput: 3\nExplanation: Keep any two of the three b's: three choices.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"babgbag\", t = \"bag\"\nOutput: 5</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s.length, t.length &lt;= 1000\ns and t consist of English letters\nThe answer fits in a 32-bit signed integer</pre>",
+  "hints": [
+    "Let ways(i, j) be the number of ways the first j characters of t appear in the first i characters of s.",
+    "If s[i - 1] equals t[j - 1] you may either use it (ways(i - 1, j - 1)) or skip it (ways(i - 1, j)); otherwise you can only skip it.",
+    "Base: ways(i, 0) = 1 for every i, because the empty string is made by deleting everything once. Roll the table into one row, going right to left."
+  ],
+  "starter": "class Solution:\n    def numDistinct(self, s: str, t: str) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "rabbbit",
+        "rabbit"
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        "babgbag",
+        "bag"
+      ],
+      "expected": 5,
+      "example": true
+    },
+    {
+      "args": [
+        "",
+        "a"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "a",
+        "a"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "aaa",
+        "a"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "aaa",
+        "aa"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "abc",
+        "abcd"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "aaaa",
+        "aa"
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "abab",
+        "ab"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "ab",
+        "bcb"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "bbbaba",
+        "bab"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "babaab",
+        "bab"
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "",
+        "aba"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "baababaaaa",
+        "bb"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "ab",
+        "aabb"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "abbaabb",
+        "a"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "bcaabcbaa",
+        "cb"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "acabab",
+        "abba"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "abaababa",
+        "aabb"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "bbaaaabbba",
+        "abb"
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        "cbcccacbc",
+        "bab"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "babb",
+        "ca"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "aabb",
+        "a"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "baaba",
+        "baba"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "bccba",
+        "b"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "",
+        "b"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "aaba",
+        "bbaa"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "babbabbab",
+        "a"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "ccbabbbac",
+        "baaa"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "ca",
+        "aaab"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "baaaa",
+        "bb"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "abb",
+        "cbb"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "caab",
+        "aaa"
+      ],
+      "expected": 0
+    }
+  ],
+  "solutions": [
+    {
+      "name": "2D table",
+      "time": "O(|s| * |t|)",
+      "space": "O(|s| * |t|)",
+      "explanation": "dp[i][j] counts the ways to build t[:j] from s[:i], adding the 'use this character' and 'skip it' possibilities.",
+      "code": "class Solution:\n    def numDistinct(self, s: str, t: str) -> int:\n        dp = [[0] * (len(t) + 1) for _ in range(len(s) + 1)]\n        for i in range(len(s) + 1):\n            dp[i][0] = 1\n        for i in range(1, len(s) + 1):\n            for j in range(1, len(t) + 1):\n                dp[i][j] = dp[i - 1][j]\n                if s[i - 1] == t[j - 1]:\n                    dp[i][j] += dp[i - 1][j - 1]\n        return dp[len(s)][len(t)]\n"
+    },
+    {
+      "name": "One row, right to left",
+      "time": "O(|s| * |t|)",
+      "space": "O(|t|)",
+      "explanation": "Walk j from high to low so dp[j - 1] still holds the previous row's value when it is read.",
+      "code": "class Solution:\n    def numDistinct(self, s: str, t: str) -> int:\n        dp = [1] + [0] * len(t)\n        for ch in s:\n            for j in range(len(t), 0, -1):\n                if t[j - 1] == ch:\n                    dp[j] += dp[j - 1]\n        return dp[len(t)]\n"
+    }
+  ]
+}

@@ -50,7 +50,7 @@ const guard = fn => async (...a) => { try { return await fn(...a); } catch (e) {
 /* ------------------------------------------------------------------ router */
 const routes = [
   [/^#\/?$/, viewDash], [/^#\/problems$/, viewList], [/^#\/p\/([a-z0-9-]+)$/, viewProblem],
-  [/^#\/review$/, viewReview], [/^#\/new$/, viewNew], [/^#\/login$/, viewLogin],
+  [/^#\/review$/, viewReview], [/^#\/new$/, viewNew], [/^#\/login$/, viewLogin], [/^#\/account$/, viewAccount],
 ];
 async function route() {
   cleanups.forEach(f => { try { f(); } catch { /* ignore */ } }); cleanups = [];
@@ -60,7 +60,7 @@ async function route() {
   $$("nav a[data-nav]").forEach(a => a.classList.toggle("on", (h === "#/" && a.dataset.nav === "dash") || (h.startsWith("#/problems") || h.startsWith("#/p/")) && a.dataset.nav === "problems" || h.startsWith("#/" + a.dataset.nav)));
   for (const [re, fn] of routes) {
     const m = h.match(re);
-    if (m) { try { await fn(...m.slice(1)); } catch (e) { if (e.message !== "Please sign in") view.innerHTML = `<div class="box err">Something went wrong: ${E(e.message)}</div>`; } refreshBadge(); return; }
+    if (m) { try { await fn(...m.slice(1)); } catch (e) { if (e.message !== "Please sign in") view.innerHTML = `<div class="box err">${/^Not found/.test(e.message) ? "That problem or page does not exist. <a href=\"#/problems\">Browse problems</a>" : "Something went wrong: " + E(e.message)}</div>`; } refreshBadge(); return; }
   }
   view.innerHTML = '<div class="box">Page not found. <a href="#/">Go to the dashboard</a></div>';
 }
@@ -71,7 +71,7 @@ window.addEventListener("hashchange", route);
 
 /* --------------------------------------------------------------- dashboard */
 async function viewDash() {
-  const s = await api("GET", "/api/stats");
+  const [s, next] = await Promise.all([api("GET", "/api/stats"), api("GET", "/api/suggestions").catch(() => [])]);
   const t = s.totals, pct = t.problems ? Math.round(t.solved / t.problems * 100) : 0;
   const diffs = ["Easy", "Medium", "Hard", "Unknown"].filter(d => s.by_difficulty[d]).map(d => {
     const x = s.by_difficulty[d];
@@ -80,25 +80,34 @@ async function viewDash() {
   const first = new Date(s.activity[0].date + "T00:00:00").getDay();
   const lvl = n => n === 0 ? "" : n === 1 ? "l1" : n <= 3 ? "l2" : n <= 6 ? "l3" : "l4";
   const heat = '<i style="visibility:hidden"></i>'.repeat(first) + s.activity.map(a => `<i class="${lvl(a.count)}" title="${a.date}: ${a.count} attempt${a.count === 1 ? "" : "s"}"></i>`).join("");
+  const goal = Number(localStorage.getItem("lc.goal")) || 1, did = s.today.practised;
+  const go = s.resume ? { slug: s.resume.slug, label: "Continue " + s.resume.title } : next.length ? { slug: next[0].slug, label: "Start " + next[0].title } : null;
+  const fresh = !s.recent.length && !t.solved;
   $("#view").innerHTML = `
-    <h1>Dashboard</h1>
+    <div class="row" style="margin-bottom:16px"><h1 style="margin:0">Dashboard</h1><span class="sp"></span>${go ? `<a class="btn primary" href="#/p/${go.slug}">${E(go.label)}</a>` : ""}</div>
+    ${fresh ? `<div class="box intro"><h2>Start here</h2><p>Open a problem, write your solution and run it against the tests. When a test fails, Debug steps through your code and shows your data as it changes. Solved problems come back for review on a schedule.</p><div class="row"><a class="btn primary" href="#/roadmap">Follow the roadmap</a><a class="btn" href="#/problems">Browse all problems</a></div></div>` : ""}
     <div class="grid g4">
       <div class="box"><h2>Solved</h2><div class="stat">${t.solved}<small> / ${t.problems} (${pct}%)</small></div></div>
-      <div class="box"><h2>Streak</h2><div class="stat">${s.streak.current}<small> day${s.streak.current === 1 ? "" : "s"} · best ${s.streak.longest}</small></div></div>
+      <div class="box"><h2>Streak</h2><div class="stat">${s.streak.current}<small> day${s.streak.current === 1 ? "" : "s"} · best ${s.streak.longest}</small></div>
+        <div class="goal"><div class="row small"><span>Today ${did} of ${goal}</span><span class="sp"></span><select id="goalSel" title="Daily goal" aria-label="Daily goal">${[1, 2, 3, 5].map(n => `<option value="${n}" ${n === goal ? "selected" : ""}>${n} a day</option>`).join("")}</select></div><div class="bar"><i style="width:${Math.min(100, did / goal * 100)}%"></i></div>
+        <div class="muted small" style="margin-top:6px">One missed day a week keeps your streak</div></div></div>
       <div class="box"><h2>Reviews due</h2><div class="stat">${s.due_count}</div>${s.due_count ? '<a href="#/review">Start review →</a>' : '<span class="muted small">Nothing due today</span>'}</div>
       <div class="box"><h2>Time practised</h2><div class="stat">${dur(s.time_spent_s)}</div><span class="muted small">${t.attempted} in progress · ${t.todo} not started</span></div>
     </div>
+    ${next.length ? `<div class="box" style="margin-top:14px"><h2>Practice next</h2><table class="list"><tbody>${next.map(n => `<tr><td><a href="#/p/${n.slug}">${E(n.title)}</a></td><td class="diff-${E(n.difficulty)}">${E(n.difficulty)}</td><td class="muted small">${E(n.reason)}</td></tr>`).join("")}</tbody></table></div>` : ""}
     <div class="grid g2" style="margin-top:14px">
       <div class="box"><h2>Last 12 weeks</h2><div class="heat">${heat}</div>
         <h2 style="margin-top:16px">Recent attempts</h2>
-        ${s.recent.length ? `<table class="list"><tbody>${s.recent.map(a => `<tr><td><a href="#/p/${a.slug}">${E(a.title)}</a></td><td class="${a.all_passed ? "st-solved" : "muted"}">${a.passed}/${a.total} passed</td><td class="muted small">${ago(a.ts)}</td></tr>`).join("")}</tbody></table>` : '<div class="muted">No attempts yet. <a href="#/problems">Pick a problem</a>.</div>'}
+        ${s.recent.length ? `<table class="list"><tbody>${s.recent.map(a => `<tr><td><a href="#/p/${a.slug}">${E(a.title)}</a></td><td class="${a.all_passed ? "st-solved" : "muted"}">${a.passed}/${a.total} passed</td><td class="muted small">${ago(a.ts)}</td></tr>`).join("")}</tbody></table>` : '<div class="muted">No attempts yet</div>'}
       </div>
       <div class="box"><h2>By difficulty</h2>${diffs || '<span class="muted">No problems yet.</span>'}
         <h2 style="margin-top:16px">By topic</h2>
         <div>${s.by_tag.slice(0, 24).map(g => `<a class="tag" href="#/problems" data-tag="${E(g.tag)}">${E(g.tag)} ${g.solved}/${g.total}</a>`).join("") || '<span class="muted">No tags yet.</span>'}</div>
       </div>
-    </div>`;
+    </div>
+    <p class="muted small" style="margin-top:14px"><a href="/api/export" download>Download my data (JSON)</a></p>`;
   $$("[data-tag]").forEach(a => a.addEventListener("click", () => sessionStorage.setItem("lc.tag", a.dataset.tag)));
+  $("#goalSel").onchange = e => { localStorage.setItem("lc.goal", e.target.value); viewDash(); };
 }
 
 /* ------------------------------------------------------------ problem list */
@@ -117,12 +126,18 @@ async function viewList() {
       <select id="ft"><option value="">Any topic</option>${tags.map(t => `<option ${t === pre ? "selected" : ""}>${E(t)}</option>`).join("")}</select>
       <select id="fo"><option value="num">Sort: number</option><option value="recent">Sort: recent attempt</option><option value="diff">Sort: difficulty</option></select>
       <select id="fl"><option value="">Any lab week</option><option value="any">Lab problems only</option><option value="star">Lab graded ★ only</option>${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(w => `<option value="w${w}">Lab week ${w}</option>`).join("")}<option value="w0">Lab bonus set</option></select>
-      <label style="display:inline;margin:0"><input type="checkbox" id="ffav"> ★ only</label>
-      <span class="sp"></span><button id="rnd">Random unsolved</button>
+      <label style="display:inline;margin:0"><input type="checkbox" id="ffav"> Favourites only</label>
+      <span class="sp"></span><button id="rnd">Random unsolved</button><button id="fclr" class="ghost">Clear filters</button>
     </div>
     <div class="box" style="padding:4px 8px"><table class="list"><thead><tr><th></th><th>#</th><th>Title</th><th>Platform</th><th>Difficulty</th><th>Topics</th><th>Review</th><th>Last</th></tr></thead><tbody id="rows"></tbody></table></div>`;
   const rank = { Easy: 1, Medium: 2, Hard: 3, Unknown: 4 };
+  const FIDS = ["q", "fs", "fd", "fp", "ft", "fo", "ffav", "fl"];
+  try {
+    const saved = JSON.parse(localStorage.getItem("lc.filters") || "{}");
+    FIDS.forEach(id => { if (id === "ft" && pre) return; const el = $("#" + id), v = saved[id]; if (v === undefined) return; if (el.type === "checkbox") el.checked = !!v; else { el.value = v; if (el.value !== v) el.value = ""; } });
+  } catch { /* ignore a damaged saved value */ }
   const draw = () => {
+    localStorage.setItem("lc.filters", JSON.stringify(Object.fromEntries(FIDS.map(id => [id, $("#" + id).type === "checkbox" ? $("#" + id).checked : $("#" + id).value]))));
     const q = $("#q").value.toLowerCase(), fs = $("#fs").value, fd = $("#fd").value, fp = $("#fp").value, ft = $("#ft").value, fav = $("#ffav").checked, so = $("#fo").value, fl = $("#fl").value;
     const labOk = p => !fl || (p.lab && (fl === "any" || (fl === "star" ? p.lab.star : "w" + p.lab.week === fl)));
     let rows = all.filter(p => (!q || (p.title + " " + p.pid).toLowerCase().includes(q)) && (!fs || p.status === fs) && (!fd || p.difficulty === fd) && (!fp || p.platform === fp) && (!ft || p.tags.includes(ft)) && (!fav || p.favorite) && labOk(p));
@@ -132,7 +147,8 @@ async function viewList() {
       <td>${p.tags.slice(0, 3).map(t => `<span class="tag">${E(t)}</span>`).join("")}</td><td class="muted small">${p.due ? (p.due <= today() ? '<b class="err">due</b>' : p.due) : ""}</td><td class="muted small">${ago(p.last_attempt_at)}</td></tr>`).join("") || '<tr><td colspan="8" class="muted">No problems match.</td></tr>';
   };
   ["q", "fs", "fd", "fp", "ft", "fo", "ffav", "fl"].forEach(id => $("#" + id).addEventListener("input", draw));
-  $("#rnd").onclick = () => { const c = all.filter(p => p.status !== "solved" && p.has_tests); if (c.length) location.hash = "#/p/" + c[Math.floor(Math.random() * c.length)].slug; else toast("Nothing unsolved left!", "ok"); };
+  $("#fclr").onclick = () => { FIDS.forEach(id => { const el = $("#" + id); if (el.type === "checkbox") el.checked = false; else el.value = id === "fo" ? "num" : ""; }); draw(); };
+  $("#rnd").onclick = () => { const c = all.filter(p => p.status !== "solved" && p.has_tests); if (c.length) location.hash = "#/p/" + c[Math.floor(Math.random() * c.length)].slug; else toast("Nothing unsolved is left", "ok"); };
   draw();
 }
 
@@ -157,8 +173,8 @@ async function viewProblem(slug) {
       <div class="editorbox">
         <div class="toolbar">
           <button class="primary" id="bRun" title="Run all tests (Ctrl+Enter)">▶ Run all</button>
-          <button id="bDbg" title="Debug the first failing/selected test">🐞 Debug</button>
-          <button id="bReset" class="ghost">Reset to starter</button>
+          <button id="bDbg" title="Debug the first failing/selected test">Debug</button>
+          <button id="bReset" class="ghost">Reset to starter</button><span class="fsz" role="group" aria-label="Editor text size"><button class="ghost small" id="fsDn" title="Smaller text" aria-label="Smaller text">A-</button><button class="ghost small" id="fsUp" title="Larger text" aria-label="Larger text">A+</button></span>
           <span class="sp"></span><span id="mockbar" class="tag" hidden></span><button id="mockEnd" class="small danger" hidden>End interview</button><span class="muted small" id="saveSt">saved</span><span class="muted small mono" id="timer">0:00</span>
         </div>
         <div id="ed" style="flex:1;min-height:0;display:flex;flex-direction:column"></div>
@@ -179,6 +195,10 @@ async function viewProblem(slug) {
     },
   });
   cm.getWrapperElement().style.flex = "1"; cm.getWrapperElement().style.minHeight = "0";
+  const setFs = n => { n = Math.max(11, Math.min(22, n)); localStorage.setItem("lc.fs", n); cm.getWrapperElement().style.fontSize = n + "px"; cm.refresh(); };
+  setFs(Number(localStorage.getItem("lc.fs")) || 14);
+  $("#fsDn").onclick = () => setFs((Number(localStorage.getItem("lc.fs")) || 14) - 1);
+  $("#fsUp").onclick = () => setFs((Number(localStorage.getItem("lc.fs")) || 14) + 1);
   setTimeout(() => cm.refresh(), 30);
   const save = async () => { clearTimeout(saveT); if (!dirty) return; await api("PUT", `/api/problems/${slug}/code`, { code: cm.getValue() }); dirty = false; $("#saveSt").textContent = "saved"; };
   cm.on("change", () => { dirty = true; $("#saveSt").textContent = "unsaved…"; clearTimeout(saveT); saveT = setTimeout(guard(save), 1500); if (D) { D.stale = true; if (D.ctl) D.ctl.setStale(true); } });
@@ -192,10 +212,11 @@ async function viewProblem(slug) {
 
   /* ---- mock interview */
   const mock = mockFor(slug);
+  if (!mock && mockRunning()) $$("#ltabs [data-t=hints], #ltabs [data-t=sol]").forEach(b => (b.style.display = "none"));  // a mock is on: no peeking at other problems either
   if (mock) {
     $$("#ltabs [data-t=hints], #ltabs [data-t=sol]").forEach(b => (b.style.display = "none"));
     $("#mockbar").hidden = false; $("#mockEnd").hidden = false;
-    const mt = setInterval(() => { const left = Math.max(0, Math.round((mock.end - Date.now()) / 1000)); $("#mockbar").textContent = "⏱ " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"); if (left <= 0) { clearInterval(mt); toast("Time is up! Wrap up and state your complexity.", "bad"); } }, 500);
+    const mt = setInterval(() => { const left = Math.max(0, Math.round((mock.end - Date.now()) / 1000)); $("#mockbar").textContent = "Time left " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"); if (left <= 0) { clearInterval(mt); toast("Time is up! Wrap up and state your complexity.", "bad"); } }, 500);
     onCleanup(() => clearInterval(mt));
     $("#mockEnd").onclick = () => {
       const passed = lastResult && lastResult.verdict === "Accepted";
@@ -271,7 +292,7 @@ async function viewProblem(slug) {
   const sqlBrief = txt => { const n = [...String(txt || "").matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?["`]?(\w+)/gi)].map(m => m[1]); return n.length ? "tables: " + n.join(", ") : brief(txt); };
   function drawTests() {
     const row = (t, custom) => `<div class="case" data-id="${t.id}"><div class="hd"><span class="${custom ? "tag" : "plat"}">${custom ? "custom" : t.example ? "example" : "hidden"}</span><span class="mono small sp" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${E(style === "sql" ? sqlBrief(custom ? t.args_text : t.input_text) : brief(custom ? t.args_text : t.input_text))}${(custom ? t.expected_text : t.expected_text) ? ` <span class="muted">→ ${E(brief(custom ? t.expected_text : t.expected_text))}</span>` : t.check || t.check_text ? ` <span class="muted">check: ${E(t.check || t.check_text)}</span>` : ""}</span>
-      <button class="small" data-run="${t.id}">▶ Run</button><button class="small" data-dbg="${t.id}">🐞 Debug</button>${custom ? `<button class="small danger" data-del="${t.db_id}">✕</button>` : ""}</div></div>`;
+      <button class="small" data-run="${t.id}">▶ Run</button><button class="small" data-dbg="${t.id}">Debug</button>${custom ? `<button class="small danger" data-del="${t.db_id}">✕</button>` : ""}</div></div>`;
     $("#bpane").innerHTML = `
       ${P.official_tests.length ? "" : '<div class="muted" style="margin-bottom:8px">This problem has no built-in tests. Add your own below.</div>'}
       ${P.official_tests.map(t => row(t, false)).join("")}${P.custom_tests.map(t => row(t, true)).join("")}
@@ -279,7 +300,7 @@ async function viewProblem(slug) {
       <label>Input</label><textarea id="tIn" rows="${style === "stdin" ? 4 : style === "sql" ? 6 : 3}" placeholder="${E(inputHelp)}"></textarea>
       <label>${expHelp}${style === "stdin" || style === "design" || style === "sql" ? "" : " (leave blank if you use a check)"}</label><textarea id="tExp" rows="${style === "stdin" ? 3 : 1}"></textarea>
       ${style === "stdin" || style === "design" || style === "sql" ? "" : '<label>Check expression (optional, advanced: e.g. nums[:result] == [1, 2])</label><input id="tChk" style="width:100%" class="mono">'}
-      <div class="row" style="margin-top:10px"><button id="tAdd">Add test</button><button class="primary" id="tDbg">🐞 Debug this input</button><span class="muted small">${style === "sql" ? "Debug shows the rows after every part of your query, with animations." : "Debug shows every step, with pictures of your data."}</span></div>`;
+      <div class="row" style="margin-top:10px"><button id="tAdd">Add test</button><button class="primary" id="tDbg">Debug this input</button><span class="muted small">${style === "sql" ? "Debug shows the rows after every part of your query, with animations." : "Debug shows every step, with pictures of your data."}</span></div>`;
     $$("#bpane [data-run]").forEach(b => b.onclick = e => { e.stopPropagation(); runAll([b.dataset.run]); });
     $$("#bpane [data-dbg]").forEach(b => b.onclick = e => { e.stopPropagation(); startDebug({ test_id: b.dataset.dbg }); });
     $$("#bpane [data-del]").forEach(b => b.onclick = guard(async e => { e.stopPropagation(); await api("DELETE", `/api/custom-tests/${b.dataset.del}`); P.custom_tests = P.custom_tests.filter(t => t.db_id != b.dataset.del); drawTests(); }));
@@ -294,7 +315,7 @@ async function viewProblem(slug) {
     const head = `<div class="verdict ${cls}">${E(r.verdict)}${r.case ? ` <span class="muted">· failed on test ${r.case} of ${r.total}</span>` : ""}<div class="small muted" style="font-weight:400">${r.passed}/${r.total} passed · total runtime ${r.runtime_ms} ms${r.subset ? " · (partial run, not recorded)" : ""}</div></div>`;
     return head + r.results.map((c, k) => {
       const open = c.status !== "pass" && !r.results.slice(0, k).some(x => x.status !== "pass") ? " open" : "";
-      return `<div class="case${open}"><div class="hd"><span class="dot ${c.status}"></span><b>Test ${k + 1}</b><span class="plat">${c.label === "custom" ? "custom" : c.example ? "example" : "hidden"}</span><span class="muted small">${c.status}${c.ms ? " · " + c.ms + " ms" : ""}</span><span class="sp"></span>${c.id ? `<button class="small" data-dbg2="${c.id}">🐞 Debug</button>` : ""}</div>
+      return `<div class="case${open}"><div class="hd"><span class="dot ${c.status}"></span><b>Test ${k + 1}</b><span class="plat">${c.label === "custom" ? "custom" : c.example ? "example" : "hidden"}</span><span class="muted small">${c.status}${c.ms ? " · " + c.ms + " ms" : ""}</span><span class="sp"></span>${c.id ? `<button class="small" data-dbg2="${c.id}">Debug</button>` : ""}</div>
         <div class="bd"><div class="lbl">Input</div><pre>${E(c.input_text)}</pre>
         ${c.error ? `<div class="lbl">Error</div><pre class="err">${E(c.error)}</pre>` : ""}
         ${c.got != null ? `<div class="lbl">Your output</div><pre>${E(c.got)}</pre>` : ""}
@@ -304,7 +325,7 @@ async function viewProblem(slug) {
     }).join("");
   }
   function drawResult() {
-    $("#bpane").innerHTML = lastResult ? renderResultsHtml(lastResult) : '<div class="muted">Run your code to see results here. Ctrl+Enter runs everything.</div>';
+    $("#bpane").innerHTML = lastResult ? renderResultsHtml(lastResult) : '<div class="muted">Run your code to see results here. <kbd>Ctrl</kbd> <kbd>Enter</kbd> runs every test.</div>';
     $$("#bpane .case > .hd").forEach(h => h.onclick = e => { if (!e.target.closest("button")) h.parentElement.classList.toggle("open"); });
     $$("#bpane [data-dbg2]").forEach(b => b.onclick = e => { e.stopPropagation(); startDebug({ test_id: b.dataset.dbg2 }); });
   }
@@ -319,7 +340,7 @@ async function viewProblem(slug) {
       const r = await api("POST", `/api/problems/${slug}/run`, { code: cm.getValue(), only, session_s: Math.round((Date.now() - session0) / 1000) });
       lastResult = r; if (r.progress) { P.progress = r.progress; P.review = r.review; }
       if (r.fatal) markErr(r.fatal.eline); else { const bad = r.results.find(c => c.eline); if (bad) markErr(bad.eline); }
-      if (r.newly_solved) toast("Solved! 🎉 First review is scheduled for tomorrow.", "ok");
+      if (r.newly_solved) toast("Solved. Your first review is scheduled for tomorrow.", "ok");
       drawResult(); if (ltab === "desc") setLeft("desc");
       P.attempts = (await api("GET", `/api/problems/${slug}`)).attempts;
     } finally { $("#bRun").disabled = false; }
@@ -338,7 +359,7 @@ async function viewProblem(slug) {
       <div class="row">
         <button id="dReset" title="Back to start (Home)">⟲</button><button id="dPrev" title="Step back (←)">◀ Back</button>
         <button id="dNext" class="primary" title="Step into / next (→ or F11)">Next ▶</button><button id="dOver" title="Step over (F10)">Over ⤼</button><button id="dOut" title="Step out (Shift+F11)">Out ⤴</button>
-        <button id="dCont" title="Continue to next breakpoint (F8)">⏭ Continue</button><button id="dEnd" title="Run to the end (End)">⏩ End</button>
+        <button id="dCont" title="Continue to next breakpoint (F8)">⏭ Continue</button><button id="dEnd" title="Run to the end (End)">End</button>
         <button id="dPlay" title="Play (Space)">▶ Play</button>
         <select id="dSpeed" title="Play speed"><option value="1200">slow</option><option value="600" selected>normal</option><option value="250">fast</option><option value="80">very fast</option></select>
         <span class="sp"></span><button id="dFocus" title="Give the debugger more room">⤢ Wide</button><span class="seg" id="vizSeg"><button data-m="cells">Cells</button><button data-m="bars">Bars</button></span><span class="muted small" id="dInfo"></span>
@@ -355,7 +376,7 @@ async function viewProblem(slug) {
       if (D.stale) D.ctl.setStale(true);
       return;
     }
-    if (!D) { $("#bpane").innerHTML = '<div class="muted">Pick <b>🐞 Debug</b> on any test case (or press the Debug button above the editor). You will see every step of your code and a live picture of your data: trees, linked lists, DP tables, grids, strings, stacks, graphs and recursion.<br><br>Click a line number in the editor to set a breakpoint.</div>'; return; }
+    if (!D) { $("#bpane").innerHTML = '<div class="muted">Pick <b>Debug</b> on any test case (or press the Debug button above the editor). You will see every step of your code and a live picture of your data: trees, linked lists, DP tables, grids, strings, stacks, graphs and recursion.<br><br>Click a line number in the editor to set a breakpoint.</div>'; return; }
     $("#bpane").innerHTML = dbgBody;
     $("#dReset").onclick = () => go(0); $("#dPrev").onclick = () => go(D.i - 1); $("#dNext").onclick = () => go(D.i + 1);
     $("#dOver").onclick = stepOver; $("#dOut").onclick = stepOut; $("#dCont").onclick = cont; $("#dEnd").onclick = () => { stop(); go(D.steps.length - 1); }; $("#dPlay").onclick = togglePlay;
@@ -389,7 +410,7 @@ async function viewProblem(slug) {
   function togglePlay() {
     if (!D) return; if (playTimer) return stop();
     if (D.i >= last()) D.i = 0;
-    $("#dPlay").textContent = "⏸ Pause";
+    $("#dPlay").textContent = "Pause";
     playTimer = setInterval(() => { if (D.i >= last() || (bps.has(D.steps[D.i].ln) && D.playedOnce && D.steps[D.i].e !== "return")) { stop(); return; } D.playedOnce = true; go(D.i + 1); }, +$("#dSpeed").value);
     $("#dSpeed").onchange = () => { if (playTimer) { stop(); togglePlay(); } };
   }
@@ -448,7 +469,7 @@ async function viewReview() {
   const upcoming = all.filter(p => p.due && p.due > today() && p.status === "solved").sort((a, b) => a.due.localeCompare(b.due));
   $("#view").innerHTML = `<h1>Review</h1>
     <p class="muted">These are problems you solved before. Try to re-solve each one (or at least explain the idea), then rate how it went. The next review is scheduled for you.</p>
-    <div id="cards">${due.map(card).join("") || '<div class="box">🎉 Nothing due today. Come back tomorrow, or <a href="#/problems">solve something new</a>.</div>'}</div>
+    <div id="cards">${due.map(card).join("") || '<div class="box">Nothing is due today. Come back tomorrow, or <a href="#/problems">solve something new</a>.</div>'}</div>
     ${upcoming.length ? `<h2 style="margin-top:22px;color:var(--muted)">COMING UP</h2><div class="box"><table class="list"><tbody>${upcoming.slice(0, 15).map(p => `<tr><td><a href="#/p/${p.slug}">${E(p.title)}</a></td><td class="muted">${p.due}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
   function card(p) {
     return `<div class="box" style="margin-bottom:10px" data-slug="${p.slug}"><div class="row"><b><a href="#/p/${p.slug}">${E(p.pid)}. ${E(p.title)}</a></b><span class="diff-${p.difficulty}">${p.difficulty}</span>${p.tags.slice(0, 3).map(t => `<span class="tag">${E(t)}</span>`).join("")}<span class="sp"></span><span class="muted small">due ${p.due} · reviewed ${p.reps}×</span></div>
@@ -457,8 +478,7 @@ async function viewReview() {
   }
   $$("[data-rate]").forEach(b => b.onclick = guard(async () => {
     const box = b.closest("[data-slug]"); const r = await api("POST", `/api/problems/${box.dataset.slug}/review`, { rating: b.dataset.rate });
-    toast(`Next review in ${r.review.interval_days} day${r.review.interval_days == 1 ? "" : "s"} (${r.review.due})`, "ok"); box.remove(); refreshBadge();
-    if (!$("#cards").children.length) $("#cards").innerHTML = '<div class="box">🎉 All done for today.</div>';
+    toast(`Next review in ${r.review.interval_days} day${r.review.interval_days == 1 ? "" : "s"} (${r.review.due})`, "ok"); refreshBadge(); await viewReview();  // re-render so "Coming up" shows the problem just rated
   }));
 }
 
@@ -508,7 +528,7 @@ async function viewRoadmap() {
     <div class="grid g3" style="margin-bottom:14px">
       <div class="box"><h2>Overall</h2><div class="stat">${lab.filter(done).length}<small> / ${lab.length}</small></div><div class="bar"><i style="width:${lab.filter(done).length / lab.length * 100}%"></i></div></div>
       <div class="box"><h2>★ Graded problems</h2><div class="stat">${sd}<small> / ${star.length}</small></div><div class="bar"><i style="width:${star.length ? sd / star.length * 100 : 0}%"></i></div></div>
-      <div class="box"><h2>Up next</h2>${next ? `<a href="#/p/${next.slug}"><b>${E(next.title)}</b></a> <span class="muted small">week ${next.lab.week || "bonus"}${next.lab.star ? " ★" : ""}</span>` : '<span class="muted">All done!</span>'}</div>
+      <div class="box"><h2>Up next</h2>${next ? `<a href="#/p/${next.slug}"><b>${E(next.title)}</b></a> <span class="muted small">week ${next.lab.week || "bonus"}${next.lab.star ? " ★" : ""}</span>` : '<span class="muted">All done</span>'}</div>
     </div>
     ${weeks.map(w => {
       const ps = lab.filter(p => p.lab.week === w).sort((a, b) => b.lab.star - a.lab.star || a.title.localeCompare(b.title));
@@ -572,6 +592,7 @@ async function viewMock() {
     location.hash = "#/p/" + p.slug;
   };
 }
+function mockRunning() { try { const m = JSON.parse(sessionStorage.getItem("lc.mock") || "null"); return !!(m && Date.now() < m.end); } catch (e) { return false; } }
 function mockFor(slug) { const m = JSON.parse(sessionStorage.getItem("lc.mock") || "null"); return m && m.slug === slug ? m : null; }
 
 /* ------------------------------------------------------------------- login */
@@ -581,15 +602,53 @@ async function viewLogin() {
   $("#view").innerHTML = `<div class="box" style="max-width:380px;margin:40px auto"><h1>Sign in</h1>
     <label>Username</label><input id="lUser" style="width:100%" autocomplete="username"><label>Password</label><input id="lPass" type="password" style="width:100%" autocomplete="current-password">
     <div class="row" style="margin-top:12px"><button class="primary" id="lIn">Sign in</button><button id="lUp">Create account</button></div><div class="err small" id="lErr" style="margin-top:8px"></div></div>`;
-  const go = path => async () => { try { await api("POST", path, { username: $("#lUser").value, password: $("#lPass").value }); location.hash = "#/"; location.reload(); } catch (e) { $("#lErr").textContent = e.message; } };
+  const go = path => async () => { if (!$("#lUser").value.trim() || !$("#lPass").value) { $("#lErr").textContent = "Enter your username and password."; return; } try { await api("POST", path, { username: $("#lUser").value, password: $("#lPass").value }); location.hash = "#/"; location.reload(); } catch (e) { $("#lErr").textContent = e.message; } };
   $("#lIn").onclick = go("/api/login"); $("#lUp").onclick = go("/api/register");
-  $("#lPass").addEventListener("keydown", e => { if (e.key === "Enter") go("/api/login")(); });
+  ["#lUser", "#lPass"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") go("/api/login")(); }));
+}
+
+/* ----------------------------------------------------------------- account */
+async function viewAccount() {
+  const me = await fetch("/api/me").then(r => r.json()).catch(() => ({}));
+  if (!me.auth || !me.user) { location.hash = me.auth ? "#/login" : "#/"; return; }
+  $("#view").innerHTML = `<h1>Account</h1><p class="muted">Signed in as <b>${E(me.user.name)}</b>.</p>
+    <p><a href="/api/export" download>Download my data (JSON)</a> <span class="muted small">progress, notes, attempts, reviews</span></p>
+    <div class="grid g2">
+      <div class="box"><h2>Change password</h2>
+        <label>Current password</label><input id="aCur" type="password" style="width:100%" autocomplete="current-password">
+        <label>New password <span class="muted small">(8 or more characters)</span></label><input id="aNew" type="password" style="width:100%" autocomplete="new-password">
+        <label>New password again</label><input id="aNew2" type="password" style="width:100%" autocomplete="new-password">
+        <div class="row" style="margin-top:12px"><button class="primary" id="aSave">Change password</button></div>
+        <div class="small" id="aMsg" style="margin-top:8px"></div>
+        <p class="muted small">Changing your password signs you out everywhere else.</p></div>
+      <div class="box"><h2>Delete account</h2>
+        <p class="muted small">Permanently deletes your account and all your progress, notes, saved code and attempts. This cannot be undone.</p>
+        <label>Type your password to confirm</label><input id="dPass" type="password" style="width:100%" autocomplete="current-password">
+        <div class="row" style="margin-top:12px"><button id="dGo" style="color:#c0392b">Delete my account</button></div>
+        <div class="err small" id="dErr" style="margin-top:8px"></div></div>
+    </div>`;
+  const msg = (t, bad) => { const m = $("#aMsg"); m.textContent = t; m.className = "small " + (bad ? "err" : "st-solved"); };
+  $("#aSave").onclick = async () => {
+    if ($("#aNew").value !== $("#aNew2").value) return msg("The two new passwords don't match.", true);
+    try { await api("POST", "/api/account/password", { current: $("#aCur").value, new: $("#aNew").value }); msg("Password changed.");
+      $("#aCur").value = $("#aNew").value = $("#aNew2").value = ""; } catch (e) { msg(e.message, true); }
+  };
+  $("#dGo").onclick = async () => {
+    if (!$("#dPass").value) { $("#dErr").textContent = "Enter your password first."; return; }
+    if (!confirm("Delete your account and all its data? This cannot be undone.")) return;
+    try { await api("POST", "/api/account/delete", { password: $("#dPass").value }); location.hash = "#/login"; location.reload(); }
+    catch (e) { $("#dErr").textContent = e.message; }
+  };
 }
 
 window.addEventListener("DOMContentLoaded", async () => {
   const me = await fetch("/api/me").then(r => r.json()).catch(() => ({}));
   HOSTED = !!me.hosted;
+  document.body.classList.toggle("signed-out", !!me.auth && !me.user);
+  const tb = $("#themeBtn"), paintTheme = () => { const t = document.documentElement.dataset.theme; tb.textContent = t === "light" ? "Dark mode" : "Light mode"; tb.title = "Switch to " + (t === "light" ? "dark" : "light") + " mode"; };
+  tb.onclick = () => { const t = document.documentElement.dataset.theme === "light" ? "dark" : "light"; document.documentElement.dataset.theme = t; localStorage.setItem("lc.theme", t); paintTheme(); window.dispatchEvent(new Event("themechange")); };
+  paintTheme();
   if (HOSTED) { const nl = document.querySelector('#nav a[href="#/new"]'); if (nl) nl.remove(); if (me.user) PyRun.warm(); }
-  if (me.auth && me.user) { const n = $("#nav"); const s = document.createElement("span"); s.className = "sp"; n.appendChild(s); const u = document.createElement("a"); u.href = "#"; u.textContent = `${me.user.name} · sign out`; u.onclick = async e => { e.preventDefault(); await api("POST", "/api/logout", {}); location.hash = "#/login"; location.reload(); }; n.appendChild(u); }
+  if (me.auth && me.user) { const n = $("#nav"); const u = document.createElement("a"); u.href = "#/account"; u.textContent = me.user.name; n.appendChild(u); const o = document.createElement("a"); o.href = "#"; o.textContent = "sign out"; o.onclick = async e => { e.preventDefault(); await api("POST", "/api/logout", {}); location.hash = "#/login"; location.reload(); }; n.appendChild(o); }
   route();
 });

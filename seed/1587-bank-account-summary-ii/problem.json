@@ -1,0 +1,222 @@
+{
+  "platform": "LeetCode",
+  "number": 1587,
+  "code": "1587",
+  "title": "Bank Account Summary II",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "join",
+    "having"
+  ],
+  "url": "https://leetcode.com/problems/bank-account-summary-ii/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>A bank has account holders in <code>Users</code> and money movements in <code>Transactions</code> (positive amounts are deposits, negative amounts are withdrawals). An account's <b>balance</b> is the sum of all its amounts; accounts with no transactions have balance 0.</p><p>Return the <code>name</code> and <code>balance</code> of every account whose balance is <b>strictly greater than 10000</b>. Any order.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Users</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>account</code></td><td>integer (primary key)</td></tr><tr><td><code>name</code></td><td>text</td></tr></tbody></table>\n<p><b>Table <code>Transactions</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>trans_id</code></td><td>integer (primary key)</td></tr><tr><td><code>account</code></td><td>integer</td></tr><tr><td><code>amount</code></td><td>integer</td></tr><tr><td><code>transacted_on</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Users</code></p><table class=\"ex\"><thead><tr><th>account</th><th>name</th></tr></thead><tbody><tr><td>900001</td><td>Alice</td></tr><tr><td>900002</td><td>Bob</td></tr><tr><td>900003</td><td>Charlie</td></tr></tbody></table>\n<p>Input: <code>Transactions</code></p><table class=\"ex\"><thead><tr><th>trans_id</th><th>account</th><th>amount</th><th>transacted_on</th></tr></thead><tbody><tr><td>1</td><td>900001</td><td>7000</td><td>2024-08-01</td></tr><tr><td>2</td><td>900001</td><td>7000</td><td>2024-09-01</td></tr><tr><td>3</td><td>900001</td><td>-3000</td><td>2024-09-02</td></tr><tr><td>4</td><td>900002</td><td>1000</td><td>2024-09-12</td></tr><tr><td>5</td><td>900003</td><td>6000</td><td>2024-08-07</td></tr><tr><td>6</td><td>900003</td><td>6000</td><td>2024-09-07</td></tr><tr><td>7</td><td>900003</td><td>-4000</td><td>2024-09-11</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>name</th><th>balance</th></tr></thead><tbody><tr><td>Alice</td><td>11000</td></tr></tbody></table>",
+  "hints": [
+    "Group the transactions by account and sum the amounts.",
+    "Filter the groups with HAVING.",
+    "Join to Users for the name."
+  ],
+  "starter": "-- Holders whose balance is above 10000\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Users (account INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Transactions (trans_id INTEGER PRIMARY KEY, account INTEGER, amount INTEGER, transacted_on TEXT);\nINSERT INTO Users VALUES\n  (900001, 'Alice'),\n  (900002, 'Bob'),\n  (900003, 'Charlie');\nINSERT INTO Transactions VALUES\n  (1, 900001, 7000, '2024-08-01'),\n  (2, 900001, 7000, '2024-09-01'),\n  (3, 900001, -3000, '2024-09-02'),\n  (4, 900002, 1000, '2024-09-12'),\n  (5, 900003, 6000, '2024-08-07'),\n  (6, 900003, 6000, '2024-09-07'),\n  (7, 900003, -4000, '2024-09-11');\n",
+      "expected": {
+        "columns": [
+          "name",
+          "balance"
+        ],
+        "rows": [
+          [
+            "Alice",
+            11000
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Users (account INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Transactions (trans_id INTEGER PRIMARY KEY, account INTEGER, amount INTEGER, transacted_on TEXT);\n",
+      "expected": {
+        "columns": [
+          "name",
+          "balance"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (account INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Transactions (trans_id INTEGER PRIMARY KEY, account INTEGER, amount INTEGER, transacted_on TEXT);\nINSERT INTO Users VALUES\n  (1, 'A');\nINSERT INTO Transactions VALUES\n  (1, 1, 10000, '2024-01-01');\n",
+      "expected": {
+        "columns": [
+          "name",
+          "balance"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (account INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Transactions (trans_id INTEGER PRIMARY KEY, account INTEGER, amount INTEGER, transacted_on TEXT);\nINSERT INTO Users VALUES\n  (1, 'A');\nINSERT INTO Transactions VALUES\n  (1, 1, 10001, '2024-01-01');\n",
+      "expected": {
+        "columns": [
+          "name",
+          "balance"
+        ],
+        "rows": [
+          [
+            "A",
+            10001
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (account INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Transactions (trans_id INTEGER PRIMARY KEY, account INTEGER, amount INTEGER, transacted_on TEXT);\nINSERT INTO Users VALUES\n  (101, 'Ben'),\n  (102, 'Cara');\nINSERT INTO Transactions VALUES\n  (1, 101, 541, '2024-04-01'),\n  (2, 102, -368, '2024-04-02'),\n  (3, 102, -1442, '2024-04-03'),\n  (4, 102, 3411, '2024-04-04'),\n  (5, 101, -1358, '2024-04-05'),\n  (6, 101, 6339, '2024-04-06'),\n  (7, 101, 4358, '2024-04-07'),\n  (8, 101, 5243, '2024-04-08'),\n  (9, 102, 5297, '2024-04-09'),\n  (10, 101, 4777, '2024-04-10'),\n  (11, 101, 4097, '2024-04-11'),\n  (12, 102, 3149, '2024-04-12');\n",
+      "expected": {
+        "columns": [
+          "name",
+          "balance"
+        ],
+        "rows": [
+          [
+            "Ben",
+            23997
+          ],
+          [
+            "Cara",
+            10047
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (account INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Transactions (trans_id INTEGER PRIMARY KEY, account INTEGER, amount INTEGER, transacted_on TEXT);\nINSERT INTO Users VALUES\n  (101, 'Ben'),\n  (102, 'Cara'),\n  (103, 'Dev'),\n  (104, 'Eli'),\n  (105, 'Fay');\nINSERT INTO Transactions VALUES\n  (1, 101, -657, '2024-04-01'),\n  (2, 101, -2581, '2024-04-02'),\n  (3, 105, 3845, '2024-04-03'),\n  (4, 103, -1608, '2024-04-04');\n",
+      "expected": {
+        "columns": [
+          "name",
+          "balance"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (account INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Transactions (trans_id INTEGER PRIMARY KEY, account INTEGER, amount INTEGER, transacted_on TEXT);\nINSERT INTO Users VALUES\n  (101, 'Ben'),\n  (102, 'Cara'),\n  (103, 'Dev');\nINSERT INTO Transactions VALUES\n  (1, 101, 3085, '2024-04-01'),\n  (2, 101, 283, '2024-04-02'),\n  (3, 101, 2785, '2024-04-03'),\n  (4, 101, 904, '2024-04-04'),\n  (5, 103, 2811, '2024-04-05'),\n  (6, 103, 397, '2024-04-06'),\n  (7, 102, -1533, '2024-04-07'),\n  (8, 101, 3062, '2024-04-08');\n",
+      "expected": {
+        "columns": [
+          "name",
+          "balance"
+        ],
+        "rows": [
+          [
+            "Ben",
+            10119
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (account INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Transactions (trans_id INTEGER PRIMARY KEY, account INTEGER, amount INTEGER, transacted_on TEXT);\nINSERT INTO Users VALUES\n  (101, 'Ben'),\n  (102, 'Cara'),\n  (103, 'Dev'),\n  (104, 'Eli'),\n  (105, 'Fay');\nINSERT INTO Transactions VALUES\n  (1, 101, -652, '2024-04-01'),\n  (2, 102, -2987, '2024-04-02'),\n  (3, 102, 678, '2024-04-03'),\n  (4, 104, -913, '2024-04-04'),\n  (5, 104, 5072, '2024-04-05'),\n  (6, 104, -2322, '2024-04-06'),\n  (7, 102, -2344, '2024-04-07');\n",
+      "expected": {
+        "columns": [
+          "name",
+          "balance"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (account INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Transactions (trans_id INTEGER PRIMARY KEY, account INTEGER, amount INTEGER, transacted_on TEXT);\nINSERT INTO Users VALUES\n  (101, 'Ben'),\n  (102, 'Cara'),\n  (103, 'Dev');\nINSERT INTO Transactions VALUES\n  (1, 101, -2985, '2024-04-01'),\n  (2, 101, -1034, '2024-04-02'),\n  (3, 102, 135, '2024-04-03'),\n  (4, 103, 3639, '2024-04-04'),\n  (5, 103, 6144, '2024-04-05'),\n  (6, 102, -2130, '2024-04-06'),\n  (7, 101, 1986, '2024-04-07');\n",
+      "expected": {
+        "columns": [
+          "name",
+          "balance"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (account INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Transactions (trans_id INTEGER PRIMARY KEY, account INTEGER, amount INTEGER, transacted_on TEXT);\nINSERT INTO Users VALUES\n  (101, 'Ben'),\n  (102, 'Cara'),\n  (103, 'Dev'),\n  (104, 'Eli'),\n  (105, 'Fay');\nINSERT INTO Transactions VALUES\n  (1, 101, 2931, '2024-04-01'),\n  (2, 101, 6588, '2024-04-02'),\n  (3, 101, 2730, '2024-04-03'),\n  (4, 103, 4378, '2024-04-04'),\n  (5, 103, 190, '2024-04-05'),\n  (6, 105, 1886, '2024-04-06'),\n  (7, 102, -1665, '2024-04-07');\n",
+      "expected": {
+        "columns": [
+          "name",
+          "balance"
+        ],
+        "rows": [
+          [
+            "Ben",
+            12249
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (account INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Transactions (trans_id INTEGER PRIMARY KEY, account INTEGER, amount INTEGER, transacted_on TEXT);\nINSERT INTO Users VALUES\n  (101, 'Ben'),\n  (102, 'Cara');\n",
+      "expected": {
+        "columns": [
+          "name",
+          "balance"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (account INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Transactions (trans_id INTEGER PRIMARY KEY, account INTEGER, amount INTEGER, transacted_on TEXT);\nINSERT INTO Users VALUES\n  (101, 'Ben'),\n  (102, 'Cara'),\n  (103, 'Dev'),\n  (104, 'Eli');\nINSERT INTO Transactions VALUES\n  (1, 104, 3436, '2024-04-01'),\n  (2, 101, 3831, '2024-04-02'),\n  (3, 103, 6262, '2024-04-03'),\n  (4, 101, 978, '2024-04-04'),\n  (5, 103, -936, '2024-04-05'),\n  (6, 103, 4418, '2024-04-06'),\n  (7, 103, 1468, '2024-04-07'),\n  (8, 104, 3749, '2024-04-08'),\n  (9, 102, 4968, '2024-04-09'),\n  (10, 102, 5900, '2024-04-10'),\n  (11, 103, -118, '2024-04-11'),\n  (12, 101, -1259, '2024-04-12');\n",
+      "expected": {
+        "columns": [
+          "name",
+          "balance"
+        ],
+        "rows": [
+          [
+            "Dev",
+            11094
+          ],
+          [
+            "Cara",
+            10868
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "GROUP BY with HAVING",
+      "time": "O(n)",
+      "space": "O(u)",
+      "explanation": "Sum per account, filter, join the name.",
+      "code": "SELECT u.name, SUM(t.amount) AS balance\nFROM Users u JOIN Transactions t ON t.account = u.account\nGROUP BY u.account, u.name\nHAVING SUM(t.amount) > 10000;\n"
+    },
+    {
+      "name": "Filter in a subquery",
+      "time": "O(n)",
+      "space": "O(u)",
+      "explanation": "Aggregate in a derived table, then join and filter.",
+      "code": "SELECT u.name, b.balance\nFROM (SELECT account, SUM(amount) AS balance FROM Transactions GROUP BY account) b\nJOIN Users u ON u.account = b.account\nWHERE b.balance > 10000;\n"
+    }
+  ]
+}

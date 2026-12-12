@@ -1,0 +1,139 @@
+{
+  "platform": "AtCoder",
+  "code": "ABC087B",
+  "title": "Coins",
+  "difficulty": "Easy",
+  "tags": [
+    "brute-force",
+    "math"
+  ],
+  "url": "https://atcoder.jp/contests/abc087/tasks",
+  "style": "stdin",
+  "statement": "<p>You own <code>A</code> coins worth 500 yen, <code>B</code> coins worth 100 yen and <code>C</code> coins worth 50 yen. Coins of the same value cannot be told apart.</p>\n<p>Count the ways to choose some of the coins so that their total value is exactly <code>X</code> yen. Two ways differ when the numbers of coins of some value differ.</p>\n<p>Input: four lines containing A, B, C and X.</p>\n<p><b>Example 1:</b></p>\n<pre>Input:\n2\n2\n2\n100\nOutput:\n2\nExplanation: One 100-yen coin, or two 50-yen coins.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input:\n5\n1\n0\n150\nOutput:\n0</pre>\n<p><b>Constraints:</b></p>\n<pre>0 &lt;= A, B, C &lt;= 50\nA + B + C &gt;= 1\n50 &lt;= X &lt;= 20000\nX is a multiple of 50</pre>",
+  "hints": [
+    "Choose how many 500-yen, 100-yen and 50-yen coins you take: three nested loops.",
+    "That is at most 51^3 combinations, fast enough.",
+    "Count a combination when 500 * p + 100 * q + 50 * r equals X."
+  ],
+  "starter": "a = int(input())\nb = int(input())\nc = int(input())\nx = int(input())\n# count the ways\n",
+  "tests": [
+    {
+      "input": "2\n2\n2\n100\n",
+      "expected": "2\n",
+      "example": true
+    },
+    {
+      "input": "5\n1\n0\n150\n",
+      "expected": "0\n",
+      "example": true
+    },
+    {
+      "input": "0\n0\n1\n50\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "1\n0\n0\n500\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "3\n3\n3\n50\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "0\n0\n6\n300\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "6\n6\n6\n1650\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "3\n0\n4\n750\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "2\n6\n1\n2700\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "2\n3\n0\n750\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "5\n4\n6\n1850\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "4\n4\n3\n2400\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "6\n0\n2\n2950\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "6\n3\n2\n350\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "6\n3\n2\n1600\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "3\n4\n3\n1450\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "5\n5\n0\n350\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "3\n1\n1\n2650\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "6\n1\n2\n1800\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "2\n3\n5\n650\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "5\n5\n6\n500\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "0\n6\n6\n2200\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "4\n5\n4\n1350\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "2\n1\n2\n2900\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "3\n4\n3\n600\n",
+      "expected": "2\n"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Three nested loops",
+      "time": "O(ABC)",
+      "space": "O(1)",
+      "explanation": "Try every number of coins of each kind and test the total.",
+      "code": "a = int(input())\nb = int(input())\nc = int(input())\nx = int(input())\nprint(sum(1 for p in range(a + 1) for q in range(b + 1) for r in range(c + 1) if 500 * p + 100 * q + 50 * r == x))\n"
+    },
+    {
+      "name": "Two loops and a remainder",
+      "time": "O(AB)",
+      "space": "O(1)",
+      "explanation": "Choose the 500- and 100-yen coins; the rest must be paid with 50-yen coins, so check that the remaining amount is a multiple of 50 within the supply.",
+      "code": "a = int(input())\nb = int(input())\nc = int(input())\nx = int(input())\ncount = 0\nfor p in range(a + 1):\n    for q in range(b + 1):\n        rest = x - 500 * p - 100 * q\n        if rest >= 0 and rest % 50 == 0 and rest // 50 <= c:\n            count += 1\nprint(count)\n"
+    }
+  ]
+}

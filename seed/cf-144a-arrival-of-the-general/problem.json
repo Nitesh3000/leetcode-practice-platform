@@ -1,0 +1,143 @@
+{
+  "platform": "Codeforces",
+  "code": "144A",
+  "title": "Arrival of the General",
+  "difficulty": "Easy",
+  "tags": [
+    "implementation",
+    "greedy"
+  ],
+  "url": "https://codeforces.com/problemset/problem/144/A",
+  "style": "stdin",
+  "statement": "<p><code>n</code> soldiers stand in a line, with the given heights. A general is coming and wants the <b>first</b> soldier in the line to be one of the tallest and the <b>last</b> soldier to be one of the shortest. In one second two <b>neighbouring</b> soldiers can swap places.</p>\n<p>Print the minimum number of seconds needed to arrange the line as the general wants. The remaining soldiers can stand in any order.</p>\n<p><b>Example 1:</b></p>\n<pre>Input:\n4\n33 44 11 22\nOutput:\n2\nExplanation: Swap 33 and 44, then swap 11 and 22.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input:\n7\n10 10 58 31 63 40 76\nOutput:\n10</pre>\n<p><b>Constraints:</b></p>\n<pre>2 &lt;= n &lt;= 100\n1 &lt;= height &lt;= 100</pre>",
+  "hints": [
+    "Only one soldier must end up in front and one at the back. Pick the leftmost tallest soldier and the rightmost shortest soldier.",
+    "Moving the tallest to the front takes (its index) swaps; moving the shortest to the back takes (n - 1 - its index) swaps.",
+    "If the tallest stands to the right of the shortest, one swap serves both (they cross), so subtract 1 in that case."
+  ],
+  "starter": "n = int(input())\nheights = list(map(int, input().split()))\n# print the number of swaps\n",
+  "tests": [
+    {
+      "input": "4\n33 44 11 22\n",
+      "expected": "2\n",
+      "example": true
+    },
+    {
+      "input": "7\n10 10 58 31 63 40 76\n",
+      "expected": "10\n",
+      "example": true
+    },
+    {
+      "input": "2\n1 1\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "2\n1 2\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "2\n2 1\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "3\n5 5 5\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "4\n1 2 3 4\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "4\n4 3 2 1\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "6\n1 3 3 2 6 3\n",
+      "expected": "8\n"
+    },
+    {
+      "input": "4\n3 1 5 1\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "4\n5 4 3 3\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "6\n3 2 6 3 2 6\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "2\n2 2\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "5\n4 6 5 2 5\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "6\n3 1 4 2 2 6\n",
+      "expected": "8\n"
+    },
+    {
+      "input": "5\n2 1 6 2 5\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "3\n1 6 3\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "2\n3 2\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "5\n6 6 3 3 4\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "4\n1 2 6 3\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "3\n4 6 5\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "3\n2 6 6\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "2\n4 4\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "3\n5 3 2\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "5\n4 3 3 1 5\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "5\n1 2 1 4 2\n",
+      "expected": "4\n"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Index arithmetic",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Take the first index of the maximum and the last index of the minimum; the answer is i + (n - 1 - j), minus 1 if i > j.",
+      "code": "n = int(input())\na = list(map(int, input().split()))\ni = a.index(max(a))\nj = n - 1 - a[::-1].index(min(a))\nprint(i + (n - 1 - j) - (1 if i > j else 0))\n"
+    },
+    {
+      "name": "Simulate the swaps",
+      "time": "O(n^2)",
+      "space": "O(n)",
+      "explanation": "Bubble the first tallest soldier to the front with real swaps, then bubble the last shortest soldier to the back.",
+      "code": "n = int(input())\na = list(map(int, input().split()))\nsteps = 0\ni = a.index(max(a))\nwhile i > 0:\n    a[i], a[i - 1] = a[i - 1], a[i]\n    i -= 1\n    steps += 1\nj = n - 1 - a[::-1].index(min(a))\nwhile j < n - 1:\n    a[j], a[j + 1] = a[j + 1], a[j]\n    j += 1\n    steps += 1\nprint(steps)\n"
+    }
+  ]
+}

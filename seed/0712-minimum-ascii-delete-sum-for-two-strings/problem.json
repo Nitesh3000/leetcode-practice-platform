@@ -1,0 +1,265 @@
+{
+  "platform": "LeetCode",
+  "number": 712,
+  "code": "712",
+  "title": "Minimum ASCII Delete Sum for Two Strings",
+  "difficulty": "Medium",
+  "tags": [
+    "dynamic-programming",
+    "string"
+  ],
+  "url": "https://leetcode.com/problems/minimum-ascii-delete-sum-for-two-strings/",
+  "style": "solution",
+  "function": "minimumDeleteSum",
+  "statement": "<p>You may delete characters from <code>s1</code> and <code>s2</code> until the two strings are equal. Deleting a character costs its ASCII code (for example <code>'a'</code> costs 97, <code>'e'</code> costs 101).</p>\n<p>Return the smallest total cost that makes the strings equal.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s1 = \"sea\", s2 = \"eat\"\nOutput: 231\nExplanation: Delete 's' (115) from the first string and 't' (116) from the second: 231.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s1 = \"delete\", s2 = \"leet\"\nOutput: 403</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s1.length, s2.length &lt;= 1000\nBoth strings use lowercase English letters</pre>",
+  "hints": [
+    "The surviving characters form a common subsequence. Keep the common subsequence with the largest total ASCII value.",
+    "Let best[i][j] be the largest ASCII sum of a common subsequence of s1[:i] and s2[:j]. When the characters match add their code.",
+    "Answer = total ASCII of both strings - 2 * best[m][n]. A direct DP on the deletion cost gives the same result."
+  ],
+  "starter": "class Solution:\n    def minimumDeleteSum(self, s1: str, s2: str) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "sea",
+        "eat"
+      ],
+      "expected": 231,
+      "example": true
+    },
+    {
+      "args": [
+        "delete",
+        "leet"
+      ],
+      "expected": 403,
+      "example": true
+    },
+    {
+      "args": [
+        "a",
+        "a"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "a",
+        "b"
+      ],
+      "expected": 195
+    },
+    {
+      "args": [
+        "ab",
+        "ba"
+      ],
+      "expected": 194
+    },
+    {
+      "args": [
+        "aaa",
+        "a"
+      ],
+      "expected": 194
+    },
+    {
+      "args": [
+        "abc",
+        "xyz"
+      ],
+      "expected": 657
+    },
+    {
+      "args": [
+        "zz",
+        "zz"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "aa",
+        "azaaza"
+      ],
+      "expected": 438
+    },
+    {
+      "args": [
+        "z",
+        "zzaaaz"
+      ],
+      "expected": 535
+    },
+    {
+      "args": [
+        "zyyzyzxy",
+        "xx"
+      ],
+      "expected": 970
+    },
+    {
+      "args": [
+        "xxy",
+        "x"
+      ],
+      "expected": 241
+    },
+    {
+      "args": [
+        "zz",
+        "zzzz"
+      ],
+      "expected": 244
+    },
+    {
+      "args": [
+        "azazaaz",
+        "zazzaz"
+      ],
+      "expected": 316
+    },
+    {
+      "args": [
+        "acbbc",
+        "abcaa"
+      ],
+      "expected": 391
+    },
+    {
+      "args": [
+        "z",
+        "yyz"
+      ],
+      "expected": 242
+    },
+    {
+      "args": [
+        "xx",
+        "zyzzxx"
+      ],
+      "expected": 487
+    },
+    {
+      "args": [
+        "azzzaazz",
+        "azaaz"
+      ],
+      "expected": 366
+    },
+    {
+      "args": [
+        "zzz",
+        "aa"
+      ],
+      "expected": 560
+    },
+    {
+      "args": [
+        "yy",
+        "x"
+      ],
+      "expected": 362
+    },
+    {
+      "args": [
+        "zyyxzyzz",
+        "z"
+      ],
+      "expected": 849
+    },
+    {
+      "args": [
+        "accbc",
+        "bba"
+      ],
+      "expected": 589
+    },
+    {
+      "args": [
+        "c",
+        "acbcbaa"
+      ],
+      "expected": 586
+    },
+    {
+      "args": [
+        "azza",
+        "azazaz"
+      ],
+      "expected": 219
+    },
+    {
+      "args": [
+        "aaacbacc",
+        "bbcaacac"
+      ],
+      "expected": 589
+    },
+    {
+      "args": [
+        "cccbbb",
+        "aabc"
+      ],
+      "expected": 784
+    },
+    {
+      "args": [
+        "yyx",
+        "yzy"
+      ],
+      "expected": 242
+    },
+    {
+      "args": [
+        "xzx",
+        "yxxzzy"
+      ],
+      "expected": 604
+    },
+    {
+      "args": [
+        "yzx",
+        "yyx"
+      ],
+      "expected": 243
+    },
+    {
+      "args": [
+        "xzxxzx",
+        "yzyyy"
+      ],
+      "expected": 1086
+    },
+    {
+      "args": [
+        "zzazzaza",
+        "zaza"
+      ],
+      "expected": 463
+    },
+    {
+      "args": [
+        "zzazz",
+        "zazaa"
+      ],
+      "expected": 438
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Maximise the kept ASCII sum",
+      "time": "O(mn)",
+      "space": "O(mn)",
+      "explanation": "Like LCS but each matched character is worth its code. Subtract twice the kept sum from the total.",
+      "code": "class Solution:\n    def minimumDeleteSum(self, s1: str, s2: str) -> int:\n        m, n = len(s1), len(s2)\n        best = [[0] * (n + 1) for _ in range(m + 1)]\n        for i in range(m):\n            for j in range(n):\n                if s1[i] == s2[j]:\n                    best[i + 1][j + 1] = best[i][j] + ord(s1[i])\n                else:\n                    best[i + 1][j + 1] = max(best[i][j + 1], best[i + 1][j])\n        return sum(map(ord, s1)) + sum(map(ord, s2)) - 2 * best[m][n]\n"
+    },
+    {
+      "name": "Minimise the deletion cost directly",
+      "time": "O(mn)",
+      "space": "O(mn)",
+      "explanation": "cost[i][j] is the cheapest way to equalise s1[:i] and s2[:j]: if the last characters match it is cost[i - 1][j - 1], otherwise delete one of them and pay its ASCII code.",
+      "code": "class Solution:\n    def minimumDeleteSum(self, s1: str, s2: str) -> int:\n        m, n = len(s1), len(s2)\n        cost = [[0] * (n + 1) for _ in range(m + 1)]\n        for i in range(1, m + 1):\n            cost[i][0] = cost[i - 1][0] + ord(s1[i - 1])\n        for j in range(1, n + 1):\n            cost[0][j] = cost[0][j - 1] + ord(s2[j - 1])\n        for i in range(1, m + 1):\n            for j in range(1, n + 1):\n                if s1[i - 1] == s2[j - 1]:\n                    cost[i][j] = cost[i - 1][j - 1]\n                else:\n                    cost[i][j] = min(cost[i - 1][j] + ord(s1[i - 1]), cost[i][j - 1] + ord(s2[j - 1]))\n        return cost[m][n]\n"
+    }
+  ]
+}

@@ -1,0 +1,299 @@
+{
+  "platform": "LeetCode",
+  "number": 1270,
+  "code": "1270",
+  "title": "All People Report to the Given Manager",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "self-join",
+    "recursive",
+    "cte"
+  ],
+  "url": "https://leetcode.com/problems/all-people-report-to-the-given-manager/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>The <code>Employees</code> table stores each employee's direct manager. Employee <b>1</b> is the head of the company: their own <code>manager_id</code> is <code>1</code>, and everyone else's chain of managers eventually reaches employee 1. The chain from anyone to the head is at most 3 managers long in the real data, but the table can contain longer chains.</p><p>Find every employee (other than the head) who reports to employee 1 <b>directly or through at most two other managers</b>, that is, whose chain reaches employee 1 in 1, 2 or 3 steps. Return the column <code>employee_id</code>. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Employees</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>employee_id</code></td><td>integer (primary key)</td></tr><tr><td><code>employee_name</code></td><td>text</td></tr><tr><td><code>manager_id</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Employees</code></p><table class=\"ex\"><thead><tr><th>employee_id</th><th>employee_name</th><th>manager_id</th></tr></thead><tbody><tr><td>1</td><td>Boss</td><td>1</td></tr><tr><td>3</td><td>Alice</td><td>3</td></tr><tr><td>2</td><td>Bob</td><td>1</td></tr><tr><td>4</td><td>Daniel</td><td>2</td></tr><tr><td>7</td><td>Luis</td><td>4</td></tr><tr><td>8</td><td>John</td><td>3</td></tr><tr><td>9</td><td>Angela</td><td>8</td></tr><tr><td>77</td><td>Robert</td><td>1</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>employee_id</th></tr></thead><tbody><tr><td>2</td></tr><tr><td>4</td></tr><tr><td>7</td></tr><tr><td>77</td></tr></tbody></table>",
+  "hints": [
+    "Each step up the chain is one more join of the table to itself.",
+    "Three self-joins cover 1, 2 or 3 steps if you require the last manager to have manager_id = 1 (the head points at itself, so shorter chains still match).",
+    "Or use WITH RECURSIVE: start with the direct reports of 1 at level 1 and add reports of reports while the level is below 3. Remember to exclude employee 1 so the self-reference doesn't loop."
+  ],
+  "starter": "-- Return employee_id of everyone reaching employee 1 within 3 manager steps (not employee 1 itself)\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, employee_name TEXT, manager_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Boss', 1),\n  (3, 'Alice', 3),\n  (2, 'Bob', 1),\n  (4, 'Daniel', 2),\n  (7, 'Luis', 4),\n  (8, 'John', 3),\n  (9, 'Angela', 8),\n  (77, 'Robert', 1);\n",
+      "expected": {
+        "columns": [
+          "employee_id"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            4
+          ],
+          [
+            7
+          ],
+          [
+            77
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, employee_name TEXT, manager_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Boss', 1);\n",
+      "expected": {
+        "columns": [
+          "employee_id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, employee_name TEXT, manager_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Boss', 1),\n  (2, 'A', 1),\n  (3, 'B', 2),\n  (4, 'C', 3),\n  (5, 'D', 4);\n",
+      "expected": {
+        "columns": [
+          "employee_id"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, employee_name TEXT, manager_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Boss', 1),\n  (2, 'A', 1),\n  (3, 'B', 1);\n",
+      "expected": {
+        "columns": [
+          "employee_id"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, employee_name TEXT, manager_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Boss', 1),\n  (2, 'Kai', 1),\n  (3, 'Kai', 1);\n",
+      "expected": {
+        "columns": [
+          "employee_id"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, employee_name TEXT, manager_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Boss', 1),\n  (2, 'Pia', 1),\n  (3, 'Gus', 1),\n  (4, 'Cara', 2),\n  (5, 'Ana', 3),\n  (6, 'Pia', 4),\n  (7, 'Dev', 6);\n",
+      "expected": {
+        "columns": [
+          "employee_id"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, employee_name TEXT, manager_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Boss', 1);\n",
+      "expected": {
+        "columns": [
+          "employee_id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, employee_name TEXT, manager_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Boss', 1),\n  (2, 'Ana', 1),\n  (3, 'Lena', 2),\n  (4, 'Ivan', 3),\n  (5, 'Pia', 2),\n  (6, 'Dev', 3),\n  (7, 'Raj', 6),\n  (8, 'Fay', 6),\n  (9, 'Mo', 8),\n  (10, 'Quin', 9);\n",
+      "expected": {
+        "columns": [
+          "employee_id"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, employee_name TEXT, manager_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Boss', 1);\n",
+      "expected": {
+        "columns": [
+          "employee_id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, employee_name TEXT, manager_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Boss', 1),\n  (2, 'Omar', 1),\n  (3, 'Lena', 1),\n  (4, 'Dev', 3),\n  (5, 'Mo', 4),\n  (6, 'Pia', 4),\n  (7, 'Kai', 5),\n  (8, 'Kai', 4),\n  (9, 'Ben', 6);\n",
+      "expected": {
+        "columns": [
+          "employee_id"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            8
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, employee_name TEXT, manager_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Boss', 1),\n  (2, 'Quin', 1),\n  (3, 'Hana', 1),\n  (4, 'Hana', 3),\n  (5, 'Dev', 4);\n",
+      "expected": {
+        "columns": [
+          "employee_id"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, employee_name TEXT, manager_id INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Boss', 1),\n  (2, 'Pia', 1),\n  (3, 'Nia', 1),\n  (4, 'Mo', 1),\n  (5, 'Hana', 3),\n  (6, 'Cara', 3),\n  (7, 'Fay', 5),\n  (8, 'Raj', 6),\n  (9, 'Ana', 5);\n",
+      "expected": {
+        "columns": [
+          "employee_id"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ],
+          [
+            8
+          ],
+          [
+            9
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Three self-joins",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Walk up at most three managers; the head's self-reference lets shorter chains match the same pattern.",
+      "code": "SELECT e1.employee_id\nFROM Employees e1\nJOIN Employees e2 ON e1.manager_id = e2.employee_id\nJOIN Employees e3 ON e2.manager_id = e3.employee_id\nWHERE e3.manager_id = 1 AND e1.employee_id <> 1;\n"
+    },
+    {
+      "name": "Recursive CTE limited to 3 levels",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Start from the direct reports of the head and descend one level at a time while the level is below 3.",
+      "code": "WITH RECURSIVE r(id, lvl) AS (\n  SELECT employee_id, 1 FROM Employees WHERE manager_id = 1 AND employee_id <> 1\n  UNION ALL\n  SELECT e.employee_id, r.lvl + 1\n  FROM Employees e JOIN r ON e.manager_id = r.id\n  WHERE e.employee_id <> 1 AND r.lvl < 3\n)\nSELECT id AS employee_id FROM r;\n"
+    }
+  ]
+}

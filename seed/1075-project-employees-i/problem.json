@@ -1,0 +1,279 @@
+{
+  "platform": "LeetCode",
+  "number": 1075,
+  "code": "1075",
+  "title": "Project Employees I",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "join",
+    "aggregation"
+  ],
+  "url": "https://leetcode.com/problems/project-employees-i/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Projects and the employees who work on them are linked by the <code>Project</code> table; each employee's years of experience are in <code>Employee</code>. Every project row refers to an existing employee.</p><p>For every project report the <b>average experience</b> of its employees, rounded to 2 decimals, as <code>average_years</code>. Return <code>project_id</code> and <code>average_years</code>, sorted by project_id.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Employee</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>employee_id</code></td><td>integer (primary key)</td></tr><tr><td><code>name</code></td><td>text</td></tr><tr><td><code>experience_years</code></td><td>integer</td></tr></tbody></table>\n<p><b>Table <code>Project</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>project_id</code></td><td>integer (primary key)</td></tr><tr><td><code>employee_id</code></td><td>integer (primary key)</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows matters here.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Employee</code></p><table class=\"ex\"><thead><tr><th>employee_id</th><th>name</th><th>experience_years</th></tr></thead><tbody><tr><td>1</td><td>Khaled</td><td>3</td></tr><tr><td>2</td><td>Ali</td><td>2</td></tr><tr><td>3</td><td>John</td><td>1</td></tr><tr><td>4</td><td>Doe</td><td>2</td></tr></tbody></table>\n<p>Input: <code>Project</code></p><table class=\"ex\"><thead><tr><th>project_id</th><th>employee_id</th></tr></thead><tbody><tr><td>1</td><td>1</td></tr><tr><td>1</td><td>2</td></tr><tr><td>1</td><td>3</td></tr><tr><td>2</td><td>1</td></tr><tr><td>2</td><td>4</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>project_id</th><th>average_years</th></tr></thead><tbody><tr><td>1</td><td>2.0</td></tr><tr><td>2</td><td>2.5</td></tr></tbody></table>",
+  "hints": [
+    "Join Project to Employee on employee_id.",
+    "Group by project_id and take the average of experience_years.",
+    "ROUND(AVG(...), 2) and order by project_id."
+  ],
+  "starter": "-- project_id and average experience of its employees (2 decimals)\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER PRIMARY KEY, name TEXT, experience_years INTEGER);\nCREATE TABLE Project (project_id INTEGER, employee_id INTEGER, PRIMARY KEY (project_id, employee_id));\nINSERT INTO Employee VALUES\n  (1, 'Khaled', 3),\n  (2, 'Ali', 2),\n  (3, 'John', 1),\n  (4, 'Doe', 2);\nINSERT INTO Project VALUES\n  (1, 1),\n  (1, 2),\n  (1, 3),\n  (2, 1),\n  (2, 4);\n",
+      "expected": {
+        "columns": [
+          "project_id",
+          "average_years"
+        ],
+        "rows": [
+          [
+            1,
+            2.0
+          ],
+          [
+            2,
+            2.5
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER PRIMARY KEY, name TEXT, experience_years INTEGER);\nCREATE TABLE Project (project_id INTEGER, employee_id INTEGER, PRIMARY KEY (project_id, employee_id));\n",
+      "expected": {
+        "columns": [
+          "project_id",
+          "average_years"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER PRIMARY KEY, name TEXT, experience_years INTEGER);\nCREATE TABLE Project (project_id INTEGER, employee_id INTEGER, PRIMARY KEY (project_id, employee_id));\nINSERT INTO Employee VALUES\n  (1, 'A', 5);\nINSERT INTO Project VALUES\n  (1, 1);\n",
+      "expected": {
+        "columns": [
+          "project_id",
+          "average_years"
+        ],
+        "rows": [
+          [
+            1,
+            5.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER PRIMARY KEY, name TEXT, experience_years INTEGER);\nCREATE TABLE Project (project_id INTEGER, employee_id INTEGER, PRIMARY KEY (project_id, employee_id));\nINSERT INTO Employee VALUES\n  (1, 'A', 1),\n  (2, 'B', 2);\nINSERT INTO Project VALUES\n  (1, 1),\n  (1, 2);\n",
+      "expected": {
+        "columns": [
+          "project_id",
+          "average_years"
+        ],
+        "rows": [
+          [
+            1,
+            1.5
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER PRIMARY KEY, name TEXT, experience_years INTEGER);\nCREATE TABLE Project (project_id INTEGER, employee_id INTEGER, PRIMARY KEY (project_id, employee_id));\nINSERT INTO Employee VALUES\n  (1, 'Ben', 12),\n  (2, 'Cara', 7),\n  (3, 'Dev', 2);\nINSERT INTO Project VALUES\n  (1, 3);\n",
+      "expected": {
+        "columns": [
+          "project_id",
+          "average_years"
+        ],
+        "rows": [
+          [
+            1,
+            2.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER PRIMARY KEY, name TEXT, experience_years INTEGER);\nCREATE TABLE Project (project_id INTEGER, employee_id INTEGER, PRIMARY KEY (project_id, employee_id));\nINSERT INTO Employee VALUES\n  (1, 'Ben', 2),\n  (2, 'Cara', 1),\n  (3, 'Dev', 10);\nINSERT INTO Project VALUES\n  (1, 1),\n  (3, 2),\n  (2, 1),\n  (2, 2),\n  (1, 2);\n",
+      "expected": {
+        "columns": [
+          "project_id",
+          "average_years"
+        ],
+        "rows": [
+          [
+            1,
+            1.5
+          ],
+          [
+            2,
+            1.5
+          ],
+          [
+            3,
+            1.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER PRIMARY KEY, name TEXT, experience_years INTEGER);\nCREATE TABLE Project (project_id INTEGER, employee_id INTEGER, PRIMARY KEY (project_id, employee_id));\nINSERT INTO Employee VALUES\n  (1, 'Ben', 4),\n  (2, 'Cara', 10),\n  (3, 'Dev', 9),\n  (4, 'Eli', 10);\nINSERT INTO Project VALUES\n  (1, 2),\n  (2, 1),\n  (3, 3);\n",
+      "expected": {
+        "columns": [
+          "project_id",
+          "average_years"
+        ],
+        "rows": [
+          [
+            1,
+            10.0
+          ],
+          [
+            2,
+            4.0
+          ],
+          [
+            3,
+            9.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER PRIMARY KEY, name TEXT, experience_years INTEGER);\nCREATE TABLE Project (project_id INTEGER, employee_id INTEGER, PRIMARY KEY (project_id, employee_id));\nINSERT INTO Employee VALUES\n  (1, 'Ben', 2),\n  (2, 'Cara', 12),\n  (3, 'Dev', 10);\nINSERT INTO Project VALUES\n  (2, 3),\n  (2, 2),\n  (2, 1),\n  (3, 3);\n",
+      "expected": {
+        "columns": [
+          "project_id",
+          "average_years"
+        ],
+        "rows": [
+          [
+            2,
+            8.0
+          ],
+          [
+            3,
+            10.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER PRIMARY KEY, name TEXT, experience_years INTEGER);\nCREATE TABLE Project (project_id INTEGER, employee_id INTEGER, PRIMARY KEY (project_id, employee_id));\nINSERT INTO Employee VALUES\n  (1, 'Ben', 3),\n  (2, 'Cara', 3),\n  (3, 'Dev', 6),\n  (4, 'Eli', 6),\n  (5, 'Fay', 9);\nINSERT INTO Project VALUES\n  (1, 5);\n",
+      "expected": {
+        "columns": [
+          "project_id",
+          "average_years"
+        ],
+        "rows": [
+          [
+            1,
+            9.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER PRIMARY KEY, name TEXT, experience_years INTEGER);\nCREATE TABLE Project (project_id INTEGER, employee_id INTEGER, PRIMARY KEY (project_id, employee_id));\nINSERT INTO Employee VALUES\n  (1, 'Ben', 9),\n  (2, 'Cara', 1),\n  (3, 'Dev', 4),\n  (4, 'Eli', 7),\n  (5, 'Fay', 7);\nINSERT INTO Project VALUES\n  (3, 4),\n  (2, 2),\n  (2, 1),\n  (2, 5),\n  (2, 4),\n  (2, 3);\n",
+      "expected": {
+        "columns": [
+          "project_id",
+          "average_years"
+        ],
+        "rows": [
+          [
+            2,
+            5.6
+          ],
+          [
+            3,
+            7.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER PRIMARY KEY, name TEXT, experience_years INTEGER);\nCREATE TABLE Project (project_id INTEGER, employee_id INTEGER, PRIMARY KEY (project_id, employee_id));\nINSERT INTO Employee VALUES\n  (1, 'Ben', 12),\n  (2, 'Cara', 10),\n  (3, 'Dev', 4);\nINSERT INTO Project VALUES\n  (1, 1),\n  (2, 1),\n  (3, 1),\n  (3, 3),\n  (2, 3),\n  (1, 2),\n  (3, 2);\n",
+      "expected": {
+        "columns": [
+          "project_id",
+          "average_years"
+        ],
+        "rows": [
+          [
+            1,
+            11.0
+          ],
+          [
+            2,
+            8.0
+          ],
+          [
+            3,
+            8.67
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER PRIMARY KEY, name TEXT, experience_years INTEGER);\nCREATE TABLE Project (project_id INTEGER, employee_id INTEGER, PRIMARY KEY (project_id, employee_id));\nINSERT INTO Employee VALUES\n  (1, 'Ben', 7),\n  (2, 'Cara', 8),\n  (3, 'Dev', 9),\n  (4, 'Eli', 2),\n  (5, 'Fay', 9),\n  (6, 'Gus', 3),\n  (7, 'Hana', 3);\nINSERT INTO Project VALUES\n  (3, 6),\n  (1, 6);\n",
+      "expected": {
+        "columns": [
+          "project_id",
+          "average_years"
+        ],
+        "rows": [
+          [
+            1,
+            3.0
+          ],
+          [
+            3,
+            3.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "JOIN and AVG",
+      "time": "O(n)",
+      "space": "O(p)",
+      "explanation": "Average over the joined rows per project.",
+      "code": "SELECT p.project_id, ROUND(AVG(e.experience_years), 2) AS average_years\nFROM Project p JOIN Employee e ON e.employee_id = p.employee_id\nGROUP BY p.project_id\nORDER BY p.project_id;\n"
+    },
+    {
+      "name": "SUM divided by COUNT",
+      "time": "O(n)",
+      "space": "O(p)",
+      "explanation": "Same average built from SUM and COUNT.",
+      "code": "SELECT p.project_id, ROUND(SUM(e.experience_years) * 1.0 / COUNT(*), 2) AS average_years\nFROM Project p JOIN Employee e ON e.employee_id = p.employee_id\nGROUP BY p.project_id\nORDER BY p.project_id;\n"
+    }
+  ]
+}

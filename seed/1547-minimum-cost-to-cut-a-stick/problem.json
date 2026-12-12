@@ -1,0 +1,435 @@
+{
+  "platform": "LeetCode",
+  "number": 1547,
+  "code": "1547",
+  "title": "Minimum Cost to Cut a Stick",
+  "difficulty": "Hard",
+  "tags": [
+    "dynamic-programming",
+    "interval-dp",
+    "sorting"
+  ],
+  "url": "https://leetcode.com/problems/minimum-cost-to-cut-a-stick/",
+  "style": "solution",
+  "function": "minCost",
+  "statement": "<p>A wooden stick of length <code>n</code> has marks at positions <code>0</code> to <code>n</code>. You must cut it at every position listed in <code>cuts</code>, in any order you like. The cost of one cut is the <b>length of the piece being cut</b> at that moment, and each cut splits that piece in two.</p>\n<p>Return the smallest total cost of making all the cuts.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: n = 7, cuts = [1,3,4,5]\nOutput: 16\nExplanation: Cut in the order 3, 5, 1, 4: costs 7 + 4 + 3 + 2 = 16.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: n = 9, cuts = [5,6,1,4,2]\nOutput: 22</pre>\n<p><b>Constraints:</b></p>\n<pre>2 &lt;= n &lt;= 10^6\n1 &lt;= cuts.length &lt;= min(n - 1, 100)\n1 &lt;= cuts[i] &lt;= n - 1\nAll cut positions are distinct</pre>",
+  "hints": [
+    "Try the cut that is made first (on the whole stick) and see that the two halves are independent sub-problems.",
+    "Sort the cuts and add 0 and n as boundaries. Let f(i, j) be the cheapest way to make every cut strictly between boundaries i and j.",
+    "f(i, j) = (pos[j] - pos[i]) + min over k in (i, j) of f(i, k) + f(k, j); f(i, i + 1) = 0."
+  ],
+  "starter": "class Solution:\n    def minCost(self, n: int, cuts: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        7,
+        [
+          1,
+          3,
+          4,
+          5
+        ]
+      ],
+      "expected": 16,
+      "example": true
+    },
+    {
+      "args": [
+        9,
+        [
+          5,
+          6,
+          1,
+          4,
+          2
+        ]
+      ],
+      "expected": 22,
+      "example": true
+    },
+    {
+      "args": [
+        2,
+        [
+          1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        3,
+        [
+          1
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        3,
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        10,
+        [
+          5
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        10,
+        [
+          2,
+          4,
+          6,
+          8
+        ]
+      ],
+      "expected": 24
+    },
+    {
+      "args": [
+        12,
+        [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      ],
+      "expected": 24
+    },
+    {
+      "args": [
+        30,
+        [
+          29,
+          1,
+          15
+        ]
+      ],
+      "expected": 60
+    },
+    {
+      "args": [
+        6,
+        [
+          4
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        18,
+        [
+          13,
+          15
+        ]
+      ],
+      "expected": 23
+    },
+    {
+      "args": [
+        23,
+        [
+          9,
+          15,
+          17,
+          7,
+          1
+        ]
+      ],
+      "expected": 61
+    },
+    {
+      "args": [
+        12,
+        [
+          7,
+          4
+        ]
+      ],
+      "expected": 19
+    },
+    {
+      "args": [
+        27,
+        [
+          12,
+          11,
+          19,
+          14,
+          26
+        ]
+      ],
+      "expected": 62
+    },
+    {
+      "args": [
+        22,
+        [
+          5,
+          15,
+          13
+        ]
+      ],
+      "expected": 44
+    },
+    {
+      "args": [
+        3,
+        [
+          2,
+          1
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        9,
+        [
+          3,
+          4
+        ]
+      ],
+      "expected": 13
+    },
+    {
+      "args": [
+        15,
+        [
+          14
+        ]
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        19,
+        [
+          10,
+          14,
+          9,
+          16,
+          7
+        ]
+      ],
+      "expected": 46
+    },
+    {
+      "args": [
+        24,
+        [
+          23,
+          11,
+          14
+        ]
+      ],
+      "expected": 47
+    },
+    {
+      "args": [
+        6,
+        [
+          1,
+          2,
+          5
+        ]
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        8,
+        [
+          7,
+          3,
+          2,
+          6
+        ]
+      ],
+      "expected": 18
+    },
+    {
+      "args": [
+        25,
+        [
+          18,
+          21,
+          6,
+          2,
+          15
+        ]
+      ],
+      "expected": 62
+    },
+    {
+      "args": [
+        9,
+        [
+          2,
+          8,
+          6,
+          5,
+          4,
+          3
+        ]
+      ],
+      "expected": 25
+    },
+    {
+      "args": [
+        13,
+        [
+          12,
+          2,
+          11,
+          5,
+          9
+        ]
+      ],
+      "expected": 32
+    },
+    {
+      "args": [
+        8,
+        [
+          4,
+          2,
+          3
+        ]
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        13,
+        [
+          1,
+          3
+        ]
+      ],
+      "expected": 16
+    },
+    {
+      "args": [
+        19,
+        [
+          8,
+          16,
+          15
+        ]
+      ],
+      "expected": 34
+    },
+    {
+      "args": [
+        3,
+        [
+          2
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        10,
+        [
+          1,
+          9,
+          7
+        ]
+      ],
+      "expected": 20
+    },
+    {
+      "args": [
+        15,
+        [
+          7,
+          6,
+          3,
+          8,
+          13,
+          9
+        ]
+      ],
+      "expected": 41
+    },
+    {
+      "args": [
+        22,
+        [
+          3,
+          12,
+          20
+        ]
+      ],
+      "expected": 44
+    },
+    {
+      "args": [
+        21,
+        [
+          5,
+          20,
+          14,
+          12,
+          16,
+          8
+        ]
+      ],
+      "expected": 58
+    },
+    {
+      "args": [
+        9,
+        [
+          1,
+          4,
+          2,
+          5
+        ]
+      ],
+      "expected": 19
+    },
+    {
+      "args": [
+        4,
+        [
+          2,
+          1
+        ]
+      ],
+      "expected": 6
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Interval DP over sorted cuts",
+      "time": "O(c^3)",
+      "space": "O(c^2)",
+      "explanation": "Add the stick ends to the sorted cut list. The cost of the first cut inside segment (i, j) is its full length, and each side is a smaller segment.",
+      "code": "class Solution:\n    def minCost(self, n: int, cuts: list[int]) -> int:\n        pos = [0] + sorted(cuts) + [n]\n        m = len(pos)\n        dp = [[0] * m for _ in range(m)]\n        for length in range(2, m):\n            for i in range(m - length):\n                j = i + length\n                dp[i][j] = pos[j] - pos[i] + min(dp[i][k] + dp[k][j] for k in range(i + 1, j))\n        return dp[0][m - 1]\n"
+    },
+    {
+      "name": "Top-down with memo",
+      "time": "O(c^3)",
+      "space": "O(c^2)",
+      "explanation": "f(i, j) is the cheapest way to cut a segment: try every possible first cut inside it.",
+      "code": "from functools import lru_cache\n\n\nclass Solution:\n    def minCost(self, n: int, cuts: list[int]) -> int:\n        pos = [0] + sorted(cuts) + [n]\n\n        @lru_cache(None)\n        def f(i, j):\n            if j - i < 2:\n                return 0\n            return pos[j] - pos[i] + min(f(i, k) + f(k, j) for k in range(i + 1, j))\n\n        return f(0, len(pos) - 1)\n"
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+{
+  "platform": "Codeforces",
+  "code": "131A",
+  "title": "cAPS lOCK",
+  "difficulty": "Easy",
+  "tags": [
+    "strings",
+    "implementation"
+  ],
+  "url": "https://codeforces.com/problemset/problem/131/A",
+  "style": "stdin",
+  "statement": "<p>A word was typed with the Caps Lock key accidentally on. We say this has happened if either (a) <b>all</b> letters of the word are uppercase, or (b) all letters except the first one are uppercase and the first letter is lowercase (a one-letter lowercase word also counts).</p>\n<p>If the word was typed with Caps Lock on, print it with the case of every letter flipped. Otherwise print the word unchanged.</p>\n<p><b>Example 1:</b></p>\n<pre>Input:\ncAPS\nOutput:\nCaps</pre>\n<p><b>Example 2:</b></p>\n<pre>Input:\nLock\nOutput:\nLock</pre>\n<p><b>Example 3:</b></p>\n<pre>Input:\nhELLO\nOutput:\nHello</pre>\n<p><b>Example 4:</b></p>\n<pre>Input:\nHTTP\nOutput:\nhttp</pre>\n<p><b>Example 5:</b></p>\n<pre>Input:\nz\nOutput:\nZ</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= length &lt;= 100\nThe word consists of English letters</pre>",
+  "hints": [
+    "Write the two conditions as separate tests.",
+    "Condition (a): word.isupper(). Condition (b): the first letter is lowercase and word[1:] is uppercase (an empty remainder also qualifies).",
+    "When a condition holds, flip all letters with swapcase()."
+  ],
+  "starter": "word = input()\n# print the corrected word\n",
+  "tests": [
+    {
+      "input": "cAPS\n",
+      "expected": "Caps\n",
+      "example": true
+    },
+    {
+      "input": "Lock\n",
+      "expected": "Lock\n",
+      "example": true
+    },
+    {
+      "input": "hELLO\n",
+      "expected": "Hello\n",
+      "example": true
+    },
+    {
+      "input": "HTTP\n",
+      "expected": "http\n",
+      "example": true
+    },
+    {
+      "input": "z\n",
+      "expected": "Z\n",
+      "example": true
+    },
+    {
+      "input": "a\n",
+      "expected": "A\n"
+    },
+    {
+      "input": "A\n",
+      "expected": "a\n"
+    },
+    {
+      "input": "ab\n",
+      "expected": "ab\n"
+    },
+    {
+      "input": "aB\n",
+      "expected": "Ab\n"
+    },
+    {
+      "input": "Ab\n",
+      "expected": "Ab\n"
+    },
+    {
+      "input": "AB\n",
+      "expected": "ab\n"
+    },
+    {
+      "input": "aBC\n",
+      "expected": "Abc\n"
+    },
+    {
+      "input": "AbC\n",
+      "expected": "AbC\n"
+    },
+    {
+      "input": "xCyb\n",
+      "expected": "xCyb\n"
+    },
+    {
+      "input": "Cyzb\n",
+      "expected": "Cyzb\n"
+    },
+    {
+      "input": "Ayxzcbx\n",
+      "expected": "Ayxzcbx\n"
+    },
+    {
+      "input": "ZbXcy\n",
+      "expected": "ZbXcy\n"
+    },
+    {
+      "input": "BZYBCAZ\n",
+      "expected": "bzybcaz\n"
+    },
+    {
+      "input": "bz\n",
+      "expected": "bz\n"
+    },
+    {
+      "input": "zBY\n",
+      "expected": "Zby\n"
+    },
+    {
+      "input": "Yxcazc\n",
+      "expected": "Yxcazc\n"
+    },
+    {
+      "input": "BCBb\n",
+      "expected": "BCBb\n"
+    },
+    {
+      "input": "Xyy\n",
+      "expected": "Xyy\n"
+    },
+    {
+      "input": "ZBaCY\n",
+      "expected": "ZBaCY\n"
+    },
+    {
+      "input": "ZZZX\n",
+      "expected": "zzzx\n"
+    },
+    {
+      "input": "YBXBY\n",
+      "expected": "ybxby\n"
+    },
+    {
+      "input": "XAZ\n",
+      "expected": "xaz\n"
+    },
+    {
+      "input": "YBCX\n",
+      "expected": "ybcx\n"
+    },
+    {
+      "input": "ZBCACBX\n",
+      "expected": "zbcacbx\n"
+    },
+    {
+      "input": "Z\n",
+      "expected": "z\n"
+    },
+    {
+      "input": "YzxAZac\n",
+      "expected": "YzxAZac\n"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Two conditions",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Check both cases of the mistake with string methods and swap case when one applies.",
+      "code": "w = input()\nif w.isupper() or (w[0].islower() and w[1:] == w[1:].upper()):\n    w = w.swapcase()\nprint(w)\n"
+    },
+    {
+      "name": "Compare with the flipped word",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "The word is a Caps Lock mistake exactly when it equals its own flipped version in the 'Capitalised' or 'lower' pattern: either flip(w) is all lower, or flip(w) is a capitalised word.",
+      "code": "w = input()\nf = w.swapcase()\nprint(f if f.islower() or f == f.capitalize() else w)\n"
+    }
+  ]
+}

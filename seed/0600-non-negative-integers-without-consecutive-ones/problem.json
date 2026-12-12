@@ -1,0 +1,271 @@
+{
+  "platform": "LeetCode",
+  "number": 600,
+  "code": "600",
+  "title": "Non-negative Integers without Consecutive Ones",
+  "difficulty": "Hard",
+  "tags": [
+    "dynamic-programming",
+    "bit-manipulation",
+    "digit-dp"
+  ],
+  "url": "https://leetcode.com/problems/non-negative-integers-without-consecutive-ones/",
+  "style": "solution",
+  "function": "findIntegers",
+  "statement": "<p>Count the integers <code>x</code> with <code>0 &lt;= x &lt;= n</code> whose binary representation has <b>no two adjacent 1 bits</b>.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: n = 5\nOutput: 5\nExplanation: 0, 1, 2, 4, 5 qualify; 3 (11) does not.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: n = 1\nOutput: 2</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: n = 2\nOutput: 3</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= n &lt;= 10^9</pre>",
+  "hints": [
+    "Strings of k bits with no two adjacent ones are counted by Fibonacci numbers: fib[0] = 1, fib[1] = 2, fib[k] = fib[k - 1] + fib[k - 2].",
+    "Walk through the bits of n from the top. Every time you meet a 1, count the numbers that put a 0 there and are free below: fib[remaining bits].",
+    "Then keep a 1 and continue. If two consecutive 1 bits appear in n, stop (nothing larger works). If you finish, n itself qualifies: add 1."
+  ],
+  "starter": "class Solution:\n    def findIntegers(self, n: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        5
+      ],
+      "expected": 5,
+      "example": true
+    },
+    {
+      "args": [
+        1
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        2
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        3
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        4
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        7
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        8
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        10
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        21
+      ],
+      "expected": 13
+    },
+    {
+      "args": [
+        22
+      ],
+      "expected": 13
+    },
+    {
+      "args": [
+        589
+      ],
+      "expected": 118
+    },
+    {
+      "args": [
+        131
+      ],
+      "expected": 37
+    },
+    {
+      "args": [
+        175
+      ],
+      "expected": 55
+    },
+    {
+      "args": [
+        373
+      ],
+      "expected": 89
+    },
+    {
+      "args": [
+        11
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        39
+      ],
+      "expected": 18
+    },
+    {
+      "args": [
+        436
+      ],
+      "expected": 89
+    },
+    {
+      "args": [
+        31
+      ],
+      "expected": 13
+    },
+    {
+      "args": [
+        6
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        179
+      ],
+      "expected": 55
+    },
+    {
+      "args": [
+        1407
+      ],
+      "expected": 233
+    },
+    {
+      "args": [
+        1924
+      ],
+      "expected": 233
+    },
+    {
+      "args": [
+        14
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        212
+      ],
+      "expected": 55
+    },
+    {
+      "args": [
+        248
+      ],
+      "expected": 55
+    },
+    {
+      "args": [
+        33
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        276
+      ],
+      "expected": 67
+    },
+    {
+      "args": [
+        2969
+      ],
+      "expected": 377
+    },
+    {
+      "args": [
+        271
+      ],
+      "expected": 63
+    },
+    {
+      "args": [
+        2784
+      ],
+      "expected": 377
+    },
+    {
+      "args": [
+        40
+      ],
+      "expected": 19
+    },
+    {
+      "args": [
+        2663
+      ],
+      "expected": 356
+    },
+    {
+      "args": [
+        29
+      ],
+      "expected": 13
+    },
+    {
+      "args": [
+        3641
+      ],
+      "expected": 377
+    },
+    {
+      "args": [
+        23
+      ],
+      "expected": 13
+    },
+    {
+      "args": [
+        443
+      ],
+      "expected": 89
+    },
+    {
+      "args": [
+        44
+      ],
+      "expected": 21
+    },
+    {
+      "args": [
+        2731
+      ],
+      "expected": 377
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Fibonacci counting over the bits",
+      "time": "O(log n)",
+      "space": "O(log n)",
+      "explanation": "Count numbers that share a prefix with n and then drop to 0 where n has a 1; the free suffix has fib[len] valid fillings.",
+      "code": "class Solution:\n    def findIntegers(self, n: int) -> int:\n        fib = [1, 2]\n        for _ in range(32):\n            fib.append(fib[-1] + fib[-2])\n        bits = bin(n)[2:]\n        L = len(bits)\n        total = 0\n        prev = 0\n        for i, b in enumerate(bits):\n            if b == '1':\n                total += fib[L - i - 1]\n                if prev == 1:\n                    return total\n                prev = 1\n            else:\n                prev = 0\n        return total + 1\n"
+    },
+    {
+      "name": "Memoised digit DP with a tight flag",
+      "time": "O(log n)",
+      "space": "O(log n)",
+      "explanation": "f(position, previous bit, tight) counts the completions of the binary string while respecting n's bits on the tight path.",
+      "code": "from functools import lru_cache\n\n\nclass Solution:\n    def findIntegers(self, n: int) -> int:\n        bits = bin(n)[2:]\n        L = len(bits)\n\n        @lru_cache(None)\n        def f(pos, prev, tight):\n            if pos == L:\n                return 1\n            top = int(bits[pos]) if tight else 1\n            total = 0\n            for b in range(top + 1):\n                if b == 1 and prev == 1:\n                    continue\n                total += f(pos + 1, b, tight and b == top)\n            return total\n\n        return f(0, 0, True)\n"
+    }
+  ]
+}

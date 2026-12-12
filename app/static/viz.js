@@ -147,7 +147,7 @@ const Viz = (() => {
     if (vertical) cells = cells.reverse();
     let extra = "";
     if (opts.heap && !vertical) extra = heapTree(items, pitems);
-    const warn = warns.map(w => `<div class="warn">⚠ ${E(w)}</div>`).join("");
+    const warn = warns.map(w => `<div class="warn">Note: ${E(w)}</div>`).join("");
     const grow = pitems && pitems.length !== items.length ? (items.length > pitems.length ? " (grew)" : " (shrank)") : "";
     return card(name, `${v.k}[${n}]${grow}`, `<div class="${vertical ? "stackcol" : "row1"}">${vertical ? '<span class="toplbl">top →</span>' : ""}${cells.join("")}</div>${warn}${extra}`, "arr");
   }
@@ -212,7 +212,7 @@ const Viz = (() => {
       return `<div class="sub">this line: ${wrs.length ? "writes <b>" + wrs.map(fmt).join(", ") + "</b>" : ""}${wrs.length && rds.length ? " using " : ""}${rds.length ? "reads <b>" + rds.map(fmt).join(", ") + "</b>" : ""}</div>`;
     })();
     const legend = `<div class="legend2"><i class="sw rd"></i>read <i class="sw wr"></i>written <i class="sw chg"></i>changed <i class="sw vis"></i>visited</div>`;
-    return card(name, `${nRows}×${nCols}${maxv ? "" : " (large)"}`, h + expl + warns.map(w => `<div class="warn">⚠ ${E(w)}</div>`).join("") + legend, "grid");
+    return card(name, `${nRows}×${nCols}${maxv ? "" : " (large)"}`, h + expl + warns.map(w => `<div class="warn">Note: ${E(w)}</div>`).join("") + legend, "grid");
   }
 
   function stringCard(name, s, ps, step, ctx) {
@@ -241,7 +241,7 @@ const Viz = (() => {
       return `<div class="cw"><span class="ix">${k}</span><div class="${cls.join(" ")}"><div class="bx">${E(ch === " " ? "␣" : ch)}</div></div><div class="mks">${mk}</div></div>`;
     }).join("");
     const chg = ps !== undefined && ps !== s ? " (changed)" : "";
-    return card(name, `str[${items.length}]${chg}`, `<div class="row1">${cells || '<span class="empty">"" (empty string)</span>'}</div>${warns.map(w => `<div class="warn">⚠ ${E(w)}</div>`).join("")}`, "arr");
+    return card(name, `str[${items.length}]${chg}`, `<div class="row1">${cells || '<span class="empty">"" (empty string)</span>'}</div>${warns.map(w => `<div class="warn">Note: ${E(w)}</div>`).join("")}`, "arr");
   }
 
   function dictCard(name, v, pv) {
@@ -383,6 +383,79 @@ const Viz = (() => {
   }
   const legendTree = () => `<div class="legend2"><i class="sw cur"></i>pointed to now <i class="sw seen"></i>visited earlier</div>`;
 
+  // ------------------------------------------------------------------ tries (nested dicts, or node objects with children)
+  const END_KEY = /^(\$|#|end|is_end|isend|is_word|isword|word|terminal|eow|end_of_word|endofword|is_end_of_word|isendofword|leaf)$/i;
+  const KIDS_ATTR = /^(children|child|kids|nxt|links|next_nodes)$/i;
+  const truthy = x => x !== false && x !== null && x !== 0 && x !== undefined && !(isCx(x) && x.v && x.v.length === 0);
+  const edgeKey = k => (typeof k === "string" && k.length === 1) || (typeof k === "number" && k >= 0 && k <= 9);
+  /* one trie node from a dict snapshot ({'a': {...}, '$': True}) or from an object with a children dict/list; null if it is not one */
+  function trieNode(v) {
+    if (!isCx(v)) return null;
+    if (v.k === "dict" && v.v) {
+      const kids = []; let end = false;
+      for (const [k, x] of v.v) {
+        if (typeof k === "string" && END_KEY.test(k)) { if (truthy(x)) end = true; }  // "$" / "#" / "end" markers (checked first: "$" is one character long)
+        else if (isCx(x) && x.k === "dict" && x.v && edgeKey(k)) kids.push([k, x]);
+        else if (edgeKey(k) && typeof k === "string") return null;          // a single-character key holding a plain value: a counter dict, not a trie
+      }
+      return { id: v.i, kids, end };
+    }
+    if (v.k === "obj" && v.a) {
+      const ka = Object.keys(v.a).find(a => KIDS_ATTR.test(a));
+      if (!ka) return null;
+      const c = v.a[ka], kids = [];
+      if (isCx(c) && c.k === "dict" && c.v) c.v.forEach(([k, x]) => { if (isCx(x) && x.k === "obj" && x.a) kids.push([k, x]); });
+      else if (isList(c)) c.v.forEach((x, idx) => { if (isCx(x) && x.k === "obj" && x.a) kids.push([c.v.length === 26 ? String.fromCharCode(97 + idx) : idx, x]); });
+      else return null;
+      const ea = Object.keys(v.a).find(a => END_KEY.test(a));
+      return { id: v.i, kids, end: !!(ea && truthy(v.a[ea])), obj: true };
+    }
+    return null;
+  }
+  function trieModel(v) {
+    let count = 0;
+    let ok = true;
+    const go = (x, depth) => {
+      const t = trieNode(x);
+      if (!t || ++count > 160 || depth > 30) { ok = false; return null; }   // one bad node means this is not a trie
+      return { id: t.id, end: t.end, obj: !!t.obj, kids: t.kids.map(([k, c]) => [k, go(c, depth + 1)]).filter(e => e[1]) };
+    };
+    const m = go(v, 0);
+    return ok && m && (m.kids.length || m.obj) ? m : null;
+  }
+  const trieIds = (m, out = new Set()) => { if (m.id !== undefined) out.add(m.id); m.kids.forEach(([, c]) => trieIds(c, out)); return out; };
+
+  function trieCard(name, model, prevModel, pointers) {
+    const prevIds = prevModel ? trieIds(prevModel) : null;
+    const pos = new Map(); let leaf = 0, maxD = 0, count = 0;
+    const lay = (n, d) => {
+      count++; maxD = Math.max(maxD, d);
+      if (!n.kids.length) { pos.set(n, { x: leaf++, y: d }); return; }
+      n.kids.forEach(([, c]) => lay(c, d + 1));
+      pos.set(n, { x: (pos.get(n.kids[0][1]).x + pos.get(n.kids[n.kids.length - 1][1]).x) / 2, y: d });
+    };
+    lay(model, 0);
+    const W = 36, H = 52, pad = 24;
+    const width = Math.max(120, leaf * W + pad * 2), height = (maxD + 1) * H + 34;
+    let edges = "", nodes = "", ends = 0;
+    // label each non-root node with the letter on the edge that leads to it
+    const labelled = n => n.kids.forEach(([k, c]) => { c.key = String(k); labelled(c); });
+    labelled(model);
+    const draw = n => {
+      const p = pos.get(n), px = p.x * W + pad, py = p.y * H + 22;
+      n.kids.forEach(([, c]) => { const q = pos.get(c); edges += `<line x1="${px}" y1="${py}" x2="${q.x * W + pad}" y2="${q.y * H + 22}" class="edge"/>`; draw(c); });
+      const names = (pointers[n.id] || []).filter(x => x !== name);
+      const cls = ["tn"];
+      if (names.length) cls.push("cur");
+      if (prevIds && n.id !== undefined && !prevIds.has(n.id)) cls.push("new");
+      if (n.end) { cls.push("endw"); ends++; }
+      nodes += `<g class="${cls.join(" ")}" transform="translate(${px},${py})">${n.end ? '<circle r="20" class="ring"/>' : ""}<circle r="15"/><text y="5" text-anchor="middle">${E(n === model ? "root" : n.key)}</text>${names.length ? `<text class="nm" y="36" text-anchor="middle">${E(names.slice(0, 3).join(","))}</text>` : ""}</g>`;
+    };
+    draw(model);
+    return card(name + " (trie)", `${count} node${count === 1 ? "" : "s"}, ${ends} word end${ends === 1 ? "" : "s"}`,
+      `<div class="svgwrap"><svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${edges}${nodes}</svg></div><div class="legend2"><i class="sw cur"></i>a variable points here <i class="sw new"></i>just added <i class="sw endw"></i>end of a word</div>`, "tree");
+  }
+
   // ------------------------------------------------------------------ graphs
   function graphCard(step, ctx) {
     let adj = null, gname = null;
@@ -492,6 +565,16 @@ const Viz = (() => {
     return card("operations", `${(step.op !== undefined ? step.op + 1 : 0)} / ${tr.ops.length}`, `<div class="ops">${chips}</div>`, "ops");
   }
 
+  /* user-class objects that are not tries become one entry per attribute ("node.count"), so their fields get cards too */
+  function expandVars(vars) {
+    const out = [];
+    for (const [k, v] of Object.entries(vars)) {
+      if (isCx(v) && v.k === "obj" && v.a && !trieNode(v)) Object.entries(v.a).forEach(([a, x]) => out.push([k + "." + a, x]));
+      else out.push([k, v]);
+    }
+    return out;
+  }
+
   // ------------------------------------------------------------------ main
   function render(ctx, i) {
     const steps = ctx.trace.steps, step = steps[i];
@@ -501,13 +584,30 @@ const Viz = (() => {
     out.push(nodesCard(step, ctx, i));
     out.push(callTreeCard(step, ctx, i));
     const graph = graphCard(step, ctx);
-    for (const [name, v] of Object.entries(step.v)) {
-      const pv = prev ? prev.v[name] : undefined;
+    const entries = expandVars(step.v), pmap = prev ? Object.fromEntries(expandVars(prev.v)) : {};
+    // tries: one card per trie; a variable pointing into a bigger trie is shown as a label on it, not as a second card
+    const pointers = {}, tries = [];
+    for (const [name, v] of entries) {
+      if (isCx(v) && v.i !== undefined && (v.k === "dict" || v.k === "obj")) (pointers[v.i] = pointers[v.i] || []).push(name);
+      const m = isCx(v) && (v.k === "dict" || v.k === "obj") ? trieModel(v) : null;
+      if (m) tries.push({ name, m, size: trieIds(m).size });
+    }
+    const drawn = new Set(), trieCards = {}, trieHidden = new Set();
+    tries.sort((a, b) => b.size - a.size).forEach(t => {
+      if (t.m.id !== undefined && drawn.has(t.m.id)) { trieHidden.add(t.name); return; }
+      trieIds(t.m).forEach(id => drawn.add(id));
+      const pm = pmap[t.name] ? trieModel(pmap[t.name]) : null;
+      trieCards[t.name] = trieCard(t.name, t.m, pm, pointers);
+    });
+    for (const [name, v] of entries) {
+      if (trieCards[name]) { out.push(trieCards[name]); continue; }
+      if (trieHidden.has(name)) continue;
+      const pv = pmap[name];
       if (typeof v === "string") { if (v.length <= 80) out.push(stringCard(name, v, pv, step, ctx)); continue; }
       if (!isCx(v) || v.k === "node" || v.k === "float" || v.k === "obj") continue;
       if (isList(v)) {
         if (!v.v.length) { out.push(card(name, v.k + "[0]", '<span class="empty">empty</span>', "arr")); continue; }
-        if (v.v.every(x => isPrim(x))) { out.push(oneDim(name, v, pv, step, ctx, { heap: /^(heap|h|pq|minheap|maxheap|hp)$/i.test(name) && v.v.every(x => typeof x === "number") })); continue; }
+        if (v.v.every(x => isPrim(x))) { out.push(oneDim(name, v, pv, step, ctx, { heap: /^(heap|h|pq|minheap|maxheap|hp)$/i.test(name.replace(/^self\./, "")) && v.v.every(x => typeof x === "number") })); continue; }
         if (v.v.every(x => isList(x) && x.v.every(isPrim))) {
           if (/interval|merged|meeting|segment|range|slot/i.test(name) && v.v.every(x => x.v.length === 2)) out.push(intervalCard(name, v));
           if (!(graph && /adj|graph|edges|connections|prerequisites/i.test(name)) || true) out.push(twoDim(name, v, pv, step, ctx));

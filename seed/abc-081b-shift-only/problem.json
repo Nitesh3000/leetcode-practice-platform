@@ -1,0 +1,145 @@
+{
+  "platform": "AtCoder",
+  "code": "ABC081B",
+  "title": "Shift Only",
+  "difficulty": "Easy",
+  "tags": [
+    "math",
+    "bit-manipulation",
+    "simulation"
+  ],
+  "url": "https://atcoder.jp/contests/abc081/tasks",
+  "style": "stdin",
+  "statement": "<p>A blackboard shows <code>n</code> positive integers. One operation can be done only if <b>every</b> number on the board is even; it replaces every number by its half.</p>\n<p>Print the maximum number of times the operation can be performed.</p>\n<p><b>Example 1:</b></p>\n<pre>Input:\n3\n8 12 40\nOutput:\n2\nExplanation: 8 12 40 -&gt; 4 6 20 -&gt; 2 3 10, then 3 is odd.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input:\n4\n5 6 8 10\nOutput:\n0</pre>\n<p><b>Example 3:</b></p>\n<pre>Input:\n2\n1000000000 1000000000\nOutput:\n9</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= n &lt;= 200\n1 &lt;= a_i &lt;= 10^9</pre>",
+  "hints": [
+    "Simulate: while all numbers are even, halve them all and count.",
+    "The answer is limited by the number that can be halved the fewest times.",
+    "That is the minimum over all numbers of the exponent of 2 in the number."
+  ],
+  "starter": "n = int(input())\na = list(map(int, input().split()))\n# print the number of operations\n",
+  "tests": [
+    {
+      "input": "3\n8 12 40\n",
+      "expected": "2\n",
+      "example": true
+    },
+    {
+      "input": "4\n5 6 8 10\n",
+      "expected": "0\n",
+      "example": true
+    },
+    {
+      "input": "2\n1000000000 1000000000\n",
+      "expected": "9\n",
+      "example": true
+    },
+    {
+      "input": "1\n1\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "1\n1024\n",
+      "expected": "10\n"
+    },
+    {
+      "input": "2\n2 3\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "3\n16 16 16\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "3\n7 14 28\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "3\n48 24 144\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "4\n48 72 16 54\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "1\n38\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "3\n6 70 20\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "4\n35 272 60 40\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "2\n58 240\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "3\n192 496 136\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "3\n640 592 100\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "4\n48 30 480 832\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "3\n24 68 256\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "5\n864 248 312 448 20\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "3\n100 512 48\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "4\n96 1056 52 16\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "4\n70 6 672 384\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "1\n46\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "5\n32 16 1 576 112\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "1\n640\n",
+      "expected": "7\n"
+    },
+    {
+      "input": "3\n240 864 8\n",
+      "expected": "3\n"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Simulate",
+      "time": "O(n log A)",
+      "space": "O(n)",
+      "explanation": "Keep halving while all numbers are even.",
+      "code": "n = int(input())\na = list(map(int, input().split()))\nops = 0\nwhile all(x % 2 == 0 for x in a):\n    a = [x // 2 for x in a]\n    ops += 1\nprint(ops)\n"
+    },
+    {
+      "name": "Minimum power of two",
+      "time": "O(n log A)",
+      "space": "O(1)",
+      "explanation": "Count the trailing zero bits of each number; the smallest count is the answer.",
+      "code": "n = int(input())\na = list(map(int, input().split()))\nprint(min((x & -x).bit_length() - 1 for x in a))\n"
+    }
+  ]
+}

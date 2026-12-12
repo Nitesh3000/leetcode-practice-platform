@@ -1,0 +1,788 @@
+{
+  "platform": "LeetCode",
+  "number": 120,
+  "code": "120",
+  "title": "Triangle",
+  "difficulty": "Medium",
+  "tags": [
+    "dynamic-programming",
+    "array"
+  ],
+  "url": "https://leetcode.com/problems/triangle/",
+  "style": "solution",
+  "function": "minimumTotal",
+  "statement": "<p>A triangle of numbers is given as a list of rows, where row <code>i</code> has <code>i + 1</code> numbers. You start at the top and walk down to the bottom row. From the number at index <code>j</code> of a row you may step to index <code>j</code> or index <code>j + 1</code> of the next row.</p>\n<p>Return the smallest possible sum of the numbers on a path from the top to the bottom.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: triangle = [[2],[3,4],[6,5,7],[4,1,8,3]]\nOutput: 11\nExplanation: The path 2 + 3 + 5 + 1 = 11.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: triangle = [[-10]]\nOutput: -10</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= triangle.length &lt;= 200\ntriangle[i].length == i + 1\n-10^4 &lt;= triangle[i][j] &lt;= 10^4</pre>",
+  "hints": [
+    "Trying every path costs 2^(rows - 1) steps; look for repeated sub-problems.",
+    "The best path from a cell down is the cell's value plus the better of the two cells below it.",
+    "Work bottom-up on a single array holding the best totals of the row below, shrinking it as you go. Its first entry is the answer."
+  ],
+  "starter": "class Solution:\n    def minimumTotal(self, triangle: list[list[int]]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          [
+            2
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            6,
+            5,
+            7
+          ],
+          [
+            4,
+            1,
+            8,
+            3
+          ]
+        ]
+      ],
+      "expected": 11,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            -10
+          ]
+        ]
+      ],
+      "expected": -10,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            0
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          [
+            1
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            1
+          ],
+          [
+            -5,
+            3
+          ]
+        ]
+      ],
+      "expected": -4
+    },
+    {
+      "args": [
+        [
+          [
+            5
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            5,
+            5,
+            5
+          ]
+        ]
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          [
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            100
+          ],
+          [
+            100,
+            1,
+            1,
+            1
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            -9
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            2,
+            3,
+            5
+          ],
+          [
+            1,
+            1,
+            5,
+            7
+          ],
+          [
+            0,
+            -6,
+            -4,
+            -5,
+            -9
+          ],
+          [
+            -5,
+            1,
+            2,
+            6,
+            3,
+            -1
+          ],
+          [
+            -8,
+            3,
+            1,
+            -3,
+            3,
+            2,
+            3
+          ]
+        ]
+      ],
+      "expected": -12
+    },
+    {
+      "args": [
+        [
+          [
+            -6
+          ],
+          [
+            -3,
+            -2
+          ],
+          [
+            3,
+            -5,
+            6
+          ],
+          [
+            -3,
+            -4,
+            -9,
+            -3
+          ],
+          [
+            9,
+            4,
+            -4,
+            -9,
+            7
+          ]
+        ]
+      ],
+      "expected": -32
+    },
+    {
+      "args": [
+        [
+          [
+            5
+          ]
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          [
+            3
+          ],
+          [
+            1,
+            -7
+          ],
+          [
+            8,
+            -6,
+            2
+          ],
+          [
+            0,
+            7,
+            -1,
+            7
+          ],
+          [
+            -1,
+            0,
+            0,
+            4,
+            2
+          ]
+        ]
+      ],
+      "expected": -11
+    },
+    {
+      "args": [
+        [
+          [
+            -7
+          ],
+          [
+            -4,
+            -3
+          ],
+          [
+            7,
+            -1,
+            0
+          ],
+          [
+            -4,
+            6,
+            2,
+            7
+          ],
+          [
+            9,
+            -1,
+            3,
+            3,
+            -4
+          ],
+          [
+            4,
+            1,
+            2,
+            0,
+            -7,
+            8
+          ]
+        ]
+      ],
+      "expected": -14
+    },
+    {
+      "args": [
+        [
+          [
+            4
+          ],
+          [
+            -4,
+            -9
+          ],
+          [
+            -4,
+            1,
+            8
+          ],
+          [
+            4,
+            -8,
+            -9,
+            8
+          ],
+          [
+            -2,
+            2,
+            7,
+            -8,
+            -9
+          ]
+        ]
+      ],
+      "expected": -21
+    },
+    {
+      "args": [
+        [
+          [
+            3
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            8,
+            2,
+            5
+          ],
+          [
+            9,
+            1,
+            6,
+            -7
+          ],
+          [
+            -6,
+            -7,
+            8,
+            -8,
+            -8
+          ],
+          [
+            -6,
+            -6,
+            1,
+            -8,
+            3,
+            -5
+          ],
+          [
+            1,
+            6,
+            -3,
+            -6,
+            -1,
+            -2,
+            4
+          ]
+        ]
+      ],
+      "expected": -19
+    },
+    {
+      "args": [
+        [
+          [
+            3
+          ],
+          [
+            9,
+            1
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            -7
+          ],
+          [
+            2,
+            -4
+          ],
+          [
+            6,
+            3,
+            -9
+          ],
+          [
+            5,
+            -4,
+            -3,
+            5
+          ],
+          [
+            -5,
+            9,
+            8,
+            5,
+            3
+          ]
+        ]
+      ],
+      "expected": -18
+    },
+    {
+      "args": [
+        [
+          [
+            7
+          ],
+          [
+            4,
+            7
+          ]
+        ]
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        [
+          [
+            2
+          ],
+          [
+            -7,
+            -7
+          ],
+          [
+            -7,
+            -6,
+            -1
+          ]
+        ]
+      ],
+      "expected": -12
+    },
+    {
+      "args": [
+        [
+          [
+            4
+          ],
+          [
+            -8,
+            3
+          ]
+        ]
+      ],
+      "expected": -4
+    },
+    {
+      "args": [
+        [
+          [
+            1
+          ],
+          [
+            4,
+            -3
+          ],
+          [
+            -4,
+            3,
+            -6
+          ],
+          [
+            9,
+            6,
+            -8,
+            -4
+          ]
+        ]
+      ],
+      "expected": -16
+    },
+    {
+      "args": [
+        [
+          [
+            -1
+          ],
+          [
+            -9,
+            -4
+          ]
+        ]
+      ],
+      "expected": -10
+    },
+    {
+      "args": [
+        [
+          [
+            -1
+          ],
+          [
+            -9,
+            -9
+          ],
+          [
+            -6,
+            2,
+            -2
+          ]
+        ]
+      ],
+      "expected": -16
+    },
+    {
+      "args": [
+        [
+          [
+            4
+          ],
+          [
+            3,
+            -5
+          ],
+          [
+            -5,
+            0,
+            5
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          [
+            7
+          ],
+          [
+            -9,
+            -8
+          ],
+          [
+            4,
+            -7,
+            5
+          ],
+          [
+            6,
+            -1,
+            2,
+            -4
+          ],
+          [
+            -4,
+            8,
+            -6,
+            -9,
+            -2
+          ],
+          [
+            0,
+            2,
+            1,
+            5,
+            7,
+            8
+          ]
+        ]
+      ],
+      "expected": -15
+    },
+    {
+      "args": [
+        [
+          [
+            5
+          ],
+          [
+            9,
+            -7
+          ],
+          [
+            -8,
+            8,
+            -7
+          ]
+        ]
+      ],
+      "expected": -9
+    },
+    {
+      "args": [
+        [
+          [
+            -1
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          [
+            0
+          ],
+          [
+            9,
+            5
+          ],
+          [
+            9,
+            8,
+            0
+          ],
+          [
+            4,
+            9,
+            9,
+            -1
+          ],
+          [
+            -9,
+            -4,
+            -4,
+            0,
+            -1
+          ],
+          [
+            -1,
+            4,
+            2,
+            8,
+            -6,
+            -2
+          ]
+        ]
+      ],
+      "expected": -3
+    },
+    {
+      "args": [
+        [
+          [
+            -7
+          ],
+          [
+            -6,
+            3
+          ],
+          [
+            9,
+            -4,
+            -2
+          ],
+          [
+            8,
+            -3,
+            -5,
+            -2
+          ]
+        ]
+      ],
+      "expected": -22
+    },
+    {
+      "args": [
+        [
+          [
+            -3
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            -3,
+            5,
+            -6
+          ],
+          [
+            5,
+            4,
+            -3,
+            4
+          ],
+          [
+            -2,
+            -3,
+            0,
+            -2,
+            0
+          ]
+        ]
+      ],
+      "expected": -10
+    },
+    {
+      "args": [
+        [
+          [
+            8
+          ],
+          [
+            -6,
+            8
+          ],
+          [
+            0,
+            6,
+            9
+          ],
+          [
+            -6,
+            7,
+            5,
+            -5
+          ]
+        ]
+      ],
+      "expected": -4
+    },
+    {
+      "args": [
+        [
+          [
+            -2
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            -8,
+            9,
+            8
+          ],
+          [
+            -6,
+            4,
+            -8,
+            -9
+          ]
+        ]
+      ],
+      "expected": -13
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Top-down with memo",
+      "time": "O(n^2)",
+      "space": "O(n^2)",
+      "explanation": "best(i, j) is triangle[i][j] plus the smaller of best(i + 1, j) and best(i + 1, j + 1); cache every result.",
+      "code": "from functools import lru_cache\n\n\nclass Solution:\n    def minimumTotal(self, triangle: list[list[int]]) -> int:\n        n = len(triangle)\n\n        @lru_cache(None)\n        def best(i, j):\n            if i == n - 1:\n                return triangle[i][j]\n            return triangle[i][j] + min(best(i + 1, j), best(i + 1, j + 1))\n\n        return best(0, 0)\n"
+    },
+    {
+      "name": "Bottom-up on one array",
+      "time": "O(n^2)",
+      "space": "O(n)",
+      "explanation": "Start with the last row as the totals, then fold each higher row into it using min of the two children.",
+      "code": "class Solution:\n    def minimumTotal(self, triangle: list[list[int]]) -> int:\n        dp = triangle[-1][:]\n        for i in range(len(triangle) - 2, -1, -1):\n            for j in range(i + 1):\n                dp[j] = triangle[i][j] + min(dp[j], dp[j + 1])\n        return dp[0]\n"
+    }
+  ]
+}

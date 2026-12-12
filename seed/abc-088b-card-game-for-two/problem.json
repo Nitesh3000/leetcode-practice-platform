@@ -1,0 +1,145 @@
+{
+  "platform": "AtCoder",
+  "code": "ABC088B",
+  "title": "Card Game for Two",
+  "difficulty": "Easy",
+  "tags": [
+    "greedy",
+    "sorting",
+    "game-theory"
+  ],
+  "url": "https://atcoder.jp/contests/abc088/tasks",
+  "style": "stdin",
+  "statement": "<p>Alice and Bob play with <code>N</code> cards, each showing a number. They take turns removing <b>one card</b> of their choice, Alice first, until no cards remain. A player's score is the sum of the numbers on his or her cards. Both players play to maximise their own score.</p>\n<p>Print Alice's score minus Bob's score.</p>\n<p><b>Example 1:</b></p>\n<pre>Input:\n2\n3 1\nOutput:\n2</pre>\n<p><b>Example 2:</b></p>\n<pre>Input:\n3\n2 7 4\nOutput:\n5\nExplanation: Alice takes 7, Bob takes 4, Alice takes 2: 9 - 4 = 5.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input:\n4\n20 18 2 18\nOutput:\n18</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= N &lt;= 100\n1 &lt;= a_i &lt;= 100</pre>",
+  "hints": [
+    "Taking the largest remaining card is always best for the player whose turn it is.",
+    "Sort the cards in descending order. Alice gets the cards at even positions, Bob at odd positions.",
+    "Subtract Bob's sum from Alice's sum."
+  ],
+  "starter": "n = int(input())\ncards = list(map(int, input().split()))\n# print Alice's score minus Bob's score\n",
+  "tests": [
+    {
+      "input": "2\n3 1\n",
+      "expected": "2\n",
+      "example": true
+    },
+    {
+      "input": "3\n2 7 4\n",
+      "expected": "5\n",
+      "example": true
+    },
+    {
+      "input": "4\n20 18 2 18\n",
+      "expected": "18\n",
+      "example": true
+    },
+    {
+      "input": "1\n5\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "2\n5 5\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "3\n1 1 1\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "4\n1 2 3 4\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "5\n100 1 100 1 100\n",
+      "expected": "100\n"
+    },
+    {
+      "input": "9\n18 80 77 19 78 94 25 16 13\n",
+      "expected": "36\n"
+    },
+    {
+      "input": "9\n17 22 6 91 27 90 3 28 17\n",
+      "expected": "21\n"
+    },
+    {
+      "input": "4\n38 89 62 35\n",
+      "expected": "30\n"
+    },
+    {
+      "input": "7\n78 9 76 75 90 83 54\n",
+      "expected": "39\n"
+    },
+    {
+      "input": "6\n40 9 26 6 8 1\n",
+      "expected": "20\n"
+    },
+    {
+      "input": "3\n43 41 81\n",
+      "expected": "79\n"
+    },
+    {
+      "input": "2\n89 81\n",
+      "expected": "8\n"
+    },
+    {
+      "input": "7\n77 78 78 33 6 77 39\n",
+      "expected": "12\n"
+    },
+    {
+      "input": "9\n4 88 65 76 98 54 85 71 62\n",
+      "expected": "37\n"
+    },
+    {
+      "input": "5\n96 10 63 82 26\n",
+      "expected": "61\n"
+    },
+    {
+      "input": "3\n80 41 4\n",
+      "expected": "43\n"
+    },
+    {
+      "input": "1\n37\n",
+      "expected": "37\n"
+    },
+    {
+      "input": "2\n93 17\n",
+      "expected": "76\n"
+    },
+    {
+      "input": "2\n52 77\n",
+      "expected": "25\n"
+    },
+    {
+      "input": "4\n7 69 39 13\n",
+      "expected": "36\n"
+    },
+    {
+      "input": "5\n39 35 70 93 57\n",
+      "expected": "76\n"
+    },
+    {
+      "input": "2\n49 36\n",
+      "expected": "13\n"
+    },
+    {
+      "input": "1\n30\n",
+      "expected": "30\n"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Sort and alternate",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Sort descending; the players alternately get the largest remaining card.",
+      "code": "n = int(input())\na = sorted(map(int, input().split()), reverse=True)\nprint(sum(a[0::2]) - sum(a[1::2]))\n"
+    },
+    {
+      "name": "Repeatedly remove the maximum",
+      "time": "O(n^2)",
+      "space": "O(n)",
+      "explanation": "Simulate the game literally: on each turn the mover removes the current maximum.",
+      "code": "n = int(input())\na = list(map(int, input().split()))\ndiff = 0\nsign = 1\nwhile a:\n    m = max(a)\n    a.remove(m)\n    diff += sign * m\n    sign = -sign\nprint(diff)\n"
+    }
+  ]
+}

@@ -1,0 +1,471 @@
+{
+  "platform": "LeetCode",
+  "number": 410,
+  "code": "410",
+  "title": "Split Array Largest Sum",
+  "difficulty": "Hard",
+  "tags": [
+    "array",
+    "binary-search",
+    "dynamic-programming",
+    "binary-search-on-answer"
+  ],
+  "url": "https://leetcode.com/problems/split-array-largest-sum/",
+  "style": "solution",
+  "function": "splitArray",
+  "statement": "<p>Split <code>nums</code> into exactly <code>k</code> non-empty contiguous parts. The <i>cost</i> of a split is the largest sum among its parts.</p>\n<p>Return the smallest possible cost.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [7,2,5,10,8], k = 2\nOutput: 18\nExplanation: [7, 2, 5] and [10, 8].</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [1,2,3,4,5], k = 2\nOutput: 9</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 1000\n0 &lt;= nums[i] &lt;= 10^6\n1 &lt;= k &lt;= nums.length</pre>",
+  "hints": [
+    "If you fix a limit L, a greedy pass tells how many parts are needed when each part sum must be at most L.",
+    "That number shrinks as L grows, so binary search L between max(nums) and sum(nums).",
+    "The answer is the smallest L that needs at most k parts (extra parts can always be created by splitting further, since all numbers are non-negative)."
+  ],
+  "starter": "class Solution:\n    def splitArray(self, nums: list[int], k: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          7,
+          2,
+          5,
+          10,
+          8
+        ],
+        2
+      ],
+      "expected": 18,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        2
+      ],
+      "expected": 9,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          5
+        ],
+        1
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1
+        ],
+        3
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1
+        ],
+        1
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          0
+        ],
+        2
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          10,
+          1,
+          1,
+          10
+        ],
+        2
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          1,
+          2,
+          4,
+          3
+        ],
+        5
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          0,
+          12,
+          3,
+          14,
+          6,
+          8,
+          8,
+          12,
+          3
+        ],
+        6
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          9,
+          13,
+          9,
+          12,
+          11,
+          12,
+          11,
+          9
+        ],
+        4
+      ],
+      "expected": 23
+    },
+    {
+      "args": [
+        [
+          12,
+          7,
+          11,
+          8,
+          11,
+          5,
+          4,
+          10,
+          13
+        ],
+        2
+      ],
+      "expected": 43
+    },
+    {
+      "args": [
+        [
+          2,
+          10
+        ],
+        1
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          0,
+          8,
+          5,
+          6,
+          11,
+          15,
+          3
+        ],
+        5
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          10,
+          2,
+          7
+        ],
+        3
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          2,
+          5,
+          12,
+          5,
+          13,
+          14,
+          12,
+          8,
+          13
+        ],
+        2
+      ],
+      "expected": 47
+    },
+    {
+      "args": [
+        [
+          15,
+          15,
+          8
+        ],
+        3
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          2,
+          7,
+          13,
+          13,
+          5,
+          12
+        ],
+        6
+      ],
+      "expected": 13
+    },
+    {
+      "args": [
+        [
+          9,
+          5,
+          14
+        ],
+        1
+      ],
+      "expected": 28
+    },
+    {
+      "args": [
+        [
+          7
+        ],
+        1
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          11,
+          13,
+          5,
+          7,
+          4,
+          13,
+          10
+        ],
+        2
+      ],
+      "expected": 34
+    },
+    {
+      "args": [
+        [
+          12
+        ],
+        1
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          12,
+          15,
+          12,
+          13,
+          7,
+          14,
+          14
+        ],
+        7
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          2,
+          6,
+          14,
+          2,
+          8,
+          1,
+          1,
+          13,
+          5
+        ],
+        5
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          5,
+          5
+        ],
+        1
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          6,
+          4,
+          12,
+          7
+        ],
+        2
+      ],
+      "expected": 19
+    },
+    {
+      "args": [
+        [
+          6
+        ],
+        1
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          4,
+          4,
+          11,
+          6,
+          2,
+          15,
+          8
+        ],
+        3
+      ],
+      "expected": 23
+    },
+    {
+      "args": [
+        [
+          3,
+          2,
+          13,
+          10,
+          5,
+          5,
+          12,
+          13,
+          6
+        ],
+        7
+      ],
+      "expected": 13
+    },
+    {
+      "args": [
+        [
+          2,
+          15,
+          14,
+          4,
+          10,
+          15,
+          15
+        ],
+        1
+      ],
+      "expected": 75
+    },
+    {
+      "args": [
+        [
+          14
+        ],
+        1
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          4,
+          8
+        ],
+        1
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          14,
+          12
+        ],
+        1
+      ],
+      "expected": 26
+    },
+    {
+      "args": [
+        [
+          12,
+          3,
+          0,
+          3,
+          1,
+          4
+        ],
+        4
+      ],
+      "expected": 12
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Binary search on the largest sum",
+      "time": "O(n log(sum))",
+      "space": "O(1)",
+      "explanation": "Greedy count of parts for a limit, then binary search.",
+      "code": "class Solution:\n    def splitArray(self, nums: list[int], k: int) -> int:\n        def parts(limit):\n            cnt, cur = 1, 0\n            for x in nums:\n                if cur + x > limit:\n                    cnt += 1\n                    cur = 0\n                cur += x\n            return cnt\n        lo, hi = max(nums), sum(nums)\n        while lo < hi:\n            mid = (lo + hi) // 2\n            if parts(mid) <= k:\n                hi = mid\n            else:\n                lo = mid + 1\n        return lo\n"
+    },
+    {
+      "name": "Dynamic programming over prefixes",
+      "time": "O(k * n^2)",
+      "space": "O(k * n)",
+      "explanation": "dp[j][i] is the best cost of splitting the first i numbers into j parts: choose where the last part begins.",
+      "code": "class Solution:\n    def splitArray(self, nums: list[int], k: int) -> int:\n        n = len(nums)\n        pre = [0]\n        for x in nums:\n            pre.append(pre[-1] + x)\n        INF = float('inf')\n        dp = [[INF] * (n + 1) for _ in range(k + 1)]\n        dp[0][0] = 0\n        for j in range(1, k + 1):\n            for i in range(j, n + 1):\n                for p in range(j - 1, i):\n                    dp[j][i] = min(dp[j][i], max(dp[j - 1][p], pre[i] - pre[p]))\n        return dp[k][n]\n"
+    }
+  ]
+}

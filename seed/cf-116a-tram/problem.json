@@ -1,0 +1,129 @@
+{
+  "platform": "Codeforces",
+  "code": "116A",
+  "title": "Tram",
+  "difficulty": "Easy",
+  "tags": [
+    "implementation"
+  ],
+  "url": "https://codeforces.com/problemset/problem/116/A",
+  "style": "stdin",
+  "statement": "<p>A tram line has <code>n</code> stops. At stop <code>i</code> first <code>a</code> passengers get off and then <code>b</code> passengers get on. The tram is empty before the first stop (so <code>a = 0</code> there) and empty after the last stop (everyone gets off and nobody boards at the last stop).</p>\n<p>Print the smallest tram capacity that is enough to carry all passengers, that is, the largest number of passengers inside the tram at any moment.</p>\n<p><b>Example 1:</b></p>\n<pre>Input:\n4\n0 3\n2 5\n4 2\n4 0\nOutput:\n6\nExplanation: After the stops the tram holds 3, 6, 4 and 0 passengers.</pre>\n<p><b>Constraints:</b></p>\n<pre>2 &lt;= n &lt;= 1000\n0 &lt;= a, b &lt;= 1000\nThe data is consistent: nobody leaves who is not on board</pre>",
+  "hints": [
+    "Keep the current number of passengers.",
+    "At each stop subtract those who leave, then add those who enter.",
+    "Record the maximum after boarding."
+  ],
+  "starter": "n = int(input())\n# simulate the tram\n",
+  "tests": [
+    {
+      "input": "4\n0 3\n2 5\n4 2\n4 0\n",
+      "expected": "6\n",
+      "example": true
+    },
+    {
+      "input": "2\n0 5\n5 0\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "2\n0 0\n0 0\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "3\n0 4\n4 4\n8 0\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "3\n0 7\n7 1\n1 0\n",
+      "expected": "7\n"
+    },
+    {
+      "input": "5\n0 2\n2 5\n2 6\n0 0\n9 0\n",
+      "expected": "9\n"
+    },
+    {
+      "input": "4\n0 1\n1 6\n3 6\n9 0\n",
+      "expected": "9\n"
+    },
+    {
+      "input": "7\n0 2\n2 2\n0 5\n5 0\n2 6\n5 3\n4 0\n",
+      "expected": "7\n"
+    },
+    {
+      "input": "8\n0 5\n0 6\n8 4\n1 3\n7 4\n3 4\n3 5\n9 0\n",
+      "expected": "11\n"
+    },
+    {
+      "input": "7\n0 1\n1 0\n0 2\n1 2\n3 2\n2 4\n4 0\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "4\n0 1\n1 2\n2 5\n5 0\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "7\n0 0\n0 2\n1 6\n1 6\n6 5\n5 5\n11 0\n",
+      "expected": "12\n"
+    },
+    {
+      "input": "4\n0 3\n0 6\n0 0\n9 0\n",
+      "expected": "9\n"
+    },
+    {
+      "input": "5\n0 6\n2 2\n3 2\n0 6\n11 0\n",
+      "expected": "11\n"
+    },
+    {
+      "input": "7\n0 5\n0 4\n4 4\n4 6\n1 6\n13 1\n4 0\n",
+      "expected": "16\n"
+    },
+    {
+      "input": "4\n0 5\n3 0\n2 5\n5 0\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "5\n0 2\n0 1\n0 2\n1 6\n10 0\n",
+      "expected": "10\n"
+    },
+    {
+      "input": "4\n0 0\n0 1\n0 4\n5 0\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "4\n0 0\n0 3\n0 3\n6 0\n",
+      "expected": "6\n"
+    },
+    {
+      "input": "6\n0 0\n0 0\n0 6\n0 6\n12 0\n0 0\n",
+      "expected": "12\n"
+    },
+    {
+      "input": "3\n0 3\n2 1\n2 0\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "4\n0 6\n2 1\n3 1\n3 0\n",
+      "expected": "6\n"
+    },
+    {
+      "input": "7\n0 5\n2 5\n2 5\n8 6\n3 6\n3 0\n9 0\n",
+      "expected": "12\n"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Simulate",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Update the passenger count stop by stop and remember its maximum.",
+      "code": "n = int(input())\ncur = best = 0\nfor _ in range(n):\n    a, b = map(int, input().split())\n    cur += b - a\n    best = max(best, cur)\nprint(best)\n"
+    },
+    {
+      "name": "Prefix sums of net change",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "The count after each stop is a prefix sum of (b - a); the answer is the largest prefix sum.",
+      "code": "from itertools import accumulate\nn = int(input())\nnet = []\nfor _ in range(n):\n    a, b = map(int, input().split())\n    net.append(b - a)\nprint(max(accumulate(net)))\n"
+    }
+  ]
+}

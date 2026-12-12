@@ -1,0 +1,160 @@
+{
+  "platform": "AtCoder",
+  "code": "ABC088A",
+  "title": "Infinite Coins",
+  "difficulty": "Easy",
+  "tags": [
+    "math",
+    "implementation"
+  ],
+  "url": "https://atcoder.jp/contests/abc088/tasks",
+  "style": "stdin",
+  "statement": "<p>You have an unlimited number of 500-yen coins and exactly <code>A</code> coins of 1 yen. Decide whether you can pay <code>N</code> yen exactly.</p>\n<p>Print <code>Yes</code> or <code>No</code>. Input: one line <code>N A</code>.</p>\n<p><b>Example 1:</b></p>\n<pre>Input:\n2018 218\nOutput:\nYes</pre>\n<p><b>Example 2:</b></p>\n<pre>Input:\n2763 0\nOutput:\nNo</pre>\n<p><b>Example 3:</b></p>\n<pre>Input:\n37 514\nOutput:\nYes</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= N &lt;= 10000\n0 &lt;= A &lt;= 1000</pre>",
+  "hints": [
+    "Use as many 500-yen coins as possible without exceeding N; the rest must be paid with 1-yen coins.",
+    "The leftover is N % 500.",
+    "Answer Yes when N % 500 <= A."
+  ],
+  "starter": "n, a = map(int, input().split())\n# print Yes or No\n",
+  "tests": [
+    {
+      "input": "2018 218\n",
+      "expected": "Yes\n",
+      "example": true
+    },
+    {
+      "input": "2763 0\n",
+      "expected": "No\n",
+      "example": true
+    },
+    {
+      "input": "37 514\n",
+      "expected": "Yes\n",
+      "example": true
+    },
+    {
+      "input": "500 0\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "499 0\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "499 499\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "10000 0\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "1 1\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "995 163\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "7465 459\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "332 350\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "7847 473\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "4408 211\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "918 54\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "4384 423\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "3759 279\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "2252 347\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "2154 95\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "2522 598\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "3395 452\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "6719 370\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "2375 256\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "4715 207\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "5775 330\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "1142 418\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "3581 470\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "2725 55\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "3771 432\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "1681 148\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "196 523\n",
+      "expected": "Yes\n"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Remainder test",
+      "time": "O(1)",
+      "space": "O(1)",
+      "explanation": "Use as many 500-yen coins as fit; the remainder N % 500 must not exceed A.",
+      "code": "n, a = map(int, input().split())\nprint('Yes' if n % 500 <= a else 'No')\n"
+    },
+    {
+      "name": "Try every number of big coins",
+      "time": "O(N / 500)",
+      "space": "O(1)",
+      "explanation": "For each count of 500-yen coins, see whether the rest is between 0 and A.",
+      "code": "n, a = map(int, input().split())\nprint('Yes' if any(0 <= n - 500 * k <= a for k in range(n // 500 + 1)) else 'No')\n"
+    }
+  ]
+}

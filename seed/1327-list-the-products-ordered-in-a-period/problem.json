@@ -1,0 +1,274 @@
+{
+  "platform": "LeetCode",
+  "number": 1327,
+  "code": "1327",
+  "title": "List the Products Ordered in a Period",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "join",
+    "having",
+    "date"
+  ],
+  "url": "https://leetcode.com/problems/list-the-products-ordered-in-a-period/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p><code>Products</code> describes the catalogue and <code>Orders</code> records, per product and date, how many <code>unit</code>s were ordered (dates are <code>YYYY-MM-DD</code>; a product may be ordered on many dates).</p><p>Report the products that had <b>at least 100 units</b> ordered in total during <b>February 2020</b>. Return <code>product_name</code> and the February total as <code>unit</code>. Any order.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Products</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>product_id</code></td><td>integer (primary key)</td></tr><tr><td><code>product_name</code></td><td>text</td></tr><tr><td><code>product_category</code></td><td>text</td></tr></tbody></table>\n<p><b>Table <code>Orders</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>product_id</code></td><td>integer</td></tr><tr><td><code>order_date</code></td><td>text</td></tr><tr><td><code>unit</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Products</code></p><table class=\"ex\"><thead><tr><th>product_id</th><th>product_name</th><th>product_category</th></tr></thead><tbody><tr><td>1</td><td>Leetcode Solutions</td><td>Book</td></tr><tr><td>2</td><td>Jewels of Stringology</td><td>Book</td></tr><tr><td>3</td><td>HP</td><td>Laptop</td></tr><tr><td>4</td><td>Lenovo</td><td>Laptop</td></tr><tr><td>5</td><td>Leetcode Kit</td><td>T-shirt</td></tr></tbody></table>\n<p>Input: <code>Orders</code></p><table class=\"ex\"><thead><tr><th>product_id</th><th>order_date</th><th>unit</th></tr></thead><tbody><tr><td>1</td><td>2020-02-05</td><td>60</td></tr><tr><td>1</td><td>2020-02-10</td><td>70</td></tr><tr><td>2</td><td>2020-01-18</td><td>30</td></tr><tr><td>2</td><td>2020-02-11</td><td>80</td></tr><tr><td>3</td><td>2020-02-17</td><td>2</td></tr><tr><td>3</td><td>2020-02-24</td><td>3</td></tr><tr><td>4</td><td>2020-03-01</td><td>20</td></tr><tr><td>4</td><td>2020-03-04</td><td>30</td></tr><tr><td>4</td><td>2020-03-04</td><td>60</td></tr><tr><td>5</td><td>2020-02-25</td><td>50</td></tr><tr><td>5</td><td>2020-02-27</td><td>50</td></tr><tr><td>5</td><td>2020-03-01</td><td>50</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>product_name</th><th>unit</th></tr></thead><tbody><tr><td>Leetcode Solutions</td><td>130</td></tr><tr><td>Leetcode Kit</td><td>100</td></tr></tbody></table>",
+  "hints": [
+    "Keep only the orders dated 2020-02-01 .. 2020-02-29 (2020 is a leap year).",
+    "Group by product and add up the units.",
+    "Filter the groups with HAVING SUM(unit) >= 100 and join Products for the name."
+  ],
+  "starter": "-- Products with at least 100 units ordered in February 2020\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, product_category TEXT);\nCREATE TABLE Orders (product_id INTEGER, order_date TEXT, unit INTEGER);\nINSERT INTO Products VALUES\n  (1, 'Leetcode Solutions', 'Book'),\n  (2, 'Jewels of Stringology', 'Book'),\n  (3, 'HP', 'Laptop'),\n  (4, 'Lenovo', 'Laptop'),\n  (5, 'Leetcode Kit', 'T-shirt');\nINSERT INTO Orders VALUES\n  (1, '2020-02-05', 60),\n  (1, '2020-02-10', 70),\n  (2, '2020-01-18', 30),\n  (2, '2020-02-11', 80),\n  (3, '2020-02-17', 2),\n  (3, '2020-02-24', 3),\n  (4, '2020-03-01', 20),\n  (4, '2020-03-04', 30),\n  (4, '2020-03-04', 60),\n  (5, '2020-02-25', 50),\n  (5, '2020-02-27', 50),\n  (5, '2020-03-01', 50);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "unit"
+        ],
+        "rows": [
+          [
+            "Leetcode Solutions",
+            130
+          ],
+          [
+            "Leetcode Kit",
+            100
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, product_category TEXT);\nCREATE TABLE Orders (product_id INTEGER, order_date TEXT, unit INTEGER);\nINSERT INTO Products VALUES\n  (1, 'A', 'x');\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "unit"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, product_category TEXT);\nCREATE TABLE Orders (product_id INTEGER, order_date TEXT, unit INTEGER);\nINSERT INTO Products VALUES\n  (1, 'A', 'x');\nINSERT INTO Orders VALUES\n  (1, '2020-02-29', 100);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "unit"
+        ],
+        "rows": [
+          [
+            "A",
+            100
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, product_category TEXT);\nCREATE TABLE Orders (product_id INTEGER, order_date TEXT, unit INTEGER);\nINSERT INTO Products VALUES\n  (1, 'A', 'x');\nINSERT INTO Orders VALUES\n  (1, '2020-01-31', 100),\n  (1, '2020-03-01', 100),\n  (1, '2020-02-01', 99);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "unit"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, product_category TEXT);\nCREATE TABLE Orders (product_id INTEGER, order_date TEXT, unit INTEGER);\nINSERT INTO Products VALUES\n  (1, 'Prod1', 'A'),\n  (2, 'Prod2', 'A');\nINSERT INTO Orders VALUES\n  (2, '2020-01-31', 36),\n  (2, '2020-02-25', 32),\n  (2, '2020-03-03', 47),\n  (2, '2020-02-13', 58),\n  (1, '2020-02-13', 67),\n  (1, '2020-02-05', 22),\n  (2, '2020-02-20', 54),\n  (1, '2020-02-22', 71),\n  (1, '2020-02-02', 64),\n  (1, '2020-01-31', 63),\n  (1, '2020-02-23', 30),\n  (1, '2020-02-14', 26),\n  (2, '2020-02-26', 59);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "unit"
+        ],
+        "rows": [
+          [
+            "Prod2",
+            203
+          ],
+          [
+            "Prod1",
+            280
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, product_category TEXT);\nCREATE TABLE Orders (product_id INTEGER, order_date TEXT, unit INTEGER);\nINSERT INTO Products VALUES\n  (1, 'Prod1', 'A'),\n  (2, 'Prod2', 'A'),\n  (3, 'Prod3', 'A');\nINSERT INTO Orders VALUES\n  (2, '2020-02-01', 66);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "unit"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, product_category TEXT);\nCREATE TABLE Orders (product_id INTEGER, order_date TEXT, unit INTEGER);\nINSERT INTO Products VALUES\n  (1, 'Prod1', 'B'),\n  (2, 'Prod2', 'A');\nINSERT INTO Orders VALUES\n  (1, '2020-02-10', 68),\n  (2, '2020-01-25', 80),\n  (2, '2020-02-21', 49),\n  (1, '2020-03-01', 66),\n  (2, '2020-02-17', 38),\n  (1, '2020-01-29', 75),\n  (2, '2020-02-13', 35),\n  (1, '2020-02-10', 78),\n  (2, '2020-02-02', 59),\n  (1, '2020-02-21', 64),\n  (2, '2020-01-29', 53),\n  (1, '2020-02-11', 74),\n  (2, '2020-02-15', 48),\n  (2, '2020-02-02', 28);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "unit"
+        ],
+        "rows": [
+          [
+            "Prod1",
+            284
+          ],
+          [
+            "Prod2",
+            257
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, product_category TEXT);\nCREATE TABLE Orders (product_id INTEGER, order_date TEXT, unit INTEGER);\nINSERT INTO Products VALUES\n  (1, 'Prod1', 'A'),\n  (2, 'Prod2', 'B');\nINSERT INTO Orders VALUES\n  (1, '2020-02-09', 35),\n  (2, '2020-02-21', 36),\n  (2, '2020-02-16', 60),\n  (2, '2020-02-21', 40),\n  (2, '2020-02-07', 31),\n  (1, '2020-02-15', 61),\n  (1, '2020-02-03', 37),\n  (1, '2020-01-28', 73),\n  (2, '2020-01-31', 23);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "unit"
+        ],
+        "rows": [
+          [
+            "Prod1",
+            133
+          ],
+          [
+            "Prod2",
+            167
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, product_category TEXT);\nCREATE TABLE Orders (product_id INTEGER, order_date TEXT, unit INTEGER);\nINSERT INTO Products VALUES\n  (1, 'Prod1', 'A'),\n  (2, 'Prod2', 'B');\nINSERT INTO Orders VALUES\n  (1, '2020-02-16', 54),\n  (1, '2020-03-01', 61),\n  (2, '2020-01-28', 33),\n  (1, '2020-02-14', 55),\n  (2, '2020-02-27', 28),\n  (1, '2020-02-20', 46),\n  (1, '2020-02-19', 64),\n  (1, '2020-01-27', 69),\n  (2, '2020-02-06', 75),\n  (1, '2020-02-28', 62),\n  (1, '2020-02-29', 45),\n  (1, '2020-02-22', 34),\n  (1, '2020-02-20', 27),\n  (1, '2020-02-19', 25);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "unit"
+        ],
+        "rows": [
+          [
+            "Prod1",
+            412
+          ],
+          [
+            "Prod2",
+            103
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, product_category TEXT);\nCREATE TABLE Orders (product_id INTEGER, order_date TEXT, unit INTEGER);\nINSERT INTO Products VALUES\n  (1, 'Prod1', 'A');\nINSERT INTO Orders VALUES\n  (1, '2020-02-27', 47),\n  (1, '2020-02-26', 36),\n  (1, '2020-02-19', 23),\n  (1, '2020-02-16', 23),\n  (1, '2020-02-21', 56),\n  (1, '2020-02-29', 69),\n  (1, '2020-02-24', 35),\n  (1, '2020-02-22', 71);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "unit"
+        ],
+        "rows": [
+          [
+            "Prod1",
+            360
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, product_category TEXT);\nCREATE TABLE Orders (product_id INTEGER, order_date TEXT, unit INTEGER);\nINSERT INTO Products VALUES\n  (1, 'Prod1', 'A'),\n  (2, 'Prod2', 'A'),\n  (3, 'Prod3', 'B');\nINSERT INTO Orders VALUES\n  (3, '2020-01-28', 54),\n  (1, '2020-01-28', 80),\n  (3, '2020-01-29', 30),\n  (1, '2020-02-06', 40),\n  (3, '2020-02-25', 50),\n  (1, '2020-02-25', 50);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "unit"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, product_category TEXT);\nCREATE TABLE Orders (product_id INTEGER, order_date TEXT, unit INTEGER);\nINSERT INTO Products VALUES\n  (1, 'Prod1', 'B');\nINSERT INTO Orders VALUES\n  (1, '2020-02-18', 54),\n  (1, '2020-02-01', 72),\n  (1, '2020-01-29', 34),\n  (1, '2020-02-14', 52),\n  (1, '2020-02-18', 79),\n  (1, '2020-03-02', 26),\n  (1, '2020-01-30', 24),\n  (1, '2020-01-27', 42);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "unit"
+        ],
+        "rows": [
+          [
+            "Prod1",
+            257
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, product_category TEXT);\nCREATE TABLE Orders (product_id INTEGER, order_date TEXT, unit INTEGER);\nINSERT INTO Products VALUES\n  (1, 'Prod1', 'B'),\n  (2, 'Prod2', 'B'),\n  (3, 'Prod3', 'A');\nINSERT INTO Orders VALUES\n  (2, '2020-02-24', 33),\n  (2, '2020-02-01', 38),\n  (3, '2020-01-25', 20),\n  (2, '2020-02-02', 49),\n  (2, '2020-02-18', 57),\n  (3, '2020-02-01', 45),\n  (2, '2020-02-26', 46);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "unit"
+        ],
+        "rows": [
+          [
+            "Prod2",
+            223
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, product_category TEXT);\nCREATE TABLE Orders (product_id INTEGER, order_date TEXT, unit INTEGER);\nINSERT INTO Products VALUES\n  (1, 'Prod1', 'A'),\n  (2, 'Prod2', 'B'),\n  (3, 'Prod3', 'A'),\n  (4, 'Prod4', 'B'),\n  (5, 'Prod5', 'B');\nINSERT INTO Orders VALUES\n  (4, '2020-02-09', 50),\n  (1, '2020-02-24', 32),\n  (3, '2020-02-13', 32);\n",
+      "expected": {
+        "columns": [
+          "product_name",
+          "unit"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Filter by date range, then HAVING",
+      "time": "O(n)",
+      "space": "O(p)",
+      "explanation": "Sum the February units per product and keep totals of at least 100.",
+      "code": "SELECT p.product_name, SUM(o.unit) AS unit\nFROM Orders o JOIN Products p ON p.product_id = o.product_id\nWHERE o.order_date >= '2020-02-01' AND o.order_date < '2020-03-01'\nGROUP BY p.product_id, p.product_name\nHAVING SUM(o.unit) >= 100;\n"
+    },
+    {
+      "name": "Aggregate then join",
+      "time": "O(n)",
+      "space": "O(p)",
+      "explanation": "Aggregate February orders in a derived table, then attach names.",
+      "code": "SELECT p.product_name, t.u AS unit\nFROM (SELECT product_id, SUM(unit) AS u FROM Orders WHERE strftime('%Y-%m', order_date) = '2020-02' GROUP BY product_id) t\nJOIN Products p ON p.product_id = t.product_id\nWHERE t.u >= 100;\n"
+    }
+  ]
+}

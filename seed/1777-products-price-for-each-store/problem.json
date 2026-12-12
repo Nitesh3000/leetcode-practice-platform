@@ -1,0 +1,411 @@
+{
+  "platform": "LeetCode",
+  "number": 1777,
+  "code": "1777",
+  "title": "Product's Price for Each Store",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "pivot",
+    "conditional-aggregation"
+  ],
+  "url": "https://leetcode.com/problems/products-price-for-each-store/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>The table <code>Products</code> stores one row per product and store where the product is sold; <code>store</code> is one of <code>store1</code>, <code>store2</code>, <code>store3</code>. A product that is not sold in a store has no row for it.</p><p>Turn the table so that each product has one row with its price in each store: columns <code>product_id</code>, <code>store1</code>, <code>store2</code>, <code>store3</code>. Use <code>NULL</code> where the product is not sold in the store. Any order.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Products</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>product_id</code></td><td>integer (primary key)</td></tr><tr><td><code>store</code></td><td>text (primary key)</td></tr><tr><td><code>price</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Products</code></p><table class=\"ex\"><thead><tr><th>product_id</th><th>store</th><th>price</th></tr></thead><tbody><tr><td>0</td><td>store1</td><td>95</td></tr><tr><td>0</td><td>store3</td><td>105</td></tr><tr><td>0</td><td>store2</td><td>100</td></tr><tr><td>1</td><td>store1</td><td>70</td></tr><tr><td>1</td><td>store3</td><td>80</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>product_id</th><th>store1</th><th>store2</th><th>store3</th></tr></thead><tbody><tr><td>0</td><td>95</td><td>100</td><td>105</td></tr><tr><td>1</td><td>70</td><td>NULL</td><td>80</td></tr></tbody></table>",
+  "hints": [
+    "You need three columns built from one column's values: a pivot.",
+    "MAX(CASE WHEN store = 'store1' THEN price END) gives the store1 price or NULL.",
+    "Group by product_id and repeat the expression for each store."
+  ],
+  "starter": "-- One row per product with a price column for each store (NULL if not sold there)\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, store TEXT, price INTEGER, PRIMARY KEY (product_id, store));\nINSERT INTO Products VALUES\n  (0, 'store1', 95),\n  (0, 'store3', 105),\n  (0, 'store2', 100),\n  (1, 'store1', 70),\n  (1, 'store3', 80);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "store1",
+          "store2",
+          "store3"
+        ],
+        "rows": [
+          [
+            0,
+            95,
+            100,
+            105
+          ],
+          [
+            1,
+            70,
+            null,
+            80
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, store TEXT, price INTEGER, PRIMARY KEY (product_id, store));\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "store1",
+          "store2",
+          "store3"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, store TEXT, price INTEGER, PRIMARY KEY (product_id, store));\nINSERT INTO Products VALUES\n  (1, 'store2', 5);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "store1",
+          "store2",
+          "store3"
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            5,
+            null
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, store TEXT, price INTEGER, PRIMARY KEY (product_id, store));\nINSERT INTO Products VALUES\n  (1, 'store3', 1),\n  (2, 'store1', 2);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "store1",
+          "store2",
+          "store3"
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            null,
+            1
+          ],
+          [
+            2,
+            2,
+            null,
+            null
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, store TEXT, price INTEGER, PRIMARY KEY (product_id, store));\nINSERT INTO Products VALUES\n  (1, 'store3', 57);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "store1",
+          "store2",
+          "store3"
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            null,
+            57
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, store TEXT, price INTEGER, PRIMARY KEY (product_id, store));\nINSERT INTO Products VALUES\n  (1, 'store2', 16),\n  (2, 'store1', 78),\n  (2, 'store3', 79),\n  (3, 'store2', 84),\n  (3, 'store3', 19),\n  (3, 'store1', 37),\n  (4, 'store2', 37),\n  (4, 'store3', 29),\n  (4, 'store1', 58),\n  (5, 'store2', 50),\n  (5, 'store3', 81),\n  (5, 'store1', 79);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "store1",
+          "store2",
+          "store3"
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            16,
+            null
+          ],
+          [
+            2,
+            78,
+            null,
+            79
+          ],
+          [
+            3,
+            37,
+            84,
+            19
+          ],
+          [
+            4,
+            58,
+            37,
+            29
+          ],
+          [
+            5,
+            79,
+            50,
+            81
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, store TEXT, price INTEGER, PRIMARY KEY (product_id, store));\nINSERT INTO Products VALUES\n  (1, 'store2', 89),\n  (1, 'store3', 78),\n  (1, 'store1', 86),\n  (2, 'store1', 42),\n  (2, 'store3', 19),\n  (2, 'store2', 62),\n  (3, 'store1', 75),\n  (4, 'store2', 58),\n  (4, 'store1', 74),\n  (5, 'store3', 90);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "store1",
+          "store2",
+          "store3"
+        ],
+        "rows": [
+          [
+            1,
+            86,
+            89,
+            78
+          ],
+          [
+            2,
+            42,
+            62,
+            19
+          ],
+          [
+            3,
+            75,
+            null,
+            null
+          ],
+          [
+            4,
+            74,
+            58,
+            null
+          ],
+          [
+            5,
+            null,
+            null,
+            90
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, store TEXT, price INTEGER, PRIMARY KEY (product_id, store));\nINSERT INTO Products VALUES\n  (1, 'store2', 98),\n  (1, 'store1', 36),\n  (2, 'store1', 47),\n  (2, 'store3', 77),\n  (3, 'store3', 93),\n  (4, 'store2', 43),\n  (4, 'store3', 30),\n  (4, 'store1', 37),\n  (5, 'store3', 35);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "store1",
+          "store2",
+          "store3"
+        ],
+        "rows": [
+          [
+            1,
+            36,
+            98,
+            null
+          ],
+          [
+            2,
+            47,
+            null,
+            77
+          ],
+          [
+            3,
+            null,
+            null,
+            93
+          ],
+          [
+            4,
+            37,
+            43,
+            30
+          ],
+          [
+            5,
+            null,
+            null,
+            35
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, store TEXT, price INTEGER, PRIMARY KEY (product_id, store));\nINSERT INTO Products VALUES\n  (1, 'store2', 90),\n  (1, 'store1', 48),\n  (2, 'store2', 82),\n  (2, 'store1', 75),\n  (3, 'store3', 97),\n  (4, 'store2', 46),\n  (4, 'store3', 66),\n  (5, 'store3', 43),\n  (5, 'store2', 94),\n  (5, 'store1', 42);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "store1",
+          "store2",
+          "store3"
+        ],
+        "rows": [
+          [
+            1,
+            48,
+            90,
+            null
+          ],
+          [
+            2,
+            75,
+            82,
+            null
+          ],
+          [
+            3,
+            null,
+            null,
+            97
+          ],
+          [
+            4,
+            null,
+            46,
+            66
+          ],
+          [
+            5,
+            42,
+            94,
+            43
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, store TEXT, price INTEGER, PRIMARY KEY (product_id, store));\nINSERT INTO Products VALUES\n  (1, 'store1', 87),\n  (1, 'store3', 21);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "store1",
+          "store2",
+          "store3"
+        ],
+        "rows": [
+          [
+            1,
+            87,
+            null,
+            21
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, store TEXT, price INTEGER, PRIMARY KEY (product_id, store));\nINSERT INTO Products VALUES\n  (1, 'store1', 35),\n  (1, 'store2', 90),\n  (1, 'store3', 28);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "store1",
+          "store2",
+          "store3"
+        ],
+        "rows": [
+          [
+            1,
+            35,
+            90,
+            28
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, store TEXT, price INTEGER, PRIMARY KEY (product_id, store));\nINSERT INTO Products VALUES\n  (1, 'store2', 71),\n  (2, 'store3', 92),\n  (2, 'store2', 76),\n  (2, 'store1', 10),\n  (3, 'store3', 74),\n  (4, 'store3', 73),\n  (4, 'store1', 23);\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "store1",
+          "store2",
+          "store3"
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            71,
+            null
+          ],
+          [
+            2,
+            10,
+            76,
+            92
+          ],
+          [
+            3,
+            null,
+            null,
+            74
+          ],
+          [
+            4,
+            23,
+            null,
+            73
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Conditional aggregation",
+      "time": "O(n)",
+      "space": "O(p)",
+      "explanation": "One MAX(CASE ...) per store column.",
+      "code": "SELECT product_id,\n       MAX(CASE WHEN store = 'store1' THEN price END) AS store1,\n       MAX(CASE WHEN store = 'store2' THEN price END) AS store2,\n       MAX(CASE WHEN store = 'store3' THEN price END) AS store3\nFROM Products\nGROUP BY product_id;\n"
+    },
+    {
+      "name": "Left joins",
+      "time": "O(n)",
+      "space": "O(p)",
+      "explanation": "Start from the distinct products and left-join the rows of each store.",
+      "code": "SELECT p.product_id, a.price AS store1, b.price AS store2, c.price AS store3\nFROM (SELECT DISTINCT product_id FROM Products) p\nLEFT JOIN Products a ON a.product_id = p.product_id AND a.store = 'store1'\nLEFT JOIN Products b ON b.product_id = p.product_id AND b.store = 'store2'\nLEFT JOIN Products c ON c.product_id = p.product_id AND c.store = 'store3';\n"
+    }
+  ]
+}

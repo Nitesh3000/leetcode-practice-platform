@@ -1,4 +1,4 @@
-"""LeetCode practice app: local Flask server.  Run:  python server.py [--port 8765] [--no-browser]"""
+"""LeetCode practice app: local Flask server.  Run:  python server.py [--port 8765] [--open]"""
 import ast
 import json
 import os
@@ -7,12 +7,13 @@ import sys
 import tempfile
 import threading
 import webbrowser
-from datetime import date
+from datetime import date, datetime
 
 from flask import Flask, abort, g, jsonify, request, send_from_directory
 
 import problems
 import store
+import suggest
 
 import mimetypes
 
@@ -29,7 +30,9 @@ if os.environ.get("LC_ALLOWED_HOSTS"):
 ANY_HOST = HOSTED and not os.environ.get("LC_ALLOWED_HOSTS")
 if AUTH:
     import auth
-    problems.CODE_BACKEND = (store.get_draft, store.set_draft)
+problems.CODE_BACKEND = (store.get_draft, store.set_draft)  # the user's code is stored in the database, never in problem folders
+if os.environ.get("LC_SYNC") != "0":
+    problems.init()  # copy new or edited problem.json folders into the problem database
 
 app = Flask(__name__, static_folder=os.path.join(APP_DIR, "static"), static_url_path="")
 app.config["MAX_CONTENT_LENGTH"] = 1_000_000  # no request body over 1 MB
@@ -77,7 +80,11 @@ def _session_response(uid, name):
 
 
 def _ip():
-    return (request.headers.get("X-Forwarded-For") or request.remote_addr or "?").split(",")[0].strip()
+    # X-Forwarded-For is client-controlled, so it is only believed when the operator says a trusted proxy sets it
+    # (LC_TRUST_PROXY=1). Otherwise anyone could dodge the login throttle by sending a different header each time.
+    if os.environ.get("LC_TRUST_PROXY") == "1" and request.headers.get("X-Forwarded-For"):
+        return request.headers["X-Forwarded-For"].split(",")[-1].strip()
+    return request.remote_addr or "?"
 
 
 @app.post("/api/register")
@@ -116,12 +123,47 @@ def api_logout():
     return resp
 
 
+@app.post("/api/account/password")
+def api_change_password():
+    if not AUTH:
+        abort(404)
+    d = body()
+    try:
+        auth.change_password(g.user[0], d.get("current"), d.get("new"), request.cookies.get(auth.COOKIE), _ip())
+    except PermissionError as e:
+        return jsonify(error=str(e)), 429
+    return jsonify(ok=True)
+
+
+@app.post("/api/account/delete")
+def api_delete_account():
+    if not AUTH:
+        abort(404)
+    try:
+        auth.delete_account(g.user[0], body().get("password"), _ip())
+    except PermissionError as e:
+        return jsonify(error=str(e)), 429
+    resp = jsonify(ok=True)
+    resp.delete_cookie(auth.COOKIE)
+    return resp
+
+
 def check_code(code):
     if not isinstance(code, str):
         raise ValueError("code must be text")
     if len(code) > MAX_CODE:
         raise ValueError("Code is too long (limit %d characters)." % MAX_CODE)
     return code
+
+
+@app.get("/api/export")
+def api_export():
+    """Download this user's progress, notes, attempts, custom tests and reviews as one JSON file."""
+    data = {"exported_at": datetime.now().isoformat(timespec="seconds"), "user": g.user[1] if AUTH and getattr(g, "user", None) else None}
+    data.update(store.export_all())
+    resp = jsonify(data)
+    resp.headers["Content-Disposition"] = 'attachment; filename="practice-export.json"'
+    return resp
 
 
 @app.get("/api/runner.py")
@@ -132,6 +174,20 @@ def api_runner_py():
 @app.errorhandler(KeyError)
 def not_found(e):
     return jsonify(error="Not found: %s" % e), 404
+
+
+@app.errorhandler(404)
+def not_found_page(e):
+    if request.path.startswith("/api/"):
+        return jsonify(error="That address does not exist."), 404
+    return e
+
+
+@app.errorhandler(405)
+def bad_method(e):
+    if request.path.startswith("/api/"):
+        return jsonify(error="That method is not allowed here."), 405
+    return e
 
 
 @app.errorhandler(413)
@@ -170,6 +226,16 @@ def bad_request(e):
 def body():
     d = request.get_json(silent=True)
     return d if isinstance(d, dict) else {}
+
+
+def text_field(d, name, default=""):
+    """A string field from a JSON body; anything else is a client error (400), not a server crash."""
+    v = d.get(name, default)
+    if v is None:
+        return default
+    if not isinstance(v, str):
+        raise ValueError("%s must be text" % name)
+    return v
 
 
 # ------------------------------------------------------------ parsing
@@ -501,8 +567,8 @@ def index():
 
 @app.route("/legacy/<slug>/")
 def legacy(slug):
-    folder = problems.problem_dir(slug)
-    return send_from_directory(folder, "index.html")
+    problems.problem_dir(slug)
+    abort(404)  # problems no longer have standalone pages; everything is served from the database
 
 
 def summary(slug, prog, reviews):
@@ -523,11 +589,26 @@ def api_patterns():
     prog = store.all_progress()
     metas = [(s, problems.load_meta(s)) for s in problems.list_slugs()]
     for p in pats:
-        tagset = set(p["tags"])
         p["problems"] = [{"slug": s, "title": m["title"], "pid": m["pid"], "difficulty": m["difficulty"],
                           "status": (prog.get(s) or {}).get("status", "todo")}
-                         for s, m in metas if tagset & set(m["tags"]) and m["tests"]]
+                         for s, m in metas if m["tests"] and _fits_pattern(p, set(m["tags"]))]
     return jsonify(pats)
+
+
+TREE_TAGS = {"tree", "binary-tree", "binary-search-tree"}
+GRAPH_TAGS = {"graph", "union-find", "topological-sort"}
+
+
+def _fits_pattern(p, tags):
+    """Tag match with two refinements: a plain DFS tag only means 'tree DFS' for tree problems, and a matrix
+    only counts as a graph problem when it is searched with DFS/BFS (so Spiral Matrix is not a graph problem)."""
+    if not (set(p["tags"]) & tags):
+        return False
+    if p["id"] == "tree-dfs":
+        return bool(tags & TREE_TAGS) or ("depth-first-search" in tags and not tags & (GRAPH_TAGS | {"matrix", "backtracking"}))
+    if p["id"] == "graph":
+        return bool(tags & GRAPH_TAGS) or ("matrix" in tags and bool(tags & {"depth-first-search", "breadth-first-search"}))
+    return True
 
 
 @app.get("/api/me")
@@ -549,8 +630,12 @@ def api_list():
 def api_create():
     if HOSTED:
         abort(403)
+    limit = int(os.environ.get("LC_MAX_CREATED") or 100)
+    if AUTH and store.count_created() >= limit:
+        raise ValueError("You have created the maximum of %d problems." % limit)
     try:
         slug = problems.create_problem(body())
+        store.add_created(slug)
     except FileExistsError as e:
         return jsonify(error="A folder for that problem already exists: %s" % e), 409
     except (TypeError, KeyError):
@@ -568,10 +653,16 @@ def api_import():
         data = [data]
     if not isinstance(data, list) or not data:
         raise ValueError("Send {\"problems\": [ ... ]} with at least one problem.json object.")
+    if len(data) > 200:
+        raise ValueError("Import at most 200 problems at a time.")
+    limit = int(os.environ.get("LC_MAX_CREATED") or 100)
     created, skipped = [], []
     for item in data:
         try:
+            if AUTH and store.count_created() >= limit:
+                raise ValueError("limit of %d created problems reached" % limit)
             created.append(problems.import_problem(item))
+            store.add_created(created[-1])
         except FileExistsError as e:
             skipped.append("%s (already exists)" % e)
         except (ValueError, TypeError, KeyError) as e:
@@ -737,7 +828,7 @@ def _trace_case(slug, meta, data):
         if "invalid" in case:
             raise ValueError(case["invalid"])
     else:
-        case = build_case(style, data.get("args_text", ""), data.get("expected_text", ""), data.get("check_text", ""),
+        case = build_case(style, text_field(data, "args_text"), text_field(data, "expected_text"), text_field(data, "check_text"),
                           need_expected=False)
         case["id"] = "adhoc"
     return case
@@ -790,7 +881,7 @@ def _trace(slug, data, execute):
 @app.put("/api/problems/<slug>/notes")
 def api_notes(slug):
     problems.problem_dir(slug)
-    store.set_notes(slug, body().get("notes", ""))
+    store.set_notes(slug, text_field(body(), "notes"))
     return jsonify(ok=True)
 
 
@@ -819,13 +910,32 @@ def api_time(slug):
     return jsonify(ok=True)
 
 
+def _param_count(meta):
+    """Number of parameters the solution function takes (self excluded), read from the starter code; 0 if unknown."""
+    fn = meta.get("function")
+    try:
+        for node in ast.walk(ast.parse(meta.get("starter") or "")):
+            if isinstance(node, ast.FunctionDef) and node.name == fn:
+                a = node.args
+                names = [x.arg for x in a.posonlyargs + a.args]
+                if names and names[0] == "self":
+                    names = names[1:]
+                return 0 if (a.vararg or a.kwarg or a.defaults) else len(names)
+    except SyntaxError:
+        pass
+    return 0
+
+
 @app.post("/api/problems/<slug>/custom-tests")
 def api_add_test(slug):
     meta = problems.load_meta(slug)
     d = body()
-    t = {"args_text": d.get("args_text", "").rstrip(), "expected_text": d.get("expected_text", "").rstrip(),
-         "check_text": d.get("check_text", "").strip()}
-    build_case(meta["style"], t["args_text"], t["expected_text"], t["check_text"])  # validates
+    t = {"args_text": text_field(d, "args_text").rstrip(), "expected_text": text_field(d, "expected_text").rstrip(),
+         "check_text": text_field(d, "check_text").strip()}
+    case = build_case(meta["style"], t["args_text"], t["expected_text"], t["check_text"])  # validates
+    want = _param_count(meta)
+    if meta["style"] in ("solution", "function") and want and len(case.get("args", [])) != want:
+        raise ValueError("This problem takes %d argument%s (one per line); you gave %d." % (want, "" if want == 1 else "s", len(case.get("args", []))))
     test_id = store.add_custom_test(slug, t["args_text"], t["expected_text"], t["check_text"])
     return jsonify(id="c%d" % test_id, db_id=test_id, **t)
 
@@ -865,6 +975,13 @@ def api_rate(slug):
     return jsonify(review=store.rate_review(slug, body().get("rating")))
 
 
+@app.get("/api/suggestions")
+def api_suggestions():
+    prog, reviews = store.all_progress(), store.all_reviews()
+    items = [summary(s, prog, reviews) for s in problems.list_slugs()]
+    return jsonify(suggest.suggest(items, store.attempt_summary()))
+
+
 @app.get("/api/stats")
 def api_stats():
     prog, reviews = store.all_progress(), store.all_reviews()
@@ -886,13 +1003,19 @@ def api_stats():
             recent.append(dict(a, title=it["title"], number=it["number"]))
     today = date.today().isoformat()
     due = [it for it in items if it["due"] and it["due"] <= today and it["status"] == "solved"]
+    started = [it for it in items if it["status"] == "attempted" and it.get("last_attempt_at")]
+    resume = None
+    if started:
+        r = max(started, key=lambda it: it["last_attempt_at"])
+        resume = {"slug": r["slug"], "title": r["title"], "difficulty": r["difficulty"]}
     return jsonify({
         "totals": {"problems": len(items), "solved": sum(i["status"] == "solved" for i in items),
                    "attempted": sum(i["status"] == "attempted" for i in items),
                    "todo": sum(i["status"] == "todo" for i in items)},
         "by_difficulty": by_diff,
         "by_tag": sorted(by_tag.values(), key=lambda x: (-x["total"], x["tag"])),
-        "streak": store.streaks(), "activity": store.activity(84), "due": due[:8], "due_count": len(due),
+        "streak": store.streaks(), "today": store.today_counts(), "resume": resume,
+        "activity": store.activity(84), "due": due[:8], "due_count": len(due),
         "recent": recent, "time_spent_s": store.total_time(),
     })
 
@@ -902,7 +1025,8 @@ def main():
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=int(os.environ.get("LC_PORT", "8765")))
-    ap.add_argument("--no-browser", action="store_true")
+    ap.add_argument("--open", action="store_true", help="open the app in your browser after starting (off by default)")
+    ap.add_argument("--no-browser", action="store_true", help=argparse.SUPPRESS)  # old flag, now the default
     a = ap.parse_args()
     if HOSTED:
         print("HOSTED mode: accounts on, code runs in the visitor's browser. Use gunicorn for production (pip install gunicorn):")
@@ -911,9 +1035,9 @@ def main():
         return
     url = "http://127.0.0.1:%d/" % a.port
     print("LeetCode practice app")
-    print("  problems folder:", problems.ROOT)
+    print("  problem database:", problems.CATALOG_DB, "(authoring folders:", problems.ROOT + ")")
     print("  open:", url, " (Ctrl+C to stop)")
-    if not a.no_browser:
+    if a.open and not a.no_browser:
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
     app.run(host="127.0.0.1", port=a.port, threaded=True, use_reloader=False)
 

@@ -1,0 +1,266 @@
+{
+  "platform": "LeetCode",
+  "number": 1294,
+  "code": "1294",
+  "title": "Weather Type in Each Country",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "case-when",
+    "date"
+  ],
+  "url": "https://leetcode.com/problems/weather-type-in-each-country/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p><code>Countries</code> lists country ids and names; <code>Weather</code> has one row per country and day with a daily <code>weather_state</code> number (degrees). Dates are written as <code>YYYY-MM-DD</code>.</p><p>Look only at <b>November 2019</b>. For each country with at least one reading in that month, compute the average <code>weather_state</code> and classify the country: <code>Cold</code> if the average is at most 15, <code>Hot</code> if it is at least 25, otherwise <code>Warm</code>. Return <code>country_name</code> and <code>weather_type</code>. Any order.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Countries</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>country_id</code></td><td>integer (primary key)</td></tr><tr><td><code>country_name</code></td><td>text</td></tr></tbody></table>\n<p><b>Table <code>Weather</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>country_id</code></td><td>integer (primary key)</td></tr><tr><td><code>weather_state</code></td><td>integer</td></tr><tr><td><code>day</code></td><td>text (primary key)</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Countries</code></p><table class=\"ex\"><thead><tr><th>country_id</th><th>country_name</th></tr></thead><tbody><tr><td>2</td><td>USA</td></tr><tr><td>3</td><td>Australia</td></tr><tr><td>7</td><td>Peru</td></tr><tr><td>5</td><td>China</td></tr><tr><td>8</td><td>Morocco</td></tr><tr><td>9</td><td>Spain</td></tr></tbody></table>\n<p>Input: <code>Weather</code></p><table class=\"ex\"><thead><tr><th>country_id</th><th>weather_state</th><th>day</th></tr></thead><tbody><tr><td>2</td><td>15</td><td>2019-11-01</td></tr><tr><td>2</td><td>12</td><td>2019-10-28</td></tr><tr><td>2</td><td>12</td><td>2019-10-27</td></tr><tr><td>3</td><td>-2</td><td>2019-11-10</td></tr><tr><td>3</td><td>0</td><td>2019-11-11</td></tr><tr><td>3</td><td>3</td><td>2019-11-12</td></tr><tr><td>5</td><td>16</td><td>2019-11-07</td></tr><tr><td>5</td><td>18</td><td>2019-11-09</td></tr><tr><td>5</td><td>21</td><td>2019-11-23</td></tr><tr><td>7</td><td>25</td><td>2019-11-28</td></tr><tr><td>7</td><td>22</td><td>2019-12-01</td></tr><tr><td>7</td><td>20</td><td>2019-12-02</td></tr><tr><td colspan=\"3\">&hellip; 5 more rows</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>country_name</th><th>weather_type</th></tr></thead><tbody><tr><td>USA</td><td>Cold</td></tr><tr><td>Australia</td><td>Cold</td></tr><tr><td>China</td><td>Warm</td></tr><tr><td>Peru</td><td>Hot</td></tr><tr><td>Morocco</td><td>Hot</td></tr></tbody></table>",
+  "hints": [
+    "Restrict the rows to November 2019 first (day >= '2019-11-01' AND day < '2019-12-01', or a LIKE pattern).",
+    "Group by country and take AVG(weather_state).",
+    "A CASE expression turns the average into a label; remember the boundaries are inclusive."
+  ],
+  "starter": "-- country_name and weather_type for November 2019\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Countries (country_id INTEGER PRIMARY KEY, country_name TEXT);\nCREATE TABLE Weather (country_id INTEGER, weather_state INTEGER, day TEXT, PRIMARY KEY (country_id, day));\nINSERT INTO Countries VALUES\n  (2, 'USA'),\n  (3, 'Australia'),\n  (7, 'Peru'),\n  (5, 'China'),\n  (8, 'Morocco'),\n  (9, 'Spain');\nINSERT INTO Weather VALUES\n  (2, 15, '2019-11-01'),\n  (2, 12, '2019-10-28'),\n  (2, 12, '2019-10-27'),\n  (3, -2, '2019-11-10'),\n  (3, 0, '2019-11-11'),\n  (3, 3, '2019-11-12'),\n  (5, 16, '2019-11-07'),\n  (5, 18, '2019-11-09'),\n  (5, 21, '2019-11-23'),\n  (7, 25, '2019-11-28'),\n  (7, 22, '2019-12-01'),\n  (7, 20, '2019-12-02'),\n  (8, 25, '2019-11-05'),\n  (8, 27, '2019-11-15'),\n  (8, 31, '2019-11-25'),\n  (9, 7, '2019-10-23'),\n  (9, 3, '2019-12-23');\n",
+      "expected": {
+        "columns": [
+          "country_name",
+          "weather_type"
+        ],
+        "rows": [
+          [
+            "USA",
+            "Cold"
+          ],
+          [
+            "Australia",
+            "Cold"
+          ],
+          [
+            "China",
+            "Warm"
+          ],
+          [
+            "Peru",
+            "Hot"
+          ],
+          [
+            "Morocco",
+            "Hot"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Countries (country_id INTEGER PRIMARY KEY, country_name TEXT);\nCREATE TABLE Weather (country_id INTEGER, weather_state INTEGER, day TEXT, PRIMARY KEY (country_id, day));\nINSERT INTO Countries VALUES\n  (1, 'A');\n",
+      "expected": {
+        "columns": [
+          "country_name",
+          "weather_type"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Countries (country_id INTEGER PRIMARY KEY, country_name TEXT);\nCREATE TABLE Weather (country_id INTEGER, weather_state INTEGER, day TEXT, PRIMARY KEY (country_id, day));\nINSERT INTO Countries VALUES\n  (1, 'A');\nINSERT INTO Weather VALUES\n  (1, 15, '2019-11-01');\n",
+      "expected": {
+        "columns": [
+          "country_name",
+          "weather_type"
+        ],
+        "rows": [
+          [
+            "A",
+            "Cold"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Countries (country_id INTEGER PRIMARY KEY, country_name TEXT);\nCREATE TABLE Weather (country_id INTEGER, weather_state INTEGER, day TEXT, PRIMARY KEY (country_id, day));\nINSERT INTO Countries VALUES\n  (1, 'A'),\n  (2, 'B');\nINSERT INTO Weather VALUES\n  (1, 25, '2019-11-30'),\n  (2, 16, '2019-11-30'),\n  (2, 24, '2019-11-29');\n",
+      "expected": {
+        "columns": [
+          "country_name",
+          "weather_type"
+        ],
+        "rows": [
+          [
+            "A",
+            "Hot"
+          ],
+          [
+            "B",
+            "Warm"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Countries (country_id INTEGER PRIMARY KEY, country_name TEXT);\nCREATE TABLE Weather (country_id INTEGER, weather_state INTEGER, day TEXT, PRIMARY KEY (country_id, day));\nINSERT INTO Countries VALUES\n  (1, 'C1'),\n  (2, 'C2'),\n  (3, 'C3');\nINSERT INTO Weather VALUES\n  (1, 5, '2019-11-01'),\n  (1, -5, '2019-11-30'),\n  (2, 15, '2019-12-01'),\n  (3, 16, '2019-11-30'),\n  (3, 26, '2019-11-15'),\n  (2, 5, '2019-11-30'),\n  (2, 16, '2019-11-15'),\n  (2, 20, '2019-11-02'),\n  (3, 40, '2019-10-31');\n",
+      "expected": {
+        "columns": [
+          "country_name",
+          "weather_type"
+        ],
+        "rows": [
+          [
+            "C1",
+            "Cold"
+          ],
+          [
+            "C3",
+            "Warm"
+          ],
+          [
+            "C2",
+            "Cold"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Countries (country_id INTEGER PRIMARY KEY, country_name TEXT);\nCREATE TABLE Weather (country_id INTEGER, weather_state INTEGER, day TEXT, PRIMARY KEY (country_id, day));\nINSERT INTO Countries VALUES\n  (1, 'C1');\nINSERT INTO Weather VALUES\n  (1, 24, '2019-12-01'),\n  (1, 40, '2019-11-15'),\n  (1, 25, '2019-10-31'),\n  (1, 25, '2019-11-02'),\n  (1, 14, '2019-11-01'),\n  (1, 26, '2019-11-30');\n",
+      "expected": {
+        "columns": [
+          "country_name",
+          "weather_type"
+        ],
+        "rows": [
+          [
+            "C1",
+            "Hot"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Countries (country_id INTEGER PRIMARY KEY, country_name TEXT);\nCREATE TABLE Weather (country_id INTEGER, weather_state INTEGER, day TEXT, PRIMARY KEY (country_id, day));\nINSERT INTO Countries VALUES\n  (1, 'C1');\nINSERT INTO Weather VALUES\n  (1, 24, '2019-11-01'),\n  (1, 16, '2019-11-15'),\n  (1, 20, '2019-11-30'),\n  (1, 15, '2019-12-01');\n",
+      "expected": {
+        "columns": [
+          "country_name",
+          "weather_type"
+        ],
+        "rows": [
+          [
+            "C1",
+            "Warm"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Countries (country_id INTEGER PRIMARY KEY, country_name TEXT);\nCREATE TABLE Weather (country_id INTEGER, weather_state INTEGER, day TEXT, PRIMARY KEY (country_id, day));\nINSERT INTO Countries VALUES\n  (1, 'C1'),\n  (2, 'C2');\nINSERT INTO Weather VALUES\n  (2, 24, '2019-11-02'),\n  (2, 16, '2019-12-01'),\n  (1, -5, '2019-11-02'),\n  (2, -5, '2019-11-15'),\n  (1, 14, '2019-12-01'),\n  (2, 25, '2019-11-30'),\n  (1, 16, '2019-11-01');\n",
+      "expected": {
+        "columns": [
+          "country_name",
+          "weather_type"
+        ],
+        "rows": [
+          [
+            "C2",
+            "Cold"
+          ],
+          [
+            "C1",
+            "Cold"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Countries (country_id INTEGER PRIMARY KEY, country_name TEXT);\nCREATE TABLE Weather (country_id INTEGER, weather_state INTEGER, day TEXT, PRIMARY KEY (country_id, day));\nINSERT INTO Countries VALUES\n  (1, 'C1');\nINSERT INTO Weather VALUES\n  (1, 5, '2019-10-31'),\n  (1, 5, '2019-12-01'),\n  (1, 20, '2019-11-01'),\n  (1, 26, '2019-11-02'),\n  (1, 20, '2019-11-15'),\n  (1, 20, '2019-11-30');\n",
+      "expected": {
+        "columns": [
+          "country_name",
+          "weather_type"
+        ],
+        "rows": [
+          [
+            "C1",
+            "Warm"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Countries (country_id INTEGER PRIMARY KEY, country_name TEXT);\nCREATE TABLE Weather (country_id INTEGER, weather_state INTEGER, day TEXT, PRIMARY KEY (country_id, day));\nINSERT INTO Countries VALUES\n  (1, 'C1');\nINSERT INTO Weather VALUES\n  (1, 24, '2019-11-15'),\n  (1, 24, '2019-11-01'),\n  (1, 15, '2019-12-01'),\n  (1, 15, '2019-11-02'),\n  (1, 5, '2019-11-30');\n",
+      "expected": {
+        "columns": [
+          "country_name",
+          "weather_type"
+        ],
+        "rows": [
+          [
+            "C1",
+            "Warm"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Countries (country_id INTEGER PRIMARY KEY, country_name TEXT);\nCREATE TABLE Weather (country_id INTEGER, weather_state INTEGER, day TEXT, PRIMARY KEY (country_id, day));\nINSERT INTO Countries VALUES\n  (1, 'C1');\nINSERT INTO Weather VALUES\n  (1, 14, '2019-11-02'),\n  (1, 15, '2019-11-15'),\n  (1, 14, '2019-11-01'),\n  (1, 40, '2019-11-30'),\n  (1, 15, '2019-12-01');\n",
+      "expected": {
+        "columns": [
+          "country_name",
+          "weather_type"
+        ],
+        "rows": [
+          [
+            "C1",
+            "Warm"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Countries (country_id INTEGER PRIMARY KEY, country_name TEXT);\nCREATE TABLE Weather (country_id INTEGER, weather_state INTEGER, day TEXT, PRIMARY KEY (country_id, day));\nINSERT INTO Countries VALUES\n  (1, 'C1'),\n  (2, 'C2'),\n  (3, 'C3');\n",
+      "expected": {
+        "columns": [
+          "country_name",
+          "weather_type"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Filter, group, CASE",
+      "time": "O(n)",
+      "space": "O(c)",
+      "explanation": "Average the November rows per country and label the average.",
+      "code": "SELECT c.country_name,\n       CASE WHEN AVG(w.weather_state) <= 15 THEN 'Cold' WHEN AVG(w.weather_state) >= 25 THEN 'Hot' ELSE 'Warm' END AS weather_type\nFROM Weather w JOIN Countries c ON c.country_id = w.country_id\nWHERE w.day >= '2019-11-01' AND w.day < '2019-12-01'\nGROUP BY c.country_id, c.country_name;\n"
+    },
+    {
+      "name": "Average in a CTE",
+      "time": "O(n)",
+      "space": "O(c)",
+      "explanation": "Compute averages in a CTE with a LIKE on the month, then label them.",
+      "code": "WITH a AS (SELECT country_id, AVG(weather_state) AS v FROM Weather WHERE day LIKE '2019-11-%' GROUP BY country_id)\nSELECT c.country_name, CASE WHEN a.v <= 15 THEN 'Cold' WHEN a.v >= 25 THEN 'Hot' ELSE 'Warm' END AS weather_type\nFROM a JOIN Countries c ON c.country_id = a.country_id;\n"
+    }
+  ]
+}

@@ -1,0 +1,317 @@
+{
+  "platform": "LeetCode",
+  "number": 166,
+  "code": "166",
+  "title": "Fraction to Recurring Decimal",
+  "difficulty": "Medium",
+  "tags": [
+    "math",
+    "hash-table",
+    "string"
+  ],
+  "url": "https://leetcode.com/problems/fraction-to-recurring-decimal/",
+  "style": "solution",
+  "function": "fractionToDecimal",
+  "statement": "<p>Write the fraction <code>numerator / denominator</code> as a decimal string. If the decimal part repeats forever, enclose the repeating digits in parentheses, for example <code>1/3</code> is <code>0.(3)</code> and <code>1/6</code> is <code>0.1(6)</code>.</p>\n<p>A whole result has no decimal point. A negative result starts with a minus sign. The tests have a unique shortest representation: use the shortest repeating block, started as early as possible.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: numerator = 1, denominator = 2\nOutput: \"0.5\"</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: numerator = 2, denominator = 1\nOutput: \"2\"</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: numerator = 4, denominator = 333\nOutput: \"0.(012)\"</pre>\n<p><b>Example 4:</b></p>\n<pre>Input: numerator = -1, denominator = 6\nOutput: \"-0.1(6)\"</pre>\n<p><b>Constraints:</b></p>\n<pre>-2^31 &lt;= numerator, denominator &lt;= 2^31 - 1\ndenominator != 0\nThe length of the answer is below 10^4</pre>",
+  "hints": [
+    "Do long division. Every step the remainder times 10 gives the next digit.",
+    "If the same remainder shows up twice, the digits between its two occurrences repeat.",
+    "Remember it with a dictionary remainder -> position in the output, then insert '(' there. Handle the sign separately and use absolute values."
+  ],
+  "starter": "class Solution:\n    def fractionToDecimal(self, numerator: int, denominator: int) -> str:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        1,
+        2
+      ],
+      "expected": "0.5",
+      "example": true
+    },
+    {
+      "args": [
+        2,
+        1
+      ],
+      "expected": "2",
+      "example": true
+    },
+    {
+      "args": [
+        4,
+        333
+      ],
+      "expected": "0.(012)",
+      "example": true
+    },
+    {
+      "args": [
+        -1,
+        6
+      ],
+      "expected": "-0.1(6)",
+      "example": true
+    },
+    {
+      "args": [
+        0,
+        5
+      ],
+      "expected": "0"
+    },
+    {
+      "args": [
+        1,
+        3
+      ],
+      "expected": "0.(3)"
+    },
+    {
+      "args": [
+        -50,
+        8
+      ],
+      "expected": "-6.25"
+    },
+    {
+      "args": [
+        7,
+        -12
+      ],
+      "expected": "-0.58(3)"
+    },
+    {
+      "args": [
+        1,
+        7
+      ],
+      "expected": "0.(142857)"
+    },
+    {
+      "args": [
+        -1,
+        -3
+      ],
+      "expected": "0.(3)"
+    },
+    {
+      "args": [
+        22,
+        7
+      ],
+      "expected": "3.(142857)"
+    },
+    {
+      "args": [
+        1,
+        90
+      ],
+      "expected": "0.0(1)"
+    },
+    {
+      "args": [
+        10,
+        5
+      ],
+      "expected": "2"
+    },
+    {
+      "args": [
+        -11,
+        17
+      ],
+      "expected": "-0.(6470588235294117)"
+    },
+    {
+      "args": [
+        36,
+        30
+      ],
+      "expected": "1.2"
+    },
+    {
+      "args": [
+        -3,
+        22
+      ],
+      "expected": "-0.1(36)"
+    },
+    {
+      "args": [
+        34,
+        28
+      ],
+      "expected": "1.2(142857)"
+    },
+    {
+      "args": [
+        55,
+        37
+      ],
+      "expected": "1.(486)"
+    },
+    {
+      "args": [
+        -8,
+        1
+      ],
+      "expected": "-8"
+    },
+    {
+      "args": [
+        27,
+        11
+      ],
+      "expected": "2.(45)"
+    },
+    {
+      "args": [
+        13,
+        11
+      ],
+      "expected": "1.(18)"
+    },
+    {
+      "args": [
+        -25,
+        13
+      ],
+      "expected": "-1.(923076)"
+    },
+    {
+      "args": [
+        -12,
+        37
+      ],
+      "expected": "-0.(324)"
+    },
+    {
+      "args": [
+        -28,
+        12
+      ],
+      "expected": "-2.(3)"
+    },
+    {
+      "args": [
+        3,
+        17
+      ],
+      "expected": "0.(1764705882352941)"
+    },
+    {
+      "args": [
+        26,
+        12
+      ],
+      "expected": "2.1(6)"
+    },
+    {
+      "args": [
+        50,
+        -6
+      ],
+      "expected": "-8.(3)"
+    },
+    {
+      "args": [
+        8,
+        -16
+      ],
+      "expected": "-0.5"
+    },
+    {
+      "args": [
+        60,
+        8
+      ],
+      "expected": "7.5"
+    },
+    {
+      "args": [
+        -2,
+        3
+      ],
+      "expected": "-0.(6)"
+    },
+    {
+      "args": [
+        -3,
+        -6
+      ],
+      "expected": "0.5"
+    },
+    {
+      "args": [
+        -28,
+        22
+      ],
+      "expected": "-1.(27)"
+    },
+    {
+      "args": [
+        -5,
+        22
+      ],
+      "expected": "-0.2(27)"
+    },
+    {
+      "args": [
+        57,
+        -28
+      ],
+      "expected": "-2.03(571428)"
+    },
+    {
+      "args": [
+        -46,
+        2
+      ],
+      "expected": "-23"
+    },
+    {
+      "args": [
+        25,
+        7
+      ],
+      "expected": "3.(571428)"
+    },
+    {
+      "args": [
+        51,
+        6
+      ],
+      "expected": "8.5"
+    },
+    {
+      "args": [
+        2,
+        17
+      ],
+      "expected": "0.(1176470588235294)"
+    },
+    {
+      "args": [
+        -32,
+        11
+      ],
+      "expected": "-2.(90)"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Long division with a remainder map",
+      "time": "O(period)",
+      "space": "O(period)",
+      "explanation": "Store at which output index each remainder was first seen; a repeat marks where the parenthesis opens.",
+      "code": "class Solution:\n    def fractionToDecimal(self, numerator: int, denominator: int) -> str:\n        if numerator == 0:\n            return '0'\n        sign = '-' if (numerator < 0) != (denominator < 0) else ''\n        n, d = abs(numerator), abs(denominator)\n        out = [sign + str(n // d)]\n        r = n % d\n        if r == 0:\n            return out[0]\n        out.append('.')\n        seen = {}\n        while r:\n            if r in seen:\n                out.insert(seen[r], '(')\n                out.append(')')\n                break\n            seen[r] = len(out)\n            r *= 10\n            out.append(str(r // d))\n            r %= d\n        return ''.join(out)\n"
+    },
+    {
+      "name": "Digits first, then find the cycle",
+      "time": "O(period)",
+      "space": "O(period)",
+      "explanation": "Generate the remainders until one repeats using a list, then slice the digits.",
+      "code": "class Solution:\n    def fractionToDecimal(self, numerator: int, denominator: int) -> str:\n        sign = '-' if numerator * denominator < 0 else ''\n        n, d = abs(numerator), abs(denominator)\n        whole, r = divmod(n, d)\n        if r == 0:\n            return sign + str(whole) if whole or not sign else str(whole)\n        digits, rems = [], []\n        while r and r not in rems:\n            rems.append(r)\n            q, r = divmod(r * 10, d)\n            digits.append(str(q))\n        if r == 0:\n            return sign + str(whole) + '.' + ''.join(digits)\n        i = rems.index(r)\n        return sign + str(whole) + '.' + ''.join(digits[:i]) + '(' + ''.join(digits[i:]) + ')'\n"
+    }
+  ]
+}

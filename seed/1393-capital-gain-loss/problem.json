@@ -1,0 +1,288 @@
+{
+  "platform": "LeetCode",
+  "number": 1393,
+  "code": "1393",
+  "title": "Capital Gain/Loss",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "group-by",
+    "aggregate",
+    "pivot"
+  ],
+  "url": "https://leetcode.com/problems/capital-gainloss/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>A trader's log is kept in the <code>Stocks</code> table: one row per <code>Buy</code> or <code>Sell</code> operation of a named stock, with the day it happened and the price paid or received. For every stock the first operation is a buy, and each buy is later followed by exactly one sell, so nothing is left unsold.</p><p>Report the total profit or loss of each stock, which is everything received from sells minus everything paid for buys. Return <code>stock_name</code> and <code>capital_gain_loss</code>. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Stocks</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>stock_name</code></td><td>text (primary key)</td></tr><tr><td><code>operation</code></td><td>text</td></tr><tr><td><code>operation_day</code></td><td>integer (primary key)</td></tr><tr><td><code>price</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Stocks</code></p><table class=\"ex\"><thead><tr><th>stock_name</th><th>operation</th><th>operation_day</th><th>price</th></tr></thead><tbody><tr><td>Leetcode</td><td>Buy</td><td>1</td><td>1000</td></tr><tr><td>Corona Masks</td><td>Buy</td><td>2</td><td>10</td></tr><tr><td>Leetcode</td><td>Sell</td><td>5</td><td>9000</td></tr><tr><td>Handbags</td><td>Buy</td><td>17</td><td>30000</td></tr><tr><td>Corona Masks</td><td>Sell</td><td>3</td><td>1010</td></tr><tr><td>Corona Masks</td><td>Buy</td><td>4</td><td>1000</td></tr><tr><td>Corona Masks</td><td>Sell</td><td>5</td><td>500</td></tr><tr><td>Corona Masks</td><td>Buy</td><td>6</td><td>1000</td></tr><tr><td>Handbags</td><td>Sell</td><td>29</td><td>7000</td></tr><tr><td>Corona Masks</td><td>Sell</td><td>10</td><td>10000</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>stock_name</th><th>capital_gain_loss</th></tr></thead><tbody><tr><td>Leetcode</td><td>8000</td></tr><tr><td>Corona Masks</td><td>9500</td></tr><tr><td>Handbags</td><td>-23000</td></tr></tbody></table>",
+  "hints": [
+    "You do not need to match each buy with its sell: the total is simply sells minus buys.",
+    "Treat a buy price as negative and a sell price as positive.",
+    "SUM(CASE WHEN operation = 'Sell' THEN price ELSE -price END) ... GROUP BY stock_name."
+  ],
+  "starter": "-- Return stock_name and capital_gain_loss (sells minus buys)\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Stocks (stock_name TEXT, operation TEXT, operation_day INTEGER, price INTEGER, PRIMARY KEY (stock_name, operation_day));\nINSERT INTO Stocks VALUES\n  ('Leetcode', 'Buy', 1, 1000),\n  ('Corona Masks', 'Buy', 2, 10),\n  ('Leetcode', 'Sell', 5, 9000),\n  ('Handbags', 'Buy', 17, 30000),\n  ('Corona Masks', 'Sell', 3, 1010),\n  ('Corona Masks', 'Buy', 4, 1000),\n  ('Corona Masks', 'Sell', 5, 500),\n  ('Corona Masks', 'Buy', 6, 1000),\n  ('Handbags', 'Sell', 29, 7000),\n  ('Corona Masks', 'Sell', 10, 10000);\n",
+      "expected": {
+        "columns": [
+          "stock_name",
+          "capital_gain_loss"
+        ],
+        "rows": [
+          [
+            "Leetcode",
+            8000
+          ],
+          [
+            "Corona Masks",
+            9500
+          ],
+          [
+            "Handbags",
+            -23000
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Stocks (stock_name TEXT, operation TEXT, operation_day INTEGER, price INTEGER, PRIMARY KEY (stock_name, operation_day));\n",
+      "expected": {
+        "columns": [
+          "stock_name",
+          "capital_gain_loss"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Stocks (stock_name TEXT, operation TEXT, operation_day INTEGER, price INTEGER, PRIMARY KEY (stock_name, operation_day));\nINSERT INTO Stocks VALUES\n  ('A', 'Buy', 1, 5),\n  ('A', 'Sell', 2, 5);\n",
+      "expected": {
+        "columns": [
+          "stock_name",
+          "capital_gain_loss"
+        ],
+        "rows": [
+          [
+            "A",
+            0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Stocks (stock_name TEXT, operation TEXT, operation_day INTEGER, price INTEGER, PRIMARY KEY (stock_name, operation_day));\nINSERT INTO Stocks VALUES\n  ('A', 'Buy', 1, 50),\n  ('A', 'Sell', 2, 10);\n",
+      "expected": {
+        "columns": [
+          "stock_name",
+          "capital_gain_loss"
+        ],
+        "rows": [
+          [
+            "A",
+            -40
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Stocks (stock_name TEXT, operation TEXT, operation_day INTEGER, price INTEGER, PRIMARY KEY (stock_name, operation_day));\nINSERT INTO Stocks VALUES\n  ('Beta', 'Sell', 8, 10),\n  ('Beta', 'Buy', 1, 370),\n  ('Alpha', 'Buy', 1, 410),\n  ('Alpha', 'Sell', 12, 180),\n  ('Beta', 'Sell', 15, 300),\n  ('Beta', 'Buy', 7, 440),\n  ('Alpha', 'Sell', 6, 290),\n  ('Beta', 'Buy', 13, 20),\n  ('Beta', 'Sell', 4, 160),\n  ('Alpha', 'Buy', 11, 160);\n",
+      "expected": {
+        "columns": [
+          "stock_name",
+          "capital_gain_loss"
+        ],
+        "rows": [
+          [
+            "Beta",
+            -360
+          ],
+          [
+            "Alpha",
+            -100
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Stocks (stock_name TEXT, operation TEXT, operation_day INTEGER, price INTEGER, PRIMARY KEY (stock_name, operation_day));\nINSERT INTO Stocks VALUES\n  ('Alpha', 'Sell', 2, 450),\n  ('Alpha', 'Buy', 1, 410),\n  ('Alpha', 'Buy', 4, 170),\n  ('Alpha', 'Sell', 7, 400);\n",
+      "expected": {
+        "columns": [
+          "stock_name",
+          "capital_gain_loss"
+        ],
+        "rows": [
+          [
+            "Alpha",
+            270
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Stocks (stock_name TEXT, operation TEXT, operation_day INTEGER, price INTEGER, PRIMARY KEY (stock_name, operation_day));\nINSERT INTO Stocks VALUES\n  ('Alpha', 'Buy', 4, 400),\n  ('Alpha', 'Buy', 1, 140),\n  ('Alpha', 'Sell', 15, 40),\n  ('Alpha', 'Sell', 8, 250),\n  ('Delta', 'Buy', 7, 400),\n  ('Beta', 'Buy', 1, 300),\n  ('Gamma', 'Sell', 2, 490),\n  ('Gamma', 'Buy', 1, 450),\n  ('Gamma', 'Sell', 6, 60),\n  ('Alpha', 'Buy', 11, 420),\n  ('Delta', 'Sell', 10, 300),\n  ('Alpha', 'Sell', 3, 380),\n  ('Gamma', 'Buy', 5, 360),\n  ('Gamma', 'Sell', 14, 400),\n  ('Beta', 'Sell', 5, 70),\n  ('Delta', 'Sell', 2, 120),\n  ('Delta', 'Buy', 1, 340),\n  ('Gamma', 'Buy', 10, 240);\n",
+      "expected": {
+        "columns": [
+          "stock_name",
+          "capital_gain_loss"
+        ],
+        "rows": [
+          [
+            "Alpha",
+            -290
+          ],
+          [
+            "Delta",
+            -320
+          ],
+          [
+            "Beta",
+            -230
+          ],
+          [
+            "Gamma",
+            -100
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Stocks (stock_name TEXT, operation TEXT, operation_day INTEGER, price INTEGER, PRIMARY KEY (stock_name, operation_day));\nINSERT INTO Stocks VALUES\n  ('Alpha', 'Sell', 6, 100),\n  ('Beta', 'Buy', 1, 20),\n  ('Beta', 'Sell', 4, 20),\n  ('Alpha', 'Buy', 1, 30);\n",
+      "expected": {
+        "columns": [
+          "stock_name",
+          "capital_gain_loss"
+        ],
+        "rows": [
+          [
+            "Alpha",
+            70
+          ],
+          [
+            "Beta",
+            0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Stocks (stock_name TEXT, operation TEXT, operation_day INTEGER, price INTEGER, PRIMARY KEY (stock_name, operation_day));\nINSERT INTO Stocks VALUES\n  ('Gamma', 'Sell', 12, 370),\n  ('Alpha', 'Buy', 6, 210),\n  ('Gamma', 'Buy', 10, 420),\n  ('Alpha', 'Buy', 1, 150),\n  ('Beta', 'Buy', 1, 360),\n  ('Gamma', 'Sell', 5, 270),\n  ('Gamma', 'Buy', 1, 90),\n  ('Beta', 'Sell', 2, 250),\n  ('Alpha', 'Sell', 5, 310),\n  ('Alpha', 'Sell', 11, 390);\n",
+      "expected": {
+        "columns": [
+          "stock_name",
+          "capital_gain_loss"
+        ],
+        "rows": [
+          [
+            "Gamma",
+            130
+          ],
+          [
+            "Alpha",
+            340
+          ],
+          [
+            "Beta",
+            -110
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Stocks (stock_name TEXT, operation TEXT, operation_day INTEGER, price INTEGER, PRIMARY KEY (stock_name, operation_day));\nINSERT INTO Stocks VALUES\n  ('Alpha', 'Sell', 2, 500),\n  ('Alpha', 'Buy', 7, 390),\n  ('Alpha', 'Sell', 9, 200),\n  ('Alpha', 'Buy', 1, 170);\n",
+      "expected": {
+        "columns": [
+          "stock_name",
+          "capital_gain_loss"
+        ],
+        "rows": [
+          [
+            "Alpha",
+            140
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Stocks (stock_name TEXT, operation TEXT, operation_day INTEGER, price INTEGER, PRIMARY KEY (stock_name, operation_day));\nINSERT INTO Stocks VALUES\n  ('Alpha', 'Sell', 13, 170),\n  ('Beta', 'Buy', 11, 80),\n  ('Alpha', 'Sell', 15, 220),\n  ('Alpha', 'Buy', 1, 100),\n  ('Beta', 'Sell', 4, 340),\n  ('Beta', 'Buy', 1, 190),\n  ('Alpha', 'Buy', 9, 390),\n  ('Beta', 'Sell', 10, 490),\n  ('Alpha', 'Sell', 5, 130),\n  ('Beta', 'Sell', 15, 110),\n  ('Beta', 'Buy', 6, 20),\n  ('Alpha', 'Buy', 14, 240);\n",
+      "expected": {
+        "columns": [
+          "stock_name",
+          "capital_gain_loss"
+        ],
+        "rows": [
+          [
+            "Alpha",
+            -210
+          ],
+          [
+            "Beta",
+            650
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Stocks (stock_name TEXT, operation TEXT, operation_day INTEGER, price INTEGER, PRIMARY KEY (stock_name, operation_day));\nINSERT INTO Stocks VALUES\n  ('Alpha', 'Sell', 3, 270),\n  ('Gamma', 'Buy', 1, 390),\n  ('Alpha', 'Buy', 7, 110),\n  ('Gamma', 'Sell', 5, 200),\n  ('Beta', 'Buy', 1, 180),\n  ('Alpha', 'Sell', 8, 390),\n  ('Alpha', 'Buy', 1, 490),\n  ('Beta', 'Sell', 3, 460);\n",
+      "expected": {
+        "columns": [
+          "stock_name",
+          "capital_gain_loss"
+        ],
+        "rows": [
+          [
+            "Alpha",
+            60
+          ],
+          [
+            "Gamma",
+            -190
+          ],
+          [
+            "Beta",
+            280
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Signed sum per stock",
+      "time": "O(n)",
+      "space": "O(s)",
+      "explanation": "Give sells a plus sign and buys a minus sign, then add per stock.",
+      "code": "SELECT stock_name,\n       SUM(CASE WHEN operation = 'Sell' THEN price ELSE -price END) AS capital_gain_loss\nFROM Stocks\nGROUP BY stock_name;\n"
+    },
+    {
+      "name": "Sell total minus buy total",
+      "time": "O(n)",
+      "space": "O(s)",
+      "explanation": "Total the sells and the buys in two grouped subqueries and subtract.",
+      "code": "SELECT s.stock_name, s.total - b.total AS capital_gain_loss\nFROM (SELECT stock_name, SUM(price) AS total FROM Stocks WHERE operation = 'Sell' GROUP BY stock_name) s\nJOIN (SELECT stock_name, SUM(price) AS total FROM Stocks WHERE operation = 'Buy' GROUP BY stock_name) b\n  ON b.stock_name = s.stock_name;\n"
+    }
+  ]
+}

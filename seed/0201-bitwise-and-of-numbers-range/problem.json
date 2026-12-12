@@ -1,0 +1,286 @@
+{
+  "platform": "LeetCode",
+  "number": 201,
+  "code": "201",
+  "title": "Bitwise AND of Numbers Range",
+  "difficulty": "Medium",
+  "tags": [
+    "bit-manipulation"
+  ],
+  "url": "https://leetcode.com/problems/bitwise-and-of-numbers-range/",
+  "style": "solution",
+  "function": "rangeBitwiseAnd",
+  "statement": "<p>Given two integers <code>left</code> and <code>right</code> with <code>left &lt;= right</code>, return the bitwise AND of every integer in the inclusive range <code>[left, right]</code>.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: left = 5, right = 7\nOutput: 4\nExplanation: 5 &amp; 6 &amp; 7 = 4.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: left = 0, right = 0\nOutput: 0</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: left = 1, right = 2147483647\nOutput: 0</pre>\n<p><b>Constraints:</b></p>\n<pre>0 &lt;= left &lt;= right &lt;= 2^31 - 1</pre>",
+  "hints": [
+    "Looping over the whole range is too slow for ranges as large as 2^31.",
+    "A bit survives the AND only if it is 1 in every number of the range. Counting up flips low bits many times.",
+    "The answer is the common binary prefix of left and right, followed by zeros."
+  ],
+  "starter": "class Solution:\n    def rangeBitwiseAnd(self, left: int, right: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        5,
+        7
+      ],
+      "expected": 4,
+      "example": true
+    },
+    {
+      "args": [
+        0,
+        0
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        1,
+        2147483647
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        5,
+        5
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        8,
+        15
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        8,
+        16
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        0,
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        1,
+        3
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        2147483646,
+        2147483647
+      ],
+      "expected": 2147483646
+    },
+    {
+      "args": [
+        2586,
+        2587
+      ],
+      "expected": 2586
+    },
+    {
+      "args": [
+        2355,
+        2360
+      ],
+      "expected": 2352
+    },
+    {
+      "args": [
+        788,
+        805
+      ],
+      "expected": 768
+    },
+    {
+      "args": [
+        1905,
+        1907
+      ],
+      "expected": 1904
+    },
+    {
+      "args": [
+        1198,
+        1898
+      ],
+      "expected": 1024
+    },
+    {
+      "args": [
+        280,
+        297
+      ],
+      "expected": 256
+    },
+    {
+      "args": [
+        1600,
+        1602
+      ],
+      "expected": 1600
+    },
+    {
+      "args": [
+        976,
+        993
+      ],
+      "expected": 960
+    },
+    {
+      "args": [
+        185,
+        190
+      ],
+      "expected": 184
+    },
+    {
+      "args": [
+        1638,
+        1655
+      ],
+      "expected": 1632
+    },
+    {
+      "args": [
+        625,
+        627
+      ],
+      "expected": 624
+    },
+    {
+      "args": [
+        1640,
+        1645
+      ],
+      "expected": 1640
+    },
+    {
+      "args": [
+        2794,
+        3494
+      ],
+      "expected": 2048
+    },
+    {
+      "args": [
+        2556,
+        2573
+      ],
+      "expected": 2048
+    },
+    {
+      "args": [
+        179,
+        179
+      ],
+      "expected": 179
+    },
+    {
+      "args": [
+        689,
+        1389
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        782,
+        784
+      ],
+      "expected": 768
+    },
+    {
+      "args": [
+        143,
+        145
+      ],
+      "expected": 128
+    },
+    {
+      "args": [
+        2803,
+        2808
+      ],
+      "expected": 2800
+    },
+    {
+      "args": [
+        981,
+        982
+      ],
+      "expected": 980
+    },
+    {
+      "args": [
+        744,
+        745
+      ],
+      "expected": 744
+    },
+    {
+      "args": [
+        362,
+        362
+      ],
+      "expected": 362
+    },
+    {
+      "args": [
+        1973,
+        1973
+      ],
+      "expected": 1973
+    },
+    {
+      "args": [
+        303,
+        403
+      ],
+      "expected": 256
+    },
+    {
+      "args": [
+        801,
+        818
+      ],
+      "expected": 800
+    },
+    {
+      "args": [
+        2974,
+        2979
+      ],
+      "expected": 2944
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Shift out the differing suffix",
+      "time": "O(log n)",
+      "space": "O(1)",
+      "explanation": "Shift both numbers right until they are equal, then shift the common prefix back.",
+      "code": "class Solution:\n    def rangeBitwiseAnd(self, left: int, right: int) -> int:\n        shift = 0\n        while left != right:\n            left >>= 1\n            right >>= 1\n            shift += 1\n        return left << shift\n"
+    },
+    {
+      "name": "Clear the lowest set bit of right",
+      "time": "O(log n)",
+      "space": "O(1)",
+      "explanation": "While right is larger than left, drop its lowest set bit; the result is the common prefix.",
+      "code": "class Solution:\n    def rangeBitwiseAnd(self, left: int, right: int) -> int:\n        while right > left:\n            right &= right - 1\n        return right\n"
+    }
+  ]
+}

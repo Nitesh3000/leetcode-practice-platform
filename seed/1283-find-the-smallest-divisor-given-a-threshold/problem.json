@@ -1,0 +1,422 @@
+{
+  "platform": "LeetCode",
+  "number": 1283,
+  "code": "1283",
+  "title": "Find the Smallest Divisor Given a Threshold",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "binary-search",
+    "binary-search-on-answer"
+  ],
+  "url": "https://leetcode.com/problems/find-the-smallest-divisor-given-a-threshold/",
+  "style": "solution",
+  "function": "smallestDivisor",
+  "statement": "<p>Choose a positive integer divisor, divide every number of <code>nums</code> by it and round each result <b>up</b> to the next integer (for example 7 / 3 becomes 3). Add the rounded results.</p>\n<p>Return the smallest divisor for which this sum is at most <code>threshold</code>. A valid divisor is guaranteed to exist.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [1,2,5,9], threshold = 6\nOutput: 5\nExplanation: With divisor 5 the sum is 1 + 1 + 1 + 2 = 5; with 4 it is 1 + 1 + 2 + 3 = 7.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [44,22,33,11,1], threshold = 5\nOutput: 44</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 5 * 10^4\n1 &lt;= nums[i] &lt;= 10^6\nnums.length &lt;= threshold &lt;= 10^6</pre>",
+  "hints": [
+    "A bigger divisor makes the sum smaller or equal, so the condition is monotone.",
+    "The answer is between 1 and max(nums).",
+    "Binary search on the divisor and compute the sum of ceilings with (x + d - 1) // d."
+  ],
+  "starter": "class Solution:\n    def smallestDivisor(self, nums: list[int], threshold: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          2,
+          5,
+          9
+        ],
+        6
+      ],
+      "expected": 5,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          44,
+          22,
+          33,
+          11,
+          1
+        ],
+        5
+      ],
+      "expected": 44,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          5
+        ],
+        1
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          5,
+          5
+        ],
+        2
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          10,
+          10,
+          10
+        ],
+        30
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1000000,
+          1
+        ],
+        2
+      ],
+      "expected": 1000000
+    },
+    {
+      "args": [
+        [
+          10,
+          27,
+          21,
+          13
+        ],
+        39
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          26,
+          8,
+          25,
+          20,
+          12,
+          28
+        ],
+        47
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          7,
+          8,
+          4,
+          23,
+          29,
+          9
+        ],
+        10
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          22
+        ],
+        3
+      ],
+      "expected": 22
+    },
+    {
+      "args": [
+        [
+          3,
+          16,
+          13,
+          26,
+          7,
+          19
+        ],
+        13
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          20,
+          25
+        ],
+        14
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          15
+        ],
+        7
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          6,
+          30,
+          13,
+          27,
+          11
+        ],
+        9
+      ],
+      "expected": 13
+    },
+    {
+      "args": [
+        [
+          13,
+          23,
+          1,
+          17,
+          13
+        ],
+        19
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          17,
+          14,
+          15,
+          25,
+          24
+        ],
+        54
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          23,
+          17,
+          5,
+          20
+        ],
+        26
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          17,
+          30
+        ],
+        3
+      ],
+      "expected": 17
+    },
+    {
+      "args": [
+        [
+          22,
+          4,
+          15,
+          16,
+          13,
+          15
+        ],
+        38
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          21,
+          13,
+          2,
+          5,
+          1
+        ],
+        13
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          23,
+          16,
+          29
+        ],
+        30
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          4,
+          16,
+          10,
+          29,
+          20
+        ],
+        46
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          17
+        ],
+        6
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          15,
+          12,
+          6,
+          17
+        ],
+        35
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          13,
+          21,
+          14
+        ],
+        36
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          29,
+          9,
+          12
+        ],
+        17
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          24
+        ],
+        12
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          30,
+          28,
+          15,
+          5,
+          15,
+          11
+        ],
+        29
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          27,
+          24,
+          8,
+          23
+        ],
+        44
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          8,
+          6
+        ],
+        9
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          20,
+          3
+        ],
+        15
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          15,
+          24,
+          28,
+          12
+        ],
+        21
+      ],
+      "expected": 4
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Binary search on the divisor",
+      "time": "O(n log max)",
+      "space": "O(1)",
+      "explanation": "Check a divisor with the sum of ceilings; shrink the range.",
+      "code": "class Solution:\n    def smallestDivisor(self, nums: list[int], threshold: int) -> int:\n        lo, hi = 1, max(nums)\n        while lo < hi:\n            mid = (lo + hi) // 2\n            if sum((x + mid - 1) // mid for x in nums) <= threshold:\n                hi = mid\n            else:\n                lo = mid + 1\n        return lo\n"
+    },
+    {
+      "name": "Linear search",
+      "time": "O(n * max)",
+      "space": "O(1)",
+      "explanation": "Try divisors 1, 2, 3, ... until the sum fits.",
+      "code": "class Solution:\n    def smallestDivisor(self, nums: list[int], threshold: int) -> int:\n        d = 1\n        while sum(-(-x // d) for x in nums) > threshold:\n            d += 1\n        return d\n"
+    }
+  ]
+}

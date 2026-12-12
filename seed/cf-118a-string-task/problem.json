@@ -1,0 +1,148 @@
+{
+  "platform": "Codeforces",
+  "code": "118A",
+  "title": "String Task",
+  "difficulty": "Easy",
+  "tags": [
+    "strings",
+    "implementation"
+  ],
+  "url": "https://codeforces.com/problemset/problem/118/A",
+  "style": "stdin",
+  "statement": "<p>Transform a word in three steps: (1) delete every vowel, where the vowels are the letters <code>A, O, Y, E, U, I</code> in either case; (2) put a dot <code>.</code> in front of each remaining letter; (3) write every letter in lower case.</p>\n<p>Print the resulting string (an empty line if every letter was a vowel).</p>\n<p><b>Example 1:</b></p>\n<pre>Input:\ntour\nOutput:\n.t.r</pre>\n<p><b>Example 2:</b></p>\n<pre>Input:\nCodeforces\nOutput:\n.c.d.f.r.c.s</pre>\n<p><b>Example 3:</b></p>\n<pre>Input:\naBAcAba\nOutput:\n.b.c.b</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= length &lt;= 100\nThe word contains only uppercase and lowercase Latin letters</pre>",
+  "hints": [
+    "Lower-case the word first so that the vowel test is simple.",
+    "Skip a character when it is one of 'aoyeui'.",
+    "For every other character output '.' followed by the character."
+  ],
+  "starter": "word = input()\n# build and print the transformed string\n",
+  "tests": [
+    {
+      "input": "tour\n",
+      "expected": ".t.r\n",
+      "example": true
+    },
+    {
+      "input": "Codeforces\n",
+      "expected": ".c.d.f.r.c.s\n",
+      "example": true
+    },
+    {
+      "input": "aBAcAba\n",
+      "expected": ".b.c.b\n",
+      "example": true
+    },
+    {
+      "input": "a\n",
+      "expected": "\n"
+    },
+    {
+      "input": "b\n",
+      "expected": ".b\n"
+    },
+    {
+      "input": "AEIOUY\n",
+      "expected": "\n"
+    },
+    {
+      "input": "yYbB\n",
+      "expected": ".b.b\n"
+    },
+    {
+      "input": "XYZ\n",
+      "expected": ".x.z\n"
+    },
+    {
+      "input": "bcdfg\n",
+      "expected": ".b.c.d.f.g\n"
+    },
+    {
+      "input": "AcXzx\n",
+      "expected": ".c.x.z.x\n"
+    },
+    {
+      "input": "BBbaX\n",
+      "expected": ".b.b.b.x\n"
+    },
+    {
+      "input": "zccAEd\n",
+      "expected": ".z.c.c.d\n"
+    },
+    {
+      "input": "ZxIaCIBei\n",
+      "expected": ".z.x.c.b\n"
+    },
+    {
+      "input": "ecaZeBCxdC\n",
+      "expected": ".c.z.b.c.x.d.c\n"
+    },
+    {
+      "input": "oCayYzuCAbx\n",
+      "expected": ".c.z.c.b.x\n"
+    },
+    {
+      "input": "YBAAed\n",
+      "expected": ".b.d\n"
+    },
+    {
+      "input": "XYbaObyI\n",
+      "expected": ".x.b.b\n"
+    },
+    {
+      "input": "B\n",
+      "expected": ".b\n"
+    },
+    {
+      "input": "BuU\n",
+      "expected": ".b\n"
+    },
+    {
+      "input": "CzzoaXb\n",
+      "expected": ".c.z.z.x.b\n"
+    },
+    {
+      "input": "yeXBCEZc\n",
+      "expected": ".x.b.c.z.c\n"
+    },
+    {
+      "input": "IdoxBEouEoz\n",
+      "expected": ".d.x.b.z\n"
+    },
+    {
+      "input": "dExiYuZeyez\n",
+      "expected": ".d.x.z.z\n"
+    },
+    {
+      "input": "u\n",
+      "expected": "\n"
+    },
+    {
+      "input": "XcXi\n",
+      "expected": ".x.c.x\n"
+    },
+    {
+      "input": "d\n",
+      "expected": ".d\n"
+    },
+    {
+      "input": "CCbaO\n",
+      "expected": ".c.c.b\n"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Filter and join",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Lower-case, drop vowels, and prefix each remaining consonant with a dot.",
+      "code": "s = input().lower()\nprint(''.join('.' + c for c in s if c not in 'aoyeui'))\n"
+    },
+    {
+      "name": "Regular expression",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Remove the vowels with a regex substitution, then insert a dot before every character.",
+      "code": "import re\ns = re.sub('[aoyeui]', '', input().lower())\nprint(re.sub('(.)', r'.\\1', s))\n"
+    }
+  ]
+}

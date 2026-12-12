@@ -1,0 +1,445 @@
+{
+  "platform": "LeetCode",
+  "number": 372,
+  "code": "372",
+  "title": "Super Pow",
+  "difficulty": "Medium",
+  "tags": [
+    "math",
+    "divide-and-conquer",
+    "modular-arithmetic"
+  ],
+  "url": "https://leetcode.com/problems/super-pow/",
+  "style": "solution",
+  "function": "superPow",
+  "statement": "<p>Compute <code>a</code> raised to a huge power, modulo 1337. The exponent is too large for a normal integer, so it is given as a list <code>b</code> of its decimal digits, most significant digit first (for example <code>[1, 0, 2]</code> means 102).</p>\n<p><b>Example 1:</b></p>\n<pre>Input: a = 2, b = [3]\nOutput: 8</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: a = 2, b = [1,0]\nOutput: 1024</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: a = 1, b = [4,3,3,8,5,2]\nOutput: 1</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= a &lt;= 2^31 - 1\n1 &lt;= b.length &lt;= 2000\n0 &lt;= b[i] &lt;= 9, and b has no leading zero</pre>",
+  "hints": [
+    "Use a^(10x + d) = (a^x)^10 * a^d (mod 1337): process the digits one at a time.",
+    "Raising to the 10th power and multiplying by a^d only needs small modular exponentiations.",
+    "Always reduce a modulo 1337 first."
+  ],
+  "starter": "class Solution:\n    def superPow(self, a: int, b: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        2,
+        [
+          3
+        ]
+      ],
+      "expected": 8,
+      "example": true
+    },
+    {
+      "args": [
+        2,
+        [
+          1,
+          0
+        ]
+      ],
+      "expected": 1024,
+      "example": true
+    },
+    {
+      "args": [
+        1,
+        [
+          4,
+          3,
+          3,
+          8,
+          5,
+          2
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        1,
+        [
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        1337,
+        [
+          5
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        2,
+        [
+          1,
+          0,
+          0
+        ]
+      ],
+      "expected": 1178
+    },
+    {
+      "args": [
+        7,
+        [
+          9,
+          9,
+          9
+        ]
+      ],
+      "expected": 273
+    },
+    {
+      "args": [
+        1336,
+        [
+          2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        2,
+        [
+          1,
+          0,
+          2,
+          4
+        ]
+      ],
+      "expected": 457
+    },
+    {
+      "args": [
+        2709,
+        [
+          4,
+          6
+        ]
+      ],
+      "expected": 1127
+    },
+    {
+      "args": [
+        2244,
+        [
+          5,
+          6,
+          2,
+          1,
+          1
+        ]
+      ],
+      "expected": 113
+    },
+    {
+      "args": [
+        2371,
+        [
+          9,
+          4
+        ]
+      ],
+      "expected": 926
+    },
+    {
+      "args": [
+        1952,
+        [
+          3,
+          9,
+          4,
+          6
+        ]
+      ],
+      "expected": 841
+    },
+    {
+      "args": [
+        1013,
+        [
+          3,
+          9,
+          7
+        ]
+      ],
+      "expected": 509
+    },
+    {
+      "args": [
+        2379,
+        [
+          6,
+          2
+        ]
+      ],
+      "expected": 701
+    },
+    {
+      "args": [
+        2690,
+        [
+          8,
+          8,
+          0,
+          3
+        ]
+      ],
+      "expected": 1248
+    },
+    {
+      "args": [
+        2931,
+        [
+          9,
+          4,
+          8,
+          4,
+          5,
+          1
+        ]
+      ],
+      "expected": 1307
+    },
+    {
+      "args": [
+        2570,
+        [
+          1,
+          8,
+          8,
+          6
+        ]
+      ],
+      "expected": 1205
+    },
+    {
+      "args": [
+        1830,
+        [
+          6,
+          6,
+          9
+        ]
+      ],
+      "expected": 1287
+    },
+    {
+      "args": [
+        909,
+        [
+          5,
+          2,
+          2,
+          9,
+          9
+        ]
+      ],
+      "expected": 440
+    },
+    {
+      "args": [
+        47,
+        [
+          4,
+          0,
+          4,
+          7,
+          8
+        ]
+      ],
+      "expected": 1124
+    },
+    {
+      "args": [
+        2758,
+        [
+          8,
+          9,
+          2,
+          6,
+          5,
+          7,
+          6
+        ]
+      ],
+      "expected": 1176
+    },
+    {
+      "args": [
+        496,
+        [
+          3,
+          0,
+          4,
+          9,
+          4
+        ]
+      ],
+      "expected": 1275
+    },
+    {
+      "args": [
+        2977,
+        [
+          2,
+          1,
+          5,
+          8,
+          4
+        ]
+      ],
+      "expected": 39
+    },
+    {
+      "args": [
+        1101,
+        [
+          6,
+          1,
+          1,
+          0,
+          8,
+          6,
+          2
+        ]
+      ],
+      "expected": 596
+    },
+    {
+      "args": [
+        1490,
+        [
+          5,
+          0,
+          0,
+          8,
+          4
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        2506,
+        [
+          7,
+          6,
+          5
+        ]
+      ],
+      "expected": 980
+    },
+    {
+      "args": [
+        271,
+        [
+          9,
+          3,
+          8,
+          1
+        ]
+      ],
+      "expected": 209
+    },
+    {
+      "args": [
+        1440,
+        [
+          8,
+          6,
+          5,
+          9,
+          1
+        ]
+      ],
+      "expected": 430
+    },
+    {
+      "args": [
+        1470,
+        [
+          3
+        ]
+      ],
+      "expected": 854
+    },
+    {
+      "args": [
+        2127,
+        [
+          2,
+          1,
+          9
+        ]
+      ],
+      "expected": 881
+    },
+    {
+      "args": [
+        1466,
+        [
+          6
+        ]
+      ],
+      "expected": 645
+    },
+    {
+      "args": [
+        2337,
+        [
+          4,
+          0
+        ]
+      ],
+      "expected": 1296
+    },
+    {
+      "args": [
+        1465,
+        [
+          1,
+          2,
+          6,
+          9
+        ]
+      ],
+      "expected": 134
+    },
+    {
+      "args": [
+        674,
+        [
+          8,
+          5,
+          7
+        ]
+      ],
+      "expected": 1068
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Digit by digit",
+      "time": "O(len(b) log 10)",
+      "space": "O(1)",
+      "explanation": "Maintain r = a^(prefix of b). Appending digit d turns it into r^10 * a^d.",
+      "code": "class Solution:\n    def superPow(self, a: int, b: list[int]) -> int:\n        MOD = 1337\n        a %= MOD\n        r = 1\n        for d in b:\n            r = pow(r, 10, MOD) * pow(a, d, MOD) % MOD\n        return r\n"
+    },
+    {
+      "name": "Peel off the last digit recursively",
+      "time": "O(len(b) log 10)",
+      "space": "O(len(b))",
+      "explanation": "a^b = (a^(b without last digit))^10 * a^(last digit).",
+      "code": "class Solution:\n    def superPow(self, a: int, b: list[int]) -> int:\n        MOD = 1337\n        if not b:\n            return 1\n        last = b.pop()\n        return pow(self.superPow(a, b), 10, MOD) * pow(a, last, MOD) % MOD\n"
+    }
+  ]
+}

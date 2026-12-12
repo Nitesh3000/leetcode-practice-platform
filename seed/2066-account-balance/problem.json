@@ -1,0 +1,497 @@
+{
+  "platform": "LeetCode",
+  "number": 2066,
+  "code": "2066",
+  "title": "Account Balance",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "window",
+    "aggregate"
+  ],
+  "url": "https://leetcode.com/problems/account-balance/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Bank accounts start at zero. The <code>Transactions</code> table lists each <code>Deposit</code> or <code>Withdraw</code> with its amount and day; an account has at most one transaction per day, and a balance never drops below zero.</p><p>After every transaction, show the account's balance. Return <code>account_id</code>, <code>day</code> and <code>balance</code>, sorted by account and then day.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Transactions</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>transaction_id</code></td><td>integer (primary key)</td></tr><tr><td><code>account_id</code></td><td>integer</td></tr><tr><td><code>type</code></td><td>text</td></tr><tr><td><code>amount</code></td><td>integer</td></tr><tr><td><code>day</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows matters here.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Transactions</code></p><table class=\"ex\"><thead><tr><th>transaction_id</th><th>account_id</th><th>type</th><th>amount</th><th>day</th></tr></thead><tbody><tr><td>1</td><td>1</td><td>Deposit</td><td>500</td><td>2021-11-09</td></tr><tr><td>2</td><td>1</td><td>Deposit</td><td>400</td><td>2021-11-11</td></tr><tr><td>3</td><td>1</td><td>Withdraw</td><td>200</td><td>2021-11-12</td></tr><tr><td>4</td><td>2</td><td>Deposit</td><td>150</td><td>2021-11-10</td></tr><tr><td>5</td><td>2</td><td>Withdraw</td><td>150</td><td>2021-11-13</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>account_id</th><th>day</th><th>balance</th></tr></thead><tbody><tr><td>1</td><td>2021-11-09</td><td>500</td></tr><tr><td>1</td><td>2021-11-11</td><td>900</td></tr><tr><td>1</td><td>2021-11-12</td><td>700</td></tr><tr><td>2</td><td>2021-11-10</td><td>150</td></tr><tr><td>2</td><td>2021-11-13</td><td>0</td></tr></tbody></table>",
+  "hints": [
+    "A balance is a running total in which withdrawals count as negative amounts.",
+    "Turn each row into a signed amount first with CASE WHEN type = 'Deposit' THEN amount ELSE -amount END.",
+    "SUM(signed amount) OVER (PARTITION BY account_id ORDER BY day) gives the balance after each day."
+  ],
+  "starter": "-- Return account_id, day and balance after that day's transaction, sorted by account_id then day\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, account_id INTEGER, type TEXT, amount INTEGER, day TEXT);\nINSERT INTO Transactions VALUES\n  (1, 1, 'Deposit', 500, '2021-11-09'),\n  (2, 1, 'Deposit', 400, '2021-11-11'),\n  (3, 1, 'Withdraw', 200, '2021-11-12'),\n  (4, 2, 'Deposit', 150, '2021-11-10'),\n  (5, 2, 'Withdraw', 150, '2021-11-13');\n",
+      "expected": {
+        "columns": [
+          "account_id",
+          "day",
+          "balance"
+        ],
+        "rows": [
+          [
+            1,
+            "2021-11-09",
+            500
+          ],
+          [
+            1,
+            "2021-11-11",
+            900
+          ],
+          [
+            1,
+            "2021-11-12",
+            700
+          ],
+          [
+            2,
+            "2021-11-10",
+            150
+          ],
+          [
+            2,
+            "2021-11-13",
+            0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, account_id INTEGER, type TEXT, amount INTEGER, day TEXT);\n",
+      "expected": {
+        "columns": [
+          "account_id",
+          "day",
+          "balance"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, account_id INTEGER, type TEXT, amount INTEGER, day TEXT);\nINSERT INTO Transactions VALUES\n  (1, 7, 'Deposit', 1, '2021-01-01');\n",
+      "expected": {
+        "columns": [
+          "account_id",
+          "day",
+          "balance"
+        ],
+        "rows": [
+          [
+            7,
+            "2021-01-01",
+            1
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, account_id INTEGER, type TEXT, amount INTEGER, day TEXT);\nINSERT INTO Transactions VALUES\n  (1, 1, 'Deposit', 10, '2021-01-02'),\n  (2, 1, 'Withdraw', 10, '2021-01-03'),\n  (3, 1, 'Deposit', 5, '2021-01-04');\n",
+      "expected": {
+        "columns": [
+          "account_id",
+          "day",
+          "balance"
+        ],
+        "rows": [
+          [
+            1,
+            "2021-01-02",
+            10
+          ],
+          [
+            1,
+            "2021-01-03",
+            0
+          ],
+          [
+            1,
+            "2021-01-04",
+            5
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, account_id INTEGER, type TEXT, amount INTEGER, day TEXT);\nINSERT INTO Transactions VALUES\n  (1, 1, 'Deposit', 10, '2021-03-04');\n",
+      "expected": {
+        "columns": [
+          "account_id",
+          "day",
+          "balance"
+        ],
+        "rows": [
+          [
+            1,
+            "2021-03-04",
+            10
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, account_id INTEGER, type TEXT, amount INTEGER, day TEXT);\nINSERT INTO Transactions VALUES\n  (1, 1, 'Deposit', 92, '2021-03-06'),\n  (5, 2, 'Deposit', 18, '2021-03-21'),\n  (6, 2, 'Withdraw', 186, '2021-03-25'),\n  (4, 2, 'Deposit', 31, '2021-03-19'),\n  (2, 2, 'Deposit', 42, '2021-03-15'),\n  (3, 2, 'Deposit', 97, '2021-03-17');\n",
+      "expected": {
+        "columns": [
+          "account_id",
+          "day",
+          "balance"
+        ],
+        "rows": [
+          [
+            1,
+            "2021-03-06",
+            92
+          ],
+          [
+            2,
+            "2021-03-15",
+            42
+          ],
+          [
+            2,
+            "2021-03-17",
+            139
+          ],
+          [
+            2,
+            "2021-03-19",
+            170
+          ],
+          [
+            2,
+            "2021-03-21",
+            188
+          ],
+          [
+            2,
+            "2021-03-25",
+            2
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, account_id INTEGER, type TEXT, amount INTEGER, day TEXT);\nINSERT INTO Transactions VALUES\n  (11, 4, 'Deposit', 16, '2021-03-16'),\n  (7, 3, 'Withdraw', 21, '2021-03-14'),\n  (8, 3, 'Withdraw', 8, '2021-03-23'),\n  (9, 4, 'Deposit', 80, '2021-03-04'),\n  (2, 1, 'Deposit', 64, '2021-03-20'),\n  (4, 2, 'Withdraw', 3, '2021-03-23'),\n  (1, 1, 'Deposit', 45, '2021-03-11'),\n  (6, 3, 'Deposit', 56, '2021-03-02'),\n  (5, 2, 'Deposit', 92, '2021-03-24'),\n  (10, 4, 'Deposit', 96, '2021-03-10'),\n  (3, 2, 'Deposit', 62, '2021-03-05'),\n  (12, 4, 'Withdraw', 95, '2021-03-25');\n",
+      "expected": {
+        "columns": [
+          "account_id",
+          "day",
+          "balance"
+        ],
+        "rows": [
+          [
+            1,
+            "2021-03-11",
+            45
+          ],
+          [
+            1,
+            "2021-03-20",
+            109
+          ],
+          [
+            2,
+            "2021-03-05",
+            62
+          ],
+          [
+            2,
+            "2021-03-23",
+            59
+          ],
+          [
+            2,
+            "2021-03-24",
+            151
+          ],
+          [
+            3,
+            "2021-03-02",
+            56
+          ],
+          [
+            3,
+            "2021-03-14",
+            35
+          ],
+          [
+            3,
+            "2021-03-23",
+            27
+          ],
+          [
+            4,
+            "2021-03-04",
+            80
+          ],
+          [
+            4,
+            "2021-03-10",
+            176
+          ],
+          [
+            4,
+            "2021-03-16",
+            192
+          ],
+          [
+            4,
+            "2021-03-25",
+            97
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, account_id INTEGER, type TEXT, amount INTEGER, day TEXT);\nINSERT INTO Transactions VALUES\n  (5, 2, 'Deposit', 61, '2021-03-09'),\n  (6, 2, 'Withdraw', 14, '2021-03-20'),\n  (4, 2, 'Deposit', 32, '2021-03-04'),\n  (3, 1, 'Withdraw', 104, '2021-03-21'),\n  (1, 1, 'Deposit', 83, '2021-03-03'),\n  (2, 1, 'Deposit', 68, '2021-03-11');\n",
+      "expected": {
+        "columns": [
+          "account_id",
+          "day",
+          "balance"
+        ],
+        "rows": [
+          [
+            1,
+            "2021-03-03",
+            83
+          ],
+          [
+            1,
+            "2021-03-11",
+            151
+          ],
+          [
+            1,
+            "2021-03-21",
+            47
+          ],
+          [
+            2,
+            "2021-03-04",
+            32
+          ],
+          [
+            2,
+            "2021-03-09",
+            93
+          ],
+          [
+            2,
+            "2021-03-20",
+            79
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, account_id INTEGER, type TEXT, amount INTEGER, day TEXT);\nINSERT INTO Transactions VALUES\n  (2, 2, 'Deposit', 44, '2021-03-03'),\n  (3, 2, 'Withdraw', 38, '2021-03-11'),\n  (1, 1, 'Deposit', 38, '2021-03-08');\n",
+      "expected": {
+        "columns": [
+          "account_id",
+          "day",
+          "balance"
+        ],
+        "rows": [
+          [
+            1,
+            "2021-03-08",
+            38
+          ],
+          [
+            2,
+            "2021-03-03",
+            44
+          ],
+          [
+            2,
+            "2021-03-11",
+            6
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, account_id INTEGER, type TEXT, amount INTEGER, day TEXT);\nINSERT INTO Transactions VALUES\n  (2, 2, 'Deposit', 41, '2021-03-02'),\n  (1, 1, 'Deposit', 84, '2021-03-07'),\n  (4, 2, 'Deposit', 39, '2021-03-22'),\n  (3, 2, 'Deposit', 36, '2021-03-14');\n",
+      "expected": {
+        "columns": [
+          "account_id",
+          "day",
+          "balance"
+        ],
+        "rows": [
+          [
+            1,
+            "2021-03-07",
+            84
+          ],
+          [
+            2,
+            "2021-03-02",
+            41
+          ],
+          [
+            2,
+            "2021-03-14",
+            77
+          ],
+          [
+            2,
+            "2021-03-22",
+            116
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, account_id INTEGER, type TEXT, amount INTEGER, day TEXT);\nINSERT INTO Transactions VALUES\n  (2, 2, 'Deposit', 30, '2021-03-04'),\n  (1, 1, 'Deposit', 12, '2021-03-05'),\n  (5, 2, 'Deposit', 7, '2021-03-20'),\n  (6, 3, 'Deposit', 74, '2021-03-02'),\n  (4, 2, 'Withdraw', 13, '2021-03-17'),\n  (3, 2, 'Deposit', 44, '2021-03-15');\n",
+      "expected": {
+        "columns": [
+          "account_id",
+          "day",
+          "balance"
+        ],
+        "rows": [
+          [
+            1,
+            "2021-03-05",
+            12
+          ],
+          [
+            2,
+            "2021-03-04",
+            30
+          ],
+          [
+            2,
+            "2021-03-15",
+            74
+          ],
+          [
+            2,
+            "2021-03-17",
+            61
+          ],
+          [
+            2,
+            "2021-03-20",
+            68
+          ],
+          [
+            3,
+            "2021-03-02",
+            74
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Transactions (transaction_id INTEGER PRIMARY KEY, account_id INTEGER, type TEXT, amount INTEGER, day TEXT);\nINSERT INTO Transactions VALUES\n  (9, 2, 'Deposit', 27, '2021-03-23'),\n  (3, 1, 'Withdraw', 2, '2021-03-15'),\n  (4, 1, 'Withdraw', 2, '2021-03-21'),\n  (5, 1, 'Deposit', 93, '2021-03-23'),\n  (10, 3, 'Deposit', 82, '2021-03-09'),\n  (6, 2, 'Deposit', 39, '2021-03-12'),\n  (11, 4, 'Deposit', 14, '2021-03-02'),\n  (7, 2, 'Deposit', 12, '2021-03-14'),\n  (2, 1, 'Withdraw', 27, '2021-03-13'),\n  (1, 1, 'Deposit', 32, '2021-03-03'),\n  (8, 2, 'Withdraw', 34, '2021-03-20');\n",
+      "expected": {
+        "columns": [
+          "account_id",
+          "day",
+          "balance"
+        ],
+        "rows": [
+          [
+            1,
+            "2021-03-03",
+            32
+          ],
+          [
+            1,
+            "2021-03-13",
+            5
+          ],
+          [
+            1,
+            "2021-03-15",
+            3
+          ],
+          [
+            1,
+            "2021-03-21",
+            1
+          ],
+          [
+            1,
+            "2021-03-23",
+            94
+          ],
+          [
+            2,
+            "2021-03-12",
+            39
+          ],
+          [
+            2,
+            "2021-03-14",
+            51
+          ],
+          [
+            2,
+            "2021-03-20",
+            17
+          ],
+          [
+            2,
+            "2021-03-23",
+            44
+          ],
+          [
+            3,
+            "2021-03-09",
+            82
+          ],
+          [
+            4,
+            "2021-03-02",
+            14
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Signed amount + SUM window",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Deposits add and withdrawals subtract; a window SUM per account in day order is the balance.",
+      "code": "SELECT account_id, day,\n       SUM(CASE WHEN type = 'Deposit' THEN amount ELSE -amount END)\n         OVER (PARTITION BY account_id ORDER BY day) AS balance\nFROM Transactions\nORDER BY account_id, day;\n"
+    },
+    {
+      "name": "Correlated subquery",
+      "time": "O(n^2)",
+      "space": "O(1)",
+      "explanation": "Sum the signed amounts of every transaction of the account up to this day.",
+      "code": "SELECT t.account_id, t.day,\n       (SELECT SUM(CASE WHEN x.type = 'Deposit' THEN x.amount ELSE -x.amount END)\n        FROM Transactions x WHERE x.account_id = t.account_id AND x.day <= t.day) AS balance\nFROM Transactions t\nORDER BY t.account_id, t.day;\n"
+    }
+  ]
+}

@@ -1,0 +1,282 @@
+{
+  "platform": "LeetCode",
+  "number": 738,
+  "code": "738",
+  "title": "Monotone Increasing Digits",
+  "difficulty": "Medium",
+  "tags": [
+    "math",
+    "greedy"
+  ],
+  "url": "https://leetcode.com/problems/monotone-increasing-digits/",
+  "style": "solution",
+  "function": "monotoneIncreasingDigits",
+  "statement": "<p>A non-negative integer has <i>monotone increasing digits</i> if, read from left to right, its digits never decrease (for example 1223 and 899 qualify; 321 and 100 do not).</p>\n<p>Given <code>n</code>, return the largest integer that is <b>at most</b> <code>n</code> and has monotone increasing digits.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: n = 10\nOutput: 9</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: n = 1234\nOutput: 1234</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: n = 332\nOutput: 299</pre>\n<p><b>Constraints:</b></p>\n<pre>0 &lt;= n &lt;= 10^9</pre>",
+  "hints": [
+    "Counting down from n works but is far too slow for large n.",
+    "Find the first position where a digit is larger than the next one. That digit must be lowered by 1, and everything after it becomes 9.",
+    "Lowering a digit can break the order with the digit before it; scan from right to left and remember the position from which all digits must become 9."
+  ],
+  "starter": "class Solution:\n    def monotoneIncreasingDigits(self, n: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        10
+      ],
+      "expected": 9,
+      "example": true
+    },
+    {
+      "args": [
+        1234
+      ],
+      "expected": 1234,
+      "example": true
+    },
+    {
+      "args": [
+        332
+      ],
+      "expected": 299,
+      "example": true
+    },
+    {
+      "args": [
+        0
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        9
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        100
+      ],
+      "expected": 99
+    },
+    {
+      "args": [
+        101
+      ],
+      "expected": 99
+    },
+    {
+      "args": [
+        1000000000
+      ],
+      "expected": 999999999
+    },
+    {
+      "args": [
+        123454321
+      ],
+      "expected": 123449999
+    },
+    {
+      "args": [
+        99999
+      ],
+      "expected": 99999
+    },
+    {
+      "args": [
+        2327
+      ],
+      "expected": 2299
+    },
+    {
+      "args": [
+        734
+      ],
+      "expected": 699
+    },
+    {
+      "args": [
+        1610
+      ],
+      "expected": 1599
+    },
+    {
+      "args": [
+        248
+      ],
+      "expected": 248
+    },
+    {
+      "args": [
+        1430
+      ],
+      "expected": 1399
+    },
+    {
+      "args": [
+        203
+      ],
+      "expected": 199
+    },
+    {
+      "args": [
+        1333
+      ],
+      "expected": 1333
+    },
+    {
+      "args": [
+        168
+      ],
+      "expected": 168
+    },
+    {
+      "args": [
+        11
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        1528
+      ],
+      "expected": 1499
+    },
+    {
+      "args": [
+        2992
+      ],
+      "expected": 2899
+    },
+    {
+      "args": [
+        4684
+      ],
+      "expected": 4679
+    },
+    {
+      "args": [
+        2539
+      ],
+      "expected": 2499
+    },
+    {
+      "args": [
+        2719
+      ],
+      "expected": 2699
+    },
+    {
+      "args": [
+        84
+      ],
+      "expected": 79
+    },
+    {
+      "args": [
+        199
+      ],
+      "expected": 199
+    },
+    {
+      "args": [
+        2155
+      ],
+      "expected": 1999
+    },
+    {
+      "args": [
+        74
+      ],
+      "expected": 69
+    },
+    {
+      "args": [
+        1846
+      ],
+      "expected": 1799
+    },
+    {
+      "args": [
+        170
+      ],
+      "expected": 169
+    },
+    {
+      "args": [
+        3588
+      ],
+      "expected": 3588
+    },
+    {
+      "args": [
+        1924
+      ],
+      "expected": 1899
+    },
+    {
+      "args": [
+        1111
+      ],
+      "expected": 1111
+    },
+    {
+      "args": [
+        1957
+      ],
+      "expected": 1899
+    },
+    {
+      "args": [
+        35
+      ],
+      "expected": 35
+    },
+    {
+      "args": [
+        2456
+      ],
+      "expected": 2456
+    },
+    {
+      "args": [
+        173
+      ],
+      "expected": 169
+    },
+    {
+      "args": [
+        1487
+      ],
+      "expected": 1479
+    },
+    {
+      "args": [
+        2657
+      ],
+      "expected": 2599
+    },
+    {
+      "args": [
+        4675
+      ],
+      "expected": 4669
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Right-to-left greedy",
+      "time": "O(digits)",
+      "space": "O(digits)",
+      "explanation": "Walk from the right; when a digit is smaller than its left neighbour, decrement the neighbour and mark the cut-off after which all digits become 9.",
+      "code": "class Solution:\n    def monotoneIncreasingDigits(self, n: int) -> int:\n        d = list(str(n))\n        cut = len(d)\n        for i in range(len(d) - 1, 0, -1):\n            if d[i - 1] > d[i]:\n                d[i - 1] = str(int(d[i - 1]) - 1)\n                cut = i\n        for i in range(cut, len(d)):\n            d[i] = '9'\n        return int(''.join(d))\n"
+    },
+    {
+      "name": "Left-to-right with backtracking",
+      "time": "O(digits)",
+      "space": "O(digits)",
+      "explanation": "Find the first descent, step back over equal digits, lower that digit and fill the rest with nines.",
+      "code": "class Solution:\n    def monotoneIncreasingDigits(self, n: int) -> int:\n        d = [int(c) for c in str(n)]\n        i = 0\n        while i + 1 < len(d) and d[i] <= d[i + 1]:\n            i += 1\n        if i + 1 == len(d):\n            return n\n        while i > 0 and d[i - 1] == d[i]:\n            i -= 1\n        d[i] -= 1\n        for j in range(i + 1, len(d)):\n            d[j] = 9\n        return int(''.join(map(str, d)))\n"
+    }
+  ]
+}

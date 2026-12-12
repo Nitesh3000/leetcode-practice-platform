@@ -1,0 +1,736 @@
+{
+  "platform": "LeetCode",
+  "number": 1319,
+  "code": "1319",
+  "title": "Number of Operations to Make Network Connected",
+  "difficulty": "Medium",
+  "tags": [
+    "graph",
+    "union-find",
+    "dfs",
+    "bfs"
+  ],
+  "url": "https://leetcode.com/problems/number-of-operations-to-make-network-connected/",
+  "style": "solution",
+  "function": "makeConnected",
+  "statement": "<p>A network has <code>n</code> computers numbered <code>0</code> to <code>n - 1</code>, joined by cables: <code>connections[i] = [a, b]</code> is a cable between computers <code>a</code> and <code>b</code>. No pair is joined twice. In one operation you may unplug any cable and plug it in between any two computers that are not directly joined.</p>\n<p>Return the minimum number of operations needed so that every computer can reach every other one, or <code>-1</code> if it cannot be done.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: n = 4, connections = [[0,1],[0,2],[1,2]]\nOutput: 1\nExplanation: Move the spare cable of the triangle (for example 1-2) to connect computer 3.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: n = 6, connections = [[0,1],[0,2],[0,3],[1,2],[1,3]]\nOutput: 2\nExplanation: Two spare cables are moved to reach computers 4 and 5.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: n = 6, connections = [[0,1],[0,2],[0,3],[1,2]]\nOutput: -1\nExplanation: Only 4 cables exist but 5 are needed to join 6 computers.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= n &lt;= 10^5\n0 &lt;= connections.length &lt;= min(n * (n - 1) / 2, 10^5)\n0 &lt;= a, b &lt; n, a != b\nNo repeated cables</pre>",
+  "hints": [
+    "Joining n computers into one network needs at least n - 1 cables. Check that first.",
+    "If you have enough cables, every separate group of computers needs exactly one moved cable to be joined to the rest.",
+    "Count the connected components with union-find or DFS; the answer is components - 1."
+  ],
+  "starter": "class Solution:\n    def makeConnected(self, n: int, connections: list[list[int]]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        4,
+        [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        6,
+        [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ]
+        ]
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        6,
+        [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": -1,
+      "example": true
+    },
+    {
+      "args": [
+        1,
+        []
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        2,
+        []
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        2,
+        [
+          [
+            0,
+            1
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        3,
+        [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            2
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        5,
+        [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        4,
+        [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        5,
+        [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        4,
+        [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            0,
+            3
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        3,
+        []
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        3,
+        [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        6,
+        [
+          [
+            3,
+            5
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        6,
+        [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            3,
+            5
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        7,
+        [
+          [
+            2,
+            6
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            4,
+            6
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            6
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        4,
+        [
+          [
+            0,
+            2
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        5,
+        [
+          [
+            2,
+            3
+          ],
+          [
+            0,
+            3
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        4,
+        [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        3,
+        [
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        3,
+        [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        6,
+        [
+          [
+            2,
+            4
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            5
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        4,
+        [
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        5,
+        [
+          [
+            1,
+            3
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        7,
+        []
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        5,
+        [
+          [
+            1,
+            4
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        6,
+        [
+          [
+            0,
+            4
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            4,
+            5
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        4,
+        [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        4,
+        [
+          [
+            2,
+            3
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        7,
+        [
+          [
+            0,
+            4
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            2,
+            4
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        4,
+        [
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        3,
+        [
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        6,
+        [
+          [
+            2,
+            3
+          ],
+          [
+            0,
+            5
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        7,
+        [
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            3,
+            6
+          ]
+        ]
+      ],
+      "expected": 1
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Union-find component count",
+      "time": "O(n + e) * alpha",
+      "space": "O(n)",
+      "explanation": "If there are fewer than n - 1 cables, return -1. Otherwise union the cables and count the components; each extra component needs one moved cable.",
+      "code": "class Solution:\n    def makeConnected(self, n: int, connections: list[list[int]]) -> int:\n        if len(connections) < n - 1:\n            return -1\n        parent = list(range(n))\n\n        def find(x):\n            while parent[x] != x:\n                parent[x] = parent[parent[x]]\n                x = parent[x]\n            return x\n\n        comps = n\n        for a, b in connections:\n            ra, rb = find(a), find(b)\n            if ra != rb:\n                parent[ra] = rb\n                comps -= 1\n        return comps - 1\n"
+    },
+    {
+      "name": "DFS component count",
+      "time": "O(n + e)",
+      "space": "O(n + e)",
+      "explanation": "Same observation, counting components with an explicit-stack DFS over an adjacency list.",
+      "code": "class Solution:\n    def makeConnected(self, n: int, connections: list[list[int]]) -> int:\n        if len(connections) < n - 1:\n            return -1\n        adj = [[] for _ in range(n)]\n        for a, b in connections:\n            adj[a].append(b)\n            adj[b].append(a)\n        seen = [False] * n\n        comps = 0\n        for s in range(n):\n            if seen[s]:\n                continue\n            comps += 1\n            seen[s] = True\n            stack = [s]\n            while stack:\n                u = stack.pop()\n                for v in adj[u]:\n                    if not seen[v]:\n                        seen[v] = True\n                        stack.append(v)\n        return comps - 1\n"
+    }
+  ]
+}

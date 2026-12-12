@@ -1,0 +1,430 @@
+{
+  "platform": "LeetCode",
+  "number": 990,
+  "code": "990",
+  "title": "Satisfiability of Equality Equations",
+  "difficulty": "Medium",
+  "tags": [
+    "union-find",
+    "graph",
+    "string"
+  ],
+  "url": "https://leetcode.com/problems/satisfiability-of-equality-equations/",
+  "style": "solution",
+  "function": "equationsPossible",
+  "statement": "<p>You get a list of strings, each exactly four characters long and shaped like <code>\"a==b\"</code> or <code>\"a!=b\"</code>, where <code>a</code> and <code>b</code> are lowercase letters (possibly the same letter). Each letter stands for an unknown integer.</p>\n<p>Return <code>True</code> if integers can be assigned to the letters so that every equation holds. <code>==</code> means the two values are equal, <code>!=</code> means they differ.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: equations = [\"a==b\",\"b!=a\"]\nOutput: false\nExplanation: The first equation makes a and b equal, the second says they differ.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: equations = [\"a==b\",\"b==c\",\"a==c\"]\nOutput: true</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: equations = [\"a==b\",\"b!=c\",\"c==a\"]\nOutput: false\nExplanation: a == b and c == a force b == c.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= equations.length &lt;= 500\nequations[i].length == 4\nequations[i][1] is '=' or '!' and equations[i][2] is '='\nequations[i][0] and equations[i][3] are lowercase letters</pre>",
+  "hints": [
+    "Equalities are transitive, so letters that are linked by == form groups.",
+    "First process all == equations with union-find. Only then look at the != equations.",
+    "A != equation is impossible exactly when both its letters ended up in the same group (this includes a!=a)."
+  ],
+  "starter": "class Solution:\n    def equationsPossible(self, equations: list[str]) -> bool:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          "a==b",
+          "b!=a"
+        ]
+      ],
+      "expected": false,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "a==b",
+          "b==c",
+          "a==c"
+        ]
+      ],
+      "expected": true,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "a==b",
+          "b!=c",
+          "c==a"
+        ]
+      ],
+      "expected": false,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "a!=a"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          "a==a"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          "a==b",
+          "b==c",
+          "c!=a"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          "a!=b",
+          "b!=c",
+          "c!=a"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          "a==b",
+          "c==d",
+          "b!=c"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          "a!=b",
+          "a==b"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          "a==b",
+          "b==c",
+          "c==d",
+          "d==e",
+          "e!=a"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          "d!=d",
+          "c!=c"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          "b==b",
+          "a==a",
+          "b!=a"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          "b==a",
+          "a==b",
+          "a!=b",
+          "b!=b",
+          "b!=b"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          "b==c",
+          "c==b",
+          "a!=c",
+          "c==c",
+          "c!=b",
+          "c!=c"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          "a==b",
+          "a==a",
+          "b!=c",
+          "a==a",
+          "b!=c"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          "b==b"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          "b!=d",
+          "b==a",
+          "d!=b",
+          "a==d",
+          "e==e"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          "b==b",
+          "a!=a",
+          "b!=b"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          "a==d"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          "a!=b",
+          "a==b",
+          "a!=b",
+          "a!=a",
+          "b==a"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          "a==a",
+          "a!=b",
+          "b==b",
+          "b==b",
+          "a==b",
+          "a==a"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          "d==d",
+          "a!=c",
+          "e==c"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          "a==e"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          "a==d",
+          "d!=c",
+          "b==b",
+          "a==d",
+          "c==b",
+          "b==a"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          "d!=e",
+          "c!=e",
+          "b==e"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          "b==c",
+          "a==a",
+          "c==c",
+          "b==b",
+          "a==c",
+          "b!=c",
+          "b!=a"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          "b!=b",
+          "b==b",
+          "a==b",
+          "b!=a",
+          "a==b",
+          "b==a"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          "c==a",
+          "a==a"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          "b==a"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          "a==b",
+          "a==a",
+          "a==e",
+          "c==a",
+          "e==d",
+          "a!=c",
+          "b!=b"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          "b==a",
+          "c==d",
+          "d!=a",
+          "c==a",
+          "a!=b"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          "c==d",
+          "d!=a",
+          "c!=a",
+          "a!=c",
+          "a==c",
+          "c!=d",
+          "b!=d"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          "a==e",
+          "c!=d"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          "b==c",
+          "c==b",
+          "c==c",
+          "c==b"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        [
+          "c==c",
+          "c!=b",
+          "c==b",
+          "c!=c",
+          "c==b",
+          "c==b"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        [
+          "c==c",
+          "c==a",
+          "a==a",
+          "b==b",
+          "a!=c",
+          "a!=b",
+          "c==c"
+        ]
+      ],
+      "expected": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Union-find in two passes",
+      "time": "O(n * alpha)",
+      "space": "O(1)",
+      "explanation": "Union the two letters of every == equation. Then each != equation must connect two letters with different roots.",
+      "code": "class Solution:\n    def equationsPossible(self, equations: list[str]) -> bool:\n        parent = list(range(26))\n\n        def find(x):\n            while parent[x] != x:\n                parent[x] = parent[parent[x]]\n                x = parent[x]\n            return x\n\n        for e in equations:\n            if e[1] == '=':\n                parent[find(ord(e[0]) - 97)] = find(ord(e[3]) - 97)\n        return all(find(ord(e[0]) - 97) != find(ord(e[3]) - 97) for e in equations if e[1] == '!')\n"
+    },
+    {
+      "name": "Graph components by DFS",
+      "time": "O(n + 26)",
+      "space": "O(1)",
+      "explanation": "Build a graph from the == equations, label each letter with a component id by DFS, then check that no != equation lies inside one component.",
+      "code": "class Solution:\n    def equationsPossible(self, equations: list[str]) -> bool:\n        adj = {c: [] for c in 'abcdefghijklmnopqrstuvwxyz'}\n        for e in equations:\n            if e[1] == '=':\n                adj[e[0]].append(e[3])\n                adj[e[3]].append(e[0])\n        comp = {}\n        for c in adj:\n            if c in comp:\n                continue\n            comp[c] = c\n            stack = [c]\n            while stack:\n                u = stack.pop()\n                for v in adj[u]:\n                    if v not in comp:\n                        comp[v] = c\n                        stack.append(v)\n        return all(comp[e[0]] != comp[e[3]] for e in equations if e[1] == '!')\n"
+    }
+  ]
+}

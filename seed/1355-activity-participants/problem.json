@@ -1,0 +1,214 @@
+{
+  "platform": "LeetCode",
+  "number": 1355,
+  "code": "1355",
+  "title": "Activity Participants",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "group-by",
+    "subquery",
+    "window"
+  ],
+  "url": "https://leetcode.com/problems/activity-participants/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Each row of <code>Friends</code> is a person and the one activity they signed up for. Count the participants of every activity that has at least one person.</p><p>Return the <code>activity</code> names whose participant count is <b>neither the highest nor the lowest</b> of all those counts. If several activities share the highest or lowest count, none of them qualifies. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Friends</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>name</code></td><td>text</td></tr><tr><td><code>activity</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Friends</code></p><table class=\"ex\"><thead><tr><th>id</th><th>name</th><th>activity</th></tr></thead><tbody><tr><td>1</td><td>Jonathan D.</td><td>Eating</td></tr><tr><td>2</td><td>Jade W.</td><td>Singing</td></tr><tr><td>3</td><td>Victor J.</td><td>Singing</td></tr><tr><td>4</td><td>Elvis Q.</td><td>Eating</td></tr><tr><td>5</td><td>Daniel A.</td><td>Eating</td></tr><tr><td>6</td><td>Bob B.</td><td>Horse Riding</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>activity</th></tr></thead><tbody><tr><td>Singing</td></tr></tbody></table>",
+  "hints": [
+    "Start by computing one participant count per activity.",
+    "You need the largest and the smallest of those counts to compare against, ideally without recomputing them for every row.",
+    "Put the counts in a CTE, then keep rows where the count is different from (SELECT MAX(n) FROM c) and from (SELECT MIN(n) FROM c)."
+  ],
+  "starter": "-- Return activities whose participant count is neither the max nor the min\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Friends (id INTEGER PRIMARY KEY, name TEXT, activity TEXT);\nINSERT INTO Friends VALUES\n  (1, 'Jonathan D.', 'Eating'),\n  (2, 'Jade W.', 'Singing'),\n  (3, 'Victor J.', 'Singing'),\n  (4, 'Elvis Q.', 'Eating'),\n  (5, 'Daniel A.', 'Eating'),\n  (6, 'Bob B.', 'Horse Riding');\n",
+      "expected": {
+        "columns": [
+          "activity"
+        ],
+        "rows": [
+          [
+            "Singing"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Friends (id INTEGER PRIMARY KEY, name TEXT, activity TEXT);\n",
+      "expected": {
+        "columns": [
+          "activity"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Friends (id INTEGER PRIMARY KEY, name TEXT, activity TEXT);\nINSERT INTO Friends VALUES\n  (1, 'A', 'Chess');\n",
+      "expected": {
+        "columns": [
+          "activity"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Friends (id INTEGER PRIMARY KEY, name TEXT, activity TEXT);\nINSERT INTO Friends VALUES\n  (1, 'A', 'X'),\n  (2, 'B', 'Y');\n",
+      "expected": {
+        "columns": [
+          "activity"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Friends (id INTEGER PRIMARY KEY, name TEXT, activity TEXT);\nINSERT INTO Friends VALUES\n  (1, 'A', 'X'),\n  (2, 'B', 'Y'),\n  (3, 'C', 'Z');\n",
+      "expected": {
+        "columns": [
+          "activity"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Friends (id INTEGER PRIMARY KEY, name TEXT, activity TEXT);\nINSERT INTO Friends VALUES\n  (1, 'A', 'X'),\n  (2, 'B', 'X'),\n  (3, 'C', 'X'),\n  (4, 'D', 'Y'),\n  (5, 'E', 'Y'),\n  (6, 'F', 'Z');\n",
+      "expected": {
+        "columns": [
+          "activity"
+        ],
+        "rows": [
+          [
+            "Y"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Friends (id INTEGER PRIMARY KEY, name TEXT, activity TEXT);\nINSERT INTO Friends VALUES\n  (1, 'Ana', 'Chess'),\n  (2, 'Ben', 'Eating'),\n  (3, 'Cara', 'Eating'),\n  (4, 'Dev', 'Chess'),\n  (5, 'Eli', 'Chess'),\n  (6, 'Fay', 'Horse Riding'),\n  (7, 'Gus', 'Chess'),\n  (8, 'Hana', 'Chess'),\n  (9, 'Ivan', 'Chess'),\n  (10, 'Jo', 'Dancing'),\n  (11, 'Kai', 'Eating'),\n  (12, 'Lena', 'Chess');\n",
+      "expected": {
+        "columns": [
+          "activity"
+        ],
+        "rows": [
+          [
+            "Eating"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Friends (id INTEGER PRIMARY KEY, name TEXT, activity TEXT);\nINSERT INTO Friends VALUES\n  (1, 'Ana', 'Horse Riding'),\n  (2, 'Ben', 'Dancing'),\n  (3, 'Cara', 'Singing'),\n  (4, 'Dev', 'Eating');\n",
+      "expected": {
+        "columns": [
+          "activity"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Friends (id INTEGER PRIMARY KEY, name TEXT, activity TEXT);\nINSERT INTO Friends VALUES\n  (1, 'Ana', 'Singing'),\n  (2, 'Ben', 'Eating'),\n  (3, 'Cara', 'Dancing'),\n  (4, 'Dev', 'Horse Riding'),\n  (5, 'Eli', 'Dancing'),\n  (6, 'Fay', 'Eating');\n",
+      "expected": {
+        "columns": [
+          "activity"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Friends (id INTEGER PRIMARY KEY, name TEXT, activity TEXT);\nINSERT INTO Friends VALUES\n  (1, 'Ana', 'Eating'),\n  (2, 'Ben', 'Singing'),\n  (3, 'Cara', 'Dancing'),\n  (4, 'Dev', 'Dancing'),\n  (5, 'Eli', 'Eating');\n",
+      "expected": {
+        "columns": [
+          "activity"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Friends (id INTEGER PRIMARY KEY, name TEXT, activity TEXT);\nINSERT INTO Friends VALUES\n  (1, 'Ana', 'Eating'),\n  (2, 'Ben', 'Eating'),\n  (3, 'Cara', 'Eating'),\n  (4, 'Dev', 'Singing'),\n  (5, 'Eli', 'Eating'),\n  (6, 'Fay', 'Singing'),\n  (7, 'Gus', 'Singing'),\n  (8, 'Hana', 'Eating'),\n  (9, 'Ivan', 'Eating'),\n  (10, 'Jo', 'Singing'),\n  (11, 'Kai', 'Singing');\n",
+      "expected": {
+        "columns": [
+          "activity"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Friends (id INTEGER PRIMARY KEY, name TEXT, activity TEXT);\nINSERT INTO Friends VALUES\n  (1, 'Ana', 'Chess'),\n  (2, 'Ben', 'Singing'),\n  (3, 'Cara', 'Singing'),\n  (4, 'Dev', 'Eating'),\n  (5, 'Eli', 'Dancing'),\n  (6, 'Fay', 'Horse Riding'),\n  (7, 'Gus', 'Eating'),\n  (8, 'Hana', 'Singing'),\n  (9, 'Ivan', 'Eating');\n",
+      "expected": {
+        "columns": [
+          "activity"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Friends (id INTEGER PRIMARY KEY, name TEXT, activity TEXT);\nINSERT INTO Friends VALUES\n  (1, 'Ana', 'Dancing'),\n  (2, 'Ben', 'Singing'),\n  (3, 'Cara', 'Dancing'),\n  (4, 'Dev', 'Horse Riding'),\n  (5, 'Eli', 'Horse Riding'),\n  (6, 'Fay', 'Singing'),\n  (7, 'Gus', 'Singing'),\n  (8, 'Hana', 'Chess');\n",
+      "expected": {
+        "columns": [
+          "activity"
+        ],
+        "rows": [
+          [
+            "Dancing"
+          ],
+          [
+            "Horse Riding"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Friends (id INTEGER PRIMARY KEY, name TEXT, activity TEXT);\nINSERT INTO Friends VALUES\n  (1, 'Ana', 'Eating'),\n  (2, 'Ben', 'Eating'),\n  (3, 'Cara', 'Dancing'),\n  (4, 'Dev', 'Horse Riding'),\n  (5, 'Eli', 'Dancing'),\n  (6, 'Fay', 'Eating'),\n  (7, 'Gus', 'Horse Riding'),\n  (8, 'Hana', 'Dancing'),\n  (9, 'Ivan', 'Horse Riding'),\n  (10, 'Jo', 'Eating');\n",
+      "expected": {
+        "columns": [
+          "activity"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Counts compared to MAX and MIN",
+      "time": "O(n)",
+      "space": "O(a)",
+      "explanation": "Count per activity once, then exclude the rows equal to the overall maximum or minimum count.",
+      "code": "WITH c AS (\n  SELECT activity, COUNT(*) AS n FROM Friends GROUP BY activity\n)\nSELECT activity\nFROM c\nWHERE n <> (SELECT MAX(n) FROM c) AND n <> (SELECT MIN(n) FROM c);\n"
+    },
+    {
+      "name": "Window MIN/MAX",
+      "time": "O(n)",
+      "space": "O(a)",
+      "explanation": "Attach the global minimum and maximum to every grouped row with window functions.",
+      "code": "SELECT activity\nFROM (\n  SELECT activity, COUNT(*) AS n,\n         MAX(COUNT(*)) OVER () AS hi,\n         MIN(COUNT(*)) OVER () AS lo\n  FROM Friends\n  GROUP BY activity\n)\nWHERE n <> hi AND n <> lo;\n"
+    }
+  ]
+}

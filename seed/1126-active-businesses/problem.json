@@ -1,0 +1,219 @@
+{
+  "platform": "LeetCode",
+  "number": 1126,
+  "code": "1126",
+  "title": "Active Businesses",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "group-by",
+    "having",
+    "window",
+    "join"
+  ],
+  "url": "https://leetcode.com/problems/active-businesses/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>The <code>Events</code> table counts how many times each business had each type of event. For one event type, the <b>average occurrences</b> is taken over all rows of that type (all businesses together).</p><p>A business is <b>active</b> if, for <b>more than one</b> of its event types, its occurrences are strictly greater than the average for that event type. Return the <code>business_id</code> of every active business. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Events</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>business_id</code></td><td>integer (primary key)</td></tr><tr><td><code>event_type</code></td><td>text (primary key)</td></tr><tr><td><code>occurrences</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Events</code></p><table class=\"ex\"><thead><tr><th>business_id</th><th>event_type</th><th>occurrences</th></tr></thead><tbody><tr><td>1</td><td>reviews</td><td>7</td></tr><tr><td>3</td><td>reviews</td><td>3</td></tr><tr><td>1</td><td>ads</td><td>11</td></tr><tr><td>2</td><td>ads</td><td>7</td></tr><tr><td>3</td><td>ads</td><td>6</td></tr><tr><td>1</td><td>page views</td><td>3</td></tr><tr><td>2</td><td>page views</td><td>12</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>business_id</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>",
+  "hints": [
+    "Work out the average occurrences of each event type first.",
+    "Compare every row with the average of its own event type, then count how many comparisons each business wins.",
+    "AVG(occurrences) OVER (PARTITION BY event_type) gives the average on every row; then GROUP BY business_id HAVING COUNT(*) > 1 on the winning rows."
+  ],
+  "starter": "-- Return business_id of businesses that beat the event-type average in more than one event type\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Events (business_id INTEGER, event_type TEXT, occurrences INTEGER, PRIMARY KEY (business_id, event_type));\nINSERT INTO Events VALUES\n  (1, 'reviews', 7),\n  (3, 'reviews', 3),\n  (1, 'ads', 11),\n  (2, 'ads', 7),\n  (3, 'ads', 6),\n  (1, 'page views', 3),\n  (2, 'page views', 12);\n",
+      "expected": {
+        "columns": [
+          "business_id"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Events (business_id INTEGER, event_type TEXT, occurrences INTEGER, PRIMARY KEY (business_id, event_type));\n",
+      "expected": {
+        "columns": [
+          "business_id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Events (business_id INTEGER, event_type TEXT, occurrences INTEGER, PRIMARY KEY (business_id, event_type));\nINSERT INTO Events VALUES\n  (1, 'ads', 5);\n",
+      "expected": {
+        "columns": [
+          "business_id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Events (business_id INTEGER, event_type TEXT, occurrences INTEGER, PRIMARY KEY (business_id, event_type));\nINSERT INTO Events VALUES\n  (1, 'ads', 4),\n  (2, 'ads', 4),\n  (1, 'reviews', 9),\n  (2, 'reviews', 9);\n",
+      "expected": {
+        "columns": [
+          "business_id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Events (business_id INTEGER, event_type TEXT, occurrences INTEGER, PRIMARY KEY (business_id, event_type));\nINSERT INTO Events VALUES\n  (1, 'ads', 10),\n  (2, 'ads', 2),\n  (1, 'reviews', 10),\n  (2, 'reviews', 2),\n  (3, 'ads', 3),\n  (3, 'reviews', 1);\n",
+      "expected": {
+        "columns": [
+          "business_id"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Events (business_id INTEGER, event_type TEXT, occurrences INTEGER, PRIMARY KEY (business_id, event_type));\nINSERT INTO Events VALUES\n  (1, 'reviews', 1);\n",
+      "expected": {
+        "columns": [
+          "business_id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Events (business_id INTEGER, event_type TEXT, occurrences INTEGER, PRIMARY KEY (business_id, event_type));\nINSERT INTO Events VALUES\n  (1, 'reviews', 12),\n  (1, 'ads', 10),\n  (1, 'page views', 7),\n  (2, 'reviews', 2),\n  (2, 'ads', 12),\n  (2, 'page views', 7),\n  (3, 'reviews', 10),\n  (3, 'ads', 11),\n  (4, 'reviews', 12),\n  (4, 'ads', 11),\n  (4, 'page views', 12),\n  (5, 'ads', 9),\n  (5, 'page views', 11);\n",
+      "expected": {
+        "columns": [
+          "business_id"
+        ],
+        "rows": [
+          [
+            3
+          ],
+          [
+            4
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Events (business_id INTEGER, event_type TEXT, occurrences INTEGER, PRIMARY KEY (business_id, event_type));\nINSERT INTO Events VALUES\n  (1, 'reviews', 7),\n  (1, 'ads', 1),\n  (1, 'page views', 10),\n  (2, 'reviews', 1),\n  (2, 'page views', 1);\n",
+      "expected": {
+        "columns": [
+          "business_id"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Events (business_id INTEGER, event_type TEXT, occurrences INTEGER, PRIMARY KEY (business_id, event_type));\nINSERT INTO Events VALUES\n  (1, 'reviews', 8),\n  (1, 'ads', 9),\n  (1, 'page views', 5),\n  (2, 'page views', 6),\n  (3, 'reviews', 3),\n  (4, 'reviews', 11),\n  (4, 'page views', 5),\n  (5, 'reviews', 11),\n  (5, 'ads', 4),\n  (5, 'page views', 4);\n",
+      "expected": {
+        "columns": [
+          "business_id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Events (business_id INTEGER, event_type TEXT, occurrences INTEGER, PRIMARY KEY (business_id, event_type));\nINSERT INTO Events VALUES\n  (1, 'reviews', 4),\n  (1, 'page views', 8),\n  (2, 'reviews', 12),\n  (2, 'ads', 5),\n  (2, 'page views', 2),\n  (3, 'reviews', 4),\n  (3, 'page views', 8),\n  (4, 'reviews', 8),\n  (4, 'ads', 7),\n  (4, 'page views', 3),\n  (5, 'reviews', 4),\n  (5, 'ads', 5),\n  (6, 'reviews', 12),\n  (6, 'ads', 1);\n",
+      "expected": {
+        "columns": [
+          "business_id"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            4
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Events (business_id INTEGER, event_type TEXT, occurrences INTEGER, PRIMARY KEY (business_id, event_type));\nINSERT INTO Events VALUES\n  (1, 'reviews', 1),\n  (1, 'page views', 2);\n",
+      "expected": {
+        "columns": [
+          "business_id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Events (business_id INTEGER, event_type TEXT, occurrences INTEGER, PRIMARY KEY (business_id, event_type));\nINSERT INTO Events VALUES\n  (1, 'reviews', 6),\n  (2, 'reviews', 10),\n  (2, 'page views', 2),\n  (3, 'ads', 3),\n  (4, 'ads', 12),\n  (4, 'page views', 2),\n  (5, 'reviews', 2),\n  (5, 'ads', 8),\n  (5, 'page views', 4);\n",
+      "expected": {
+        "columns": [
+          "business_id"
+        ],
+        "rows": [
+          [
+            5
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Events (business_id INTEGER, event_type TEXT, occurrences INTEGER, PRIMARY KEY (business_id, event_type));\nINSERT INTO Events VALUES\n  (1, 'reviews', 12),\n  (1, 'ads', 8),\n  (2, 'reviews', 3),\n  (2, 'ads', 4),\n  (2, 'page views', 10),\n  (3, 'ads', 5),\n  (3, 'page views', 4),\n  (5, 'reviews', 2),\n  (5, 'ads', 6);\n",
+      "expected": {
+        "columns": [
+          "business_id"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "AVG window per event type",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Attach the per-type average to every row, keep the rows above it, and count them per business.",
+      "code": "WITH x AS (\n  SELECT business_id, occurrences,\n         AVG(occurrences) OVER (PARTITION BY event_type) AS avg_occ\n  FROM Events\n)\nSELECT business_id\nFROM x\nWHERE occurrences > avg_occ\nGROUP BY business_id\nHAVING COUNT(*) > 1;\n"
+    },
+    {
+      "name": "Join to grouped averages",
+      "time": "O(n)",
+      "space": "O(t)",
+      "explanation": "Compute the averages in a grouped subquery and join them back by event type.",
+      "code": "SELECT e.business_id\nFROM Events e\nJOIN (SELECT event_type, AVG(occurrences) AS a FROM Events GROUP BY event_type) t\n  ON t.event_type = e.event_type\nWHERE e.occurrences > t.a\nGROUP BY e.business_id\nHAVING COUNT(*) > 1;\n"
+    }
+  ]
+}

@@ -1,0 +1,239 @@
+{
+  "platform": "LeetCode",
+  "number": 516,
+  "code": "516",
+  "title": "Longest Palindromic Subsequence",
+  "difficulty": "Medium",
+  "tags": [
+    "dynamic-programming",
+    "string"
+  ],
+  "url": "https://leetcode.com/problems/longest-palindromic-subsequence/",
+  "style": "solution",
+  "function": "longestPalindromeSubseq",
+  "statement": "<p>Return the length of the longest palindromic <i>subsequence</i> of <code>s</code>. A subsequence keeps the original order of its characters but need not be contiguous.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"bbbab\"\nOutput: 4\nExplanation: \"bbbb\" is a palindromic subsequence.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"cbbd\"\nOutput: 2\nExplanation: \"bb\".</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s.length &lt;= 1000\ns consists of lowercase English letters</pre>",
+  "hints": [
+    "Look at both ends of a window s[i..j]. If they match, they can both be part of the palindrome.",
+    "dp[i][j] = dp[i + 1][j - 1] + 2 when s[i] == s[j], otherwise max(dp[i + 1][j], dp[i][j - 1]). Single characters give 1.",
+    "Alternative: the answer equals the longest common subsequence of s and its reverse."
+  ],
+  "starter": "class Solution:\n    def longestPalindromeSubseq(self, s: str) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "bbbab"
+      ],
+      "expected": 4,
+      "example": true
+    },
+    {
+      "args": [
+        "cbbd"
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        "a"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "aa"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "ab"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "abcba"
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "abcd"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "aaaa"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "agbdba"
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "acccc"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "bbaaabbb"
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        "abbaba"
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "cbbcb"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "bacbca"
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "aaabbbba"
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "bbabaaab"
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "abbb"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "aaabaa"
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "bc"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "bccbcaaa"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "bb"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "aaaaaaba"
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        "d"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "aabbaabaa"
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        "daacdddc"
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "cbbbcbabb"
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        "bbbbaa"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "aabbbabbbbb"
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        "ca"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "abbccaccab"
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        "bbaca"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "abaabbbaab"
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        "cccbcbddd"
+      ],
+      "expected": 4
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Interval DP",
+      "time": "O(n^2)",
+      "space": "O(n^2)",
+      "explanation": "dp[i][j] is the answer for s[i..j]; matching ends add 2 to the inner answer, otherwise drop one end.",
+      "code": "class Solution:\n    def longestPalindromeSubseq(self, s: str) -> int:\n        n = len(s)\n        dp = [[0] * n for _ in range(n)]\n        for i in range(n - 1, -1, -1):\n            dp[i][i] = 1\n            for j in range(i + 1, n):\n                if s[i] == s[j]:\n                    dp[i][j] = dp[i + 1][j - 1] + 2\n                else:\n                    dp[i][j] = max(dp[i + 1][j], dp[i][j - 1])\n        return dp[0][n - 1]\n"
+    },
+    {
+      "name": "LCS with the reversed string",
+      "time": "O(n^2)",
+      "space": "O(n)",
+      "explanation": "A palindromic subsequence reads the same backwards, so it is a common subsequence of s and reversed s; take the longest one.",
+      "code": "class Solution:\n    def longestPalindromeSubseq(self, s: str) -> int:\n        t = s[::-1]\n        prev = [0] * (len(s) + 1)\n        for a in s:\n            cur = [0]\n            for j, b in enumerate(t):\n                cur.append(prev[j] + 1 if a == b else max(prev[j + 1], cur[j]))\n            prev = cur\n        return prev[-1]\n"
+    }
+  ]
+}

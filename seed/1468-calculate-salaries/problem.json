@@ -1,0 +1,622 @@
+{
+  "platform": "LeetCode",
+  "number": 1468,
+  "code": "1468",
+  "title": "Calculate Salaries",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "window",
+    "case",
+    "join"
+  ],
+  "url": "https://leetcode.com/problems/calculate-salaries/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>Salaries are taxed by company, using the <b>highest salary in the employee's company</b> to pick the rate for everyone there: if that highest salary is below 1000 the tax rate is 0%; if it is from 1000 to 10000 (both included) the rate is 24%; if it is above 10000 the rate is 49%.</p><p>Return every row of <code>Salaries</code> with its salary replaced by the amount <b>after tax</b>, rounded to the nearest integer. Output columns: <code>company_id</code>, <code>employee_id</code>, <code>employee_name</code>, <code>salary</code>. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Salaries</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>company_id</code></td><td>integer (primary key)</td></tr><tr><td><code>employee_id</code></td><td>integer (primary key)</td></tr><tr><td><code>employee_name</code></td><td>text</td></tr><tr><td><code>salary</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Salaries</code></p><table class=\"ex\"><thead><tr><th>company_id</th><th>employee_id</th><th>employee_name</th><th>salary</th></tr></thead><tbody><tr><td>1</td><td>1</td><td>Tony</td><td>2000</td></tr><tr><td>1</td><td>2</td><td>Pronub</td><td>21300</td></tr><tr><td>1</td><td>3</td><td>Tyrrox</td><td>10800</td></tr><tr><td>2</td><td>1</td><td>Pam</td><td>300</td></tr><tr><td>2</td><td>7</td><td>Bassem</td><td>450</td></tr><tr><td>2</td><td>9</td><td>Hermione</td><td>700</td></tr><tr><td>3</td><td>7</td><td>Bocaben</td><td>100</td></tr><tr><td>3</td><td>2</td><td>Ognjen</td><td>2200</td></tr><tr><td>3</td><td>13</td><td>Nyancat</td><td>3300</td></tr><tr><td>3</td><td>15</td><td>Morninngcat</td><td>7777</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>company_id</th><th>employee_id</th><th>employee_name</th><th>salary</th></tr></thead><tbody><tr><td>1</td><td>1</td><td>Tony</td><td>1020</td></tr><tr><td>1</td><td>2</td><td>Pronub</td><td>10863</td></tr><tr><td>1</td><td>3</td><td>Tyrrox</td><td>5508</td></tr><tr><td>2</td><td>1</td><td>Pam</td><td>300</td></tr><tr><td>2</td><td>7</td><td>Bassem</td><td>450</td></tr><tr><td>2</td><td>9</td><td>Hermione</td><td>700</td></tr><tr><td>3</td><td>7</td><td>Bocaben</td><td>76</td></tr><tr><td>3</td><td>2</td><td>Ognjen</td><td>1672</td></tr><tr><td>3</td><td>13</td><td>Nyancat</td><td>2508</td></tr><tr><td>3</td><td>15</td><td>Morninngcat</td><td>5911</td></tr></tbody></table>",
+  "hints": [
+    "The tax rate depends on the company, not on the employee: first find each company's maximum salary.",
+    "MAX(salary) OVER (PARTITION BY company_id) puts that maximum on every row without collapsing the rows.",
+    "Then multiply salary by (1 - rate) chosen with CASE on the maximum, and ROUND the result."
+  ],
+  "starter": "-- Return company_id, employee_id, employee_name and the after-tax salary (rounded)\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Salaries (company_id INTEGER, employee_id INTEGER, employee_name TEXT, salary INTEGER, PRIMARY KEY (company_id, employee_id));\nINSERT INTO Salaries VALUES\n  (1, 1, 'Tony', 2000),\n  (1, 2, 'Pronub', 21300),\n  (1, 3, 'Tyrrox', 10800),\n  (2, 1, 'Pam', 300),\n  (2, 7, 'Bassem', 450),\n  (2, 9, 'Hermione', 700),\n  (3, 7, 'Bocaben', 100),\n  (3, 2, 'Ognjen', 2200),\n  (3, 13, 'Nyancat', 3300),\n  (3, 15, 'Morninngcat', 7777);\n",
+      "expected": {
+        "columns": [
+          "company_id",
+          "employee_id",
+          "employee_name",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            "Tony",
+            1020
+          ],
+          [
+            1,
+            2,
+            "Pronub",
+            10863
+          ],
+          [
+            1,
+            3,
+            "Tyrrox",
+            5508
+          ],
+          [
+            2,
+            1,
+            "Pam",
+            300
+          ],
+          [
+            2,
+            7,
+            "Bassem",
+            450
+          ],
+          [
+            2,
+            9,
+            "Hermione",
+            700
+          ],
+          [
+            3,
+            7,
+            "Bocaben",
+            76
+          ],
+          [
+            3,
+            2,
+            "Ognjen",
+            1672
+          ],
+          [
+            3,
+            13,
+            "Nyancat",
+            2508
+          ],
+          [
+            3,
+            15,
+            "Morninngcat",
+            5911
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Salaries (company_id INTEGER, employee_id INTEGER, employee_name TEXT, salary INTEGER, PRIMARY KEY (company_id, employee_id));\n",
+      "expected": {
+        "columns": [
+          "company_id",
+          "employee_id",
+          "employee_name",
+          "salary"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Salaries (company_id INTEGER, employee_id INTEGER, employee_name TEXT, salary INTEGER, PRIMARY KEY (company_id, employee_id));\nINSERT INTO Salaries VALUES\n  (1, 1, 'A', 900);\n",
+      "expected": {
+        "columns": [
+          "company_id",
+          "employee_id",
+          "employee_name",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            "A",
+            900
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Salaries (company_id INTEGER, employee_id INTEGER, employee_name TEXT, salary INTEGER, PRIMARY KEY (company_id, employee_id));\nINSERT INTO Salaries VALUES\n  (1, 1, 'A', 1000),\n  (1, 2, 'B', 500);\n",
+      "expected": {
+        "columns": [
+          "company_id",
+          "employee_id",
+          "employee_name",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            "A",
+            760
+          ],
+          [
+            1,
+            2,
+            "B",
+            380
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Salaries (company_id INTEGER, employee_id INTEGER, employee_name TEXT, salary INTEGER, PRIMARY KEY (company_id, employee_id));\nINSERT INTO Salaries VALUES\n  (1, 1, 'A', 10000),\n  (1, 2, 'B', 300);\n",
+      "expected": {
+        "columns": [
+          "company_id",
+          "employee_id",
+          "employee_name",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            "A",
+            7600
+          ],
+          [
+            1,
+            2,
+            "B",
+            228
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Salaries (company_id INTEGER, employee_id INTEGER, employee_name TEXT, salary INTEGER, PRIMARY KEY (company_id, employee_id));\nINSERT INTO Salaries VALUES\n  (1, 1, 'A', 10100),\n  (1, 2, 'B', 300);\n",
+      "expected": {
+        "columns": [
+          "company_id",
+          "employee_id",
+          "employee_name",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            "A",
+            5151
+          ],
+          [
+            1,
+            2,
+            "B",
+            153
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Salaries (company_id INTEGER, employee_id INTEGER, employee_name TEXT, salary INTEGER, PRIMARY KEY (company_id, employee_id));\nINSERT INTO Salaries VALUES\n  (1, 1, 'Hana', 500),\n  (1, 2, 'Quin', 10000);\n",
+      "expected": {
+        "columns": [
+          "company_id",
+          "employee_id",
+          "employee_name",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            "Hana",
+            380
+          ],
+          [
+            1,
+            2,
+            "Quin",
+            7600
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Salaries (company_id INTEGER, employee_id INTEGER, employee_name TEXT, salary INTEGER, PRIMARY KEY (company_id, employee_id));\nINSERT INTO Salaries VALUES\n  (1, 1, 'Sia', 20000),\n  (2, 2, 'Fay', 10100),\n  (2, 3, 'Cara', 10100);\n",
+      "expected": {
+        "columns": [
+          "company_id",
+          "employee_id",
+          "employee_name",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            "Sia",
+            10200
+          ],
+          [
+            2,
+            2,
+            "Fay",
+            5151
+          ],
+          [
+            2,
+            3,
+            "Cara",
+            5151
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Salaries (company_id INTEGER, employee_id INTEGER, employee_name TEXT, salary INTEGER, PRIMARY KEY (company_id, employee_id));\nINSERT INTO Salaries VALUES\n  (1, 1, 'Pia', 10100),\n  (2, 2, 'Omar', 300),\n  (3, 3, 'Cara', 10100),\n  (3, 4, 'Fay', 10100);\n",
+      "expected": {
+        "columns": [
+          "company_id",
+          "employee_id",
+          "employee_name",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            "Pia",
+            5151
+          ],
+          [
+            2,
+            2,
+            "Omar",
+            300
+          ],
+          [
+            3,
+            3,
+            "Cara",
+            5151
+          ],
+          [
+            3,
+            4,
+            "Fay",
+            5151
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Salaries (company_id INTEGER, employee_id INTEGER, employee_name TEXT, salary INTEGER, PRIMARY KEY (company_id, employee_id));\nINSERT INTO Salaries VALUES\n  (1, 1, 'Nia', 20000),\n  (1, 2, 'Jo', 900),\n  (1, 3, 'Dev', 10100),\n  (1, 4, 'Cara', 10100),\n  (2, 5, 'Nia', 8000),\n  (2, 6, 'Ana', 8000),\n  (3, 7, 'Tom', 1000),\n  (3, 8, 'Pia', 500);\n",
+      "expected": {
+        "columns": [
+          "company_id",
+          "employee_id",
+          "employee_name",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            "Nia",
+            10200
+          ],
+          [
+            1,
+            2,
+            "Jo",
+            459
+          ],
+          [
+            1,
+            3,
+            "Dev",
+            5151
+          ],
+          [
+            1,
+            4,
+            "Cara",
+            5151
+          ],
+          [
+            2,
+            5,
+            "Nia",
+            6080
+          ],
+          [
+            2,
+            6,
+            "Ana",
+            6080
+          ],
+          [
+            3,
+            7,
+            "Tom",
+            760
+          ],
+          [
+            3,
+            8,
+            "Pia",
+            380
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Salaries (company_id INTEGER, employee_id INTEGER, employee_name TEXT, salary INTEGER, PRIMARY KEY (company_id, employee_id));\nINSERT INTO Salaries VALUES\n  (1, 1, 'Cara', 900),\n  (1, 2, 'Lena', 300),\n  (1, 3, 'Hana', 20000),\n  (1, 4, 'Ana', 900),\n  (2, 5, 'Jo', 1500),\n  (2, 6, 'Ivan', 10100);\n",
+      "expected": {
+        "columns": [
+          "company_id",
+          "employee_id",
+          "employee_name",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            "Cara",
+            459
+          ],
+          [
+            1,
+            2,
+            "Lena",
+            153
+          ],
+          [
+            1,
+            3,
+            "Hana",
+            10200
+          ],
+          [
+            1,
+            4,
+            "Ana",
+            459
+          ],
+          [
+            2,
+            5,
+            "Jo",
+            765
+          ],
+          [
+            2,
+            6,
+            "Ivan",
+            5151
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Salaries (company_id INTEGER, employee_id INTEGER, employee_name TEXT, salary INTEGER, PRIMARY KEY (company_id, employee_id));\nINSERT INTO Salaries VALUES\n  (1, 1, 'Kai', 500),\n  (1, 2, 'Lena', 900),\n  (1, 3, 'Fay', 10000),\n  (2, 4, 'Ivan', 1500),\n  (2, 5, 'Mo', 10100),\n  (3, 6, 'Hana', 300),\n  (3, 7, 'Quin', 8000),\n  (3, 8, 'Nia', 8000),\n  (3, 9, 'Kai', 1500);\n",
+      "expected": {
+        "columns": [
+          "company_id",
+          "employee_id",
+          "employee_name",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            "Kai",
+            380
+          ],
+          [
+            1,
+            2,
+            "Lena",
+            684
+          ],
+          [
+            1,
+            3,
+            "Fay",
+            7600
+          ],
+          [
+            2,
+            4,
+            "Ivan",
+            765
+          ],
+          [
+            2,
+            5,
+            "Mo",
+            5151
+          ],
+          [
+            3,
+            6,
+            "Hana",
+            228
+          ],
+          [
+            3,
+            7,
+            "Quin",
+            6080
+          ],
+          [
+            3,
+            8,
+            "Nia",
+            6080
+          ],
+          [
+            3,
+            9,
+            "Kai",
+            1140
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Salaries (company_id INTEGER, employee_id INTEGER, employee_name TEXT, salary INTEGER, PRIMARY KEY (company_id, employee_id));\nINSERT INTO Salaries VALUES\n  (1, 1, 'Eli', 10000),\n  (1, 2, 'Cara', 300),\n  (1, 3, 'Eli', 1500),\n  (1, 4, 'Fay', 10100),\n  (2, 5, 'Sia', 500),\n  (2, 6, 'Fay', 8000),\n  (2, 7, 'Dev', 10000),\n  (3, 8, 'Kai', 1500),\n  (3, 9, 'Cara', 10000);\n",
+      "expected": {
+        "columns": [
+          "company_id",
+          "employee_id",
+          "employee_name",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            "Eli",
+            5100
+          ],
+          [
+            1,
+            2,
+            "Cara",
+            153
+          ],
+          [
+            1,
+            3,
+            "Eli",
+            765
+          ],
+          [
+            1,
+            4,
+            "Fay",
+            5151
+          ],
+          [
+            2,
+            5,
+            "Sia",
+            380
+          ],
+          [
+            2,
+            6,
+            "Fay",
+            6080
+          ],
+          [
+            2,
+            7,
+            "Dev",
+            7600
+          ],
+          [
+            3,
+            8,
+            "Kai",
+            1140
+          ],
+          [
+            3,
+            9,
+            "Cara",
+            7600
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Salaries (company_id INTEGER, employee_id INTEGER, employee_name TEXT, salary INTEGER, PRIMARY KEY (company_id, employee_id));\nINSERT INTO Salaries VALUES\n  (1, 1, 'Hana', 10000),\n  (1, 2, 'Kai', 500),\n  (1, 3, 'Omar', 900),\n  (1, 4, 'Raj', 1500);\n",
+      "expected": {
+        "columns": [
+          "company_id",
+          "employee_id",
+          "employee_name",
+          "salary"
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            "Hana",
+            7600
+          ],
+          [
+            1,
+            2,
+            "Kai",
+            380
+          ],
+          [
+            1,
+            3,
+            "Omar",
+            684
+          ],
+          [
+            1,
+            4,
+            "Raj",
+            1140
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "MAX window + CASE",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Put the company's top salary on every row, choose the tax from it, and apply it.",
+      "code": "WITH m AS (\n  SELECT *, MAX(salary) OVER (PARTITION BY company_id) AS top\n  FROM Salaries\n)\nSELECT company_id, employee_id, employee_name,\n       ROUND(salary * (CASE WHEN top < 1000 THEN 100 WHEN top <= 10000 THEN 76 ELSE 51 END) / 100.0) AS salary\nFROM m;\n"
+    },
+    {
+      "name": "Join to per-company maximum",
+      "time": "O(n)",
+      "space": "O(c)",
+      "explanation": "Compute each company's maximum in a grouped subquery and join it back.",
+      "code": "SELECT s.company_id, s.employee_id, s.employee_name,\n       ROUND(CASE WHEN t.top < 1000 THEN s.salary\n                  WHEN t.top <= 10000 THEN s.salary * 0.76\n                  ELSE s.salary * 0.51 END) AS salary\nFROM Salaries s\nJOIN (SELECT company_id, MAX(salary) AS top FROM Salaries GROUP BY company_id) t\n  ON t.company_id = s.company_id;\n"
+    }
+  ]
+}

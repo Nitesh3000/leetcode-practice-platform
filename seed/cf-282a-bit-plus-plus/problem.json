@@ -1,0 +1,134 @@
+{
+  "platform": "Codeforces",
+  "code": "282A",
+  "title": "Bit++",
+  "difficulty": "Easy",
+  "tags": [
+    "implementation"
+  ],
+  "url": "https://codeforces.com/problemset/problem/282/A",
+  "style": "stdin",
+  "statement": "<p>A tiny language has one variable <code>x</code>, which starts at <code>0</code>, and only two operations: <code>++</code> adds one to <code>x</code> and <code>--</code> subtracts one. A statement is one operation together with the variable, written either before or after it, for example <code>++X</code>, <code>X++</code>, <code>--X</code> or <code>X--</code> (the variable is always the capital letter X).</p>\n<p>A program consists of <code>n</code> statements executed in order. Print the final value of <code>x</code>.</p>\n<p><b>Example 1:</b></p>\n<pre>Input:\n1\n++X\nOutput:\n1</pre>\n<p><b>Example 2:</b></p>\n<pre>Input:\n2\nX++\n--X\nOutput:\n0</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= n &lt;= 150\nEvery statement is one of ++X, X++, --X, X--</pre>",
+  "hints": [
+    "The position of the variable does not matter, only the operation does.",
+    "Look at one character that tells the operation, for example the middle character of the three-character statement.",
+    "Add 1 for '+', subtract 1 for '-'."
+  ],
+  "starter": "n = int(input())\nx = 0\n# read n statements and update x\n",
+  "tests": [
+    {
+      "input": "1\n++X\n",
+      "expected": "1\n",
+      "example": true
+    },
+    {
+      "input": "2\nX++\n--X\n",
+      "expected": "0\n",
+      "example": true
+    },
+    {
+      "input": "1\n--X\n",
+      "expected": "-1\n"
+    },
+    {
+      "input": "1\nX--\n",
+      "expected": "-1\n"
+    },
+    {
+      "input": "3\n++X\n++X\nX++\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "4\n--X\nX--\n--X\nX--\n",
+      "expected": "-4\n"
+    },
+    {
+      "input": "4\n++X\nX--\n--X\nX--\n",
+      "expected": "-2\n"
+    },
+    {
+      "input": "1\nX++\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "4\n++X\n--X\nX++\nX--\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "10\nX++\nX--\n++X\n++X\nX--\n++X\n--X\n--X\nX--\n--X\n",
+      "expected": "-2\n"
+    },
+    {
+      "input": "3\nX--\n--X\nX++\n",
+      "expected": "-1\n"
+    },
+    {
+      "input": "8\nX++\n++X\n--X\n++X\nX++\n--X\nX++\nX++\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "9\nX++\n--X\n--X\nX++\n++X\n--X\nX--\n--X\nX++\n",
+      "expected": "-1\n"
+    },
+    {
+      "input": "7\nX++\nX--\n--X\n--X\nX--\n--X\nX++\n",
+      "expected": "-3\n"
+    },
+    {
+      "input": "7\n++X\n++X\n--X\nX--\nX--\nX++\n++X\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "4\nX--\nX--\nX--\nX++\n",
+      "expected": "-2\n"
+    },
+    {
+      "input": "10\nX--\n++X\n++X\nX--\nX++\n--X\n--X\nX++\nX++\nX--\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "3\nX++\nX++\nX++\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "5\nX++\n--X\nX--\nX++\n--X\n",
+      "expected": "-1\n"
+    },
+    {
+      "input": "4\n--X\n--X\n++X\n++X\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "3\n++X\nX++\n++X\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "8\n--X\nX--\n--X\nX++\nX++\n++X\n++X\nX--\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "7\n--X\nX--\nX--\n--X\nX++\nX++\nX++\n",
+      "expected": "-1\n"
+    },
+    {
+      "input": "2\nX--\nX--\n",
+      "expected": "-2\n"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Check the middle character",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "In all four forms the middle character is '+' for an increment and '-' for a decrement.",
+      "code": "n = int(input())\nx = 0\nfor _ in range(n):\n    s = input()\n    x += 1 if s[1] == '+' else -1\nprint(x)\n"
+    },
+    {
+      "name": "Count plus signs",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "An increment statement contains the character '+' twice, a decrement contains '-' twice.",
+      "code": "n = int(input())\nx = 0\nfor _ in range(n):\n    x += 1 if '+' in input() else -1\nprint(x)\n"
+    }
+  ]
+}
