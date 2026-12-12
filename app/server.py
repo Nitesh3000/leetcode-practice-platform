@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import webbrowser
 from datetime import date, datetime
 
@@ -28,6 +29,12 @@ HOSTS = {"127.0.0.1", "localhost", "[::1]"}
 if os.environ.get("LC_ALLOWED_HOSTS"):
     HOSTS |= {h.strip() for h in os.environ["LC_ALLOWED_HOSTS"].split(",") if h.strip()}
 ANY_HOST = HOSTED and not os.environ.get("LC_ALLOWED_HOSTS")
+INVITE = os.environ.get("LC_INVITE_CODE", "").strip()  # when set, creating an account needs this code
+SANDBOX = os.environ.get("LC_SANDBOX", "1" if AUTH else "0") == "1"  # restrict what submitted code may touch
+WORKER_ENV = ("PATH", "SYSTEMROOT", "SystemRoot", "WINDIR", "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL")  # all a worker is given
+CSP = ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+       "font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; "
+       "form-action 'self'; frame-ancestors 'none'")
 if AUTH:
     import auth
 problems.CODE_BACKEND = (store.get_draft, store.set_draft)  # the user's code is stored in the database, never in problem folders
@@ -87,11 +94,34 @@ def _ip():
     return request.remote_addr or "?"
 
 
+_invite_fails = {}
+
+
+def _invite_ok(d):
+    """True when no invite is needed or the right one was sent. Wrong guesses are limited per address."""
+    if not INVITE:
+        return True
+    ip, now = _ip(), time.time()
+    fails = [t for t in _invite_fails.get(ip, []) if now - t < 600]
+    if len(fails) >= 10:
+        raise PermissionError("Too many wrong invite codes. Try again in a few minutes.")
+    import hmac
+    if hmac.compare_digest(str(d.get("invite") or "").encode("utf-8"), INVITE.encode("utf-8")):
+        return True
+    _invite_fails[ip] = fails + [now]
+    return False
+
+
 @app.post("/api/register")
 def api_register():
     if not AUTH:
         abort(404)
     d = body()
+    try:
+        if not _invite_ok(d):
+            return jsonify(error="That invite code is not right. Ask whoever runs this server for it."), 403
+    except PermissionError as e:
+        return jsonify(error=str(e)), 429
     try:
         uid = auth.register(d.get("username"), d.get("password"), _ip())
     except PermissionError as e:
@@ -211,6 +241,7 @@ def security_headers(resp):
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
     resp.headers.setdefault("X-Frame-Options", "DENY")
     resp.headers.setdefault("Referrer-Policy", "same-origin")
+    resp.headers.setdefault("Content-Security-Policy", CSP)
     if request.path.startswith("/api/"):
         resp.headers["Cache-Control"] = "no-store"
     if HOSTED and _secure():
@@ -445,7 +476,12 @@ def _call_worker(payload, timeout):
     kwargs = {}
     if os.name == "nt":
         kwargs["creationflags"] = 0x08000000  # CREATE_NO_WINDOW
-    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")
+    # The worker gets only what it needs to start, not the server's whole environment.
+    env = {k: os.environ[k] for k in WORKER_ENV if k in os.environ}
+    env.update(PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")
+    if SANDBOX:
+        env["LC_SANDBOX"] = "1"
+        env["LC_WORKER_MEMORY_MB"] = os.environ.get("LC_WORKER_MEMORY_MB", "1024")
     with tempfile.TemporaryDirectory() as tmp:
         try:
             p = subprocess.run([sys.executable, "-X", "utf8", RUNNER], input=json.dumps(payload).encode("utf-8"),
@@ -616,7 +652,7 @@ def api_me():
     if AUTH:
         u = auth.user_for(request.cookies.get(auth.COOKIE))
         user = {"name": u[1]} if u else None
-        return jsonify(auth=True, hosted=HOSTED, user=user)
+        return jsonify(auth=True, hosted=HOSTED, user=user, invite_required=bool(INVITE))
     return jsonify(auth=False, hosted=False, user=None)
 
 

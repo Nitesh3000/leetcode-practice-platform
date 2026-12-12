@@ -690,6 +690,119 @@ def run_request(req_json, hook):
         EMIT_HOOK = None
 
 
+# ---------------------------------------------------------------- sandbox (server-side runs only)
+def _limit_memory(mb):
+    """Cap what this process may allocate, so one submission cannot eat the machine's memory."""
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+
+        class Basic(ctypes.Structure):
+            _fields_ = [("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64),
+                        ("LimitFlags", wintypes.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
+                        ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wintypes.DWORD),
+                        ("Affinity", ctypes.c_size_t), ("PriorityClass", wintypes.DWORD), ("SchedulingClass", wintypes.DWORD)]
+
+        class IoCounters(ctypes.Structure):
+            _fields_ = [(n, ctypes.c_uint64) for n in ("ReadOperationCount", "WriteOperationCount", "OtherOperationCount",
+                                                       "ReadTransferCount", "WriteTransferCount", "OtherTransferCount")]
+
+        class Extended(ctypes.Structure):
+            _fields_ = [("Basic", Basic), ("Io", IoCounters), ("ProcessMemoryLimit", ctypes.c_size_t),
+                        ("JobMemoryLimit", ctypes.c_size_t), ("PeakProcessMemoryUsed", ctypes.c_size_t),
+                        ("PeakJobMemoryUsed", ctypes.c_size_t)]
+
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+        k.CreateJobObjectW.restype = wintypes.HANDLE
+        k.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+        k.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+        k.GetCurrentProcess.restype = wintypes.HANDLE
+        k.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+        job = k.CreateJobObjectW(None, None)
+        info = Extended()
+        info.Basic.LimitFlags = 0x100 | 0x2000  # limit memory per process; kill anything left when the job closes
+        info.ProcessMemoryLimit = mb * 1024 * 1024
+        ok = job and k.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info)) \
+            and k.AssignProcessToJobObject(job, k.GetCurrentProcess())
+        if not ok:
+            raise OSError("could not set the memory limit")
+    else:
+        import resource
+        resource.setrlimit(resource.RLIMIT_AS, (mb * 1024 * 1024, mb * 1024 * 1024))
+
+
+def _install_guard(workdir):
+    """Refuse writing files, reading outside the Python library, network use, and starting or killing processes.
+    This stops casual mischief; it is not a substitute for running untrusted code in a container."""
+    def norm(p):
+        return os.path.normcase(os.path.realpath(p))
+
+    read_roots = {sys.prefix, sys.base_prefix, sys.exec_prefix, getattr(sys, "base_exec_prefix", sys.prefix),
+                  os.path.dirname(os.__file__)}
+    read_roots = tuple(norm(r) + os.sep for r in read_roots if r)
+    nothing = ("nul", "/dev/null", ":memory:", "")
+
+    def inside(path, roots):
+        n = norm(path) + os.sep
+        return any(n.startswith(r) for r in roots) if isinstance(roots, tuple) else n.startswith(roots)
+
+    def as_path(x):
+        if isinstance(x, int) or x is None:
+            return None
+        return os.fsdecode(x) if isinstance(x, (bytes, os.PathLike)) else str(x)
+
+    def refuse(what):
+        raise PermissionError("Blocked: %s is not allowed when your code runs on this server" % what)
+
+    deny = ("subprocess.", "socket.", "ctypes.", "_winapi.", "winreg.", "webbrowser.", "urllib.", "http.client.", "ftplib.",
+            "smtplib.", "telnetlib.", "imaplib.", "poplib.", "sqlite3.", "os.exec", "os.spawn", "os.posix_spawn", "os.fork",
+            "os.system", "os.startfile", "os.kill", "os.killpg", "os.add_dll_directory", "pty.", "msvcrt.")
+    write_paths = {"os.remove": (0,), "os.rmdir": (0,), "os.mkdir": (0,), "os.chmod": (0,), "os.truncate": (0,),
+                   "os.rename": (0, 1), "os.link": (0, 1), "os.symlink": (0, 1), "os.utime": (0,),
+                   "shutil.rmtree": (0,), "shutil.copyfile": (0, 1), "shutil.copymode": (0, 1), "shutil.copystat": (0, 1),
+                   "shutil.copytree": (0, 1), "shutil.move": (0, 1)}
+    read_paths = {"os.listdir": (0,), "os.scandir": (0,), "os.chdir": (0,), "glob.glob": (0,), "os.walk": (0,)}
+
+    def hook(event, args):
+        if event == "open":
+            path = as_path(args[0])
+            if path is None or path.lower() in nothing:
+                return
+            mode, flags = args[1], args[2]
+            writing = bool(flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_APPEND | os.O_TRUNC)) if isinstance(flags, int) \
+                else any(c in str(mode or "") for c in "wax+")
+            if writing or not inside(path, read_roots):  # nothing a submission needs involves writing a file
+                refuse("writing files" if writing else "reading files outside the Python library")
+            return
+        if event.startswith(deny):
+            refuse(event.split(".")[0] + " access")
+        spec = write_paths.get(event)
+        roots = ()  # no file may be created, changed or removed
+        if spec is None:
+            spec = read_paths.get(event)
+            roots = read_roots
+        if spec is not None:
+            for i in spec:
+                path = as_path(args[i]) if i < len(args) else None
+                if path is None:
+                    continue
+                if path.lower() not in nothing and not inside(path, roots):
+                    refuse("changing files or looking at folders outside the Python library")
+
+    sys.addaudithook(hook)
+
+
+def _enter_sandbox():
+    _limit_memory(int(os.environ.get("LC_WORKER_MEMORY_MB") or 1024))
+    _install_guard(os.getcwd())
+    # Low-level modules that could reach files or processes without raising an audit event: make `import` fail.
+    for name in list(sys.modules):
+        if name.split(".")[0] in ("ctypes", "_ctypes", "_winapi", "msvcrt", "_posixsubprocess", "_overlapped"):
+            sys.modules[name] = None
+    for name in ("ctypes", "_ctypes", "_winapi", "msvcrt", "_posixsubprocess", "_overlapped", "gc"):
+        sys.modules[name] = None  # gc would let a submission find and rewrite the guard function
+
+
 def run_big_stack():
     try:
         threading.stack_size(128 * 1024 * 1024)
@@ -701,4 +814,6 @@ def run_big_stack():
 
 
 if __name__ == "__main__":
+    if os.environ.get("LC_SANDBOX") == "1":
+        _enter_sandbox()
     run_big_stack()
