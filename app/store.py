@@ -52,6 +52,9 @@ CREATE TABLE IF NOT EXISTS reviews (
     reps INTEGER NOT NULL DEFAULT 0,
     lapses INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS created (
+    slug TEXT PRIMARY KEY
+);
 CREATE TABLE IF NOT EXISTS drafts (
     slug TEXT PRIMARY KEY,
     code TEXT NOT NULL
@@ -117,6 +120,26 @@ def set_status(slug, status):
         if status == "solved":
             con.execute("UPDATE progress SET first_solved_at=COALESCE(first_solved_at, ?) WHERE slug=?", (now(), slug))
             _start_review(con, slug)
+
+
+def export_all():
+    """Everything this user has stored, as plain data, so it can be downloaded."""
+    out = {}
+    with db() as con:
+        for table, order in (("progress", "slug"), ("attempts", "id"), ("custom_tests", "id"), ("reviews", "slug"),
+                             ("review_log", "id"), ("drafts", "slug")):
+            out[table] = rows(con.execute("SELECT * FROM %s ORDER BY %s" % (table, order)))
+    return out
+
+
+def count_created():
+    with db() as con:
+        return con.execute("SELECT COUNT(*) FROM created").fetchone()[0]
+
+
+def add_created(slug):
+    with db() as con:
+        con.execute("INSERT OR IGNORE INTO created(slug) VALUES(?)", (slug,))
 
 
 def set_notes(slug, notes):
@@ -262,26 +285,50 @@ def streaks():
     if not days:
         return {"current": 0, "longest": 0}
     ds = [date.fromisoformat(d) for d in days]
+    # One missed day is forgiven, but no more than once in any 7 days. The missed day itself does not count.
     longest = run = 1
+    bridged = None  # the missed day that was forgiven most recently
     for a, b in zip(ds, ds[1:]):
-        run = run + 1 if (b - a).days == 1 else 1
+        gap = (b - a).days
+        missed = a + timedelta(days=1)
+        if gap == 1:
+            run += 1
+        elif gap == 2 and (bridged is None or (missed - bridged).days >= 7):
+            run += 1
+            bridged = missed
+        else:
+            run, bridged = 1, None
         longest = max(longest, run)
     cur = 0
-    last = ds[-1]
-    if (today() - last).days <= 1:
-        cur = 1
-        for i in range(len(ds) - 1, 0, -1):
-            if (ds[i] - ds[i - 1]).days == 1:
-                cur += 1
-            else:
-                break
+    since = (today() - ds[-1]).days
+    if since <= 1:
+        cur = run
+    elif since == 2 and (bridged is None or (ds[-1] + timedelta(days=1) - bridged).days >= 7):
+        cur = run  # yesterday was missed; practising today keeps the streak
     return {"current": cur, "longest": longest}
+
+
+def today_counts():
+    """-> {"practised": problems attempted today, "solved": problems whose tests all passed today}"""
+    d = today().isoformat()
+    with db() as con:
+        r = con.execute(
+            "SELECT COUNT(DISTINCT slug) AS p, COUNT(DISTINCT CASE WHEN all_passed = 1 THEN slug END) AS s "
+            "FROM attempts WHERE substr(ts,1,10) = ?", (d,)).fetchone()
+    return {"practised": r["p"], "solved": r["s"]}
 
 
 def recent_attempts(limit=10):
     with db() as con:
         return rows(con.execute(
             "SELECT id, slug, ts, passed, total, all_passed FROM attempts ORDER BY id DESC LIMIT ?", (limit,)))
+
+
+def attempt_summary():
+    """-> {slug: {"n": runs, "fails": runs that did not pass everything, "last": latest timestamp}}"""
+    with db() as con:
+        return {r["slug"]: {"n": r["n"], "fails": r["fails"], "last": r["last"]} for r in con.execute(
+            "SELECT slug, COUNT(*) n, SUM(1-all_passed) fails, MAX(ts) last FROM attempts GROUP BY slug")}
 
 
 def total_time():

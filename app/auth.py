@@ -15,6 +15,8 @@ USER_DIR = os.path.join(DATA_DIR, "users")
 SESSION_DAYS = 30
 COOKIE = "lc_session"
 NAME_RE = re.compile(r"^[A-Za-z0-9_.-]{3,32}$")
+COMMON = {"password", "password1", "password123", "12345678", "123456789", "1234567890", "qwerty123", "qwertyuiop",
+          "iloveyou", "letmein123", "admin1234", "welcome123", "abcd1234", "11111111", "00000000"}
 _SCRYPT = dict(n=2 ** 14, r=8, p=1, dklen=32)
 _DUMMY = None
 _fails = {}
@@ -50,12 +52,27 @@ def _fail(key):
         _fails.setdefault(key, []).append(time.time())
 
 
+def check_password(password, name=""):
+    """Raise ValueError with a plain-language reason if the password is not acceptable."""
+    if not isinstance(password, str) or not 8 <= len(password) <= 200:
+        raise ValueError("Password must be 8 to 200 characters.")
+    low = password.lower()
+    if low in COMMON or len(set(password)) < 3:
+        raise ValueError("That password is too easy to guess. Pick something less common.")
+    if name and low == name.lower():
+        raise ValueError("Password can't be the same as your username.")
+
+
+RESERVED = {"admin", "administrator", "root", "system", "support", "null", "undefined", "anonymous", "guest", "staff", "moderator"}
+
+
 def register(name, password, ip="?"):
     name = name.strip() if isinstance(name, str) else ""
     if not NAME_RE.match(name):
         raise ValueError("Username: 3 to 32 letters, digits, dot, dash or underscore.")
-    if not isinstance(password, str) or not 8 <= len(password) <= 200:
-        raise ValueError("Password must be 8 to 200 characters.")
+    if name.lower() in RESERVED:
+        raise ValueError("That username is reserved. Pick another.")
+    check_password(password, name)
     if _throttle("reg:" + ip):
         raise PermissionError("Too many attempts. Wait a few minutes.")
     _fail("reg:" + ip)  # counts every signup, so one address can't mass-create accounts
@@ -85,6 +102,44 @@ def login(name, password, ip="?"):
         _fail(key)
         raise ValueError("Wrong username or password.")
     return row["id"], row["name"]
+
+
+def _verify(con, uid, password, key):
+    """Check the current password of user uid (throttled). Returns the user row or raises."""
+    if _throttle(key):
+        raise PermissionError("Too many failed attempts. Wait a few minutes.")
+    row = con.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+    ok = bool(row) and isinstance(password, str) and hmac.compare_digest(_hash(password, row["salt"]), row["hash"])
+    if not ok:
+        _fail(key)
+        raise ValueError("Current password is wrong.")
+    return row
+
+
+def change_password(uid, current, new, keep_token=None, ip="?"):
+    """Set a new password, and sign out every other session of this user (the one in keep_token stays)."""
+    with _con() as con:
+        row = _verify(con, uid, current, "pw:%s:%s" % (ip, uid))
+        check_password(new, row["name"])
+        if new == current:
+            raise ValueError("The new password is the same as the current one.")
+        salt = secrets.token_bytes(16)
+        con.execute("UPDATE users SET salt=?, hash=? WHERE id=?", (salt, _hash(new, salt), uid))
+        keep = hashlib.sha256(keep_token.encode()).hexdigest() if keep_token else ""
+        con.execute("DELETE FROM sessions WHERE uid=? AND token_hash<>?", (uid, keep))
+
+
+def delete_account(uid, password, ip="?"):
+    """Remove the user, all their sessions and their progress database."""
+    with _con() as con:
+        _verify(con, uid, password, "del:%s:%s" % (ip, uid))
+        con.execute("DELETE FROM sessions WHERE uid=?", (uid,))
+        con.execute("DELETE FROM users WHERE id=?", (uid,))
+    for suffix in ("", "-wal", "-shm", "-journal"):
+        try:
+            os.remove(db_path(uid) + suffix)
+        except FileNotFoundError:
+            pass
 
 
 def new_session(uid):

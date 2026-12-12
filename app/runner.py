@@ -241,6 +241,10 @@ def same_text(a, b, mode):
     return la == lb
 
 
+MAX_NEST = 30      # how deep nested dicts / objects are serialised (tries), under SNAP_BUDGET
+SNAP_BUDGET = 300  # container entries per step
+
+
 def short(text, n=MAX_REPR):
     text = str(text)
     return text if len(text) <= n else text[: n - 1] + "…"
@@ -275,11 +279,32 @@ class Snap:
         self.ids = {}      # id(obj) -> n
         self.keep = []     # keep objects alive so ids are not reused
         self.seen = set()  # node ids referenced by the current step
+        self.oids = {}     # id(container or object) -> stable small int, so the UI can tell which variable points where
+        self.okeep = []
+        self.left = 0      # how many more container entries this step may serialise (keeps deep structures bounded)
+
+    def oid(self, v):
+        n = self.oids.get(id(v))
+        if n is None:
+            n = len(self.okeep) + 1
+            self.oids[id(v)] = n
+            self.okeep.append(v)
+        return n
 
     @staticmethod
     def is_node(v):
         return (not isinstance(v, (str, bytes, int, float, list, tuple, dict, set)) and hasattr(v, "val")
                 and (hasattr(v, "next") or hasattr(v, "left") or hasattr(v, "right") or hasattr(v, "neighbors")))
+
+    @staticmethod
+    def attrs(v):
+        """Attributes of an instance of a class the learner wrote (not a function, module or built-in type)."""
+        if isinstance(v, type) or callable(v) or isinstance(v, type(sys)):
+            return None
+        if getattr(type(v), "__module__", "") in ("builtins", "collections", "typing"):
+            return None
+        d = getattr(v, "__dict__", None)
+        return d if isinstance(d, dict) and d else None
 
     def node_id(self, v):
         n = self.ids.get(id(v))
@@ -317,12 +342,21 @@ class Snap:
                         node["more"] = len(items) - 60
                 return node
             if isinstance(v, dict):
-                node = {"k": "dict", "r": short(repr(v), 160)}
-                if depth < 3:
-                    node["v"] = [[self.ser(k, depth + 1), self.ser(x, depth + 1)] for k, x in list(v.items())[:40]]
+                node = {"k": "dict", "r": short(repr(v), 160), "i": self.oid(v)}
+                # nested dicts (a trie) may go deeper than lists do, as long as the per-step budget lasts
+                if depth < 3 or (depth < MAX_NEST and self.left > 0):
+                    items = list(v.items())[:40]
+                    self.left -= len(items)
+                    node["v"] = [[self.ser(k, depth + 1), self.ser(x, depth + 1)] for k, x in items]
                     if len(v) > 40:
                         node["more"] = len(v) - 40
                 return node
+            attrs = self.attrs(v)
+            if attrs is not None and depth < MAX_NEST and self.left > 0:
+                items = list(attrs.items())[:12]
+                self.left -= len(items)
+                return {"k": "obj", "r": short(repr(v), 120), "t": type(v).__name__, "i": self.oid(v),
+                        "a": {name: self.ser(x, depth + 1) for name, x in items if not name.startswith("__")}}
             return {"k": "obj", "r": short(repr(v), 120), "t": type(v).__name__}
         except Exception:
             return {"k": "obj", "r": "<unprintable " + type(v).__name__ + ">", "t": type(v).__name__}
@@ -476,6 +510,13 @@ def main():
 
         def snapshot(frame):
             vars_ = {}
+            snap.left = SNAP_BUDGET
+            me = frame.f_locals.get("self")
+            if me is not None:
+                # the object being designed (Trie, LRUCache, MinStack ...): show its attributes like variables
+                for an, av in list((Snap.attrs(me) or {}).items())[:12]:
+                    if not an.startswith("__"):
+                        vars_["self." + an] = snap.ser(av)
             for k, v in frame.f_locals.items():
                 if k == "self" or k.startswith("__"):
                     continue
@@ -555,8 +596,9 @@ def main():
             # stdin program
             try:
                 exec(code_obj, g)
-            except SystemExit:
-                pass
+            except SystemExit as e:
+                if e.code not in (None, 0):  # exit(0) is a normal early finish; anything else is a crash on a real judge
+                    raise RuntimeError("Program exited with status %s" % (e.code,))
             return cap.getvalue()
 
         def on_timeout():
