@@ -601,8 +601,9 @@ async function viewLogin() {
   if (!me.auth || me.user) { location.hash = "#/"; return; }
   $("#view").innerHTML = `<div class="box" style="max-width:380px;margin:40px auto"><h1>Sign in</h1>
     <label>Username</label><input id="lUser" style="width:100%" autocomplete="username"><label>Password</label><input id="lPass" type="password" style="width:100%" autocomplete="current-password">
+    ${me.invite_required ? '<label>Invite code (only to create an account)</label><input id="lInv" style="width:100%" autocomplete="off">' : ""}
     <div class="row" style="margin-top:12px"><button class="primary" id="lIn">Sign in</button><button id="lUp">Create account</button></div><div class="err small" id="lErr" style="margin-top:8px"></div></div>`;
-  const go = path => async () => { if (!$("#lUser").value.trim() || !$("#lPass").value) { $("#lErr").textContent = "Enter your username and password."; return; } try { await api("POST", path, { username: $("#lUser").value, password: $("#lPass").value }); location.hash = "#/"; location.reload(); } catch (e) { $("#lErr").textContent = e.message; } };
+  const go = path => async () => { if (!$("#lUser").value.trim() || !$("#lPass").value) { $("#lErr").textContent = "Enter your username and password."; return; } try { await api("POST", path, { username: $("#lUser").value, password: $("#lPass").value, invite: $("#lInv") ? $("#lInv").value : undefined }); location.hash = "#/"; location.reload(); } catch (e) { $("#lErr").textContent = e.message; } };
   $("#lIn").onclick = go("/api/login"); $("#lUp").onclick = go("/api/register");
   ["#lUser", "#lPass"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") go("/api/login")(); }));
 }
