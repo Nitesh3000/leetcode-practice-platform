@@ -1,0 +1,417 @@
+{
+  "platform": "LeetCode",
+  "number": 1048,
+  "code": "1048",
+  "title": "Longest String Chain",
+  "difficulty": "Medium",
+  "tags": [
+    "dynamic-programming",
+    "hash-table",
+    "string",
+    "sorting"
+  ],
+  "url": "https://leetcode.com/problems/longest-string-chain/",
+  "style": "solution",
+  "function": "longestStrChain",
+  "statement": "<p>Word <code>a</code> is a <i>predecessor</i> of word <code>b</code> if you can insert exactly one letter anywhere in <code>a</code> (without reordering the other letters) to get <code>b</code>. A <i>word chain</i> is a sequence of words where each word is a predecessor of the next. A single word is a chain of length 1.</p>\n<p>Return the length of the longest chain that can be built using words from the list (each at most once).</p>\n<p><b>Example 1:</b></p>\n<pre>Input: words = [\"a\",\"b\",\"ba\",\"bca\",\"bda\",\"bdca\"]\nOutput: 4\nExplanation: a -&gt; ba -&gt; bda -&gt; bdca.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: words = [\"xbc\",\"pcxbcf\",\"xb\",\"cxbc\",\"pcxbc\"]\nOutput: 5</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: words = [\"abcd\",\"dbqca\"]\nOutput: 1</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= words.length &lt;= 1000\n1 &lt;= words[i].length &lt;= 16\nwords are lowercase and distinct</pre>",
+  "hints": [
+    "A predecessor is exactly one character shorter, so order the words by length.",
+    "For a word w, try deleting each character; if the shorter word is in the list, w can extend that word's chain.",
+    "best[w] = 1 + max(best[w with one char removed]). Use a dictionary and process words from shortest to longest."
+  ],
+  "starter": "class Solution:\n    def longestStrChain(self, words: list[str]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          "a",
+          "b",
+          "ba",
+          "bca",
+          "bda",
+          "bdca"
+        ]
+      ],
+      "expected": 4,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "xbc",
+          "pcxbcf",
+          "xb",
+          "cxbc",
+          "pcxbc"
+        ]
+      ],
+      "expected": 5,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "abcd",
+          "dbqca"
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "a"
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "a",
+          "ab",
+          "abc"
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "a",
+          "b",
+          "c"
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "abc",
+          "ab",
+          "a",
+          "b"
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "ab",
+          "ba"
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "a",
+          "aa",
+          "aaa",
+          "aaaa",
+          "b"
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          "bcabbab",
+          "bcbbb",
+          "bcbbab",
+          "a",
+          "bbcbbab",
+          "cccb"
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "aab",
+          "ab",
+          "aba",
+          "bab",
+          "ba",
+          "bcba",
+          "cba",
+          "abca"
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "a",
+          "acab",
+          "ab",
+          "aca"
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "babc",
+          "bcb",
+          "bccb"
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "cbba",
+          "cbabab",
+          "cbbaa",
+          "acba",
+          "caba",
+          "cba",
+          "ccbabab",
+          "cccb"
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "cbc"
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "a",
+          "aa",
+          "aca"
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "ba"
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "aac",
+          "bac",
+          "ac",
+          "aaaaab",
+          "baac",
+          "aaaaabc"
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "ccb",
+          "aa",
+          "aaa",
+          "aaaa",
+          "bcbbbc",
+          "bac"
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "bcb",
+          "cbacc",
+          "bb",
+          "b",
+          "bc"
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "abb",
+          "abbc",
+          "ab"
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "caca",
+          "caaca",
+          "cba",
+          "acaaca",
+          "caa",
+          "cb"
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          "bb",
+          "abbb",
+          "aabb",
+          "bbb",
+          "abb"
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "ca",
+          "c",
+          "caa",
+          "cbbb",
+          "bc"
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "cbaa",
+          "cba",
+          "cb"
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "abbcb",
+          "abbb",
+          "bbcc",
+          "cbb",
+          "bb",
+          "bbb",
+          "bbc"
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          "bcbb",
+          "bbb"
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "abb",
+          "bb",
+          "acbb",
+          "bbb",
+          "bbc"
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "ccbaa",
+          "ccaab",
+          "caa",
+          "accbaa",
+          "ccaa"
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          "aaacc",
+          "bcbbc",
+          "bcbb",
+          "aaacba",
+          "bb",
+          "b"
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "a",
+          "ac",
+          "cbcb",
+          "acc",
+          "accc"
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          "bcb",
+          "bcab",
+          "bbb",
+          "bccb"
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "bb",
+          "cca",
+          "cc",
+          "ccc"
+        ]
+      ],
+      "expected": 2
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Sort by length, delete one letter",
+      "time": "O(n * L^2)",
+      "space": "O(n * L)",
+      "explanation": "Process words by increasing length. For each word try removing every character, and extend the stored chain length of the shorter word if present.",
+      "code": "class Solution:\n    def longestStrChain(self, words: list[str]) -> int:\n        best = {}\n        ans = 1\n        for w in sorted(words, key=len):\n            best[w] = 1\n            for i in range(len(w)):\n                shorter = w[:i] + w[i + 1:]\n                if shorter in best:\n                    best[w] = max(best[w], best[shorter] + 1)\n            ans = max(ans, best[w])\n        return ans\n"
+    },
+    {
+      "name": "Pairwise predecessor check",
+      "time": "O(n^2 * L)",
+      "space": "O(n)",
+      "explanation": "Sort by length and test every earlier word as a possible predecessor with a two-pointer comparison.",
+      "code": "class Solution:\n    def longestStrChain(self, words: list[str]) -> int:\n        words = sorted(words, key=len)\n\n        def pred(a, b):\n            if len(b) != len(a) + 1:\n                return False\n            i = 0\n            for ch in b:\n                if i < len(a) and a[i] == ch:\n                    i += 1\n            return i == len(a)\n\n        chain = [1] * len(words)\n        for i in range(len(words)):\n            for j in range(i):\n                if pred(words[j], words[i]):\n                    chain[i] = max(chain[i], chain[j] + 1)\n        return max(chain)\n"
+    }
+  ]
+}

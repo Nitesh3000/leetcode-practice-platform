@@ -1,0 +1,144 @@
+{
+  "platform": "Codeforces",
+  "code": "112A",
+  "title": "Petya and Strings",
+  "difficulty": "Easy",
+  "tags": [
+    "strings",
+    "implementation"
+  ],
+  "url": "https://codeforces.com/problemset/problem/112/A",
+  "style": "stdin",
+  "statement": "<p>Two words of the same length consist of English letters in mixed upper and lower case. Compare them <b>ignoring case</b> in dictionary order.</p>\n<p>Print <code>-1</code> if the first word is smaller, <code>1</code> if it is larger, and <code>0</code> if they are equal.</p>\n<p><b>Example 1:</b></p>\n<pre>Input:\naaaa\naaaA\nOutput:\n0</pre>\n<p><b>Example 2:</b></p>\n<pre>Input:\nabs\nAbz\nOutput:\n-1\nExplanation: 's' comes before 'z'.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input:\nabcdefg\nAbCdEfF\nOutput:\n1\nExplanation: The first difference is 'g' versus 'f'.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= length &lt;= 100\nBoth words have the same length and contain only Latin letters</pre>",
+  "hints": [
+    "Convert both words to the same case first.",
+    "Then compare them with ordinary string comparison.",
+    "Map the result of the comparison to -1, 0 or 1."
+  ],
+  "starter": "a = input()\nb = input()\n# print -1, 0 or 1\n",
+  "tests": [
+    {
+      "input": "aaaa\naaaA\n",
+      "expected": "0\n",
+      "example": true
+    },
+    {
+      "input": "abs\nAbz\n",
+      "expected": "-1\n",
+      "example": true
+    },
+    {
+      "input": "abcdefg\nAbCdEfF\n",
+      "expected": "1\n",
+      "example": true
+    },
+    {
+      "input": "a\nA\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "a\nB\n",
+      "expected": "-1\n"
+    },
+    {
+      "input": "b\nA\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "Abc\naBd\n",
+      "expected": "-1\n"
+    },
+    {
+      "input": "zzZ\nZzz\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "bbcb\nbbCb\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "CaBB\ncABb\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "aCA\nABB\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "aA\nBA\n",
+      "expected": "-1\n"
+    },
+    {
+      "input": "CCaAB\nbbAaA\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "C\nb\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "aAB\naaB\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "Ba\nBa\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "cAAa\naaaA\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "AAAC\naAbA\n",
+      "expected": "-1\n"
+    },
+    {
+      "input": "BBbabCA\nBbbAbCa\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "abbBbCBa\nbaaabBBa\n",
+      "expected": "-1\n"
+    },
+    {
+      "input": "AAabBBbB\nBBabBbAB\n",
+      "expected": "-1\n"
+    },
+    {
+      "input": "AA\naa\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "BAaABA\nBAAAba\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "AAcAB\naAaAA\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "AB\nbA\n",
+      "expected": "-1\n"
+    },
+    {
+      "input": "AaBBbb\nAABbbB\n",
+      "expected": "0\n"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Lower-case and compare",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Lower-case both words and compare them directly.",
+      "code": "a = input().lower()\nb = input().lower()\nprint(-1 if a < b else 1 if a > b else 0)\n"
+    },
+    {
+      "name": "Compare character codes",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Walk the two words together and stop at the first position where the lower-case letters differ.",
+      "code": "a = input()\nb = input()\nans = 0\nfor x, y in zip(a, b):\n    x, y = ord(x.lower()), ord(y.lower())\n    if x != y:\n        ans = -1 if x < y else 1\n        break\nprint(ans)\n"
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "platform": "Codeforces",
+  "code": "50A",
+  "title": "Domino Piling",
+  "difficulty": "Easy",
+  "tags": [
+    "math",
+    "greedy"
+  ],
+  "url": "https://codeforces.com/problemset/problem/50/A",
+  "style": "stdin",
+  "statement": "<p>You have an unlimited supply of domino tiles of size <code>2 x 1</code>. They may be rotated, may not overlap, and every tile must lie completely inside a rectangular board of <code>M</code> rows and <code>N</code> columns.</p>\n<p>Print the largest number of tiles that fit on the board.</p>\n<p><b>Example 1:</b></p>\n<pre>Input:\n2 4\nOutput:\n4\nExplanation: Two rows of two horizontal tiles each cover all eight cells.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input:\n3 3\nOutput:\n4\nExplanation: Nine cells hold at most four tiles; one cell stays empty.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= M, N &lt;= 16\nInput: one line with M and N</pre>",
+  "hints": [
+    "Each tile covers exactly two cells, so you can never use more than M * N / 2 tiles (rounded down).",
+    "Can you always reach that bound? Fill the board row by row with horizontal tiles, and use vertical ones where a row has an odd length.",
+    "The answer is floor(M * N / 2)."
+  ],
+  "starter": "m, n = map(int, input().split())\n# print the maximum number of dominoes\n",
+  "tests": [
+    {
+      "input": "2 4\n",
+      "expected": "4\n",
+      "example": true
+    },
+    {
+      "input": "3 3\n",
+      "expected": "4\n",
+      "example": true
+    },
+    {
+      "input": "1 1\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "1 2\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "2 2\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "1 16\n",
+      "expected": "8\n"
+    },
+    {
+      "input": "16 16\n",
+      "expected": "128\n"
+    },
+    {
+      "input": "5 1\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "7 7\n",
+      "expected": "24\n"
+    },
+    {
+      "input": "10 4\n",
+      "expected": "20\n"
+    },
+    {
+      "input": "11 9\n",
+      "expected": "49\n"
+    },
+    {
+      "input": "3 5\n",
+      "expected": "7\n"
+    },
+    {
+      "input": "13 9\n",
+      "expected": "58\n"
+    },
+    {
+      "input": "6 2\n",
+      "expected": "6\n"
+    },
+    {
+      "input": "14 1\n",
+      "expected": "7\n"
+    },
+    {
+      "input": "10 9\n",
+      "expected": "45\n"
+    },
+    {
+      "input": "9 1\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "11 12\n",
+      "expected": "66\n"
+    },
+    {
+      "input": "13 8\n",
+      "expected": "52\n"
+    },
+    {
+      "input": "7 4\n",
+      "expected": "14\n"
+    },
+    {
+      "input": "3 1\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "2 13\n",
+      "expected": "13\n"
+    },
+    {
+      "input": "5 4\n",
+      "expected": "10\n"
+    },
+    {
+      "input": "4 1\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "5 13\n",
+      "expected": "32\n"
+    },
+    {
+      "input": "1 11\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "9 2\n",
+      "expected": "9\n"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Area formula",
+      "time": "O(1)",
+      "space": "O(1)",
+      "explanation": "Every domino covers two cells and a perfect packing always exists up to one leftover cell, so the answer is floor(M * N / 2).",
+      "code": "m, n = map(int, input().split())\nprint(m * n // 2)\n"
+    },
+    {
+      "name": "Count by rows",
+      "time": "O(1)",
+      "space": "O(1)",
+      "explanation": "Each row can hold n // 2 horizontal tiles; if m is odd, the last row's leftover cells are paired up vertically with a neighbour only through the same count, giving the same total.",
+      "code": "m, n = map(int, input().split())\ntotal = (m // 2) * n\nif m % 2:\n    total += n // 2\nprint(total)\n"
+    }
+  ]
+}

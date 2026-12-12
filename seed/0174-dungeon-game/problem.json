@@ -1,0 +1,543 @@
+{
+  "platform": "LeetCode",
+  "number": 174,
+  "code": "174",
+  "title": "Dungeon Game",
+  "difficulty": "Hard",
+  "tags": [
+    "dynamic-programming",
+    "matrix",
+    "binary-search"
+  ],
+  "url": "https://leetcode.com/problems/dungeon-game/",
+  "style": "solution",
+  "function": "calculateMinimumHP",
+  "statement": "<p>A knight starts in the top-left room of a grid <code>dungeon</code> and must reach the bottom-right room, moving only right or down. Entering a room changes his health by the number in it: a negative number is damage, a positive number is a potion, and <code>0</code> changes nothing. This also applies to the first and the last room.</p>\n<p>His health must stay at <b>1 or more</b> after entering every room, including the first and the last (at 0 or below he dies). Return the smallest initial health that lets him get through along some route.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: dungeon = [[-2,-3,3],[-5,-10,1],[10,30,-5]]\nOutput: 7\nExplanation: The route right, right, down, down needs 7 health at the start.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: dungeon = [[0]]\nOutput: 1</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= rows, columns &lt;= 200\n-1000 &lt;= dungeon[i][j] &lt;= 1000</pre>",
+  "hints": [
+    "Going forward is awkward: a big potion later does not help if you die earlier. Think backwards from the last room.",
+    "Let need[i][j] be the minimum health required when entering room (i, j). At the end, need = max(1, 1 - dungeon[end]).",
+    "For other cells: need[i][j] = max(1, min(need[i + 1][j], need[i][j + 1]) - dungeon[i][j])."
+  ],
+  "starter": "class Solution:\n    def calculateMinimumHP(self, dungeon: list[list[int]]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          [
+            -2,
+            -3,
+            3
+          ],
+          [
+            -5,
+            -10,
+            1
+          ],
+          [
+            10,
+            30,
+            -5
+          ]
+        ]
+      ],
+      "expected": 7,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            0
+          ]
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            5
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            -5
+          ]
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          [
+            -3,
+            5
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            -3
+          ],
+          [
+            5
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            -3,
+            3
+          ],
+          [
+            0,
+            -2,
+            0
+          ],
+          [
+            -3,
+            -3,
+            -3
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            -1,
+            -1,
+            -1
+          ],
+          [
+            -1,
+            -1,
+            -1
+          ]
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          [
+            3,
+            -2,
+            0,
+            4
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            -5
+          ],
+          [
+            7
+          ],
+          [
+            -3
+          ]
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          [
+            -2,
+            0,
+            -7
+          ],
+          [
+            -5,
+            0,
+            -7
+          ]
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            6
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            1
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            4,
+            -2
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            2
+          ],
+          [
+            2
+          ],
+          [
+            6
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            -6,
+            5,
+            0,
+            -5
+          ],
+          [
+            -6,
+            6,
+            -3,
+            -1
+          ]
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          [
+            -3,
+            -8
+          ],
+          [
+            8,
+            1
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            4,
+            -4,
+            2,
+            -6
+          ],
+          [
+            4,
+            -2,
+            -1,
+            -3
+          ],
+          [
+            -2,
+            8,
+            1,
+            7
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            -4,
+            -5,
+            -1
+          ]
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          [
+            -2,
+            3,
+            -6
+          ],
+          [
+            7,
+            1,
+            6
+          ],
+          [
+            -4,
+            2,
+            6
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            -8,
+            0
+          ],
+          [
+            -3,
+            7
+          ]
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          [
+            8,
+            -7
+          ],
+          [
+            -3,
+            -7
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            -7,
+            -8,
+            4,
+            -8
+          ],
+          [
+            3,
+            2,
+            -8,
+            3
+          ]
+        ]
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        [
+          [
+            8,
+            -2
+          ],
+          [
+            -3,
+            -3
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            -5
+          ],
+          [
+            -2
+          ],
+          [
+            -5
+          ]
+        ]
+      ],
+      "expected": 13
+    },
+    {
+      "args": [
+        [
+          [
+            6
+          ],
+          [
+            2
+          ],
+          [
+            -8
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            3
+          ],
+          [
+            -1
+          ],
+          [
+            7
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            -8,
+            -2,
+            5,
+            -6
+          ],
+          [
+            2,
+            5,
+            0,
+            4
+          ]
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          [
+            -6,
+            -2,
+            -4,
+            -5
+          ]
+        ]
+      ],
+      "expected": 18
+    },
+    {
+      "args": [
+        [
+          [
+            6,
+            -8
+          ],
+          [
+            -5,
+            6
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            -5,
+            6
+          ],
+          [
+            -7,
+            1,
+            2
+          ],
+          [
+            7,
+            -2,
+            8
+          ]
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          [
+            -3,
+            -2,
+            1
+          ],
+          [
+            6,
+            7,
+            4
+          ]
+        ]
+      ],
+      "expected": 4
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Backward DP",
+      "time": "O(rc)",
+      "space": "O(c)",
+      "explanation": "Compute the minimum health needed on entering each room, going from the bottom-right corner to the top-left. Each room needs just enough health that, after its effect, the better next room is survivable, and at least 1.",
+      "code": "class Solution:\n    def calculateMinimumHP(self, dungeon: list[list[int]]) -> int:\n        r, c = len(dungeon), len(dungeon[0])\n        INF = float('inf')\n        need = [INF] * (c + 1)\n        need[c - 1] = 1\n        for i in range(r - 1, -1, -1):\n            for j in range(c - 1, -1, -1):\n                best_next = min(need[j], need[j + 1])\n                need[j] = max(1, best_next - dungeon[i][j])\n            need[c] = INF\n        return need[0]\n"
+    },
+    {
+      "name": "Binary search + forward DP",
+      "time": "O(rc log(range))",
+      "space": "O(c)",
+      "explanation": "If health h is enough then any larger value is too. For a candidate h compute, with a forward DP, the largest health you can still have in each room (or -infinity if you would die); h works when the last room is reachable alive.",
+      "code": "class Solution:\n    def calculateMinimumHP(self, dungeon: list[list[int]]) -> int:\n        r, c = len(dungeon), len(dungeon[0])\n        NEG = float('-inf')\n\n        def ok(h):\n            best = [NEG] * c\n            for i in range(r):\n                for j in range(c):\n                    if i == 0 and j == 0:\n                        prev = h\n                    else:\n                        prev = max(best[j] if i else NEG, best[j - 1] if j else NEG)\n                    cur = prev + dungeon[i][j] if prev != NEG else NEG\n                    best[j] = cur if cur > 0 else NEG\n            return best[c - 1] != NEG\n\n        lo, hi = 1, 1 + 1000 * (r + c)\n        while lo < hi:\n            mid = (lo + hi) // 2\n            if ok(mid):\n                hi = mid\n            else:\n                lo = mid + 1\n        return lo\n"
+    }
+  ]
+}

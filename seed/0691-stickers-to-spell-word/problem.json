@@ -1,0 +1,410 @@
+{
+  "platform": "LeetCode",
+  "number": 691,
+  "code": "691",
+  "title": "Stickers to Spell Word",
+  "difficulty": "Hard",
+  "tags": [
+    "dynamic-programming",
+    "bitmask",
+    "bfs",
+    "memoization"
+  ],
+  "url": "https://leetcode.com/problems/stickers-to-spell-word/",
+  "style": "solution",
+  "function": "minStickers",
+  "statement": "<p>You have an unlimited supply of each sticker in <code>stickers</code> (each sticker is a lowercase word). From a sticker you may cut out individual letters, each letter used once, and arrange all cut letters in any order. You want to spell the string <code>target</code>.</p>\n<p>Return the minimum number of stickers needed, or <code>-1</code> if the target cannot be spelled.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: stickers = [\"with\",\"example\",\"science\"], target = \"thehat\"\nOutput: 3\nExplanation: Two copies of \"with\" and one \"example\" supply t, h, e, h, a, t.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: stickers = [\"notice\",\"possible\"], target = \"basicbasic\"\nOutput: -1\nExplanation: No sticker contains the letter 'b'.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= stickers.length &lt;= 50\n1 &lt;= target.length &lt;= 15\nstickers[i] and target use lowercase letters</pre>",
+  "hints": [
+    "Only the multiset of letters still missing matters, not which sticker gave which letter.",
+    "Pick the first still-missing letter. Some sticker in your solution must supply it, so try every sticker that contains it and recurse on the remaining letters; memoise on the remaining string.",
+    "With target length at most 15 you can also use a bitmask over the target positions: dp[mask] = fewest stickers covering exactly those positions."
+  ],
+  "starter": "class Solution:\n    def minStickers(self, stickers: list[str], target: str) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          "with",
+          "example",
+          "science"
+        ],
+        "thehat"
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "notice",
+          "possible"
+        ],
+        "basicbasic"
+      ],
+      "expected": -1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "a"
+        ],
+        "a"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "a"
+        ],
+        "aaa"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "a"
+        ],
+        "b"
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          "ab",
+          "bc"
+        ],
+        "abc"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "ab",
+          "bc"
+        ],
+        "cba"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "aa",
+          "b"
+        ],
+        "aab"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "abc"
+        ],
+        "abcabcabc"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "dada",
+          "d"
+        ],
+        "adcbcd"
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          "cbba",
+          "ba",
+          "cc"
+        ],
+        "caa"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "cbbc",
+          "b"
+        ],
+        "c"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "acb"
+        ],
+        "c"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "bbb",
+          "ab",
+          "aaa"
+        ],
+        "aaa"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "abb",
+          "cad"
+        ],
+        "bada"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "bc"
+        ],
+        "cbcb"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "aca",
+          "aaab"
+        ],
+        "ba"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "caaa",
+          "bcb"
+        ],
+        "cabc"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "bbb"
+        ],
+        "aabbaa"
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          "c",
+          "bb",
+          "cbc"
+        ],
+        "bb"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "baaa"
+        ],
+        "a"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "a",
+          "abba",
+          "baa"
+        ],
+        "a"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "cbcc"
+        ],
+        "bacacc"
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          "ab"
+        ],
+        "cbb"
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          "bd",
+          "caaa",
+          "bcab"
+        ],
+        "aa"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "aab"
+        ],
+        "c"
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          "bab",
+          "b",
+          "aa",
+          "a"
+        ],
+        "bbbaaa"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "bba",
+          "baba",
+          "ba"
+        ],
+        "babbab"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "a",
+          "a",
+          "aa"
+        ],
+        "aba"
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          "acaa",
+          "c",
+          "caa",
+          "bbc"
+        ],
+        "aacbbb"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "bbbb"
+        ],
+        "aaaaa"
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          "aa",
+          "cbab"
+        ],
+        "acac"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "c",
+          "ad"
+        ],
+        "addbdd"
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          "b"
+        ],
+        "bb"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "b",
+          "b"
+        ],
+        "aab"
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          "ca"
+        ],
+        "cb"
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          "abcc"
+        ],
+        "bac"
+      ],
+      "expected": 1
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Memoised DFS on the remaining letters",
+      "time": "O(S * 2^T) states worst case",
+      "space": "O(2^T)",
+      "explanation": "Sort the remaining letters into a key, take its first letter, and try each sticker that has it. The stickers' leftovers are subtracted and the recursion continues.",
+      "code": "from collections import Counter\nfrom functools import lru_cache\n\n\nclass Solution:\n    def minStickers(self, stickers: list[str], target: str) -> int:\n        counts = [Counter(s) for s in stickers]\n\n        @lru_cache(None)\n        def f(rem):\n            if not rem:\n                return 0\n            need = Counter(rem)\n            first = rem[0]\n            best = float('inf')\n            for c in counts:\n                if first not in c:\n                    continue\n                left = need - c\n                nxt = ''.join(sorted(left.elements()))\n                best = min(best, 1 + f(nxt))\n            return best\n\n        r = f(''.join(sorted(target)))\n        return -1 if r == float('inf') else r\n"
+    },
+    {
+      "name": "Bitmask DP over target positions",
+      "time": "O(2^T * S * T)",
+      "space": "O(2^T)",
+      "explanation": "dp[mask] is the fewest stickers that cover the target positions in mask. For each reachable mask and sticker, greedily assign the sticker's letters to the lowest missing positions to get a new mask.",
+      "code": "class Solution:\n    def minStickers(self, stickers: list[str], target: str) -> int:\n        T = len(target)\n        INF = float('inf')\n        dp = [INF] * (1 << T)\n        dp[0] = 0\n        for mask in range(1 << T):\n            if dp[mask] == INF:\n                continue\n            for s in stickers:\n                cnt = {}\n                for ch in s:\n                    cnt[ch] = cnt.get(ch, 0) + 1\n                nm = mask\n                for i in range(T):\n                    if not nm >> i & 1 and cnt.get(target[i], 0) > 0:\n                        cnt[target[i]] -= 1\n                        nm |= 1 << i\n                if nm != mask and dp[mask] + 1 < dp[nm]:\n                    dp[nm] = dp[mask] + 1\n        return -1 if dp[-1] == INF else dp[-1]\n"
+    }
+  ]
+}

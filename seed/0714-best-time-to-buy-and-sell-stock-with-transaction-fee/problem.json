@@ -1,0 +1,459 @@
+{
+  "platform": "LeetCode",
+  "number": 714,
+  "code": "714",
+  "title": "Best Time to Buy and Sell Stock with Transaction Fee",
+  "difficulty": "Medium",
+  "tags": [
+    "dynamic-programming",
+    "greedy",
+    "array"
+  ],
+  "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock-with-transaction-fee/",
+  "style": "solution",
+  "function": "maxProfit",
+  "statement": "<p><code>prices[i]</code> is a stock price on day <code>i</code>. You may trade as often as you like but can hold at most one share, and every completed transaction (buy then sell) costs a fixed <code>fee</code>, paid once when you sell.</p>\n<p>Return the maximum profit you can earn.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: prices = [1,3,2,8,4,9], fee = 2\nOutput: 8\nExplanation: Buy at 1, sell at 8 (profit 7 - 2 = 5), buy at 4, sell at 9 (profit 5 - 2 = 3).</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: prices = [1,3,7,5,10,3], fee = 3\nOutput: 6</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= prices.length &lt;= 5 * 10^4\n1 &lt;= prices[i] &lt; 5 * 10^4\n0 &lt;= fee &lt; 5 * 10^4</pre>",
+  "hints": [
+    "On each day you are either holding a share or not. Track the best profit for each of the two situations.",
+    "free = max(free, hold + price - fee) and hold = max(hold, free - price), where both use the previous day's values.",
+    "Start with free = 0 and hold = -prices[0]. The answer is free on the last day."
+  ],
+  "starter": "class Solution:\n    def maxProfit(self, prices: list[int], fee: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          3,
+          2,
+          8,
+          4,
+          9
+        ],
+        2
+      ],
+      "expected": 8,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          7,
+          5,
+          10,
+          3
+        ],
+        3
+      ],
+      "expected": 6,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          5
+        ],
+        0
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          5,
+          5,
+          5
+        ],
+        0
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        1
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          3,
+          2,
+          1
+        ],
+        0
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1,
+          10,
+          1,
+          10
+        ],
+        100
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1,
+          4,
+          1,
+          4
+        ],
+        0
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          7,
+          2,
+          5
+        ],
+        4
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          8,
+          4,
+          8,
+          11,
+          6,
+          4,
+          8,
+          8,
+          10
+        ],
+        3
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          1,
+          11,
+          6,
+          8
+        ],
+        0
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          7,
+          3,
+          1,
+          4,
+          6,
+          11,
+          9
+        ],
+        3
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          7,
+          10,
+          9,
+          11,
+          9,
+          12,
+          10,
+          6
+        ],
+        0
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          7,
+          7,
+          4,
+          8,
+          6,
+          12,
+          4,
+          8
+        ],
+        1
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        [
+          9
+        ],
+        0
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          5,
+          11,
+          4,
+          3
+        ],
+        2
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          4,
+          11
+        ],
+        2
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          9,
+          12,
+          1
+        ],
+        4
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          10,
+          1,
+          4,
+          4,
+          2,
+          6,
+          11,
+          6
+        ],
+        3
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          10,
+          4,
+          5
+        ],
+        2
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          4,
+          9,
+          10,
+          3,
+          6,
+          6,
+          4,
+          11,
+          10
+        ],
+        4
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          10,
+          10,
+          9,
+          8,
+          8,
+          7,
+          8,
+          8
+        ],
+        4
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          2,
+          12,
+          1,
+          11,
+          11
+        ],
+        1
+      ],
+      "expected": 18
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          5,
+          2,
+          3,
+          2
+        ],
+        4
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          7,
+          11,
+          11,
+          5,
+          11,
+          10
+        ],
+        0
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          3,
+          9,
+          4,
+          12,
+          4,
+          6,
+          6,
+          4
+        ],
+        2
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          7,
+          9
+        ],
+        3
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          2,
+          11,
+          9,
+          12
+        ],
+        1
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          5
+        ],
+        4
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          6
+        ],
+        0
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          7,
+          8,
+          1,
+          7,
+          9,
+          9,
+          4,
+          12,
+          2
+        ],
+        3
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          8,
+          11,
+          12,
+          11,
+          2,
+          3
+        ],
+        4
+      ],
+      "expected": 7
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Two states",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Maintain the best profit when not holding (free) and when holding (hold) after each day; pay the fee when selling.",
+      "code": "class Solution:\n    def maxProfit(self, prices: list[int], fee: int) -> int:\n        free, hold = 0, -prices[0]\n        for p in prices[1:]:\n            free, hold = max(free, hold + p - fee), max(hold, free - p)\n        return free\n"
+    },
+    {
+      "name": "Memoised recursion",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "f(day, holding) is the best profit from day on: skip the day, or sell (paying the fee) when holding, or buy when not.",
+      "code": "from functools import lru_cache\n\n\nclass Solution:\n    def maxProfit(self, prices: list[int], fee: int) -> int:\n        n = len(prices)\n\n        @lru_cache(None)\n        def f(i, holding):\n            if i == n:\n                return 0\n            best = f(i + 1, holding)\n            if holding:\n                best = max(best, prices[i] - fee + f(i + 1, 0))\n            else:\n                best = max(best, -prices[i] + f(i + 1, 1))\n            return best\n\n        return f(0, 0)\n"
+    }
+  ]
+}

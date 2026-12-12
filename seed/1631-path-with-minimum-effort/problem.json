@@ -1,0 +1,617 @@
+{
+  "platform": "LeetCode",
+  "number": 1631,
+  "code": "1631",
+  "title": "Path With Minimum Effort",
+  "difficulty": "Medium",
+  "tags": [
+    "graph",
+    "dijkstra",
+    "binary-search",
+    "union-find",
+    "matrix"
+  ],
+  "url": "https://leetcode.com/problems/path-with-minimum-effort/",
+  "style": "solution",
+  "function": "minimumEffortPath",
+  "statement": "<p>A hiker stands at the top-left cell of a grid <code>heights</code> and wants to reach the bottom-right cell. Every step moves one cell up, down, left or right. The <i>effort</i> of a route is the largest absolute difference in height between two consecutive cells on it.</p>\n<p>Return the smallest effort over all routes from the top-left to the bottom-right cell.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: heights = [[1,2,2],[3,8,2],[5,3,5]]\nOutput: 2\nExplanation: The route 1, 3, 5, 3, 5 has largest step 2.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: heights = [[1,2,3],[3,8,4],[5,3,5]]\nOutput: 1\nExplanation: The route 1, 2, 3, 4, 5 changes by 1 at each step.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= rows, columns &lt;= 100\n1 &lt;= heights[i][j] &lt;= 10^6</pre>",
+  "hints": [
+    "The cost of a route is its worst step, not the sum of steps. That changes what 'shortest' means.",
+    "Dijkstra still works if the distance to a cell is the minimum possible largest step needed to reach it: new = max(old, step).",
+    "Alternative: binary search the effort E and test with BFS whether a route using only steps <= E exists."
+  ],
+  "starter": "class Solution:\n    def minimumEffortPath(self, heights: list[list[int]]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          [
+            1,
+            2,
+            2
+          ],
+          [
+            3,
+            8,
+            2
+          ],
+          [
+            5,
+            3,
+            5
+          ]
+        ]
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            2,
+            3
+          ],
+          [
+            3,
+            8,
+            4
+          ],
+          [
+            5,
+            3,
+            5
+          ]
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            7
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            10
+          ]
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          [
+            1
+          ],
+          [
+            10
+          ]
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            100,
+            1
+          ],
+          [
+            1,
+            100,
+            1
+          ],
+          [
+            1,
+            1,
+            1
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            1
+          ],
+          [
+            1,
+            5
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            2,
+            1,
+            2
+          ],
+          [
+            1,
+            2,
+            3
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            3,
+            3,
+            2
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            2,
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            6,
+            16,
+            16
+          ],
+          [
+            9,
+            13,
+            1
+          ],
+          [
+            9,
+            19,
+            6
+          ],
+          [
+            13,
+            10,
+            28
+          ]
+        ]
+      ],
+      "expected": 18
+    },
+    {
+      "args": [
+        [
+          [
+            3,
+            3,
+            3,
+            2
+          ],
+          [
+            2,
+            3,
+            1,
+            1
+          ],
+          [
+            2,
+            3,
+            1,
+            3
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            3,
+            23
+          ],
+          [
+            30,
+            8,
+            16
+          ],
+          [
+            17,
+            6,
+            17
+          ]
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          [
+            27,
+            19
+          ],
+          [
+            13,
+            22
+          ]
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          [
+            4,
+            8,
+            8,
+            2
+          ],
+          [
+            8,
+            8,
+            6,
+            1
+          ],
+          [
+            1,
+            7,
+            5,
+            9
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            2
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            1
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            3
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            2,
+            1,
+            3
+          ],
+          [
+            1,
+            1,
+            1,
+            3
+          ],
+          [
+            3,
+            2,
+            3,
+            1
+          ],
+          [
+            2,
+            2,
+            3,
+            1
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            8,
+            1,
+            3
+          ],
+          [
+            7,
+            3,
+            9
+          ],
+          [
+            5,
+            5,
+            1
+          ],
+          [
+            5,
+            3,
+            3
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            18,
+            18,
+            1
+          ]
+        ]
+      ],
+      "expected": 17
+    },
+    {
+      "args": [
+        [
+          [
+            3
+          ],
+          [
+            1
+          ],
+          [
+            3
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            3,
+            1,
+            5
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            2
+          ],
+          [
+            4
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            9
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          [
+            7,
+            5,
+            7
+          ],
+          [
+            6,
+            7,
+            3
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            2,
+            1,
+            1
+          ],
+          [
+            3,
+            3,
+            2,
+            1
+          ],
+          [
+            2,
+            3,
+            2,
+            3
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            7,
+            8,
+            3
+          ],
+          [
+            1,
+            4,
+            6
+          ],
+          [
+            4,
+            3,
+            5
+          ],
+          [
+            6,
+            2,
+            2
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            7,
+            1
+          ],
+          [
+            2,
+            9
+          ],
+          [
+            6,
+            4
+          ],
+          [
+            4,
+            3
+          ]
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          [
+            5,
+            10
+          ],
+          [
+            7,
+            23
+          ]
+        ]
+      ],
+      "expected": 13
+    },
+    {
+      "args": [
+        [
+          [
+            1
+          ],
+          [
+            3
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            1,
+            3
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": 1
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Dijkstra with max-edge cost",
+      "time": "O(rc log(rc))",
+      "space": "O(rc)",
+      "explanation": "Keep, for each cell, the smallest possible effort to reach it. Pop the cell with the smallest effort and relax neighbours with max(current effort, height difference).",
+      "code": "import heapq\n\n\nclass Solution:\n    def minimumEffortPath(self, heights: list[list[int]]) -> int:\n        r, c = len(heights), len(heights[0])\n        best = [[float('inf')] * c for _ in range(r)]\n        best[0][0] = 0\n        heap = [(0, 0, 0)]\n        while heap:\n            e, i, j = heapq.heappop(heap)\n            if (i, j) == (r - 1, c - 1):\n                return e\n            if e > best[i][j]:\n                continue\n            for a, b in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):\n                if 0 <= a < r and 0 <= b < c:\n                    ne = max(e, abs(heights[a][b] - heights[i][j]))\n                    if ne < best[a][b]:\n                        best[a][b] = ne\n                        heapq.heappush(heap, (ne, a, b))\n        return 0\n"
+    },
+    {
+      "name": "Binary search on the effort + BFS",
+      "time": "O(rc log H)",
+      "space": "O(rc)",
+      "explanation": "If effort E is enough, so is any larger effort. Binary search E and use a flood fill that only crosses steps of height difference <= E.",
+      "code": "from collections import deque\n\n\nclass Solution:\n    def minimumEffortPath(self, heights: list[list[int]]) -> int:\n        r, c = len(heights), len(heights[0])\n\n        def ok(limit):\n            seen = [[False] * c for _ in range(r)]\n            seen[0][0] = True\n            q = deque([(0, 0)])\n            while q:\n                i, j = q.popleft()\n                if (i, j) == (r - 1, c - 1):\n                    return True\n                for a, b in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):\n                    if 0 <= a < r and 0 <= b < c and not seen[a][b] and abs(heights[a][b] - heights[i][j]) <= limit:\n                        seen[a][b] = True\n                        q.append((a, b))\n            return False\n\n        lo, hi = 0, 10 ** 6\n        while lo < hi:\n            mid = (lo + hi) // 2\n            if ok(mid):\n                hi = mid\n            else:\n                lo = mid + 1\n        return lo\n"
+    }
+  ]
+}

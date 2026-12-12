@@ -1,0 +1,221 @@
+{
+  "platform": "LeetCode",
+  "number": 1174,
+  "code": "1174",
+  "title": "Immediate Food Delivery II",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "subquery",
+    "window",
+    "aggregate"
+  ],
+  "url": "https://leetcode.com/problems/immediate-food-delivery-ii/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>The <code>Delivery</code> table holds food orders. Each customer states a preferred delivery date, and an order is called <b>immediate</b> when that date equals the day the order was placed. A customer's <b>first order</b> is the one with their earliest <code>order_date</code> (no customer has two orders on their first day).</p><p>Among all customers, what percentage have an immediate first order? Return one row with a single column <code>immediate_percentage</code>, rounded to 2 decimals. The table always contains at least one order.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Delivery</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>delivery_id</code></td><td>integer (primary key)</td></tr><tr><td><code>customer_id</code></td><td>integer</td></tr><tr><td><code>order_date</code></td><td>text</td></tr><tr><td><code>customer_pref_delivery_date</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Delivery</code></p><table class=\"ex\"><thead><tr><th>delivery_id</th><th>customer_id</th><th>order_date</th><th>customer_pref_delivery_date</th></tr></thead><tbody><tr><td>1</td><td>1</td><td>2019-08-01</td><td>2019-08-02</td></tr><tr><td>2</td><td>2</td><td>2019-08-02</td><td>2019-08-02</td></tr><tr><td>3</td><td>1</td><td>2019-08-11</td><td>2019-08-12</td></tr><tr><td>4</td><td>3</td><td>2019-08-24</td><td>2019-08-24</td></tr><tr><td>5</td><td>3</td><td>2019-08-21</td><td>2019-08-22</td></tr><tr><td>6</td><td>2</td><td>2019-08-11</td><td>2019-08-13</td></tr><tr><td>7</td><td>4</td><td>2019-08-09</td><td>2019-08-09</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>immediate_percentage</th></tr></thead><tbody><tr><td>50.0</td></tr></tbody></table>",
+  "hints": [
+    "First reduce the table to one row per customer: that customer's earliest order.",
+    "Compare order_date with customer_pref_delivery_date on those rows; a true comparison is 1 and a false one is 0 in SQLite.",
+    "Average the 0/1 flag over the first-order rows, multiply by 100 and ROUND to 2 places."
+  ],
+  "starter": "-- Return immediate_percentage: share of customers whose FIRST order is immediate, rounded to 2 decimals\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Delivery (delivery_id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, customer_pref_delivery_date TEXT);\nINSERT INTO Delivery VALUES\n  (1, 1, '2019-08-01', '2019-08-02'),\n  (2, 2, '2019-08-02', '2019-08-02'),\n  (3, 1, '2019-08-11', '2019-08-12'),\n  (4, 3, '2019-08-24', '2019-08-24'),\n  (5, 3, '2019-08-21', '2019-08-22'),\n  (6, 2, '2019-08-11', '2019-08-13'),\n  (7, 4, '2019-08-09', '2019-08-09');\n",
+      "expected": {
+        "columns": [
+          "immediate_percentage"
+        ],
+        "rows": [
+          [
+            50.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Delivery (delivery_id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, customer_pref_delivery_date TEXT);\nINSERT INTO Delivery VALUES\n  (1, 1, '2020-01-01', '2020-01-01');\n",
+      "expected": {
+        "columns": [
+          "immediate_percentage"
+        ],
+        "rows": [
+          [
+            100.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Delivery (delivery_id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, customer_pref_delivery_date TEXT);\nINSERT INTO Delivery VALUES\n  (1, 1, '2020-01-01', '2020-01-03');\n",
+      "expected": {
+        "columns": [
+          "immediate_percentage"
+        ],
+        "rows": [
+          [
+            0.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Delivery (delivery_id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, customer_pref_delivery_date TEXT);\nINSERT INTO Delivery VALUES\n  (1, 1, '2020-01-05', '2020-01-05'),\n  (2, 1, '2020-01-01', '2020-01-02'),\n  (3, 2, '2020-01-01', '2020-01-01');\n",
+      "expected": {
+        "columns": [
+          "immediate_percentage"
+        ],
+        "rows": [
+          [
+            50.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Delivery (delivery_id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, customer_pref_delivery_date TEXT);\nINSERT INTO Delivery VALUES\n  (1, 1, '2019-08-03', '2019-08-03'),\n  (6, 2, '2019-08-10', '2019-08-11'),\n  (3, 1, '2019-08-20', '2019-08-20'),\n  (2, 1, '2019-08-08', '2019-08-11'),\n  (5, 2, '2019-08-04', '2019-08-05'),\n  (4, 2, '2019-08-03', '2019-08-05');\n",
+      "expected": {
+        "columns": [
+          "immediate_percentage"
+        ],
+        "rows": [
+          [
+            50.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Delivery (delivery_id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, customer_pref_delivery_date TEXT);\nINSERT INTO Delivery VALUES\n  (4, 2, '2019-08-15', '2019-08-15'),\n  (6, 4, '2019-08-02', '2019-08-02'),\n  (2, 2, '2019-08-03', '2019-08-04'),\n  (1, 1, '2019-08-20', '2019-08-23'),\n  (7, 4, '2019-08-10', '2019-08-10'),\n  (5, 3, '2019-08-19', '2019-08-19'),\n  (3, 2, '2019-08-06', '2019-08-06'),\n  (8, 4, '2019-08-18', '2019-08-18');\n",
+      "expected": {
+        "columns": [
+          "immediate_percentage"
+        ],
+        "rows": [
+          [
+            50.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Delivery (delivery_id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, customer_pref_delivery_date TEXT);\nINSERT INTO Delivery VALUES\n  (1, 1, '2019-08-10', '2019-08-10'),\n  (6, 3, '2019-08-20', '2019-08-23'),\n  (3, 2, '2019-08-01', '2019-08-01'),\n  (4, 2, '2019-08-03', '2019-08-05'),\n  (5, 2, '2019-08-09', '2019-08-09'),\n  (2, 1, '2019-08-17', '2019-08-17');\n",
+      "expected": {
+        "columns": [
+          "immediate_percentage"
+        ],
+        "rows": [
+          [
+            66.67
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Delivery (delivery_id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, customer_pref_delivery_date TEXT);\nINSERT INTO Delivery VALUES\n  (6, 4, '2019-08-04', '2019-08-04'),\n  (4, 2, '2019-08-20', '2019-08-20'),\n  (1, 1, '2019-08-01', '2019-08-03'),\n  (2, 1, '2019-08-17', '2019-08-20'),\n  (5, 3, '2019-08-11', '2019-08-12'),\n  (3, 2, '2019-08-03', '2019-08-05');\n",
+      "expected": {
+        "columns": [
+          "immediate_percentage"
+        ],
+        "rows": [
+          [
+            25.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Delivery (delivery_id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, customer_pref_delivery_date TEXT);\nINSERT INTO Delivery VALUES\n  (2, 1, '2019-08-19', '2019-08-19'),\n  (4, 3, '2019-08-02', '2019-08-02'),\n  (1, 1, '2019-08-15', '2019-08-15'),\n  (3, 2, '2019-08-18', '2019-08-18');\n",
+      "expected": {
+        "columns": [
+          "immediate_percentage"
+        ],
+        "rows": [
+          [
+            100.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Delivery (delivery_id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, customer_pref_delivery_date TEXT);\nINSERT INTO Delivery VALUES\n  (5, 2, '2019-08-17', '2019-08-17'),\n  (7, 3, '2019-08-13', '2019-08-13'),\n  (2, 1, '2019-08-09', '2019-08-09'),\n  (9, 4, '2019-08-13', '2019-08-13'),\n  (8, 3, '2019-08-15', '2019-08-15'),\n  (1, 1, '2019-08-03', '2019-08-03'),\n  (4, 2, '2019-08-02', '2019-08-02'),\n  (6, 2, '2019-08-18', '2019-08-18'),\n  (3, 1, '2019-08-16', '2019-08-16');\n",
+      "expected": {
+        "columns": [
+          "immediate_percentage"
+        ],
+        "rows": [
+          [
+            100.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Delivery (delivery_id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, customer_pref_delivery_date TEXT);\nINSERT INTO Delivery VALUES\n  (6, 3, '2019-08-12', '2019-08-12'),\n  (3, 2, '2019-08-14', '2019-08-14'),\n  (10, 5, '2019-08-11', '2019-08-13'),\n  (4, 2, '2019-08-16', '2019-08-16'),\n  (8, 4, '2019-08-13', '2019-08-16'),\n  (9, 4, '2019-08-17', '2019-08-17'),\n  (1, 1, '2019-08-10', '2019-08-11'),\n  (2, 1, '2019-08-15', '2019-08-15'),\n  (5, 3, '2019-08-09', '2019-08-09'),\n  (7, 3, '2019-08-17', '2019-08-17');\n",
+      "expected": {
+        "columns": [
+          "immediate_percentage"
+        ],
+        "rows": [
+          [
+            40.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Delivery (delivery_id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, customer_pref_delivery_date TEXT);\nINSERT INTO Delivery VALUES\n  (1, 1, '2019-08-05', '2019-08-05'),\n  (2, 1, '2019-08-11', '2019-08-12');\n",
+      "expected": {
+        "columns": [
+          "immediate_percentage"
+        ],
+        "rows": [
+          [
+            100.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Earliest-date subquery",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Keep each customer's row whose order_date equals their minimum, then average the immediate flag.",
+      "code": "SELECT ROUND(100.0 * AVG(order_date = customer_pref_delivery_date), 2) AS immediate_percentage\nFROM Delivery\nWHERE (customer_id, order_date) IN (SELECT customer_id, MIN(order_date) FROM Delivery GROUP BY customer_id);\n"
+    },
+    {
+      "name": "ROW_NUMBER per customer",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Number each customer's orders by date and use only number 1.",
+      "code": "WITH r AS (\n  SELECT order_date, customer_pref_delivery_date,\n         ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date) AS rn\n  FROM Delivery\n)\nSELECT ROUND(100.0 * SUM(CASE WHEN order_date = customer_pref_delivery_date THEN 1 ELSE 0 END) / COUNT(*), 2) AS immediate_percentage\nFROM r\nWHERE rn = 1;\n"
+    }
+  ]
+}

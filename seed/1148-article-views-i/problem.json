@@ -1,0 +1,262 @@
+{
+  "platform": "LeetCode",
+  "number": 1148,
+  "code": "1148",
+  "title": "Article Views I",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "distinct"
+  ],
+  "url": "https://leetcode.com/problems/article-views-i/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>A blog platform logs every time a reader opens an article. The <code>Views</code> table has the article, the id of the article's author, the id of the reader and the date. Authors are also readers, so some rows are people reading their own writing. The table may contain duplicate rows.</p><p>Find every author who has opened at least one of their own articles. Return one column named <code>id</code>, without duplicates, sorted ascending.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Views</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>article_id</code></td><td>integer</td></tr><tr><td><code>author_id</code></td><td>integer</td></tr><tr><td><code>viewer_id</code></td><td>integer</td></tr><tr><td><code>view_date</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows matters here.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Views</code></p><table class=\"ex\"><thead><tr><th>article_id</th><th>author_id</th><th>viewer_id</th><th>view_date</th></tr></thead><tbody><tr><td>1</td><td>3</td><td>5</td><td>2024-03-01</td></tr><tr><td>1</td><td>3</td><td>6</td><td>2024-03-02</td></tr><tr><td>2</td><td>7</td><td>7</td><td>2024-03-01</td></tr><tr><td>2</td><td>7</td><td>6</td><td>2024-03-02</td></tr><tr><td>4</td><td>7</td><td>1</td><td>2024-03-03</td></tr><tr><td>3</td><td>4</td><td>4</td><td>2024-03-02</td></tr><tr><td>3</td><td>4</td><td>4</td><td>2024-03-03</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>id</th></tr></thead><tbody><tr><td>4</td></tr><tr><td>7</td></tr></tbody></table>",
+  "hints": [
+    "A row is interesting when author_id and viewer_id are equal.",
+    "The same author can appear many times, so remove duplicates.",
+    "SELECT DISTINCT author_id AS id ... WHERE author_id = viewer_id ORDER BY id."
+  ],
+  "starter": "-- Return the ids of authors who viewed their own article, once each, ascending\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Views (article_id INTEGER, author_id INTEGER, viewer_id INTEGER, view_date TEXT);\nINSERT INTO Views VALUES\n  (1, 3, 5, '2024-03-01'),\n  (1, 3, 6, '2024-03-02'),\n  (2, 7, 7, '2024-03-01'),\n  (2, 7, 6, '2024-03-02'),\n  (4, 7, 1, '2024-03-03'),\n  (3, 4, 4, '2024-03-02'),\n  (3, 4, 4, '2024-03-03');\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            4
+          ],
+          [
+            7
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Views (article_id INTEGER, author_id INTEGER, viewer_id INTEGER, view_date TEXT);\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Views (article_id INTEGER, author_id INTEGER, viewer_id INTEGER, view_date TEXT);\nINSERT INTO Views VALUES\n  (1, 1, 2, '2024-01-01'),\n  (1, 2, 1, '2024-01-01');\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Views (article_id INTEGER, author_id INTEGER, viewer_id INTEGER, view_date TEXT);\nINSERT INTO Views VALUES\n  (9, 5, 5, '2024-01-01'),\n  (9, 5, 5, '2024-01-01'),\n  (8, 2, 2, '2024-01-02');\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            5
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Views (article_id INTEGER, author_id INTEGER, viewer_id INTEGER, view_date TEXT);\nINSERT INTO Views VALUES\n  (4, 1, 1, '2024-03-06'),\n  (3, 4, 2, '2024-03-06'),\n  (3, 4, 3, '2024-03-04'),\n  (5, 3, 4, '2024-03-05'),\n  (5, 3, 3, '2024-03-05'),\n  (4, 3, 4, '2024-03-04'),\n  (4, 3, 4, '2024-03-04'),\n  (3, 2, 2, '2024-03-03'),\n  (2, 3, 3, '2024-03-04'),\n  (1, 3, 4, '2024-03-01'),\n  (5, 2, 2, '2024-03-06'),\n  (3, 1, 1, '2024-03-05'),\n  (3, 4, 4, '2024-03-05');\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Views (article_id INTEGER, author_id INTEGER, viewer_id INTEGER, view_date TEXT);\nINSERT INTO Views VALUES\n  (6, 4, 1, '2024-03-06'),\n  (2, 3, 3, '2024-03-05'),\n  (3, 2, 4, '2024-03-05'),\n  (2, 3, 2, '2024-03-06'),\n  (2, 3, 3, '2024-03-01'),\n  (6, 2, 2, '2024-03-01'),\n  (2, 2, 2, '2024-03-03'),\n  (5, 2, 2, '2024-03-04'),\n  (3, 2, 1, '2024-03-02'),\n  (4, 2, 2, '2024-03-02'),\n  (3, 4, 3, '2024-03-05'),\n  (5, 4, 1, '2024-03-03');\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Views (article_id INTEGER, author_id INTEGER, viewer_id INTEGER, view_date TEXT);\nINSERT INTO Views VALUES\n  (3, 1, 1, '2024-03-02'),\n  (4, 2, 1, '2024-03-03'),\n  (3, 3, 4, '2024-03-01'),\n  (6, 4, 2, '2024-03-03'),\n  (2, 3, 3, '2024-03-04'),\n  (3, 3, 3, '2024-03-01'),\n  (6, 4, 2, '2024-03-02'),\n  (2, 3, 3, '2024-03-03'),\n  (5, 3, 4, '2024-03-06'),\n  (4, 4, 4, '2024-03-06'),\n  (3, 3, 3, '2024-03-05'),\n  (2, 2, 3, '2024-03-01'),\n  (1, 4, 1, '2024-03-02'),\n  (4, 4, 1, '2024-03-01');\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            1
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Views (article_id INTEGER, author_id INTEGER, viewer_id INTEGER, view_date TEXT);\nINSERT INTO Views VALUES\n  (6, 1, 1, '2024-03-02');\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Views (article_id INTEGER, author_id INTEGER, viewer_id INTEGER, view_date TEXT);\nINSERT INTO Views VALUES\n  (4, 4, 1, '2024-03-04'),\n  (3, 4, 2, '2024-03-02'),\n  (1, 4, 4, '2024-03-03'),\n  (3, 1, 1, '2024-03-05'),\n  (5, 4, 2, '2024-03-06'),\n  (4, 1, 2, '2024-03-02'),\n  (6, 2, 2, '2024-03-06'),\n  (1, 4, 4, '2024-03-05'),\n  (3, 1, 2, '2024-03-05'),\n  (6, 4, 1, '2024-03-01'),\n  (5, 4, 4, '2024-03-05'),\n  (4, 3, 4, '2024-03-02'),\n  (4, 1, 1, '2024-03-01'),\n  (1, 2, 3, '2024-03-03');\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            4
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Views (article_id INTEGER, author_id INTEGER, viewer_id INTEGER, view_date TEXT);\nINSERT INTO Views VALUES\n  (3, 4, 4, '2024-03-04'),\n  (3, 3, 1, '2024-03-06'),\n  (3, 4, 4, '2024-03-03'),\n  (5, 1, 4, '2024-03-06'),\n  (4, 3, 1, '2024-03-04'),\n  (2, 2, 1, '2024-03-01'),\n  (1, 2, 4, '2024-03-06'),\n  (4, 3, 2, '2024-03-02'),\n  (1, 2, 2, '2024-03-06'),\n  (2, 2, 3, '2024-03-03'),\n  (2, 3, 3, '2024-03-01'),\n  (4, 4, 2, '2024-03-04'),\n  (2, 1, 1, '2024-03-05');\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Views (article_id INTEGER, author_id INTEGER, viewer_id INTEGER, view_date TEXT);\nINSERT INTO Views VALUES\n  (6, 4, 4, '2024-03-03'),\n  (4, 1, 1, '2024-03-05'),\n  (1, 3, 2, '2024-03-05'),\n  (6, 2, 3, '2024-03-01'),\n  (4, 4, 1, '2024-03-01'),\n  (2, 3, 4, '2024-03-03'),\n  (4, 2, 1, '2024-03-04'),\n  (3, 4, 2, '2024-03-06'),\n  (6, 2, 4, '2024-03-06'),\n  (1, 3, 3, '2024-03-06');\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            1
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Views (article_id INTEGER, author_id INTEGER, viewer_id INTEGER, view_date TEXT);\nINSERT INTO Views VALUES\n  (1, 3, 4, '2024-03-04'),\n  (1, 3, 2, '2024-03-04'),\n  (2, 4, 3, '2024-03-05'),\n  (6, 3, 3, '2024-03-06'),\n  (4, 3, 2, '2024-03-03'),\n  (3, 1, 1, '2024-03-05'),\n  (3, 4, 1, '2024-03-01'),\n  (4, 2, 4, '2024-03-04'),\n  (5, 1, 3, '2024-03-06'),\n  (4, 1, 3, '2024-03-04'),\n  (1, 2, 2, '2024-03-01'),\n  (3, 1, 1, '2024-03-06');\n",
+      "expected": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "DISTINCT with a filter",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Keep rows where the author equals the viewer, remove repeats and sort.",
+      "code": "SELECT DISTINCT author_id AS id\nFROM Views\nWHERE author_id = viewer_id\nORDER BY id;\n"
+    },
+    {
+      "name": "GROUP BY",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Group the matching rows by author.",
+      "code": "SELECT author_id AS id\nFROM Views\nWHERE author_id = viewer_id\nGROUP BY author_id\nORDER BY author_id;\n"
+    }
+  ]
+}

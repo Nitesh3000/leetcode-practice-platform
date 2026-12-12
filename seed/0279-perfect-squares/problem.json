@@ -1,0 +1,264 @@
+{
+  "platform": "LeetCode",
+  "number": 279,
+  "code": "279",
+  "title": "Perfect Squares",
+  "difficulty": "Medium",
+  "tags": [
+    "dynamic-programming",
+    "math",
+    "bfs"
+  ],
+  "url": "https://leetcode.com/problems/perfect-squares/",
+  "style": "solution",
+  "function": "numSquares",
+  "statement": "<p>Given a positive integer <code>n</code>, return the smallest number of perfect squares (1, 4, 9, 16, ...) that add up to <code>n</code>. The same square may be used several times.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: n = 12\nOutput: 3\nExplanation: 12 = 4 + 4 + 4.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: n = 13\nOutput: 2\nExplanation: 13 = 4 + 9.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= n &lt;= 10^4</pre>",
+  "hints": [
+    "Any n can be written as a sum of n ones, so an answer always exists. Can fewer squares do it?",
+    "best[x] = 1 + min(best[x - s]) over all squares s <= x, with best[0] = 0.",
+    "Alternatively think of numbers as graph nodes and subtracting a square as an edge: a BFS from n to 0 finds the answer."
+  ],
+  "starter": "class Solution:\n    def numSquares(self, n: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        12
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        13
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        2
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        4
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        7
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        9
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        15
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        25
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        28
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        100
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        99
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        300
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        245
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        161
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        212
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        247
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        41
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        220
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        173
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        46
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        251
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        181
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        217
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        81
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        168
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        290
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        227
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        5
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        20
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        272
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        156
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        115
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        56
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        289
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        59
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        126
+      ],
+      "expected": 3
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Bottom-up DP",
+      "time": "O(n sqrt n)",
+      "space": "O(n)",
+      "explanation": "best[x] is the fewest squares summing to x, built from smaller values by trying every square that fits.",
+      "code": "class Solution:\n    def numSquares(self, n: int) -> int:\n        best = [0] + [float('inf')] * n\n        squares = [i * i for i in range(1, int(n ** 0.5) + 1)]\n        for x in range(1, n + 1):\n            for s in squares:\n                if s > x:\n                    break\n                best[x] = min(best[x], best[x - s] + 1)\n        return best[n]\n"
+    },
+    {
+      "name": "BFS by levels",
+      "time": "O(n sqrt n)",
+      "space": "O(n)",
+      "explanation": "Level k holds every value reachable by subtracting k squares from n. The first level that contains 0 gives the answer.",
+      "code": "class Solution:\n    def numSquares(self, n: int) -> int:\n        squares = [i * i for i in range(1, int(n ** 0.5) + 1)]\n        level = {n}\n        steps = 0\n        while level:\n            steps += 1\n            nxt = set()\n            for x in level:\n                for s in squares:\n                    if s == x:\n                        return steps\n                    if s > x:\n                        break\n                    nxt.add(x - s)\n            level = nxt\n        return steps\n"
+    }
+  ]
+}

@@ -1,0 +1,423 @@
+{
+  "platform": "LeetCode",
+  "number": 902,
+  "code": "902",
+  "title": "Numbers At Most N Given Digit Set",
+  "difficulty": "Hard",
+  "tags": [
+    "math",
+    "dynamic-programming",
+    "digit-dp",
+    "binary-search"
+  ],
+  "url": "https://leetcode.com/problems/numbers-at-most-n-given-digit-set/",
+  "style": "solution",
+  "function": "atMostNGivenDigitSet",
+  "statement": "<p>You have a sorted list <code>digits</code> of distinct non-zero digit characters, and you may use each of them any number of times to write positive integers (so with digits <code>[\"1\", \"3\"]</code> you can write 1, 3, 11, 13, 31, 33, 111, ...).</p>\n<p>Return how many positive integers that can be written this way are less than or equal to <code>n</code>.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: digits = [\"1\",\"3\",\"5\",\"7\"], n = 100\nOutput: 20\nExplanation: 4 one-digit numbers and 16 two-digit numbers.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: digits = [\"1\",\"4\",\"9\"], n = 1000\nOutput: 39\nExplanation: 3 + 9 + 27 numbers with 1, 2 and 3 digits; all of them are below 1000.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: digits = [\"7\"], n = 8\nOutput: 1</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= digits.length &lt;= 9\ndigits[i] is a digit from '1' to '9'\ndigits is sorted in increasing order\n1 &lt;= n &lt;= 10^9</pre>",
+  "hints": [
+    "Count by length. Any number with fewer digits than n is automatically smaller: with d digits available that is d^1 + d^2 + ... + d^(len - 1).",
+    "For numbers with exactly as many digits as n, walk through the digits of n from the left. At each position, every available digit strictly smaller than n's digit allows any remaining combination.",
+    "If n's current digit is itself available, continue to the next position with it; otherwise stop. If you get through all positions, n itself is also writable (+1)."
+  ],
+  "starter": "class Solution:\n    def atMostNGivenDigitSet(self, digits: list[str], n: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          "1",
+          "3",
+          "5",
+          "7"
+        ],
+        100
+      ],
+      "expected": 20,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "1",
+          "4",
+          "9"
+        ],
+        1000
+      ],
+      "expected": 39,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "7"
+        ],
+        8
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "1"
+        ],
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "1"
+        ],
+        10
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          "1"
+        ],
+        11
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "2"
+        ],
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          "9"
+        ],
+        99
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "1",
+          "2",
+          "3"
+        ],
+        321
+      ],
+      "expected": 34
+    },
+    {
+      "args": [
+        [
+          "1",
+          "2",
+          "3"
+        ],
+        322
+      ],
+      "expected": 35
+    },
+    {
+      "args": [
+        [
+          "5",
+          "6"
+        ],
+        5999
+      ],
+      "expected": 22
+    },
+    {
+      "args": [
+        [
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        1370
+      ],
+      "expected": 132
+    },
+    {
+      "args": [
+        [
+          "3",
+          "5",
+          "8"
+        ],
+        3826
+      ],
+      "expected": 57
+    },
+    {
+      "args": [
+        [
+          "7"
+        ],
+        213
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "1",
+          "9"
+        ],
+        5251
+      ],
+      "expected": 22
+    },
+    {
+      "args": [
+        [
+          "1",
+          "3",
+          "5",
+          "7"
+        ],
+        1984
+      ],
+      "expected": 148
+    },
+    {
+      "args": [
+        [
+          "2",
+          "5"
+        ],
+        644
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          "7"
+        ],
+        5962
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "7"
+        ],
+        177
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          "5",
+          "7"
+        ],
+        2032
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          "6",
+          "9"
+        ],
+        2190
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          "9"
+        ],
+        1254
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "6",
+          "9"
+        ],
+        5790
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          "4",
+          "5",
+          "7"
+        ],
+        4503
+      ],
+      "expected": 48
+    },
+    {
+      "args": [
+        [
+          "1",
+          "2",
+          "9"
+        ],
+        241
+      ],
+      "expected": 27
+    },
+    {
+      "args": [
+        [
+          "5",
+          "6",
+          "7",
+          "9"
+        ],
+        5670
+      ],
+      "expected": 108
+    },
+    {
+      "args": [
+        [
+          "2",
+          "6",
+          "8"
+        ],
+        2317
+      ],
+      "expected": 48
+    },
+    {
+      "args": [
+        [
+          "6"
+        ],
+        2301
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "2",
+          "4",
+          "8"
+        ],
+        5657
+      ],
+      "expected": 93
+    },
+    {
+      "args": [
+        [
+          "2",
+          "3",
+          "5",
+          "7"
+        ],
+        216
+      ],
+      "expected": 20
+    },
+    {
+      "args": [
+        [
+          "2",
+          "3"
+        ],
+        3215
+      ],
+      "expected": 22
+    },
+    {
+      "args": [
+        [
+          "3",
+          "4",
+          "6"
+        ],
+        2263
+      ],
+      "expected": 39
+    },
+    {
+      "args": [
+        [
+          "2",
+          "4"
+        ],
+        3312
+      ],
+      "expected": 22
+    },
+    {
+      "args": [
+        [
+          "1"
+        ],
+        827
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          "4",
+          "8"
+        ],
+        986
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          "2",
+          "7"
+        ],
+        4195
+      ],
+      "expected": 22
+    },
+    {
+      "args": [
+        [
+          "2",
+          "3",
+          "8",
+          "9"
+        ],
+        1123
+      ],
+      "expected": 84
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Digit-by-digit counting",
+      "time": "O(len(n) * d)",
+      "space": "O(1)",
+      "explanation": "Count all shorter lengths, then scan the digits of n: smaller allowed digits at a position multiply by d^(remaining positions); stop early if n's digit is not allowed.",
+      "code": "class Solution:\n    def atMostNGivenDigitSet(self, digits: list[str], n: int) -> int:\n        s = str(n)\n        L, d = len(s), len(digits)\n        total = sum(d ** k for k in range(1, L))\n        for i, ch in enumerate(s):\n            total += sum(1 for x in digits if x < ch) * d ** (L - i - 1)\n            if ch not in digits:\n                return total\n        return total + 1\n"
+    },
+    {
+      "name": "Memoised digit DP with a tight flag",
+      "time": "O(len(n) * d)",
+      "space": "O(len(n))",
+      "explanation": "f(pos, tight, started) counts completions. While tight the next digit may not exceed n's digit; a number may also stop being 'unstarted' only by using a digit.",
+      "code": "from functools import lru_cache\n\n\nclass Solution:\n    def atMostNGivenDigitSet(self, digits: list[str], n: int) -> int:\n        s = str(n)\n        L = len(s)\n\n        @lru_cache(None)\n        def f(pos, tight, started):\n            if pos == L:\n                return 1 if started else 0\n            total = 0\n            if not started:\n                total += f(pos + 1, False, False)  # leave this position empty (shorter number)\n            limit = s[pos] if tight else '9'\n            for x in digits:\n                if x <= limit:\n                    total += f(pos + 1, tight and x == s[pos], True)\n            return total\n\n        return f(0, True, False)\n"
+    }
+  ]
+}

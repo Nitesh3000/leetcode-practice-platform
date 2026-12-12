@@ -1,0 +1,253 @@
+{
+  "platform": "LeetCode",
+  "number": 316,
+  "code": "316",
+  "title": "Remove Duplicate Letters",
+  "difficulty": "Medium",
+  "tags": [
+    "string",
+    "stack",
+    "greedy",
+    "monotonic-stack"
+  ],
+  "url": "https://leetcode.com/problems/remove-duplicate-letters/",
+  "style": "solution",
+  "function": "removeDuplicateLetters",
+  "statement": "<p>Remove letters from <code>s</code> so that every distinct letter appears <b>exactly once</b>, keeping the remaining letters in their original relative order. Among all results, return the one that is smallest in dictionary order.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"bcabc\"\nOutput: \"abc\"</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"cbacdcbc\"\nOutput: \"acdb\"</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s.length &lt;= 10^4\ns consists of lowercase English letters</pre>",
+  "hints": [
+    "Build the answer left to right and keep it as small as possible. A larger letter on top can be dropped if it will appear again later.",
+    "Record the last position of every letter. Use a stack and a set of letters already in the stack.",
+    "For each letter c not yet in the stack: while the stack's top is greater than c and that top occurs again later, pop it. Then push c."
+  ],
+  "starter": "class Solution:\n    def removeDuplicateLetters(self, s: str) -> str:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "bcabc"
+      ],
+      "expected": "abc",
+      "example": true
+    },
+    {
+      "args": [
+        "cbacdcbc"
+      ],
+      "expected": "acdb",
+      "example": true
+    },
+    {
+      "args": [
+        "a"
+      ],
+      "expected": "a"
+    },
+    {
+      "args": [
+        "aa"
+      ],
+      "expected": "a"
+    },
+    {
+      "args": [
+        "ba"
+      ],
+      "expected": "ba"
+    },
+    {
+      "args": [
+        "abab"
+      ],
+      "expected": "ab"
+    },
+    {
+      "args": [
+        "cba"
+      ],
+      "expected": "cba"
+    },
+    {
+      "args": [
+        "abacb"
+      ],
+      "expected": "abc"
+    },
+    {
+      "args": [
+        "ecbacba"
+      ],
+      "expected": "eacb"
+    },
+    {
+      "args": [
+        "b"
+      ],
+      "expected": "b"
+    },
+    {
+      "args": [
+        "c"
+      ],
+      "expected": "c"
+    },
+    {
+      "args": [
+        "cccdb"
+      ],
+      "expected": "cdb"
+    },
+    {
+      "args": [
+        "aacabac"
+      ],
+      "expected": "abc"
+    },
+    {
+      "args": [
+        "bbbaaa"
+      ],
+      "expected": "ba"
+    },
+    {
+      "args": [
+        "aabaabbbab"
+      ],
+      "expected": "ab"
+    },
+    {
+      "args": [
+        "cbcbbbacbab"
+      ],
+      "expected": "acb"
+    },
+    {
+      "args": [
+        "abbaaabbabb"
+      ],
+      "expected": "ab"
+    },
+    {
+      "args": [
+        "ac"
+      ],
+      "expected": "ac"
+    },
+    {
+      "args": [
+        "abdcbcdcda"
+      ],
+      "expected": "abcd"
+    },
+    {
+      "args": [
+        "abbddcba"
+      ],
+      "expected": "abdc"
+    },
+    {
+      "args": [
+        "bb"
+      ],
+      "expected": "b"
+    },
+    {
+      "args": [
+        "bbaaaababaa"
+      ],
+      "expected": "ab"
+    },
+    {
+      "args": [
+        "dbbddcbaac"
+      ],
+      "expected": "bdac"
+    },
+    {
+      "args": [
+        "aba"
+      ],
+      "expected": "ab"
+    },
+    {
+      "args": [
+        "aabddccab"
+      ],
+      "expected": "abdc"
+    },
+    {
+      "args": [
+        "bab"
+      ],
+      "expected": "ab"
+    },
+    {
+      "args": [
+        "abdbddaad"
+      ],
+      "expected": "abd"
+    },
+    {
+      "args": [
+        "bbabbaa"
+      ],
+      "expected": "ab"
+    },
+    {
+      "args": [
+        "bbabaa"
+      ],
+      "expected": "ab"
+    },
+    {
+      "args": [
+        "cbaa"
+      ],
+      "expected": "cba"
+    },
+    {
+      "args": [
+        "daadaa"
+      ],
+      "expected": "ad"
+    },
+    {
+      "args": [
+        "ca"
+      ],
+      "expected": "ca"
+    },
+    {
+      "args": [
+        "aabb"
+      ],
+      "expected": "ab"
+    },
+    {
+      "args": [
+        "ddacdaccdba"
+      ],
+      "expected": "acdb"
+    },
+    {
+      "args": [
+        "bbbc"
+      ],
+      "expected": "bc"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Monotonic stack with last occurrences",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Keep the stack increasing where possible; pop a larger top only when it appears again later.",
+      "code": "class Solution:\n    def removeDuplicateLetters(self, s: str) -> str:\n        last = {c: i for i, c in enumerate(s)}\n        stack, seen = [], set()\n        for i, c in enumerate(s):\n            if c in seen:\n                continue\n            while stack and stack[-1] > c and last[stack[-1]] > i:\n                seen.discard(stack.pop())\n            stack.append(c)\n            seen.add(c)\n        return ''.join(stack)\n"
+    },
+    {
+      "name": "Recursive smallest-letter choice",
+      "time": "O(26 * n)",
+      "space": "O(n)",
+      "explanation": "Pick the smallest letter whose suffix still contains every remaining letter; recurse on the rest of the string after removing that letter.",
+      "code": "class Solution:\n    def removeDuplicateLetters(self, s: str) -> str:\n        if not s:\n            return ''\n        letters = set(s)\n        for c in sorted(letters):\n            i = s.index(c)\n            if set(s[i:]) == letters:\n                return c + self.removeDuplicateLetters(s[i + 1:].replace(c, ''))\n        return ''\n"
+    }
+  ]
+}

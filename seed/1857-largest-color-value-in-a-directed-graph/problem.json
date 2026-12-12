@@ -1,0 +1,605 @@
+{
+  "platform": "LeetCode",
+  "number": 1857,
+  "code": "1857",
+  "title": "Largest Color Value in a Directed Graph",
+  "difficulty": "Hard",
+  "tags": [
+    "graph",
+    "topological-sort",
+    "dynamic-programming",
+    "hash-table"
+  ],
+  "url": "https://leetcode.com/problems/largest-color-value-in-a-directed-graph/",
+  "style": "solution",
+  "function": "largestPathValue",
+  "statement": "<p>A directed graph has nodes <code>0</code> to <code>n - 1</code>. <code>colors[i]</code> is a lowercase letter, the colour of node <code>i</code>, and each <code>edges[j] = [a, b]</code> is a directed edge from <code>a</code> to <code>b</code>.</p>\n<p>The <i>colour value</i> of a path is the number of times its most frequent colour occurs on the path. Return the largest colour value over all paths of the graph, or <code>-1</code> if the graph contains a cycle (then paths can be arbitrarily long).</p>\n<p><b>Example 1:</b></p>\n<pre>Input: colors = \"abaca\", edges = [[0,1],[0,2],[2,3],[3,4]]\nOutput: 3\nExplanation: Path 0 -&gt; 2 -&gt; 3 -&gt; 4 has colours a, a, c, a: colour a appears 3 times.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: colors = \"a\", edges = [[0,0]]\nOutput: -1\nExplanation: Node 0 points to itself.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= n &lt;= 10^5\n0 &lt;= edges.length &lt;= 10^5\ncolors has n lowercase letters\n0 &lt;= a, b &lt; n</pre>",
+  "hints": [
+    "First decide whether a cycle exists: Kahn's algorithm that fails to take every node proves one.",
+    "Along a topological order, let count[v][c] be the maximum number of nodes of colour c on any path that ends at v.",
+    "When you pop u, push its counts to each successor v with count[v][c] = max(count[v][c], count[u][c]); add 1 for v's own colour when v is processed. The answer is the largest value anywhere."
+  ],
+  "starter": "class Solution:\n    def largestPathValue(self, colors: str, edges: list[list[int]]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "abaca",
+        [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ]
+        ]
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        "a",
+        [
+          [
+            0,
+            0
+          ]
+        ]
+      ],
+      "expected": -1,
+      "example": true
+    },
+    {
+      "args": [
+        "a",
+        []
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "ab",
+        [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        "aaa",
+        [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "abc",
+        [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "abab",
+        [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "abaaaaa",
+        [
+          [
+            4,
+            0
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            1
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        "baaaab",
+        [
+          [
+            4,
+            1
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            3
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "aa",
+        []
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "abcba",
+        [
+          [
+            4,
+            2
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            2,
+            1
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "c",
+        []
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "ababa",
+        [
+          [
+            2,
+            1
+          ],
+          [
+            0,
+            4
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "aaa",
+        [
+          [
+            2,
+            1
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "aaaaa",
+        [
+          [
+            4,
+            1
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "cbbba",
+        [
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            2,
+            0
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "ababcc",
+        [
+          [
+            2,
+            4
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            4,
+            0
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "aaaaa",
+        [
+          [
+            2,
+            0
+          ],
+          [
+            0,
+            4
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "bacab",
+        [
+          [
+            1,
+            4
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "bba",
+        []
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "baaa",
+        [
+          [
+            2,
+            3
+          ],
+          [
+            2,
+            1
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "b",
+        []
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "bbaaa",
+        [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            4
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "aaaaaca",
+        [
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            3,
+            1
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "abba",
+        [
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            3
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "ac",
+        [
+          [
+            1,
+            0
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "aca",
+        [
+          [
+            0,
+            2
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "aaaa",
+        [
+          [
+            0,
+            2
+          ],
+          [
+            3,
+            1
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "bb",
+        [
+          [
+            0,
+            1
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "aa",
+        [
+          [
+            1,
+            0
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "baaa",
+        [
+          [
+            1,
+            3
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "bb",
+        []
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "aaaaca",
+        [
+          [
+            4,
+            0
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            1,
+            4
+          ]
+        ]
+      ],
+      "expected": -1
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Topological order + colour counts",
+      "time": "O((n + e) * 26)",
+      "space": "O(n * 26)",
+      "explanation": "Process nodes by Kahn's algorithm. Each node holds 26 counters: the best number of nodes of each colour on a path ending there. Updating a node adds one to its own colour, then passes the table on to successors by taking maxima.",
+      "code": "from collections import deque\n\n\nclass Solution:\n    def largestPathValue(self, colors: str, edges: list[list[int]]) -> int:\n        n = len(colors)\n        adj = [[] for _ in range(n)]\n        indeg = [0] * n\n        for a, b in edges:\n            adj[a].append(b)\n            indeg[b] += 1\n        cnt = [[0] * 26 for _ in range(n)]\n        q = deque(v for v in range(n) if indeg[v] == 0)\n        seen = best = 0\n        while q:\n            u = q.popleft()\n            seen += 1\n            cnt[u][ord(colors[u]) - 97] += 1\n            best = max(best, max(cnt[u]))\n            for v in adj[u]:\n                for c in range(26):\n                    if cnt[u][c] > cnt[v][c]:\n                        cnt[v][c] = cnt[u][c]\n                indeg[v] -= 1\n                if indeg[v] == 0:\n                    q.append(v)\n        return best if seen == n else -1\n"
+    },
+    {
+      "name": "DFS with memo per colour",
+      "time": "O((n + e) * 26)",
+      "space": "O(n * 26)",
+      "explanation": "Memoise, for every node, the best path length starting there for each colour. A node that is reached again while still on the DFS stack proves a cycle.",
+      "code": "import sys\n\n\nclass Solution:\n    def largestPathValue(self, colors: str, edges: list[list[int]]) -> int:\n        sys.setrecursionlimit(200000)\n        n = len(colors)\n        adj = [[] for _ in range(n)]\n        for a, b in edges:\n            adj[a].append(b)\n        state = [0] * n\n        down = [None] * n  # down[u][c] = most nodes of colour c on a path starting at u\n\n        def dfs(u):\n            if state[u] == 2:\n                return True\n            if state[u] == 1:\n                return False\n            state[u] = 1\n            best = [0] * 26\n            for v in adj[u]:\n                if not dfs(v):\n                    return False\n                for c in range(26):\n                    best[c] = max(best[c], down[v][c])\n            best[ord(colors[u]) - 97] += 1\n            down[u] = best\n            state[u] = 2\n            return True\n\n        for u in range(n):\n            if not dfs(u):\n                return -1\n        return max(max(d) for d in down)\n"
+    }
+  ]
+}

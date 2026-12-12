@@ -1,0 +1,486 @@
+{
+  "platform": "LeetCode",
+  "number": 975,
+  "code": "975",
+  "title": "Odd Even Jump",
+  "difficulty": "Hard",
+  "tags": [
+    "dynamic-programming",
+    "monotonic-stack",
+    "sorting"
+  ],
+  "url": "https://leetcode.com/problems/odd-even-jump/",
+  "style": "solution",
+  "function": "oddEvenJumps",
+  "statement": "<p>From index <code>i</code> you make a series of jumps to larger indices. The 1st, 3rd, 5th, ... jumps are <i>odd</i> jumps and the 2nd, 4th, ... are <i>even</i> jumps.</p>\n<p>An odd jump goes to the index <code>j &gt; i</code> with <code>arr[j] &gt;= arr[i]</code> and the <b>smallest</b> such <code>arr[j]</code>; among equal values the smallest <code>j</code>. An even jump goes to the index <code>j &gt; i</code> with <code>arr[j] &lt;= arr[i]</code> and the <b>largest</b> such <code>arr[j]</code>; among equal values the smallest <code>j</code>. If no valid index exists, you cannot jump.</p>\n<p>A starting index is <i>good</i> if repeated jumps (starting with an odd jump) can reach the last index. Return the number of good starting indices.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: arr = [10,13,12,14,15]\nOutput: 2\nExplanation: From index 3 and 4 (the last) the end is reachable; from 0, 1 and 2 the chain gets stuck.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: arr = [2,3,1,1,4]\nOutput: 3</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: arr = [5,1,3,4,2]\nOutput: 3</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= arr.length &lt;= 2 * 10^4\n0 &lt;= arr[i] &lt; 10^5</pre>",
+  "hints": [
+    "For each index precompute two things: where an odd jump lands and where an even jump lands.",
+    "Process indices from right to left with two booleans per index: higher[i] (can reach the end when the next jump is odd) and lower[i] (when the next jump is even). higher[i] = lower[odd_next[i]] and lower[i] = higher[even_next[i]].",
+    "Compute the landing spots in O(n log n): sort the indices by (value, index) and use a monotonic stack to assign each index the next larger index in that order. Do the same with values descending for even jumps."
+  ],
+  "starter": "class Solution:\n    def oddEvenJumps(self, arr: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          10,
+          13,
+          12,
+          14,
+          15
+        ]
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          1,
+          1,
+          4
+        ]
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          5,
+          1,
+          3,
+          4,
+          2
+        ]
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          2,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          3,
+          3,
+          3
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          0,
+          0
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          4
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          0,
+          3,
+          2,
+          9,
+          5,
+          1,
+          4,
+          1,
+          7,
+          4
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          3,
+          4
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          0
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          0,
+          4,
+          3,
+          4,
+          1,
+          6,
+          3
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          5,
+          7,
+          3
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          1,
+          4,
+          1,
+          0,
+          9,
+          9,
+          1
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          0,
+          2,
+          8,
+          3,
+          0,
+          4,
+          0
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          0,
+          4,
+          9
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          3,
+          5,
+          4,
+          8,
+          2,
+          0,
+          7
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          7,
+          1,
+          6,
+          8
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          3,
+          0,
+          0,
+          1,
+          2,
+          4,
+          3,
+          2
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          6
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          0,
+          8,
+          3,
+          9,
+          4,
+          2
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          0,
+          2,
+          3,
+          4,
+          3,
+          9,
+          3
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          5
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          9,
+          3,
+          0,
+          1,
+          3,
+          5,
+          7,
+          2,
+          7
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          2,
+          7,
+          1,
+          2,
+          9,
+          3
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          6,
+          0,
+          3,
+          5,
+          4
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          0,
+          6,
+          4,
+          1,
+          2,
+          3,
+          0,
+          1,
+          9,
+          3
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          7,
+          3,
+          4,
+          4,
+          0,
+          6,
+          6
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          2
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          3,
+          4,
+          2,
+          3,
+          8,
+          1,
+          6,
+          1,
+          9
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          0,
+          2,
+          1,
+          4
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          5,
+          7
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          7,
+          1,
+          1
+        ]
+      ],
+      "expected": 4
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Sorted order + monotonic stack",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Find every index's odd and even landing spot by sweeping the indices in sorted order with a stack, then fill two boolean arrays from right to left.",
+      "code": "class Solution:\n    def oddEvenJumps(self, arr: list[int]) -> int:\n        n = len(arr)\n\n        def landing(order):\n            res = [None] * n\n            stack = []\n            for i in order:\n                while stack and stack[-1] < i:\n                    res[stack.pop()] = i\n                stack.append(i)\n            return res\n\n        odd = landing(sorted(range(n), key=lambda i: (arr[i], i)))\n        even = landing(sorted(range(n), key=lambda i: (-arr[i], i)))\n        higher = [False] * n\n        lower = [False] * n\n        higher[-1] = lower[-1] = True\n        for i in range(n - 2, -1, -1):\n            if odd[i] is not None:\n                higher[i] = lower[odd[i]]\n            if even[i] is not None:\n                lower[i] = higher[even[i]]\n        return sum(higher)\n"
+    },
+    {
+      "name": "Quadratic landing search",
+      "time": "O(n^2)",
+      "space": "O(n)",
+      "explanation": "Find each landing spot by scanning the later indices directly, then use the same right-to-left DP.",
+      "code": "class Solution:\n    def oddEvenJumps(self, arr: list[int]) -> int:\n        n = len(arr)\n        higher = [False] * n\n        lower = [False] * n\n        higher[-1] = lower[-1] = True\n        for i in range(n - 2, -1, -1):\n            up = down = None\n            for j in range(i + 1, n):\n                if arr[j] >= arr[i] and (up is None or arr[j] < arr[up]):\n                    up = j\n                if arr[j] <= arr[i] and (down is None or arr[j] > arr[down]):\n                    down = j\n            if up is not None:\n                higher[i] = lower[up]\n            if down is not None:\n                lower[i] = higher[down]\n        return sum(higher)\n"
+    }
+  ]
+}

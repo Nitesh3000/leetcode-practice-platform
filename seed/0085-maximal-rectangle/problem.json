@@ -1,0 +1,814 @@
+{
+  "platform": "LeetCode",
+  "number": 85,
+  "code": "85",
+  "title": "Maximal Rectangle",
+  "difficulty": "Hard",
+  "tags": [
+    "dynamic-programming",
+    "stack",
+    "matrix",
+    "monotonic-stack"
+  ],
+  "url": "https://leetcode.com/problems/maximal-rectangle/",
+  "style": "solution",
+  "function": "maximalRectangle",
+  "statement": "<p><code>matrix</code> is a grid of the characters <code>'0'</code> and <code>'1'</code>. Find the largest axis-aligned rectangle that contains only <code>'1'</code> cells and return its area (the number of cells).</p>\n<p><b>Example 1:</b></p>\n<pre>Input: matrix = [[\"1\",\"0\",\"1\",\"0\",\"0\"],[\"1\",\"0\",\"1\",\"1\",\"1\"],[\"1\",\"1\",\"1\",\"1\",\"1\"],[\"1\",\"0\",\"0\",\"1\",\"0\"]]\nOutput: 6</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: matrix = [[\"0\"]]\nOutput: 0</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: matrix = [[\"1\"]]\nOutput: 1</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= rows, columns &lt;= 200\nmatrix[i][j] is '0' or '1'</pre>",
+  "hints": [
+    "Fix the bottom row of the rectangle. Above each column count how many consecutive 1s end at that row: a histogram of heights.",
+    "The best rectangle with that bottom row is the largest rectangle in that histogram, a classic stack problem.",
+    "Update the heights row by row (height + 1 on a '1', reset to 0 on a '0') and take the best over all rows."
+  ],
+  "starter": "class Solution:\n    def maximalRectangle(self, matrix: list[list[str]]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          [
+            "1",
+            "0",
+            "1",
+            "0",
+            "0"
+          ],
+          [
+            "1",
+            "0",
+            "1",
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1",
+            "1",
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "0",
+            "0",
+            "1",
+            "0"
+          ]
+        ]
+      ],
+      "expected": 6,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            "0"
+          ]
+        ]
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            "1"
+          ]
+        ]
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          [
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1"
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            "1",
+            "1",
+            "1",
+            "1"
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            "1"
+          ],
+          [
+            "1"
+          ],
+          [
+            "0"
+          ],
+          [
+            "1"
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            "1",
+            "0"
+          ],
+          [
+            "0",
+            "1"
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            "0",
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1",
+            "0"
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            "1",
+            "1",
+            "1",
+            "0",
+            "0"
+          ],
+          [
+            "1",
+            "0",
+            "1",
+            "0",
+            "0"
+          ],
+          [
+            "1",
+            "1",
+            "0",
+            "0",
+            "0"
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            "1",
+            "0"
+          ],
+          [
+            "1",
+            "1"
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            "0",
+            "0",
+            "0",
+            "1",
+            "1"
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            "0",
+            "0",
+            "0",
+            "1",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "1",
+            "0",
+            "1"
+          ],
+          [
+            "1",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "0",
+            "1",
+            "0"
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            "0",
+            "0",
+            "1",
+            "1"
+          ],
+          [
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "1",
+            "0",
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "0",
+            "1",
+            "1"
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            "1",
+            "1",
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "0",
+            "0",
+            "1"
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            "1",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ],
+          [
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            "0",
+            "1",
+            "1",
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1",
+            "1",
+            "1",
+            "1"
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            "1",
+            "1",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "0"
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            "1",
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1",
+            "1"
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            "1",
+            "1",
+            "0",
+            "1"
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            "1",
+            "0",
+            "0",
+            "1"
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            "1",
+            "1",
+            "1",
+            "0"
+          ],
+          [
+            "1",
+            "0",
+            "1",
+            "0"
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1"
+          ]
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          [
+            "1",
+            "1",
+            "1",
+            "0",
+            "1"
+          ],
+          [
+            "1",
+            "1",
+            "1",
+            "1",
+            "0"
+          ]
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          [
+            "1",
+            "1",
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1",
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "0",
+            "1",
+            "0"
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            "1",
+            "0"
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          [
+            "1",
+            "1",
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1",
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1",
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1",
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1",
+            "1",
+            "1"
+          ]
+        ]
+      ],
+      "expected": 20
+    },
+    {
+      "args": [
+        [
+          [
+            "0",
+            "1",
+            "1",
+            "0",
+            "1"
+          ],
+          [
+            "1",
+            "0",
+            "0",
+            "0",
+            "1"
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            "1"
+          ],
+          [
+            "1"
+          ],
+          [
+            "0"
+          ],
+          [
+            "1"
+          ],
+          [
+            "1"
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            "1",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ],
+          [
+            "1",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ],
+          [
+            "1",
+            "1"
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            "1",
+            "1",
+            "1",
+            "1",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "0",
+            "1",
+            "1"
+          ],
+          [
+            "0",
+            "1",
+            "0",
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1",
+            "0",
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1",
+            "1",
+            "0",
+            "1"
+          ]
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          [
+            "1",
+            "1",
+            "1",
+            "0"
+          ]
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          [
+            "0",
+            "1",
+            "1",
+            "0",
+            "1"
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            "0",
+            "1",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "1",
+            "1",
+            "0"
+          ],
+          [
+            "0",
+            "1",
+            "1",
+            "0"
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          [
+            "0",
+            "1",
+            "1",
+            "1",
+            "1"
+          ],
+          [
+            "0",
+            "1",
+            "1",
+            "1",
+            "1"
+          ],
+          [
+            "0",
+            "1",
+            "0",
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "0",
+            "1",
+            "1",
+            "1"
+          ]
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          [
+            "1",
+            "0",
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1",
+            "0",
+            "1"
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          [
+            "0",
+            "0"
+          ]
+        ]
+      ],
+      "expected": 0
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Histogram + monotonic stack per row",
+      "time": "O(rc)",
+      "space": "O(c)",
+      "explanation": "Maintain column heights of consecutive ones and, for each row, find the largest rectangle in the histogram with an increasing stack.",
+      "code": "class Solution:\n    def maximalRectangle(self, matrix: list[list[str]]) -> int:\n        c = len(matrix[0])\n        heights = [0] * (c + 1)\n        best = 0\n        for row in matrix:\n            for j in range(c):\n                heights[j] = heights[j] + 1 if row[j] == '1' else 0\n            stack = [-1]\n            for j in range(c + 1):\n                while stack[-1] != -1 and heights[stack[-1]] >= heights[j]:\n                    h = heights[stack.pop()]\n                    best = max(best, h * (j - stack[-1] - 1))\n                stack.append(j)\n        return best\n"
+    },
+    {
+      "name": "Height/left/right DP",
+      "time": "O(rc)",
+      "space": "O(c)",
+      "explanation": "For each cell keep the height of its column of ones and the furthest left and right edges (at that height) it can extend to; the area is height * (right - left).",
+      "code": "class Solution:\n    def maximalRectangle(self, matrix: list[list[str]]) -> int:\n        c = len(matrix[0])\n        height = [0] * c\n        left = [0] * c\n        right = [c] * c\n        best = 0\n        for row in matrix:\n            cur_left, cur_right = 0, c\n            for j in range(c):\n                height[j] = height[j] + 1 if row[j] == '1' else 0\n            for j in range(c):\n                if row[j] == '1':\n                    left[j] = max(left[j], cur_left)\n                else:\n                    left[j] = 0\n                    cur_left = j + 1\n            for j in range(c - 1, -1, -1):\n                if row[j] == '1':\n                    right[j] = min(right[j], cur_right)\n                else:\n                    right[j] = c\n                    cur_right = j\n            for j in range(c):\n                best = max(best, height[j] * (right[j] - left[j]))\n        return best\n"
+    }
+  ]
+}

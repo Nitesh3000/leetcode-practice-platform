@@ -1,0 +1,672 @@
+{
+  "platform": "LeetCode",
+  "number": 1052,
+  "code": "1052",
+  "title": "Grumpy Bookstore Owner",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "sliding-window"
+  ],
+  "url": "https://leetcode.com/problems/grumpy-bookstore-owner/",
+  "style": "solution",
+  "function": "maxSatisfied",
+  "statement": "<p>A bookstore is open for <code>n</code> minutes. During minute <code>i</code>, <code>customers[i]</code> customers walk in. The owner is grumpy during minute <code>i</code> when <code>grumpy[i] == 1</code>, and customers who arrive in a grumpy minute leave unsatisfied; in the other minutes they are satisfied.</p>\n<p>The owner has a secret technique that keeps them calm for <b>one</b> block of <code>minutes</code> consecutive minutes (used once). Return the maximum number of satisfied customers over the whole day.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: customers = [1,0,1,2,1,1,7,5], grumpy = [0,1,0,1,0,1,0,1], minutes = 3\nOutput: 16</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= minutes &lt;= n &lt;= 2 * 10^4\n0 &lt;= customers[i] &lt;= 1000\ngrumpy[i] is 0 or 1</pre>",
+  "hints": [
+    "Customers in calm minutes are satisfied no matter what; sum them first.",
+    "The technique adds the customers of grumpy minutes inside its window.",
+    "Slide a window of length minutes and keep the largest sum of customers[j] over grumpy minutes."
+  ],
+  "starter": "class Solution:\n    def maxSatisfied(self, customers: list[int], grumpy: list[int], minutes: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          0,
+          1,
+          2,
+          1,
+          1,
+          7,
+          5
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        3
+      ],
+      "expected": 16,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          5
+        ],
+        [
+          1
+        ],
+        1
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          5
+        ],
+        [
+          0
+        ],
+        1
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          3,
+          4
+        ],
+        [
+          1,
+          1
+        ],
+        2
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          3,
+          4
+        ],
+        [
+          0,
+          0
+        ],
+        1
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        2
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          6,
+          0,
+          8,
+          0
+        ],
+        [
+          1,
+          0,
+          1,
+          0
+        ],
+        4
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          4,
+          6,
+          5
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        1
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          2,
+          8,
+          1,
+          8,
+          0,
+          1,
+          6,
+          8,
+          7
+        ],
+        [
+          1,
+          1,
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1
+        ],
+        2
+      ],
+      "expected": 25
+    },
+    {
+      "args": [
+        [
+          9,
+          1,
+          0,
+          7,
+          2,
+          2,
+          1
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        4
+      ],
+      "expected": 22
+    },
+    {
+      "args": [
+        [
+          1,
+          4,
+          6
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        1
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        [
+          9
+        ],
+        [
+          0
+        ],
+        1
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          1,
+          7,
+          5
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        2
+      ],
+      "expected": 13
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        [
+          0
+        ],
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          8,
+          5,
+          1,
+          2,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        4
+      ],
+      "expected": 17
+    },
+    {
+      "args": [
+        [
+          6,
+          7,
+          2,
+          7,
+          7
+        ],
+        [
+          0,
+          0,
+          1,
+          1,
+          0
+        ],
+        3
+      ],
+      "expected": 29
+    },
+    {
+      "args": [
+        [
+          0,
+          5,
+          1,
+          9,
+          9,
+          7,
+          7
+        ],
+        [
+          0,
+          1,
+          1,
+          1,
+          0,
+          1,
+          0
+        ],
+        2
+      ],
+      "expected": 26
+    },
+    {
+      "args": [
+        [
+          1,
+          5,
+          1,
+          9,
+          6,
+          2,
+          1,
+          6,
+          8,
+          1
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1,
+          0,
+          0
+        ],
+        6
+      ],
+      "expected": 35
+    },
+    {
+      "args": [
+        [
+          5,
+          5,
+          4,
+          3,
+          9,
+          7,
+          9,
+          4,
+          1,
+          4
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1
+        ],
+        1
+      ],
+      "expected": 35
+    },
+    {
+      "args": [
+        [
+          3,
+          4,
+          4,
+          5,
+          0,
+          8
+        ],
+        [
+          1,
+          1,
+          0,
+          0,
+          1,
+          0
+        ],
+        6
+      ],
+      "expected": 24
+    },
+    {
+      "args": [
+        [
+          9,
+          3,
+          7,
+          6,
+          4,
+          4
+        ],
+        [
+          1,
+          0,
+          1,
+          0,
+          1,
+          1
+        ],
+        1
+      ],
+      "expected": 18
+    },
+    {
+      "args": [
+        [
+          0,
+          5,
+          9,
+          7,
+          2,
+          7,
+          1,
+          1,
+          3,
+          4
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          0
+        ],
+        8
+      ],
+      "expected": 39
+    },
+    {
+      "args": [
+        [
+          6,
+          6
+        ],
+        [
+          0,
+          1
+        ],
+        2
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          8,
+          8
+        ],
+        [
+          1,
+          0
+        ],
+        2
+      ],
+      "expected": 16
+    },
+    {
+      "args": [
+        [
+          7,
+          9
+        ],
+        [
+          0,
+          0
+        ],
+        2
+      ],
+      "expected": 16
+    },
+    {
+      "args": [
+        [
+          2,
+          0,
+          8,
+          5,
+          1,
+          0
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          0
+        ],
+        4
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          4,
+          6,
+          6,
+          4
+        ],
+        [
+          1,
+          1,
+          0,
+          0
+        ],
+        2
+      ],
+      "expected": 20
+    },
+    {
+      "args": [
+        [
+          4,
+          3,
+          0,
+          9,
+          0,
+          5,
+          7,
+          0,
+          2,
+          3
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          1,
+          0
+        ],
+        6
+      ],
+      "expected": 31
+    },
+    {
+      "args": [
+        [
+          9,
+          9,
+          8,
+          4,
+          4,
+          3
+        ],
+        [
+          0,
+          1,
+          1,
+          0,
+          1,
+          0
+        ],
+        3
+      ],
+      "expected": 33
+    },
+    {
+      "args": [
+        [
+          8,
+          3,
+          8,
+          9,
+          3,
+          5,
+          6,
+          4
+        ],
+        [
+          1,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        6
+      ],
+      "expected": 46
+    },
+    {
+      "args": [
+        [
+          4,
+          4,
+          5,
+          6,
+          7,
+          8,
+          0,
+          7
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1
+        ],
+        3
+      ],
+      "expected": 26
+    },
+    {
+      "args": [
+        [
+          3
+        ],
+        [
+          0
+        ],
+        1
+      ],
+      "expected": 3
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Sliding window of extra customers",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Base = satisfied without help; the window adds grumpy-minute customers, updated incrementally.",
+      "code": "class Solution:\n    def maxSatisfied(self, customers: list[int], grumpy: list[int], minutes: int) -> int:\n        base = sum(c for c, g in zip(customers, grumpy) if not g)\n        extra = best = 0\n        for i, (c, g) in enumerate(zip(customers, grumpy)):\n            if g:\n                extra += c\n            if i >= minutes and grumpy[i - minutes]:\n                extra -= customers[i - minutes]\n            best = max(best, extra)\n        return base + best\n"
+    },
+    {
+      "name": "Prefix sums",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Prefix sums of lost customers let you read any window sum in O(1).",
+      "code": "class Solution:\n    def maxSatisfied(self, customers: list[int], grumpy: list[int], minutes: int) -> int:\n        n = len(customers)\n        lost = [0]\n        for c, g in zip(customers, grumpy):\n            lost.append(lost[-1] + (c if g else 0))\n        best = max(lost[i + minutes] - lost[i] for i in range(n - minutes + 1))\n        return sum(customers) - lost[n] + best\n"
+    }
+  ]
+}

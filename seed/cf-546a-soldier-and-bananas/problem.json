@@ -1,0 +1,135 @@
+{
+  "platform": "Codeforces",
+  "code": "546A",
+  "title": "Soldier and Bananas",
+  "difficulty": "Easy",
+  "tags": [
+    "implementation",
+    "math",
+    "brute-force"
+  ],
+  "url": "https://codeforces.com/problemset/problem/546/A",
+  "style": "stdin",
+  "statement": "<p>A soldier wants to buy <code>w</code> bananas in a shop. The first banana costs <code>k</code> dollars, the second costs <code>2k</code>, the third <code>3k</code>, and so on: the <code>i</code>-th banana costs <code>i * k</code> dollars.</p>\n<p>The soldier has <code>n</code> dollars. Print how many dollars he has to borrow from a friend to buy all <code>w</code> bananas (print <code>0</code> if he has enough).</p>\n<p><b>Example 1:</b></p>\n<pre>Input:\n3 17 4\nOutput:\n13\nExplanation: The bananas cost 3 + 6 + 9 + 12 = 30 and he has 17.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= k, w &lt;= 1000\n0 &lt;= n &lt;= 10^9</pre>",
+  "hints": [
+    "Compute the total price with a loop over i = 1..w.",
+    "The sum 1 + 2 + ... + w equals w * (w + 1) / 2.",
+    "Borrow max(0, total - n)."
+  ],
+  "starter": "k, n, w = map(int, input().split())\n# print the amount to borrow\n",
+  "tests": [
+    {
+      "input": "3 17 4\n",
+      "expected": "13\n",
+      "example": true
+    },
+    {
+      "input": "1 0 1\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "1 100 1\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "5 30 3\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "5 90 3\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "6 1 9\n",
+      "expected": "269\n"
+    },
+    {
+      "input": "5 35 7\n",
+      "expected": "105\n"
+    },
+    {
+      "input": "1 32 7\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "3 39 6\n",
+      "expected": "24\n"
+    },
+    {
+      "input": "4 31 9\n",
+      "expected": "149\n"
+    },
+    {
+      "input": "4 5 9\n",
+      "expected": "175\n"
+    },
+    {
+      "input": "2 35 5\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "2 7 4\n",
+      "expected": "13\n"
+    },
+    {
+      "input": "4 23 3\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "5 9 9\n",
+      "expected": "216\n"
+    },
+    {
+      "input": "2 23 2\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "5 37 2\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "6 17 1\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "2 10 8\n",
+      "expected": "62\n"
+    },
+    {
+      "input": "2 7 3\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "4 56 5\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "2 44 8\n",
+      "expected": "28\n"
+    },
+    {
+      "input": "6 26 7\n",
+      "expected": "142\n"
+    },
+    {
+      "input": "3 42 7\n",
+      "expected": "42\n"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Loop over the bananas",
+      "time": "O(w)",
+      "space": "O(1)",
+      "explanation": "Add up i * k for every banana and subtract the money he has.",
+      "code": "k, n, w = map(int, input().split())\ntotal = sum(i * k for i in range(1, w + 1))\nprint(max(0, total - n))\n"
+    },
+    {
+      "name": "Triangular number formula",
+      "time": "O(1)",
+      "space": "O(1)",
+      "explanation": "The price is k * w * (w + 1) / 2.",
+      "code": "k, n, w = map(int, input().split())\nprint(max(0, k * w * (w + 1) // 2 - n))\n"
+    }
+  ]
+}

@@ -1,0 +1,266 @@
+{
+  "platform": "LeetCode",
+  "number": 28,
+  "code": "28",
+  "title": "Find the Index of the First Occurrence in a String",
+  "difficulty": "Easy",
+  "tags": [
+    "string",
+    "two-pointers",
+    "string-matching"
+  ],
+  "url": "https://leetcode.com/problems/find-the-index-of-the-first-occurrence-in-a-string/",
+  "style": "solution",
+  "function": "strStr",
+  "statement": "<p>Given two strings <code>haystack</code> and <code>needle</code>, return the smallest index at which <code>needle</code> occurs inside <code>haystack</code> as a contiguous substring, or <code>-1</code> if it never occurs.</p>\n<p>Try to solve it without a ready-made search method, for example with the Knuth-Morris-Pratt idea.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: haystack = \"sadbutsad\", needle = \"sad\"\nOutput: 0\nExplanation: The first match starts at index 0.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: haystack = \"leetcode\", needle = \"leeto\"\nOutput: -1</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= haystack.length, needle.length &lt;= 10^4\nBoth strings consist of lowercase English letters</pre>",
+  "hints": [
+    "The simplest method compares needle with every window of haystack.",
+    "That can take O(n * m). To do better, avoid re-reading characters after a mismatch.",
+    "KMP precomputes for each prefix of needle the length of its longest proper prefix that is also a suffix; on a mismatch you jump back by that amount."
+  ],
+  "starter": "class Solution:\n    def strStr(self, haystack: str, needle: str) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "sadbutsad",
+        "sad"
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        "leetcode",
+        "leeto"
+      ],
+      "expected": -1,
+      "example": true
+    },
+    {
+      "args": [
+        "a",
+        "a"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "a",
+        "b"
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        "abc",
+        "abcd"
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        "aaaaa",
+        "aab"
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        "mississippi",
+        "issip"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "abab",
+        "ab"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "aabbaaaabababa",
+        "bbaa"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "bbab",
+        "a"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "bababb",
+        "b"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "ababbbabbb",
+        "abb"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "babbbaaaa",
+        "a"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "bbbab",
+        "bba"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "bbbbabbaaaaab",
+        "ba"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "bababbaaba",
+        "bbbb"
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        "baabaaaabaaaa",
+        "b"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "bbbaba",
+        "baab"
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        "abbababb",
+        "abb"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "bbb",
+        "b"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "babbbba",
+        "ba"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "baaba",
+        "b"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "ababaabbbaaab",
+        "abaa"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "aabbb",
+        "aa"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "ababbaabbaaab",
+        "baba"
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        "b",
+        "b"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "bababababbba",
+        "a"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "ababb",
+        "bb"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "babbbabab",
+        "a"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "bbabaabbbbabbb",
+        "bbb"
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "a",
+        "bba"
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        "bababaabbbbba",
+        "a"
+      ],
+      "expected": 1
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Knuth-Morris-Pratt",
+      "time": "O(n + m)",
+      "space": "O(m)",
+      "explanation": "Build the failure table of the needle, then scan the haystack once, never moving backwards in it.",
+      "code": "class Solution:\n    def strStr(self, haystack: str, needle: str) -> int:\n        m = len(needle)\n        fail = [0] * m\n        k = 0\n        for i in range(1, m):\n            while k and needle[i] != needle[k]:\n                k = fail[k - 1]\n            if needle[i] == needle[k]:\n                k += 1\n            fail[i] = k\n        k = 0\n        for i, ch in enumerate(haystack):\n            while k and ch != needle[k]:\n                k = fail[k - 1]\n            if ch == needle[k]:\n                k += 1\n            if k == m:\n                return i - m + 1\n        return -1\n"
+    },
+    {
+      "name": "Compare every window",
+      "time": "O(n * m)",
+      "space": "O(1)",
+      "explanation": "Slide a window of the needle's length over the haystack and compare slices.",
+      "code": "class Solution:\n    def strStr(self, haystack: str, needle: str) -> int:\n        m = len(needle)\n        for i in range(len(haystack) - m + 1):\n            if haystack[i:i + m] == needle:\n                return i\n        return -1\n"
+    }
+  ]
+}

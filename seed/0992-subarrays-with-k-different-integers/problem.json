@@ -1,0 +1,517 @@
+{
+  "platform": "LeetCode",
+  "number": 992,
+  "code": "992",
+  "title": "Subarrays with K Different Integers",
+  "difficulty": "Hard",
+  "tags": [
+    "array",
+    "sliding-window",
+    "counting"
+  ],
+  "url": "https://leetcode.com/problems/subarrays-with-k-different-integers/",
+  "style": "solution",
+  "function": "subarraysWithKDistinct",
+  "statement": "<p>Count the contiguous subarrays of <code>nums</code> that contain <b>exactly</b> <code>k</code> distinct values.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [1,2,1,2,3], k = 2\nOutput: 7</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [1,2,1,3,4], k = 3\nOutput: 3</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 2 * 10^4\n1 &lt;= nums[i], k &lt;= nums.length</pre>",
+  "hints": [
+    "'Exactly k' is hard for a sliding window directly, because the window condition is not monotone.",
+    "'At most k distinct' is monotone: shrinking a window can only reduce the number of distinct values.",
+    "Answer = atMost(k) - atMost(k - 1), where atMost counts windows with a two-pointer technique."
+  ],
+  "starter": "class Solution:\n    def subarraysWithKDistinct(self, nums: list[int], k: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          2,
+          1,
+          2,
+          3
+        ],
+        2
+      ],
+      "expected": 7,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          1,
+          3,
+          4
+        ],
+        3
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1
+        ],
+        1
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        4
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        3
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        2
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          2,
+          1,
+          2
+        ],
+        2
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          1,
+          3,
+          2,
+          4,
+          1
+        ],
+        1
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          4,
+          4,
+          4,
+          2,
+          2
+        ],
+        4
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          4,
+          2,
+          1,
+          1
+        ],
+        4
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1,
+          4,
+          4,
+          1,
+          4,
+          2,
+          1,
+          2,
+          2
+        ],
+        4
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          2
+        ],
+        1
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ],
+        2
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          4,
+          1,
+          1,
+          4
+        ],
+        2
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          2,
+          2
+        ],
+        2
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          3,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          3
+        ],
+        1
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          4,
+          1,
+          2,
+          4
+        ],
+        1
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          1,
+          1
+        ],
+        1
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          1
+        ],
+        3
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          1
+        ],
+        1
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          4,
+          3,
+          4,
+          4,
+          4
+        ],
+        4
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          3,
+          2
+        ],
+        1
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          1,
+          3,
+          1,
+          4
+        ],
+        3
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          2,
+          4,
+          4,
+          4
+        ],
+        4
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          4,
+          1,
+          2,
+          2,
+          4
+        ],
+        2
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          2,
+          3,
+          3,
+          3,
+          2,
+          3
+        ],
+        2
+      ],
+      "expected": 19
+    },
+    {
+      "args": [
+        [
+          3,
+          3,
+          1,
+          1,
+          4,
+          3,
+          4,
+          4
+        ],
+        3
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          1,
+          4,
+          3,
+          4,
+          3,
+          1,
+          1,
+          3,
+          4,
+          4
+        ],
+        2
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          4,
+          4,
+          2,
+          1,
+          2,
+          3,
+          3,
+          2
+        ],
+        2
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          1,
+          4,
+          2,
+          1,
+          4
+        ],
+        2
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          4,
+          2,
+          4,
+          1,
+          3,
+          2
+        ],
+        4
+      ],
+      "expected": 13
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          1
+        ],
+        2
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          4,
+          3,
+          2,
+          4,
+          4
+        ],
+        3
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          3,
+          4,
+          3,
+          3,
+          1,
+          1,
+          4
+        ],
+        3
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          1,
+          4,
+          3,
+          4,
+          4,
+          3,
+          3,
+          4
+        ],
+        3
+      ],
+      "expected": 6
+    }
+  ],
+  "solutions": [
+    {
+      "name": "At most k minus at most k - 1",
+      "time": "O(n)",
+      "space": "O(k)",
+      "explanation": "A window-counting helper adds right - left + 1 valid subarrays per right end.",
+      "code": "from collections import defaultdict\n\n\nclass Solution:\n    def subarraysWithKDistinct(self, nums: list[int], k: int) -> int:\n        def at_most(m):\n            if m == 0:\n                return 0\n            cnt = defaultdict(int)\n            left = total = 0\n            for right, x in enumerate(nums):\n                cnt[x] += 1\n                while len(cnt) > m:\n                    cnt[nums[left]] -= 1\n                    if cnt[nums[left]] == 0:\n                        del cnt[nums[left]]\n                    left += 1\n                total += right - left + 1\n            return total\n        return at_most(k) - at_most(k - 1)\n"
+    },
+    {
+      "name": "Two left boundaries in one pass",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "For each right end keep the leftmost start where the window has k distinct and the leftmost start where it has k - 1 distinct; their difference is the number of valid starts.",
+      "code": "class Solution:\n    def subarraysWithKDistinct(self, nums: list[int], k: int) -> int:\n        n = len(nums)\n        c1, c2 = {}, {}\n        l1 = l2 = 0\n        ans = 0\n        for r, x in enumerate(nums):\n            c1[x] = c1.get(x, 0) + 1\n            c2[x] = c2.get(x, 0) + 1\n            while len(c1) > k:\n                y = nums[l1]\n                c1[y] -= 1\n                if not c1[y]:\n                    del c1[y]\n                l1 += 1\n            while len(c2) > k - 1:\n                y = nums[l2]\n                c2[y] -= 1\n                if not c2[y]:\n                    del c2[y]\n                l2 += 1\n            ans += l2 - l1\n        return ans\n"
+    }
+  ]
+}

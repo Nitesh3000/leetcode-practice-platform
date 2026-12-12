@@ -1,0 +1,470 @@
+{
+  "platform": "LeetCode",
+  "number": 137,
+  "code": "137",
+  "title": "Single Number II",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "bit-manipulation"
+  ],
+  "url": "https://leetcode.com/problems/single-number-ii/",
+  "style": "solution",
+  "function": "singleNumber",
+  "statement": "<p>In an integer array every value appears exactly <b>three times</b> except one value that appears <b>once</b>. Return the value that appears once.</p>\n<p>A solution with linear time and constant extra space is expected.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [2,2,3,2]\nOutput: 3</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [0,1,0,1,0,1,99]\nOutput: 99</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 3 * 10^4\n-2^31 &lt;= nums[i] &lt;= 2^31 - 1\nExactly one element appears once, all others appear three times</pre>",
+  "hints": [
+    "Count, for each bit position, how many numbers have that bit set. Bits of the triplets contribute multiples of 3.",
+    "The bit counts modulo 3 are exactly the bits of the single number.",
+    "Negative numbers: use 32-bit arithmetic and convert back at the end, or track two accumulators (ones, twos) that implement a base-3 counter."
+  ],
+  "starter": "class Solution:\n    def singleNumber(self, nums: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          2,
+          2,
+          3,
+          2
+        ]
+      ],
+      "expected": 3,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1,
+          99
+        ]
+      ],
+      "expected": 99,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          7
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          -1,
+          -1,
+          -1,
+          5
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          -3,
+          4,
+          4,
+          4
+        ]
+      ],
+      "expected": -3
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          -9
+        ]
+      ],
+      "expected": -9
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          0,
+          6
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          15,
+          -20,
+          -14,
+          -20,
+          -14,
+          -14,
+          -20
+        ]
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          -10,
+          -10,
+          -2,
+          -2,
+          -9,
+          -2,
+          -10
+        ]
+      ],
+      "expected": -9
+    },
+    {
+      "args": [
+        [
+          37
+        ]
+      ],
+      "expected": 37
+    },
+    {
+      "args": [
+        [
+          18,
+          21,
+          18,
+          18
+        ]
+      ],
+      "expected": 21
+    },
+    {
+      "args": [
+        [
+          -2,
+          -19,
+          39,
+          -19,
+          -19,
+          39,
+          1,
+          1,
+          39,
+          1
+        ]
+      ],
+      "expected": -2
+    },
+    {
+      "args": [
+        [
+          3
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          -7,
+          -7,
+          10,
+          10,
+          -7,
+          38,
+          10
+        ]
+      ],
+      "expected": 38
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          0,
+          3
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          26,
+          -18,
+          24,
+          26,
+          0,
+          0,
+          26,
+          -18,
+          0,
+          -18
+        ]
+      ],
+      "expected": 24
+    },
+    {
+      "args": [
+        [
+          17,
+          17,
+          14,
+          17,
+          30,
+          14,
+          7,
+          7,
+          7,
+          14
+        ]
+      ],
+      "expected": 30
+    },
+    {
+      "args": [
+        [
+          -12,
+          -12,
+          -12,
+          39
+        ]
+      ],
+      "expected": 39
+    },
+    {
+      "args": [
+        [
+          24,
+          25,
+          25,
+          14,
+          14,
+          14,
+          25
+        ]
+      ],
+      "expected": 24
+    },
+    {
+      "args": [
+        [
+          9,
+          9,
+          1,
+          1,
+          1,
+          36,
+          9
+        ]
+      ],
+      "expected": 36
+    },
+    {
+      "args": [
+        [
+          -7,
+          2,
+          17,
+          -15,
+          17,
+          2,
+          -15,
+          17,
+          2,
+          -15
+        ]
+      ],
+      "expected": -7
+    },
+    {
+      "args": [
+        [
+          37,
+          1,
+          5,
+          5,
+          5,
+          37,
+          1,
+          1,
+          37,
+          0
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          6,
+          38,
+          38,
+          23,
+          23,
+          38,
+          23
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          -12,
+          -10,
+          -12,
+          -12
+        ]
+      ],
+      "expected": -10
+    },
+    {
+      "args": [
+        [
+          -4,
+          -9,
+          29,
+          29,
+          -9,
+          -4,
+          29,
+          11,
+          -4,
+          -9
+        ]
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        [
+          33,
+          20,
+          32,
+          20,
+          33,
+          33,
+          20
+        ]
+      ],
+      "expected": 32
+    },
+    {
+      "args": [
+        [
+          4,
+          26,
+          34,
+          26,
+          4,
+          26,
+          4
+        ]
+      ],
+      "expected": 34
+    },
+    {
+      "args": [
+        [
+          -5,
+          -5,
+          -5,
+          2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          -20
+        ]
+      ],
+      "expected": -20
+    },
+    {
+      "args": [
+        [
+          -20,
+          -20,
+          -20,
+          25
+        ]
+      ],
+      "expected": 25
+    },
+    {
+      "args": [
+        [
+          23,
+          -14,
+          -14,
+          -14
+        ]
+      ],
+      "expected": 23
+    },
+    {
+      "args": [
+        [
+          3,
+          -15,
+          22,
+          3,
+          -15,
+          3,
+          -15,
+          22,
+          22,
+          30
+        ]
+      ],
+      "expected": 30
+    },
+    {
+      "args": [
+        [
+          1,
+          32,
+          32,
+          22,
+          -7,
+          -7,
+          22,
+          -7,
+          22,
+          32
+        ]
+      ],
+      "expected": 1
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Bit counts modulo 3",
+      "time": "O(32 n)",
+      "space": "O(1)",
+      "explanation": "For every bit, the count of set bits modulo 3 is the bit of the answer; sign-extend at the end.",
+      "code": "class Solution:\n    def singleNumber(self, nums: list[int]) -> int:\n        ans = 0\n        for bit in range(32):\n            cnt = sum((x >> bit) & 1 for x in nums)\n            if cnt % 3:\n                ans |= 1 << bit\n        return ans - (1 << 32) if ans >= (1 << 31) else ans\n"
+    },
+    {
+      "name": "Two accumulators (ones, twos)",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "ones holds bits seen once (mod 3), twos holds bits seen twice; a third appearance clears both.",
+      "code": "class Solution:\n    def singleNumber(self, nums: list[int]) -> int:\n        ones = twos = 0\n        for x in nums:\n            ones = (ones ^ x) & ~twos\n            twos = (twos ^ x) & ~ones\n        return ones - (1 << 32) if ones >= (1 << 31) else ones\n"
+    }
+  ]
+}

@@ -1,0 +1,998 @@
+{
+  "platform": "LeetCode",
+  "number": 2115,
+  "code": "2115",
+  "title": "Find All Possible Recipes from Given Supplies",
+  "difficulty": "Medium",
+  "tags": [
+    "graph",
+    "topological-sort",
+    "hash-table",
+    "string"
+  ],
+  "url": "https://leetcode.com/problems/find-all-possible-recipes-from-given-supplies/",
+  "style": "solution",
+  "function": "findAllRecipes",
+  "statement": "<p>A kitchen knows <code>n</code> recipes. Recipe <code>recipes[i]</code> needs every item of <code>ingredients[i]</code>. An ingredient can be a raw supply or the product of another recipe. The kitchen has an unlimited amount of every item in <code>supplies</code>.</p>\n<p>Return the names of all recipes that can be made, in any order. Recipes may depend on each other in a cycle, in which case none of the recipes in that cycle can be produced (unless a supply breaks the cycle some other way).</p>\n<p><b>Example 1:</b></p>\n<pre>Input: recipes = [\"bread\"], ingredients = [[\"yeast\",\"flour\"]], supplies = [\"yeast\",\"flour\",\"corn\"]\nOutput: [\"bread\"]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: recipes = [\"bread\",\"sandwich\"], ingredients = [[\"yeast\",\"flour\"],[\"bread\",\"meat\"]], supplies = [\"yeast\",\"flour\",\"meat\"]\nOutput: [\"bread\",\"sandwich\"]\nExplanation: Once bread is made it can be used for the sandwich.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: recipes = [\"a\",\"b\"], ingredients = [[\"b\"],[\"a\"]], supplies = [\"x\"]\nOutput: []\nExplanation: a needs b and b needs a: neither can start.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= recipes.length &lt;= 100\n1 &lt;= ingredients[i].length &lt;= 100\nAll recipe names are different\nA name never appears twice in the same ingredient list\nStrings are lowercase letters and digits</pre>",
+  "hints": [
+    "Treat each recipe as a node that depends on its ingredients. A recipe is ready when all its ingredients are available.",
+    "Count missing ingredients per recipe. Start from the supplies; every time an item becomes available, decrease the counter of the recipes that need it.",
+    "When a counter reaches 0 the recipe is made and becomes an available item itself. Cycles never reach 0."
+  ],
+  "starter": "class Solution:\n    def findAllRecipes(self, recipes: list[str], ingredients: list[list[str]], supplies: list[str]) -> list[str]:\n        pass\n",
+  "compare": "unordered",
+  "tests": [
+    {
+      "args": [
+        [
+          "bread"
+        ],
+        [
+          [
+            "yeast",
+            "flour"
+          ]
+        ],
+        [
+          "yeast",
+          "flour",
+          "corn"
+        ]
+      ],
+      "expected": [
+        "bread"
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "bread",
+          "sandwich"
+        ],
+        [
+          [
+            "yeast",
+            "flour"
+          ],
+          [
+            "bread",
+            "meat"
+          ]
+        ],
+        [
+          "yeast",
+          "flour",
+          "meat"
+        ]
+      ],
+      "expected": [
+        "bread",
+        "sandwich"
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          [
+            "b"
+          ],
+          [
+            "a"
+          ]
+        ],
+        [
+          "x"
+        ]
+      ],
+      "expected": [],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          "a"
+        ],
+        [
+          [
+            "x"
+          ]
+        ],
+        []
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "a"
+        ],
+        [
+          [
+            "x"
+          ]
+        ],
+        [
+          "x"
+        ]
+      ],
+      "expected": [
+        "a"
+      ]
+    },
+    {
+      "args": [
+        [
+          "a",
+          "b",
+          "c"
+        ],
+        [
+          [
+            "b"
+          ],
+          [
+            "c"
+          ],
+          [
+            "a"
+          ]
+        ],
+        [
+          "a"
+        ]
+      ],
+      "expected": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "args": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          [
+            "x",
+            "b"
+          ],
+          [
+            "x"
+          ]
+        ],
+        [
+          "x"
+        ]
+      ],
+      "expected": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "args": [
+        [
+          "r1",
+          "r2",
+          "r3"
+        ],
+        [
+          [
+            "r2",
+            "s"
+          ],
+          [
+            "r3",
+            "s"
+          ],
+          [
+            "s"
+          ]
+        ],
+        [
+          "s"
+        ]
+      ],
+      "expected": [
+        "r1",
+        "r2",
+        "r3"
+      ]
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1",
+          "dish2"
+        ],
+        [
+          [
+            "salt",
+            "milk"
+          ],
+          [
+            "salt"
+          ],
+          [
+            "dish0",
+            "egg",
+            "dish1"
+          ]
+        ],
+        [
+          "rice",
+          "egg",
+          "salt",
+          "milk"
+        ]
+      ],
+      "expected": [
+        "dish0",
+        "dish1",
+        "dish2"
+      ]
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1",
+          "dish2"
+        ],
+        [
+          [
+            "dish1",
+            "dish2"
+          ],
+          [
+            "egg",
+            "flour"
+          ],
+          [
+            "dish1",
+            "flour",
+            "egg"
+          ]
+        ],
+        [
+          "egg"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1"
+        ],
+        [
+          [
+            "flour"
+          ],
+          [
+            "egg"
+          ]
+        ],
+        [
+          "egg",
+          "flour"
+        ]
+      ],
+      "expected": [
+        "dish0",
+        "dish1"
+      ]
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1"
+        ],
+        [
+          [
+            "dish1",
+            "milk"
+          ],
+          [
+            "dish0"
+          ]
+        ],
+        [
+          "milk",
+          "egg",
+          "flour"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1",
+          "dish2"
+        ],
+        [
+          [
+            "egg",
+            "milk",
+            "dish2"
+          ],
+          [
+            "salt",
+            "milk"
+          ],
+          [
+            "egg",
+            "rice",
+            "salt"
+          ]
+        ],
+        [
+          "salt",
+          "egg",
+          "rice"
+        ]
+      ],
+      "expected": [
+        "dish2"
+      ]
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1",
+          "dish2"
+        ],
+        [
+          [
+            "salt"
+          ],
+          [
+            "dish0",
+            "dish2"
+          ],
+          [
+            "egg"
+          ]
+        ],
+        [
+          "rice",
+          "flour"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1",
+          "dish2",
+          "dish3",
+          "dish4"
+        ],
+        [
+          [
+            "salt",
+            "dish2"
+          ],
+          [
+            "dish2",
+            "dish3",
+            "egg"
+          ],
+          [
+            "dish0"
+          ],
+          [
+            "dish2",
+            "egg",
+            "salt"
+          ],
+          [
+            "milk",
+            "dish0"
+          ]
+        ],
+        [
+          "egg",
+          "milk"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "dish0"
+        ],
+        [
+          [
+            "flour",
+            "milk"
+          ]
+        ],
+        [
+          "flour",
+          "milk",
+          "egg"
+        ]
+      ],
+      "expected": [
+        "dish0"
+      ]
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1"
+        ],
+        [
+          [
+            "flour",
+            "egg"
+          ],
+          [
+            "dish0",
+            "egg"
+          ]
+        ],
+        []
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1",
+          "dish2"
+        ],
+        [
+          [
+            "milk",
+            "dish1",
+            "salt"
+          ],
+          [
+            "rice"
+          ],
+          [
+            "salt",
+            "dish0",
+            "dish1"
+          ]
+        ],
+        [
+          "rice",
+          "egg",
+          "salt"
+        ]
+      ],
+      "expected": [
+        "dish1"
+      ]
+    },
+    {
+      "args": [
+        [
+          "dish0"
+        ],
+        [
+          [
+            "rice",
+            "salt"
+          ]
+        ],
+        [
+          "rice",
+          "egg",
+          "milk",
+          "flour",
+          "salt"
+        ]
+      ],
+      "expected": [
+        "dish0"
+      ]
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1",
+          "dish2",
+          "dish3",
+          "dish4"
+        ],
+        [
+          [
+            "dish3"
+          ],
+          [
+            "egg",
+            "dish2"
+          ],
+          [
+            "dish0",
+            "dish1",
+            "flour"
+          ],
+          [
+            "dish2",
+            "dish4",
+            "dish0"
+          ],
+          [
+            "flour"
+          ]
+        ],
+        [
+          "egg"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1",
+          "dish2",
+          "dish3"
+        ],
+        [
+          [
+            "dish2",
+            "milk"
+          ],
+          [
+            "flour"
+          ],
+          [
+            "egg",
+            "dish0"
+          ],
+          [
+            "milk"
+          ]
+        ],
+        []
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1",
+          "dish2"
+        ],
+        [
+          [
+            "dish2",
+            "milk",
+            "egg"
+          ],
+          [
+            "salt",
+            "dish0"
+          ],
+          [
+            "milk"
+          ]
+        ],
+        [
+          "egg",
+          "milk",
+          "flour",
+          "salt"
+        ]
+      ],
+      "expected": [
+        "dish0",
+        "dish1",
+        "dish2"
+      ]
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1",
+          "dish2",
+          "dish3"
+        ],
+        [
+          [
+            "dish1",
+            "flour",
+            "dish3"
+          ],
+          [
+            "flour"
+          ],
+          [
+            "dish0"
+          ],
+          [
+            "flour"
+          ]
+        ],
+        [
+          "egg"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1",
+          "dish2",
+          "dish3"
+        ],
+        [
+          [
+            "egg"
+          ],
+          [
+            "dish2"
+          ],
+          [
+            "dish3",
+            "dish1",
+            "egg"
+          ],
+          [
+            "dish0",
+            "flour"
+          ]
+        ],
+        [
+          "egg"
+        ]
+      ],
+      "expected": [
+        "dish0"
+      ]
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1",
+          "dish2",
+          "dish3",
+          "dish4"
+        ],
+        [
+          [
+            "dish4",
+            "flour",
+            "salt"
+          ],
+          [
+            "dish3",
+            "flour",
+            "dish2"
+          ],
+          [
+            "milk",
+            "dish1"
+          ],
+          [
+            "dish0",
+            "dish4"
+          ],
+          [
+            "dish2"
+          ]
+        ],
+        []
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1",
+          "dish2"
+        ],
+        [
+          [
+            "dish1",
+            "dish2",
+            "egg"
+          ],
+          [
+            "dish0",
+            "flour"
+          ],
+          [
+            "dish1",
+            "dish0",
+            "milk"
+          ]
+        ],
+        []
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1"
+        ],
+        [
+          [
+            "dish1",
+            "flour",
+            "egg"
+          ],
+          [
+            "dish0"
+          ]
+        ],
+        [
+          "egg"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1",
+          "dish2",
+          "dish3"
+        ],
+        [
+          [
+            "rice",
+            "flour",
+            "dish2"
+          ],
+          [
+            "milk",
+            "dish0",
+            "salt"
+          ],
+          [
+            "salt"
+          ],
+          [
+            "dish0",
+            "flour"
+          ]
+        ],
+        []
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1",
+          "dish2"
+        ],
+        [
+          [
+            "flour",
+            "salt"
+          ],
+          [
+            "flour",
+            "dish0",
+            "dish2"
+          ],
+          [
+            "dish0",
+            "salt"
+          ]
+        ],
+        []
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1"
+        ],
+        [
+          [
+            "egg"
+          ],
+          [
+            "milk"
+          ]
+        ],
+        [
+          "egg",
+          "flour",
+          "milk"
+        ]
+      ],
+      "expected": [
+        "dish0",
+        "dish1"
+      ]
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1",
+          "dish2",
+          "dish3"
+        ],
+        [
+          [
+            "dish1"
+          ],
+          [
+            "dish3",
+            "dish0",
+            "milk"
+          ],
+          [
+            "dish0",
+            "salt"
+          ],
+          [
+            "dish1",
+            "milk"
+          ]
+        ],
+        [
+          "rice"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1",
+          "dish2"
+        ],
+        [
+          [
+            "egg",
+            "milk"
+          ],
+          [
+            "flour",
+            "egg",
+            "milk"
+          ],
+          [
+            "milk"
+          ]
+        ],
+        [
+          "flour",
+          "salt",
+          "egg"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1",
+          "dish2",
+          "dish3"
+        ],
+        [
+          [
+            "salt",
+            "dish3",
+            "flour"
+          ],
+          [
+            "dish2",
+            "milk"
+          ],
+          [
+            "egg",
+            "dish3",
+            "salt"
+          ],
+          [
+            "salt"
+          ]
+        ],
+        [
+          "egg",
+          "salt",
+          "milk",
+          "flour"
+        ]
+      ],
+      "expected": [
+        "dish0",
+        "dish1",
+        "dish2",
+        "dish3"
+      ]
+    },
+    {
+      "args": [
+        [
+          "dish0",
+          "dish1",
+          "dish2",
+          "dish3",
+          "dish4"
+        ],
+        [
+          [
+            "dish4"
+          ],
+          [
+            "flour"
+          ],
+          [
+            "dish4",
+            "dish3",
+            "flour"
+          ],
+          [
+            "egg"
+          ],
+          [
+            "dish3",
+            "flour"
+          ]
+        ],
+        [
+          "flour"
+        ]
+      ],
+      "expected": [
+        "dish1"
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Kahn's algorithm from the supplies",
+      "time": "O(total ingredients)",
+      "space": "O(total ingredients)",
+      "explanation": "For each recipe count how many ingredients are still missing and index recipes by ingredient. Start a queue with the supplies; each processed item lowers the counters of the recipes that use it, and a recipe whose counter hits zero is made and queued.",
+      "code": "from collections import deque\n\n\nclass Solution:\n    def findAllRecipes(self, recipes: list[str], ingredients: list[list[str]], supplies: list[str]) -> list[str]:\n        need = {}\n        users = {}\n        for r, ing in zip(recipes, ingredients):\n            need[r] = len(ing)\n            for x in ing:\n                users.setdefault(x, []).append(r)\n        q = deque(supplies)\n        made = []\n        while q:\n            item = q.popleft()\n            for r in users.get(item, []):\n                need[r] -= 1\n                if need[r] == 0:\n                    made.append(r)\n                    q.append(r)\n        return made\n"
+    },
+    {
+      "name": "DFS with memo and cycle guard",
+      "time": "O(total ingredients)",
+      "space": "O(total ingredients)",
+      "explanation": "Ask 'can I get item x?': supplies are yes, unknown names are no, a recipe is yes if all its ingredients are yes. Mark a recipe as in progress while exploring it so that a cycle answers no.",
+      "code": "class Solution:\n    def findAllRecipes(self, recipes: list[str], ingredients: list[list[str]], supplies: list[str]) -> list[str]:\n        sup = set(supplies)\n        ing = dict(zip(recipes, ingredients))\n        state = {}\n\n        def can(x):\n            if x in sup:\n                return True\n            if x not in ing:\n                return False\n            if x in state:\n                return state[x] is True\n            state[x] = None  # in progress\n            ok = all(can(y) for y in ing[x])\n            state[x] = ok\n            return ok\n\n        return [r for r in recipes if can(r)]\n"
+    }
+  ]
+}

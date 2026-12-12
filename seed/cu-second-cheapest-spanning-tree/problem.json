@@ -1,0 +1,1024 @@
+{
+  "platform": "Custom",
+  "code": "second-cheapest-spanning-tree",
+  "title": "Second Cheapest Spanning Tree",
+  "difficulty": "Hard",
+  "tags": [
+    "graph",
+    "minimum-spanning-tree",
+    "union-find"
+  ],
+  "url": "",
+  "style": "function",
+  "function": "secondBestMST",
+  "statement": "<p>An undirected weighted graph has <code>n</code> nodes numbered <code>0</code> to <code>n - 1</code> and edges <code>edges[i] = [a, b, w]</code>. There are no parallel edges and no self-loops. A spanning tree is a set of <code>n - 1</code> edges connecting all nodes without a cycle.</p>\n<p>List the total weights of all spanning trees, counting two trees as different whenever their sets of edges differ (so two different trees may have equal weight). Return the second smallest value of this list: the weight of the cheapest spanning tree that is not the first cheapest one. Return <code>-1</code> if the graph has fewer than two spanning trees.</p>\n<p>This is a plain function problem: write <code>secondBestMST(n, edges)</code>.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: n = 3, edges = [[0,1,1],[1,2,2],[0,2,4]]\nOutput: 5\nExplanation: The trees cost 3 (edges 0-1, 1-2), 5 (0-1, 0-2) and 6 (1-2, 0-2). The second cheapest is 5.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: n = 3, edges = [[0,1,2],[1,2,2],[0,2,2]]\nOutput: 4\nExplanation: All three trees cost 4, so the second in the list is also 4.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: n = 3, edges = [[0,1,1],[1,2,1]]\nOutput: -1\nExplanation: Only one spanning tree exists.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= n &lt;= 1000\n0 &lt;= edges.length &lt;= 5000\n1 &lt;= w &lt;= 10^6</pre>",
+  "hints": [
+    "The second cheapest tree differs from the cheapest tree T by exactly one swapped edge, so it lacks at least one edge of T.",
+    "Build an MST T with Kruskal. For each of its n - 1 edges, compute the cheapest spanning tree of the graph without that edge (or find none).",
+    "The smallest of those totals is the answer; if none of them yields a spanning tree return -1. For n = 1 there is only the empty tree, so the answer is -1."
+  ],
+  "starter": "def secondBestMST(n: int, edges: list[list[int]]) -> int:\n    pass\n",
+  "tests": [
+    {
+      "args": [
+        3,
+        [
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            1,
+            2,
+            2
+          ],
+          [
+            0,
+            2,
+            4
+          ]
+        ]
+      ],
+      "expected": 5,
+      "example": true
+    },
+    {
+      "args": [
+        3,
+        [
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            1,
+            2,
+            2
+          ],
+          [
+            0,
+            2,
+            2
+          ]
+        ]
+      ],
+      "expected": 4,
+      "example": true
+    },
+    {
+      "args": [
+        3,
+        [
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            1,
+            2,
+            1
+          ]
+        ]
+      ],
+      "expected": -1,
+      "example": true
+    },
+    {
+      "args": [
+        1,
+        []
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        2,
+        [
+          [
+            0,
+            1,
+            5
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        2,
+        [
+          [
+            0,
+            1,
+            1
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        3,
+        [
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            0,
+            2,
+            1
+          ]
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        4,
+        [
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            2,
+            3,
+            1
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        4,
+        [
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            2,
+            3,
+            1
+          ],
+          [
+            0,
+            3,
+            9
+          ]
+        ]
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        3,
+        [
+          [
+            0,
+            1,
+            5
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        5,
+        [
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            2
+          ],
+          [
+            1,
+            3,
+            2
+          ],
+          [
+            2,
+            4,
+            2
+          ],
+          [
+            0,
+            3,
+            2
+          ],
+          [
+            3,
+            4,
+            4
+          ],
+          [
+            2,
+            3,
+            6
+          ],
+          [
+            1,
+            4,
+            4
+          ]
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        4,
+        [
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            1,
+            2,
+            6
+          ],
+          [
+            1,
+            3,
+            1
+          ],
+          [
+            2,
+            3,
+            4
+          ],
+          [
+            0,
+            2,
+            6
+          ]
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        4,
+        [
+          [
+            0,
+            1,
+            6
+          ],
+          [
+            1,
+            2,
+            6
+          ],
+          [
+            2,
+            3,
+            2
+          ],
+          [
+            1,
+            3,
+            3
+          ],
+          [
+            0,
+            2,
+            5
+          ]
+        ]
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        2,
+        [
+          [
+            0,
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        3,
+        [
+          [
+            0,
+            1,
+            5
+          ],
+          [
+            1,
+            2,
+            4
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        6,
+        [
+          [
+            0,
+            1,
+            4
+          ],
+          [
+            0,
+            2,
+            5
+          ],
+          [
+            0,
+            4,
+            4
+          ],
+          [
+            1,
+            5,
+            6
+          ],
+          [
+            2,
+            3,
+            5
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        5,
+        [
+          [
+            0,
+            1,
+            4
+          ],
+          [
+            0,
+            2,
+            3
+          ],
+          [
+            0,
+            3,
+            5
+          ],
+          [
+            1,
+            4,
+            1
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        6,
+        [
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            0,
+            3,
+            5
+          ],
+          [
+            1,
+            2,
+            6
+          ],
+          [
+            1,
+            4,
+            1
+          ],
+          [
+            4,
+            5,
+            2
+          ],
+          [
+            0,
+            2,
+            4
+          ],
+          [
+            3,
+            5,
+            5
+          ],
+          [
+            0,
+            4,
+            3
+          ]
+        ]
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        3,
+        [
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            0,
+            2,
+            1
+          ],
+          [
+            1,
+            2,
+            4
+          ]
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        5,
+        [
+          [
+            0,
+            1,
+            4
+          ],
+          [
+            0,
+            2,
+            2
+          ],
+          [
+            0,
+            3,
+            2
+          ],
+          [
+            3,
+            4,
+            2
+          ],
+          [
+            0,
+            4,
+            4
+          ],
+          [
+            2,
+            3,
+            3
+          ]
+        ]
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        4,
+        [
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            3
+          ],
+          [
+            1,
+            3,
+            2
+          ],
+          [
+            0,
+            3,
+            5
+          ],
+          [
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            3,
+            3
+          ]
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        3,
+        [
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            1,
+            2,
+            2
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        3,
+        [
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            0,
+            2,
+            4
+          ],
+          [
+            1,
+            2,
+            5
+          ]
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        6,
+        [
+          [
+            0,
+            1,
+            4
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            1,
+            3,
+            6
+          ],
+          [
+            2,
+            4,
+            4
+          ],
+          [
+            2,
+            5,
+            4
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        5,
+        [
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            0,
+            2,
+            2
+          ],
+          [
+            1,
+            3,
+            3
+          ],
+          [
+            3,
+            4,
+            6
+          ],
+          [
+            0,
+            4,
+            1
+          ],
+          [
+            2,
+            4,
+            2
+          ],
+          [
+            1,
+            4,
+            6
+          ]
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        3,
+        [
+          [
+            0,
+            1,
+            5
+          ],
+          [
+            1,
+            2,
+            2
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        4,
+        [
+          [
+            0,
+            1,
+            4
+          ],
+          [
+            0,
+            2,
+            6
+          ],
+          [
+            1,
+            3,
+            4
+          ],
+          [
+            1,
+            2,
+            6
+          ],
+          [
+            0,
+            3,
+            5
+          ]
+        ]
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        3,
+        [
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            1,
+            2,
+            5
+          ],
+          [
+            0,
+            2,
+            2
+          ]
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        6,
+        [
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            1,
+            2,
+            4
+          ],
+          [
+            1,
+            4,
+            6
+          ],
+          [
+            2,
+            3,
+            2
+          ],
+          [
+            2,
+            5,
+            4
+          ],
+          [
+            3,
+            4,
+            6
+          ],
+          [
+            1,
+            3,
+            2
+          ]
+        ]
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        4,
+        [
+          [
+            0,
+            1,
+            5
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            1,
+            3,
+            2
+          ],
+          [
+            2,
+            3,
+            2
+          ],
+          [
+            0,
+            2,
+            1
+          ]
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        4,
+        [
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            0,
+            2,
+            3
+          ],
+          [
+            0,
+            3,
+            3
+          ],
+          [
+            2,
+            3,
+            5
+          ],
+          [
+            1,
+            3,
+            4
+          ]
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        6,
+        [
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            1,
+            3,
+            1
+          ],
+          [
+            1,
+            4,
+            6
+          ],
+          [
+            3,
+            5,
+            4
+          ],
+          [
+            1,
+            5,
+            5
+          ],
+          [
+            2,
+            4,
+            5
+          ]
+        ]
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        3,
+        [
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            1,
+            2,
+            3
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        6,
+        [
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            0,
+            4,
+            4
+          ],
+          [
+            1,
+            2,
+            5
+          ],
+          [
+            2,
+            3,
+            2
+          ],
+          [
+            4,
+            5,
+            1
+          ],
+          [
+            1,
+            3,
+            4
+          ]
+        ]
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        3,
+        [
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            3
+          ]
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        4,
+        [
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            4
+          ],
+          [
+            0,
+            3,
+            4
+          ],
+          [
+            2,
+            3,
+            6
+          ]
+        ]
+      ],
+      "expected": 11
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Kruskal, then ban each tree edge in turn",
+      "time": "O(n * e log e)",
+      "space": "O(n + e)",
+      "explanation": "Compute the MST. The second best tree is the cheapest tree that avoids at least one MST edge, so rerun Kruskal n - 1 times, each time forbidding one edge of the MST, and keep the smallest spanning total that appears.",
+      "code": "def secondBestMST(n: int, edges: list[list[int]]) -> int:\n    order = sorted(range(len(edges)), key=lambda i: edges[i][2])\n\n    def kruskal(banned):\n        parent = list(range(n))\n\n        def find(x):\n            while parent[x] != x:\n                parent[x] = parent[parent[x]]\n                x = parent[x]\n            return x\n\n        used, total = [], 0\n        for i in order:\n            if i == banned:\n                continue\n            a, b, w = edges[i]\n            ra, rb = find(a), find(b)\n            if ra != rb:\n                parent[ra] = rb\n                used.append(i)\n                total += w\n        return (total, used) if len(used) == n - 1 else None\n\n    base = kruskal(-1)\n    if base is None:\n        return -1\n    best = -1\n    for i in base[1]:\n        res = kruskal(i)\n        if res is not None and (best == -1 or res[0] < best):\n            best = res[0]\n    return best\n"
+    },
+    {
+      "name": "Enumerate every spanning tree",
+      "time": "O(C(e, n - 1) * n)",
+      "space": "O(n)",
+      "explanation": "Only practical for tiny graphs: try every set of n - 1 edges, keep those that form a tree, sort the totals and read the second. It is the definition turned into code.",
+      "code": "from itertools import combinations\n\n\ndef secondBestMST(n: int, edges: list[list[int]]) -> int:\n    totals = []\n    for combo in combinations(edges, n - 1):\n        parent = list(range(n))\n\n        def find(x):\n            while parent[x] != x:\n                x = parent[x]\n            return x\n\n        ok = True\n        for a, b, w in combo:\n            ra, rb = find(a), find(b)\n            if ra == rb:\n                ok = False\n                break\n            parent[ra] = rb\n        if ok:\n            totals.append(sum(w for a, b, w in combo))\n    totals.sort()\n    return totals[1] if len(totals) > 1 else -1\n"
+    }
+  ]
+}

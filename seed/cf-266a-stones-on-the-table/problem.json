@@ -1,0 +1,144 @@
+{
+  "platform": "Codeforces",
+  "code": "266A",
+  "title": "Stones on the Table",
+  "difficulty": "Easy",
+  "tags": [
+    "implementation",
+    "greedy"
+  ],
+  "url": "https://codeforces.com/problemset/problem/266/A",
+  "style": "stdin",
+  "statement": "<p>There are <code>n</code> stones in a row, each coloured red (<code>R</code>), green (<code>G</code>) or blue (<code>B</code>). You may take stones away; the remaining stones close up. You want no two neighbouring stones to have the same colour.</p>\n<p>Print the minimum number of stones to remove.</p>\n<p><b>Example 1:</b></p>\n<pre>Input:\n3\nRRG\nOutput:\n1</pre>\n<p><b>Example 2:</b></p>\n<pre>Input:\n5\nRRRRR\nOutput:\n4</pre>\n<p><b>Example 3:</b></p>\n<pre>Input:\n4\nBRBG\nOutput:\n0</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= n &lt;= 50\nThe string has length n and uses only R, G, B</pre>",
+  "hints": [
+    "Only stones that touch a stone of the same colour are a problem.",
+    "In every block of equal colours, exactly one stone can stay.",
+    "So the answer is the number of positions i where s[i] == s[i - 1]."
+  ],
+  "starter": "n = int(input())\ns = input()\n# print the number of stones to remove\n",
+  "tests": [
+    {
+      "input": "3\nRRG\n",
+      "expected": "1\n",
+      "example": true
+    },
+    {
+      "input": "5\nRRRRR\n",
+      "expected": "4\n",
+      "example": true
+    },
+    {
+      "input": "4\nBRBG\n",
+      "expected": "0\n",
+      "example": true
+    },
+    {
+      "input": "1\nR\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "2\nRR\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "2\nRG\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "6\nRGBRGB\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "6\nBBBGGG\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "4\nGGRG\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "7\nGBGBRGG\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "6\nBBBRRR\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "8\nGGGGGRRR\n",
+      "expected": "6\n"
+    },
+    {
+      "input": "4\nGRRB\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "11\nGRGGRRRGGRR\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "6\nGGRBGB\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "12\nGGGGRRGGRBBR\n",
+      "expected": "6\n"
+    },
+    {
+      "input": "10\nGRRRBBGBGG\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "7\nBRRGRRR\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "9\nRGBBRGGGG\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "3\nGRG\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "9\nGGRRRRGRR\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "9\nRGRRGGBRG\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "4\nGRGR\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "12\nGBGGGBGGRRGB\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "3\nBRR\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "5\nGGBGG\n",
+      "expected": "2\n"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Count equal neighbours",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Each stone equal to its left neighbour has to go.",
+      "code": "n = int(input())\ns = input()\nprint(sum(1 for i in range(1, n) if s[i] == s[i - 1]))\n"
+    },
+    {
+      "name": "Count runs",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "The stones that remain are one per block of equal colours, so the answer is n minus the number of blocks.",
+      "code": "from itertools import groupby\nn = int(input())\ns = input()\nprint(n - sum(1 for _ in groupby(s)))\n"
+    }
+  ]
+}

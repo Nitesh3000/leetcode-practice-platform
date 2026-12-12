@@ -1,0 +1,147 @@
+{
+  "platform": "Codeforces",
+  "code": "96A",
+  "title": "Football",
+  "difficulty": "Easy",
+  "tags": [
+    "strings",
+    "implementation"
+  ],
+  "url": "https://codeforces.com/problemset/problem/96/A",
+  "style": "stdin",
+  "statement": "<p>A coach lines up football players in a row. Every player belongs to one of two teams, written as <code>0</code> and <code>1</code>. The coach calls a position <i>dangerous</i> if there are <b>at least seven</b> players of the same team standing next to each other.</p>\n<p>Print <code>YES</code> if the row contains a dangerous situation and <code>NO</code> otherwise.</p>\n<p><b>Example 1:</b></p>\n<pre>Input:\n1001001\nOutput:\nNO</pre>\n<p><b>Example 2:</b></p>\n<pre>Input:\n1000000001\nOutput:\nYES\nExplanation: Eight zeros in a row.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= length of the string &lt;= 100\nThe string contains only the characters 0 and 1</pre>",
+  "hints": [
+    "You need the length of the longest block of equal characters.",
+    "Walk through the string and keep the length of the current run.",
+    "Alternatively check whether the string contains seven zeros or seven ones as a substring."
+  ],
+  "starter": "row = input()\n# print YES or NO\n",
+  "tests": [
+    {
+      "input": "1001001\n",
+      "expected": "NO\n",
+      "example": true
+    },
+    {
+      "input": "1000000001\n",
+      "expected": "YES\n",
+      "example": true
+    },
+    {
+      "input": "0\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "0000000\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "000000\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "1111111111\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "0101010101\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "00000001111111\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "1000000\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "1111111111111111\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "1111111100000\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "11111111\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "0000000000000000000\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "00000000\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "00000000000000001111111110000\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "00000111111001111111\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "0000111111111\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "111\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "11110000\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "10000000001100000000\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "001\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "000000000000000000011\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "011111111111000000000\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "1111111110000000000000000000000\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "0000\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "0000000000000000011111111111111\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "11111111111111100000000\n",
+      "expected": "YES\n"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Substring check",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Seven equal neighbours means the string contains '0000000' or '1111111'.",
+      "code": "s = input()\nprint('YES' if '0000000' in s or '1111111' in s else 'NO')\n"
+    },
+    {
+      "name": "Run length scan",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Track how long the current run of equal characters is and remember the longest.",
+      "code": "s = input()\nbest = run = 1\nfor i in range(1, len(s)):\n    run = run + 1 if s[i] == s[i - 1] else 1\n    best = max(best, run)\nprint('YES' if best >= 7 else 'NO')\n"
+    }
+  ]
+}

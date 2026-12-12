@@ -1,0 +1,471 @@
+{
+  "platform": "LeetCode",
+  "number": 1000,
+  "code": "1000",
+  "title": "Minimum Cost to Merge Stones",
+  "difficulty": "Hard",
+  "tags": [
+    "dynamic-programming",
+    "interval-dp"
+  ],
+  "url": "https://leetcode.com/problems/minimum-cost-to-merge-stones/",
+  "style": "solution",
+  "function": "mergeStones",
+  "statement": "<p>There is a row of piles of stones, <code>stones[i]</code> stones in pile <code>i</code>. One move takes exactly <code>k</code> <b>consecutive</b> piles and merges them into a single pile; the move costs the total number of stones in those <code>k</code> piles, and the new pile holds that many stones.</p>\n<p>Return the minimum total cost of merging all piles into one pile, or <code>-1</code> if it cannot be done.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: stones = [3,2,4,1], k = 2\nOutput: 20\nExplanation: [3, 2, 4, 1] -&gt; [5, 4, 1] (cost 5) -&gt; [5, 5] (cost 5) -&gt; [10] (cost 10): 20.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: stones = [3,2,4,1], k = 3\nOutput: -1\nExplanation: After one merge of three piles two piles remain, which cannot be merged by a group of three.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: stones = [3,5,1,2,6], k = 3\nOutput: 25</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= stones.length &lt;= 30\n2 &lt;= k &lt;= 30\n1 &lt;= stones[i] &lt;= 100</pre>",
+  "hints": [
+    "Every merge removes k - 1 piles, so a single pile is reachable only when (n - 1) is divisible by (k - 1).",
+    "Let dp[i][j] be the cheapest way to merge piles i..j into as few piles as possible (between 1 and k - 1). Split the range at positions that step by k - 1.",
+    "When (j - i) is divisible by (k - 1), the range collapses into one pile and costs an extra sum(stones[i..j]); use prefix sums."
+  ],
+  "starter": "class Solution:\n    def mergeStones(self, stones: list[int], k: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          3,
+          2,
+          4,
+          1
+        ],
+        2
+      ],
+      "expected": 20,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          3,
+          2,
+          4,
+          1
+        ],
+        3
+      ],
+      "expected": -1,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          3,
+          5,
+          1,
+          2,
+          6
+        ],
+        3
+      ],
+      "expected": 25,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          5
+        ],
+        2
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          5,
+          6
+        ],
+        2
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        [
+          5,
+          6
+        ],
+        3
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          1
+        ],
+        2
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          1
+        ],
+        4
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          9,
+          1,
+          9,
+          1,
+          9
+        ],
+        3
+      ],
+      "expected": 40
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        4
+      ],
+      "expected": 49
+    },
+    {
+      "args": [
+        [
+          1,
+          1
+        ],
+        4
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          9,
+          6
+        ],
+        3
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          6,
+          4,
+          9
+        ],
+        3
+      ],
+      "expected": 19
+    },
+    {
+      "args": [
+        [
+          5,
+          1
+        ],
+        3
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          5,
+          7,
+          6
+        ],
+        2
+      ],
+      "expected": 30
+    },
+    {
+      "args": [
+        [
+          5,
+          8,
+          9,
+          4
+        ],
+        4
+      ],
+      "expected": 26
+    },
+    {
+      "args": [
+        [
+          8,
+          3,
+          4,
+          7
+        ],
+        4
+      ],
+      "expected": 22
+    },
+    {
+      "args": [
+        [
+          9,
+          6,
+          4,
+          1,
+          3
+        ],
+        4
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          9,
+          4,
+          2,
+          7
+        ],
+        3
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          1,
+          4
+        ],
+        3
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          6,
+          4,
+          5,
+          1,
+          8,
+          4,
+          5
+        ],
+        3
+      ],
+      "expected": 60
+    },
+    {
+      "args": [
+        [
+          1,
+          6,
+          9,
+          3,
+          7,
+          8,
+          3
+        ],
+        3
+      ],
+      "expected": 71
+    },
+    {
+      "args": [
+        [
+          1,
+          5,
+          1,
+          5
+        ],
+        4
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          5,
+          2,
+          8,
+          6,
+          8,
+          5
+        ],
+        3
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          3,
+          9,
+          5
+        ],
+        3
+      ],
+      "expected": 17
+    },
+    {
+      "args": [
+        [
+          4,
+          7
+        ],
+        3
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          1,
+          6,
+          1,
+          4,
+          9,
+          1
+        ],
+        3
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          6,
+          5,
+          2
+        ],
+        3
+      ],
+      "expected": 13
+    },
+    {
+      "args": [
+        [
+          9,
+          2,
+          5,
+          1
+        ],
+        4
+      ],
+      "expected": 17
+    },
+    {
+      "args": [
+        [
+          4,
+          3,
+          3,
+          3,
+          2,
+          9,
+          4
+        ],
+        2
+      ],
+      "expected": 76
+    },
+    {
+      "args": [
+        [
+          7
+        ],
+        2
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          7,
+          7,
+          6,
+          9
+        ],
+        2
+      ],
+      "expected": 58
+    },
+    {
+      "args": [
+        [
+          5,
+          2
+        ],
+        3
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          1,
+          6,
+          6
+        ],
+        3
+      ],
+      "expected": 13
+    },
+    {
+      "args": [
+        [
+          4,
+          9,
+          2,
+          4,
+          8,
+          8,
+          9
+        ],
+        3
+      ],
+      "expected": 79
+    },
+    {
+      "args": [
+        [
+          7,
+          9,
+          2,
+          3,
+          6,
+          7
+        ],
+        2
+      ],
+      "expected": 84
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Interval DP with prefix sums",
+      "time": "O(n^3 / k)",
+      "space": "O(n^2)",
+      "explanation": "dp[i][j] is the cheapest cost to reduce piles i..j as far as possible. Combine a prefix i..m (merged into one) with the remaining m + 1..j, stepping m by k - 1; add the range sum when the whole range becomes a single pile.",
+      "code": "class Solution:\n    def mergeStones(self, stones: list[int], k: int) -> int:\n        n = len(stones)\n        if (n - 1) % (k - 1):\n            return -1\n        pre = [0]\n        for x in stones:\n            pre.append(pre[-1] + x)\n        INF = float('inf')\n        dp = [[0] * n for _ in range(n)]\n        for length in range(2, n + 1):\n            for i in range(n - length + 1):\n                j = i + length - 1\n                dp[i][j] = min(dp[i][m] + dp[m + 1][j] for m in range(i, j, k - 1))\n                if (length - 1) % (k - 1) == 0:\n                    dp[i][j] += pre[j + 1] - pre[i]\n        return dp[0][n - 1]\n"
+    },
+    {
+      "name": "Memoised search over the pile list",
+      "time": "exponential (tiny inputs)",
+      "space": "O(states)",
+      "explanation": "Literally simulate the process: from a tuple of piles try every window of k piles, merge it, and recurse. Memoise on the tuple. Only usable for small n, but it follows the statement exactly.",
+      "code": "from functools import lru_cache\n\n\nclass Solution:\n    def mergeStones(self, stones: list[int], k: int) -> int:\n        INF = float('inf')\n\n        @lru_cache(None)\n        def f(t):\n            if len(t) == 1:\n                return 0\n            best = INF\n            for i in range(len(t) - k + 1):\n                m = sum(t[i:i + k])\n                best = min(best, m + f(t[:i] + (m,) + t[i + k:]))\n            return best\n\n        r = f(tuple(stones))\n        return -1 if r == INF else r\n"
+    }
+  ]
+}

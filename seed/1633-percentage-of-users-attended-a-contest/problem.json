@@ -1,0 +1,314 @@
+{
+  "platform": "LeetCode",
+  "number": 1633,
+  "code": "1633",
+  "title": "Percentage of Users Attended a Contest",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "aggregation",
+    "percentage"
+  ],
+  "url": "https://leetcode.com/problems/percentage-of-users-attended-a-contest/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>A coding site has a table <code>Users</code> of all its members and a table <code>Register</code> that records which user signed up for which contest. A user registers for a given contest at most once.</p><p>For each contest that has at least one registration, return its <code>contest_id</code> and the percentage of <b>all</b> users that registered for it, as <code>percentage</code> rounded to 2 decimals. Sort by percentage descending; break ties by contest_id ascending.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Users</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>user_id</code></td><td>integer (primary key)</td></tr><tr><td><code>user_name</code></td><td>text</td></tr></tbody></table>\n<p><b>Table <code>Register</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>contest_id</code></td><td>integer (primary key)</td></tr><tr><td><code>user_id</code></td><td>integer (primary key)</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows matters here.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Users</code></p><table class=\"ex\"><thead><tr><th>user_id</th><th>user_name</th></tr></thead><tbody><tr><td>6</td><td>Alice</td></tr><tr><td>2</td><td>Bob</td></tr><tr><td>7</td><td>Alex</td></tr></tbody></table>\n<p>Input: <code>Register</code></p><table class=\"ex\"><thead><tr><th>contest_id</th><th>user_id</th></tr></thead><tbody><tr><td>215</td><td>6</td></tr><tr><td>209</td><td>2</td></tr><tr><td>208</td><td>2</td></tr><tr><td>210</td><td>6</td></tr><tr><td>208</td><td>6</td></tr><tr><td>209</td><td>7</td></tr><tr><td>209</td><td>6</td></tr><tr><td>215</td><td>7</td></tr><tr><td>208</td><td>7</td></tr><tr><td>210</td><td>2</td></tr><tr><td>207</td><td>2</td></tr><tr><td>210</td><td>7</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>contest_id</th><th>percentage</th></tr></thead><tbody><tr><td>208</td><td>100.0</td></tr><tr><td>209</td><td>100.0</td></tr><tr><td>210</td><td>100.0</td></tr><tr><td>215</td><td>66.67</td></tr><tr><td>207</td><td>33.33</td></tr></tbody></table>",
+  "hints": [
+    "The denominator is the number of rows in Users, not the number of registrations.",
+    "Group Register by contest_id and count the users.",
+    "Use a scalar subquery (SELECT COUNT(*) FROM Users) and multiply by 100.0 before dividing."
+  ],
+  "starter": "-- contest_id and percentage of all users registered, best first\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, user_name TEXT);\nCREATE TABLE Register (contest_id INTEGER, user_id INTEGER, PRIMARY KEY (contest_id, user_id));\nINSERT INTO Users VALUES\n  (6, 'Alice'),\n  (2, 'Bob'),\n  (7, 'Alex');\nINSERT INTO Register VALUES\n  (215, 6),\n  (209, 2),\n  (208, 2),\n  (210, 6),\n  (208, 6),\n  (209, 7),\n  (209, 6),\n  (215, 7),\n  (208, 7),\n  (210, 2),\n  (207, 2),\n  (210, 7);\n",
+      "expected": {
+        "columns": [
+          "contest_id",
+          "percentage"
+        ],
+        "rows": [
+          [
+            208,
+            100.0
+          ],
+          [
+            209,
+            100.0
+          ],
+          [
+            210,
+            100.0
+          ],
+          [
+            215,
+            66.67
+          ],
+          [
+            207,
+            33.33
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, user_name TEXT);\nCREATE TABLE Register (contest_id INTEGER, user_id INTEGER, PRIMARY KEY (contest_id, user_id));\nINSERT INTO Users VALUES\n  (1, 'A');\n",
+      "expected": {
+        "columns": [
+          "contest_id",
+          "percentage"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, user_name TEXT);\nCREATE TABLE Register (contest_id INTEGER, user_id INTEGER, PRIMARY KEY (contest_id, user_id));\nINSERT INTO Users VALUES\n  (1, 'A'),\n  (2, 'B'),\n  (3, 'C');\nINSERT INTO Register VALUES\n  (5, 1);\n",
+      "expected": {
+        "columns": [
+          "contest_id",
+          "percentage"
+        ],
+        "rows": [
+          [
+            5,
+            33.33
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, user_name TEXT);\nCREATE TABLE Register (contest_id INTEGER, user_id INTEGER, PRIMARY KEY (contest_id, user_id));\nINSERT INTO Users VALUES\n  (1, 'A'),\n  (2, 'B');\nINSERT INTO Register VALUES\n  (4, 1),\n  (3, 2),\n  (3, 1),\n  (4, 2);\n",
+      "expected": {
+        "columns": [
+          "contest_id",
+          "percentage"
+        ],
+        "rows": [
+          [
+            3,
+            100.0
+          ],
+          [
+            4,
+            100.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, user_name TEXT);\nCREATE TABLE Register (contest_id INTEGER, user_id INTEGER, PRIMARY KEY (contest_id, user_id));\nINSERT INTO Users VALUES\n  (1, 'Ben');\nINSERT INTO Register VALUES\n  (215, 1);\n",
+      "expected": {
+        "columns": [
+          "contest_id",
+          "percentage"
+        ],
+        "rows": [
+          [
+            215,
+            100.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, user_name TEXT);\nCREATE TABLE Register (contest_id INTEGER, user_id INTEGER, PRIMARY KEY (contest_id, user_id));\nINSERT INTO Users VALUES\n  (1, 'Ben'),\n  (2, 'Cara'),\n  (3, 'Dev'),\n  (4, 'Eli'),\n  (5, 'Fay'),\n  (6, 'Gus');\nINSERT INTO Register VALUES\n  (210, 3),\n  (210, 2),\n  (210, 5),\n  (210, 6),\n  (208, 3);\n",
+      "expected": {
+        "columns": [
+          "contest_id",
+          "percentage"
+        ],
+        "rows": [
+          [
+            210,
+            66.67
+          ],
+          [
+            208,
+            16.67
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, user_name TEXT);\nCREATE TABLE Register (contest_id INTEGER, user_id INTEGER, PRIMARY KEY (contest_id, user_id));\nINSERT INTO Users VALUES\n  (1, 'Ben'),\n  (2, 'Cara');\nINSERT INTO Register VALUES\n  (215, 1),\n  (207, 2),\n  (209, 1),\n  (210, 2),\n  (210, 1);\n",
+      "expected": {
+        "columns": [
+          "contest_id",
+          "percentage"
+        ],
+        "rows": [
+          [
+            210,
+            100.0
+          ],
+          [
+            207,
+            50.0
+          ],
+          [
+            209,
+            50.0
+          ],
+          [
+            215,
+            50.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, user_name TEXT);\nCREATE TABLE Register (contest_id INTEGER, user_id INTEGER, PRIMARY KEY (contest_id, user_id));\nINSERT INTO Users VALUES\n  (1, 'Ben'),\n  (2, 'Cara'),\n  (3, 'Dev'),\n  (4, 'Eli'),\n  (5, 'Fay'),\n  (6, 'Gus'),\n  (7, 'Hana'),\n  (8, 'Ivan');\nINSERT INTO Register VALUES\n  (207, 8),\n  (207, 3),\n  (215, 2),\n  (215, 5),\n  (215, 4),\n  (208, 8),\n  (208, 1),\n  (208, 5),\n  (210, 6),\n  (210, 8),\n  (210, 5),\n  (210, 4),\n  (210, 1),\n  (210, 2);\n",
+      "expected": {
+        "columns": [
+          "contest_id",
+          "percentage"
+        ],
+        "rows": [
+          [
+            210,
+            75.0
+          ],
+          [
+            208,
+            37.5
+          ],
+          [
+            215,
+            37.5
+          ],
+          [
+            207,
+            25.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, user_name TEXT);\nCREATE TABLE Register (contest_id INTEGER, user_id INTEGER, PRIMARY KEY (contest_id, user_id));\nINSERT INTO Users VALUES\n  (1, 'Ben'),\n  (2, 'Cara'),\n  (3, 'Dev'),\n  (4, 'Eli');\nINSERT INTO Register VALUES\n  (207, 2),\n  (207, 3),\n  (210, 1),\n  (209, 1),\n  (209, 2),\n  (215, 3);\n",
+      "expected": {
+        "columns": [
+          "contest_id",
+          "percentage"
+        ],
+        "rows": [
+          [
+            207,
+            50.0
+          ],
+          [
+            209,
+            50.0
+          ],
+          [
+            210,
+            25.0
+          ],
+          [
+            215,
+            25.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, user_name TEXT);\nCREATE TABLE Register (contest_id INTEGER, user_id INTEGER, PRIMARY KEY (contest_id, user_id));\nINSERT INTO Users VALUES\n  (1, 'Ben');\nINSERT INTO Register VALUES\n  (215, 1),\n  (210, 1),\n  (209, 1),\n  (207, 1);\n",
+      "expected": {
+        "columns": [
+          "contest_id",
+          "percentage"
+        ],
+        "rows": [
+          [
+            207,
+            100.0
+          ],
+          [
+            209,
+            100.0
+          ],
+          [
+            210,
+            100.0
+          ],
+          [
+            215,
+            100.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, user_name TEXT);\nCREATE TABLE Register (contest_id INTEGER, user_id INTEGER, PRIMARY KEY (contest_id, user_id));\nINSERT INTO Users VALUES\n  (1, 'Ben'),\n  (2, 'Cara');\n",
+      "expected": {
+        "columns": [
+          "contest_id",
+          "percentage"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, user_name TEXT);\nCREATE TABLE Register (contest_id INTEGER, user_id INTEGER, PRIMARY KEY (contest_id, user_id));\nINSERT INTO Users VALUES\n  (1, 'Ben'),\n  (2, 'Cara'),\n  (3, 'Dev'),\n  (4, 'Eli');\nINSERT INTO Register VALUES\n  (208, 3),\n  (209, 2),\n  (209, 4),\n  (209, 1),\n  (209, 3),\n  (215, 1),\n  (215, 4),\n  (215, 3),\n  (215, 2);\n",
+      "expected": {
+        "columns": [
+          "contest_id",
+          "percentage"
+        ],
+        "rows": [
+          [
+            209,
+            100.0
+          ],
+          [
+            215,
+            100.0
+          ],
+          [
+            208,
+            25.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Scalar subquery denominator",
+      "time": "O(n log n)",
+      "space": "O(c)",
+      "explanation": "Count users per contest, divide by the total number of users.",
+      "code": "SELECT contest_id,\n       ROUND(100.0 * COUNT(user_id) / (SELECT COUNT(*) FROM Users), 2) AS percentage\nFROM Register\nGROUP BY contest_id\nORDER BY percentage DESC, contest_id;\n"
+    },
+    {
+      "name": "Cross join with a CTE",
+      "time": "O(n log n)",
+      "space": "O(c)",
+      "explanation": "Compute the total once in a CTE and join it to the grouped counts.",
+      "code": "WITH t AS (SELECT COUNT(*) AS n FROM Users)\nSELECT r.contest_id, ROUND(100.0 * COUNT(*) / t.n, 2) AS percentage\nFROM Register r, t\nGROUP BY r.contest_id\nORDER BY percentage DESC, r.contest_id;\n"
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "platform": "Codeforces",
+  "code": "58A",
+  "title": "Chat Room",
+  "difficulty": "Easy",
+  "tags": [
+    "strings",
+    "greedy"
+  ],
+  "url": "https://codeforces.com/problemset/problem/58/A",
+  "style": "stdin",
+  "statement": "<p>A chat bot greets a user only if a message contains the word <code>hello</code> as a subsequence: its letters must appear in the message in the order h, e, l, l, o, but other letters may be between them.</p>\n<p>Given a message, print <code>YES</code> if the bot will greet the user and <code>NO</code> otherwise.</p>\n<p><b>Example 1:</b></p>\n<pre>Input:\nahhellllloou\nOutput:\nYES</pre>\n<p><b>Example 2:</b></p>\n<pre>Input:\nhlelo\nOutput:\nNO</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= length &lt;= 100\nThe message consists of lowercase letters</pre>",
+  "hints": [
+    "You only need to know how many letters of 'hello' you have matched so far.",
+    "Scan the message once; whenever the current character equals the next unmatched letter of 'hello', advance.",
+    "If all five letters were matched, print YES."
+  ],
+  "starter": "s = input()\n# print YES or NO\n",
+  "tests": [
+    {
+      "input": "ahhellllloou\n",
+      "expected": "YES\n",
+      "example": true
+    },
+    {
+      "input": "hlelo\n",
+      "expected": "NO\n",
+      "example": true
+    },
+    {
+      "input": "hello\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "h\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "helo\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "hheelllloo\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "ohlle\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "xxhxxexxlxxlxxoxx\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "eelel\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "hlexhl\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "leh\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "lloeoolhoeo\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "hoolllhoehle\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "helllhoo\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "hxhe\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "oeohehhel\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "eolleoeeheoh\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "helxllh\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "oheeolollo\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "hlehololox\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "olohh\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "ooeoloelleo\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "helllolo\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "helhlllo\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "hehl\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "ollhee\n",
+      "expected": "NO\n"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Greedy pointer",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Walk through the message and move a pointer in 'hello' each time its next letter is found.",
+      "code": "s = input()\ni = 0\nfor c in s:\n    if i < 5 and c == 'hello'[i]:\n        i += 1\nprint('YES' if i == 5 else 'NO')\n"
+    },
+    {
+      "name": "Iterator trick",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "Use one shared iterator over the message: 'every letter of hello is found in the remaining characters'.",
+      "code": "s = iter(input())\nprint('YES' if all(c in s for c in 'hello') else 'NO')\n"
+    }
+  ]
+}

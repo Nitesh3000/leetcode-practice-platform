@@ -1,0 +1,253 @@
+{
+  "platform": "LeetCode",
+  "number": 264,
+  "code": "264",
+  "title": "Ugly Number II",
+  "difficulty": "Medium",
+  "tags": [
+    "dynamic-programming",
+    "heap",
+    "math",
+    "hash-table"
+  ],
+  "url": "https://leetcode.com/problems/ugly-number-ii/",
+  "style": "solution",
+  "function": "nthUglyNumber",
+  "statement": "<p>An <i>ugly number</i> is a positive integer whose only prime factors are <code>2</code>, <code>3</code> and <code>5</code>. The number <code>1</code> counts as ugly. The ugly numbers in order are 1, 2, 3, 4, 5, 6, 8, 9, 10, 12, ...</p>\n<p>Return the <code>n</code>-th ugly number (counting from 1).</p>\n<p><b>Example 1:</b></p>\n<pre>Input: n = 10\nOutput: 12\nExplanation: The first ten are 1, 2, 3, 4, 5, 6, 8, 9, 10, 12.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: n = 1\nOutput: 1</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= n &lt;= 1690</pre>",
+  "hints": [
+    "Checking every integer works but wastes time on numbers with other prime factors.",
+    "Every ugly number after 1 is a smaller ugly number multiplied by 2, 3 or 5.",
+    "Keep three pointers into the list built so far: the next candidates are ugly[p2] * 2, ugly[p3] * 3 and ugly[p5] * 5. Append the smallest and advance every pointer that produced it."
+  ],
+  "starter": "class Solution:\n    def nthUglyNumber(self, n: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        10
+      ],
+      "expected": 12,
+      "example": true
+    },
+    {
+      "args": [
+        1
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        2
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        6
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        7
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        11
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        15
+      ],
+      "expected": 24
+    },
+    {
+      "args": [
+        20
+      ],
+      "expected": 36
+    },
+    {
+      "args": [
+        50
+      ],
+      "expected": 243
+    },
+    {
+      "args": [
+        100
+      ],
+      "expected": 1536
+    },
+    {
+      "args": [
+        399
+      ],
+      "expected": 307200
+    },
+    {
+      "args": [
+        305
+      ],
+      "expected": 91125
+    },
+    {
+      "args": [
+        199
+      ],
+      "expected": 16000
+    },
+    {
+      "args": [
+        62
+      ],
+      "expected": 405
+    },
+    {
+      "args": [
+        358
+      ],
+      "expected": 184320
+    },
+    {
+      "args": [
+        376
+      ],
+      "expected": 234375
+    },
+    {
+      "args": [
+        40
+      ],
+      "expected": 144
+    },
+    {
+      "args": [
+        368
+      ],
+      "expected": 207360
+    },
+    {
+      "args": [
+        60
+      ],
+      "expected": 384
+    },
+    {
+      "args": [
+        265
+      ],
+      "expected": 50000
+    },
+    {
+      "args": [
+        170
+      ],
+      "expected": 9000
+    },
+    {
+      "args": [
+        159
+      ],
+      "expected": 6912
+    },
+    {
+      "args": [
+        341
+      ],
+      "expected": 150000
+    },
+    {
+      "args": [
+        4
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        218
+      ],
+      "expected": 22500
+    },
+    {
+      "args": [
+        354
+      ],
+      "expected": 174960
+    },
+    {
+      "args": [
+        255
+      ],
+      "expected": 41472
+    },
+    {
+      "args": [
+        272
+      ],
+      "expected": 55296
+    },
+    {
+      "args": [
+        176
+      ],
+      "expected": 10125
+    },
+    {
+      "args": [
+        72
+      ],
+      "expected": 625
+    },
+    {
+      "args": [
+        129
+      ],
+      "expected": 3456
+    },
+    {
+      "args": [
+        112
+      ],
+      "expected": 2187
+    },
+    {
+      "args": [
+        76
+      ],
+      "expected": 720
+    },
+    {
+      "args": [
+        216
+      ],
+      "expected": 21600
+    },
+    {
+      "args": [
+        68
+      ],
+      "expected": 512
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Three pointers",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Build the sequence in order. Each new term is the smallest of the next multiples by 2, 3 and 5 of terms already built; advance every pointer whose product equals it to avoid duplicates.",
+      "code": "class Solution:\n    def nthUglyNumber(self, n: int) -> int:\n        ugly = [1]\n        i2 = i3 = i5 = 0\n        while len(ugly) < n:\n            a, b, c = ugly[i2] * 2, ugly[i3] * 3, ugly[i5] * 5\n            nxt = min(a, b, c)\n            ugly.append(nxt)\n            if nxt == a:\n                i2 += 1\n            if nxt == b:\n                i3 += 1\n            if nxt == c:\n                i5 += 1\n        return ugly[n - 1]\n"
+    },
+    {
+      "name": "Min-heap with a seen set",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Pop the smallest ugly number n times; each popped value x pushes 2x, 3x and 5x unless already seen.",
+      "code": "import heapq\n\n\nclass Solution:\n    def nthUglyNumber(self, n: int) -> int:\n        heap = [1]\n        seen = {1}\n        x = 1\n        for _ in range(n):\n            x = heapq.heappop(heap)\n            for p in (2, 3, 5):\n                if x * p not in seen:\n                    seen.add(x * p)\n                    heapq.heappush(heap, x * p)\n        return x\n"
+    }
+  ]
+}

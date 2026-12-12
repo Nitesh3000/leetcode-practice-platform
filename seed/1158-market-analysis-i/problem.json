@@ -1,0 +1,374 @@
+{
+  "platform": "LeetCode",
+  "number": 1158,
+  "code": "1158",
+  "title": "Market Analysis I",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "join",
+    "group-by",
+    "date"
+  ],
+  "url": "https://leetcode.com/problems/market-analysis-i/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>An online market keeps its members in <code>Users</code> and every purchase in <code>Orders</code> (the member who bought is <code>buyer_id</code>).</p><p>For <b>every</b> member, report how many orders they placed as a buyer during the year 2019. Members who bought nothing in 2019 must still appear, with 0. Return <code>buyer_id</code>, <code>join_date</code> and <code>orders_in_2019</code>. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Users</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>user_id</code></td><td>integer (primary key)</td></tr><tr><td><code>join_date</code></td><td>text</td></tr></tbody></table>\n<p><b>Table <code>Orders</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>order_id</code></td><td>integer (primary key)</td></tr><tr><td><code>order_date</code></td><td>text</td></tr><tr><td><code>item_id</code></td><td>integer</td></tr><tr><td><code>buyer_id</code></td><td>integer</td></tr><tr><td><code>seller_id</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Users</code></p><table class=\"ex\"><thead><tr><th>user_id</th><th>join_date</th></tr></thead><tbody><tr><td>1</td><td>2018-01-01</td></tr><tr><td>2</td><td>2018-02-09</td></tr><tr><td>3</td><td>2018-01-19</td></tr><tr><td>4</td><td>2018-05-21</td></tr></tbody></table>\n<p>Input: <code>Orders</code></p><table class=\"ex\"><thead><tr><th>order_id</th><th>order_date</th><th>item_id</th><th>buyer_id</th><th>seller_id</th></tr></thead><tbody><tr><td>1</td><td>2019-08-01</td><td>4</td><td>1</td><td>2</td></tr><tr><td>2</td><td>2018-08-02</td><td>2</td><td>1</td><td>3</td></tr><tr><td>3</td><td>2019-08-03</td><td>3</td><td>2</td><td>3</td></tr><tr><td>4</td><td>2018-08-04</td><td>1</td><td>4</td><td>2</td></tr><tr><td>5</td><td>2018-08-04</td><td>1</td><td>3</td><td>4</td></tr><tr><td>6</td><td>2019-08-05</td><td>2</td><td>2</td><td>4</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>buyer_id</th><th>join_date</th><th>orders_in_2019</th></tr></thead><tbody><tr><td>1</td><td>2018-01-01</td><td>1</td></tr><tr><td>2</td><td>2018-02-09</td><td>2</td></tr><tr><td>3</td><td>2018-01-19</td><td>0</td></tr><tr><td>4</td><td>2018-05-21</td><td>0</td></tr></tbody></table>",
+  "hints": [
+    "Start from Users so that members without orders stay in the result.",
+    "If you LEFT JOIN Orders and filter the year in WHERE, members without 2019 orders disappear. Where should the date condition go?",
+    "Put the 2019 condition in the ON clause (or a subquery) and COUNT(o.order_id) so unmatched rows count as 0."
+  ],
+  "starter": "-- Return buyer_id, join_date and orders_in_2019 for every user (0 when none)\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, join_date TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, item_id INTEGER, buyer_id INTEGER, seller_id INTEGER);\nINSERT INTO Users VALUES\n  (1, '2018-01-01'),\n  (2, '2018-02-09'),\n  (3, '2018-01-19'),\n  (4, '2018-05-21');\nINSERT INTO Orders VALUES\n  (1, '2019-08-01', 4, 1, 2),\n  (2, '2018-08-02', 2, 1, 3),\n  (3, '2019-08-03', 3, 2, 3),\n  (4, '2018-08-04', 1, 4, 2),\n  (5, '2018-08-04', 1, 3, 4),\n  (6, '2019-08-05', 2, 2, 4);\n",
+      "expected": {
+        "columns": [
+          "buyer_id",
+          "join_date",
+          "orders_in_2019"
+        ],
+        "rows": [
+          [
+            1,
+            "2018-01-01",
+            1
+          ],
+          [
+            2,
+            "2018-02-09",
+            2
+          ],
+          [
+            3,
+            "2018-01-19",
+            0
+          ],
+          [
+            4,
+            "2018-05-21",
+            0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, join_date TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, item_id INTEGER, buyer_id INTEGER, seller_id INTEGER);\nINSERT INTO Users VALUES\n  (1, '2019-01-01');\n",
+      "expected": {
+        "columns": [
+          "buyer_id",
+          "join_date",
+          "orders_in_2019"
+        ],
+        "rows": [
+          [
+            1,
+            "2019-01-01",
+            0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, join_date TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, item_id INTEGER, buyer_id INTEGER, seller_id INTEGER);\nINSERT INTO Users VALUES\n  (1, '2019-01-01');\nINSERT INTO Orders VALUES\n  (1, '2019-12-31', 1, 1, 2),\n  (2, '2020-01-01', 1, 1, 2),\n  (3, '2018-12-31', 1, 1, 2);\n",
+      "expected": {
+        "columns": [
+          "buyer_id",
+          "join_date",
+          "orders_in_2019"
+        ],
+        "rows": [
+          [
+            1,
+            "2019-01-01",
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, join_date TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, item_id INTEGER, buyer_id INTEGER, seller_id INTEGER);\nINSERT INTO Users VALUES\n  (1, '2018-01-01'),\n  (2, '2018-01-02');\nINSERT INTO Orders VALUES\n  (1, '2019-03-03', 1, 2, 1);\n",
+      "expected": {
+        "columns": [
+          "buyer_id",
+          "join_date",
+          "orders_in_2019"
+        ],
+        "rows": [
+          [
+            1,
+            "2018-01-01",
+            0
+          ],
+          [
+            2,
+            "2018-01-02",
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, join_date TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, item_id INTEGER, buyer_id INTEGER, seller_id INTEGER);\nINSERT INTO Users VALUES\n  (1, '2017-08-31'),\n  (2, '2018-10-10'),\n  (3, '2018-01-23'),\n  (4, '2018-01-04'),\n  (5, '2018-03-25');\nINSERT INTO Orders VALUES\n  (1, '2019-10-22', 1, 3, 3),\n  (2, '2019-02-22', 4, 2, 1),\n  (3, '2020-03-25', 1, 1, 2),\n  (4, '2019-12-24', 1, 3, 3),\n  (5, '2019-01-16', 1, 4, 2),\n  (6, '2019-07-10', 4, 4, 4),\n  (7, '2020-07-20', 1, 3, 4),\n  (8, '2018-07-12', 2, 5, 3);\n",
+      "expected": {
+        "columns": [
+          "buyer_id",
+          "join_date",
+          "orders_in_2019"
+        ],
+        "rows": [
+          [
+            1,
+            "2017-08-31",
+            0
+          ],
+          [
+            2,
+            "2018-10-10",
+            1
+          ],
+          [
+            3,
+            "2018-01-23",
+            2
+          ],
+          [
+            4,
+            "2018-01-04",
+            2
+          ],
+          [
+            5,
+            "2018-03-25",
+            0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, join_date TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, item_id INTEGER, buyer_id INTEGER, seller_id INTEGER);\nINSERT INTO Users VALUES\n  (1, '2017-02-21');\nINSERT INTO Orders VALUES\n  (1, '2018-12-25', 3, 1, 3),\n  (2, '2018-07-08', 1, 1, 4),\n  (3, '2020-03-01', 1, 1, 4);\n",
+      "expected": {
+        "columns": [
+          "buyer_id",
+          "join_date",
+          "orders_in_2019"
+        ],
+        "rows": [
+          [
+            1,
+            "2017-02-21",
+            0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, join_date TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, item_id INTEGER, buyer_id INTEGER, seller_id INTEGER);\nINSERT INTO Users VALUES\n  (1, '2018-08-19'),\n  (2, '2019-02-01'),\n  (3, '2017-11-19'),\n  (4, '2017-09-15'),\n  (5, '2018-02-05'),\n  (6, '2019-03-17');\nINSERT INTO Orders VALUES\n  (1, '2018-08-07', 2, 1, 2),\n  (2, '2018-09-30', 3, 4, 4),\n  (3, '2020-06-12', 1, 1, 2),\n  (4, '2020-07-11', 3, 2, 4);\n",
+      "expected": {
+        "columns": [
+          "buyer_id",
+          "join_date",
+          "orders_in_2019"
+        ],
+        "rows": [
+          [
+            1,
+            "2018-08-19",
+            0
+          ],
+          [
+            2,
+            "2019-02-01",
+            0
+          ],
+          [
+            3,
+            "2017-11-19",
+            0
+          ],
+          [
+            4,
+            "2017-09-15",
+            0
+          ],
+          [
+            5,
+            "2018-02-05",
+            0
+          ],
+          [
+            6,
+            "2019-03-17",
+            0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, join_date TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, item_id INTEGER, buyer_id INTEGER, seller_id INTEGER);\nINSERT INTO Users VALUES\n  (1, '2018-08-29');\nINSERT INTO Orders VALUES\n  (1, '2018-09-08', 4, 1, 2),\n  (2, '2018-10-29', 4, 1, 1),\n  (3, '2019-04-15', 3, 1, 1),\n  (4, '2020-08-07', 3, 1, 3),\n  (5, '2019-01-22', 4, 1, 4),\n  (6, '2019-10-18', 2, 1, 1),\n  (7, '2019-02-06', 3, 1, 1),\n  (8, '2019-03-10', 3, 1, 1),\n  (9, '2019-02-26', 2, 1, 3),\n  (10, '2019-06-05', 4, 1, 2),\n  (11, '2018-08-29', 2, 1, 3),\n  (12, '2019-11-14', 2, 1, 3);\n",
+      "expected": {
+        "columns": [
+          "buyer_id",
+          "join_date",
+          "orders_in_2019"
+        ],
+        "rows": [
+          [
+            1,
+            "2018-08-29",
+            8
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, join_date TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, item_id INTEGER, buyer_id INTEGER, seller_id INTEGER);\nINSERT INTO Users VALUES\n  (1, '2017-05-26'),\n  (2, '2017-01-24'),\n  (3, '2017-07-23'),\n  (4, '2019-03-15'),\n  (5, '2017-05-08'),\n  (6, '2018-06-04');\nINSERT INTO Orders VALUES\n  (1, '2019-03-05', 3, 6, 3),\n  (2, '2019-08-31', 3, 1, 1),\n  (3, '2020-04-15', 4, 4, 3),\n  (4, '2019-02-25', 4, 2, 1),\n  (5, '2019-11-24', 2, 1, 1);\n",
+      "expected": {
+        "columns": [
+          "buyer_id",
+          "join_date",
+          "orders_in_2019"
+        ],
+        "rows": [
+          [
+            1,
+            "2017-05-26",
+            2
+          ],
+          [
+            2,
+            "2017-01-24",
+            1
+          ],
+          [
+            3,
+            "2017-07-23",
+            0
+          ],
+          [
+            4,
+            "2019-03-15",
+            0
+          ],
+          [
+            5,
+            "2017-05-08",
+            0
+          ],
+          [
+            6,
+            "2018-06-04",
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, join_date TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, item_id INTEGER, buyer_id INTEGER, seller_id INTEGER);\nINSERT INTO Users VALUES\n  (1, '2019-01-03'),\n  (2, '2017-12-27'),\n  (3, '2017-04-14');\nINSERT INTO Orders VALUES\n  (1, '2018-12-18', 3, 1, 3),\n  (2, '2019-01-03', 3, 2, 1),\n  (3, '2018-07-12', 3, 3, 2),\n  (4, '2019-12-18', 3, 1, 2),\n  (5, '2018-11-07', 1, 3, 2),\n  (6, '2019-02-08', 1, 1, 2),\n  (7, '2019-04-22', 3, 2, 3);\n",
+      "expected": {
+        "columns": [
+          "buyer_id",
+          "join_date",
+          "orders_in_2019"
+        ],
+        "rows": [
+          [
+            1,
+            "2019-01-03",
+            2
+          ],
+          [
+            2,
+            "2017-12-27",
+            2
+          ],
+          [
+            3,
+            "2017-04-14",
+            0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, join_date TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, item_id INTEGER, buyer_id INTEGER, seller_id INTEGER);\nINSERT INTO Users VALUES\n  (1, '2017-02-15');\nINSERT INTO Orders VALUES\n  (1, '2019-11-06', 2, 1, 2),\n  (2, '2018-11-20', 3, 1, 1);\n",
+      "expected": {
+        "columns": [
+          "buyer_id",
+          "join_date",
+          "orders_in_2019"
+        ],
+        "rows": [
+          [
+            1,
+            "2017-02-15",
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Users (user_id INTEGER PRIMARY KEY, join_date TEXT);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, item_id INTEGER, buyer_id INTEGER, seller_id INTEGER);\nINSERT INTO Users VALUES\n  (1, '2019-06-12'),\n  (2, '2018-04-27');\nINSERT INTO Orders VALUES\n  (1, '2019-09-04', 1, 2, 2);\n",
+      "expected": {
+        "columns": [
+          "buyer_id",
+          "join_date",
+          "orders_in_2019"
+        ],
+        "rows": [
+          [
+            1,
+            "2019-06-12",
+            0
+          ],
+          [
+            2,
+            "2018-04-27",
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "LEFT JOIN with the year in ON",
+      "time": "O(n)",
+      "space": "O(u)",
+      "explanation": "Keeping the date test in the ON clause means members without 2019 orders still produce a row with no match, which COUNT turns into 0.",
+      "code": "SELECT u.user_id AS buyer_id, u.join_date, COUNT(o.order_id) AS orders_in_2019\nFROM Users u\nLEFT JOIN Orders o\n  ON o.buyer_id = u.user_id AND o.order_date BETWEEN '2019-01-01' AND '2019-12-31'\nGROUP BY u.user_id, u.join_date;\n"
+    },
+    {
+      "name": "Correlated count",
+      "time": "O(u*n)",
+      "space": "O(1)",
+      "explanation": "Count the matching 2019 orders for each member in a scalar subquery.",
+      "code": "SELECT u.user_id AS buyer_id, u.join_date,\n       (SELECT COUNT(*) FROM Orders o WHERE o.buyer_id = u.user_id AND o.order_date >= '2019-01-01' AND o.order_date < '2020-01-01') AS orders_in_2019\nFROM Users u;\n"
+    }
+  ]
+}

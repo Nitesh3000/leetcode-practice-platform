@@ -1,0 +1,432 @@
+{
+  "platform": "LeetCode",
+  "number": 1596,
+  "code": "1596",
+  "title": "The Most Frequently Ordered Products for Each Customer",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "window",
+    "group-by",
+    "join"
+  ],
+  "url": "https://leetcode.com/problems/the-most-frequently-ordered-products-for-each-customer/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p><code>Orders</code> has one row per order line: which customer bought which product on which date. <code>Products</code> gives each product's name and price.</p><p>For every customer who ordered something, report the product (or products, when there is a tie) they ordered <b>most often</b>, counting rows in <code>Orders</code>. Return <code>customer_id</code>, <code>product_id</code> and <code>product_name</code>. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Products</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>product_id</code></td><td>integer (primary key)</td></tr><tr><td><code>product_name</code></td><td>text</td></tr><tr><td><code>price</code></td><td>integer</td></tr></tbody></table>\n<p><b>Table <code>Orders</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>order_id</code></td><td>integer (primary key)</td></tr><tr><td><code>order_date</code></td><td>text</td></tr><tr><td><code>customer_id</code></td><td>integer</td></tr><tr><td><code>product_id</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Products</code></p><table class=\"ex\"><thead><tr><th>product_id</th><th>product_name</th><th>price</th></tr></thead><tbody><tr><td>1</td><td>keyboard</td><td>120</td></tr><tr><td>2</td><td>mouse</td><td>80</td></tr><tr><td>3</td><td>screen</td><td>600</td></tr><tr><td>4</td><td>hard disk</td><td>450</td></tr></tbody></table>\n<p>Input: <code>Orders</code></p><table class=\"ex\"><thead><tr><th>order_id</th><th>order_date</th><th>customer_id</th><th>product_id</th></tr></thead><tbody><tr><td>1</td><td>2020-07-31</td><td>1</td><td>1</td></tr><tr><td>2</td><td>2020-07-30</td><td>2</td><td>2</td></tr><tr><td>3</td><td>2020-08-29</td><td>3</td><td>3</td></tr><tr><td>4</td><td>2020-07-29</td><td>4</td><td>1</td></tr><tr><td>5</td><td>2020-06-10</td><td>1</td><td>2</td></tr><tr><td>6</td><td>2020-08-01</td><td>2</td><td>1</td></tr><tr><td>7</td><td>2020-08-01</td><td>3</td><td>3</td></tr><tr><td>8</td><td>2020-08-03</td><td>1</td><td>2</td></tr><tr><td>9</td><td>2020-08-07</td><td>2</td><td>3</td></tr><tr><td>10</td><td>2020-07-15</td><td>1</td><td>2</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>customer_id</th><th>product_id</th><th>product_name</th></tr></thead><tbody><tr><td>1</td><td>2</td><td>mouse</td></tr><tr><td>2</td><td>1</td><td>keyboard</td></tr><tr><td>2</td><td>2</td><td>mouse</td></tr><tr><td>2</td><td>3</td><td>screen</td></tr><tr><td>3</td><td>3</td><td>screen</td></tr><tr><td>4</td><td>1</td><td>keyboard</td></tr></tbody></table>",
+  "hints": [
+    "Count orders per (customer, product) first.",
+    "Compare each count with the largest count of the same customer; ties must all stay.",
+    "RANK() OVER (PARTITION BY customer_id ORDER BY COUNT(*) DESC) in a grouped query, keep rank 1, then join Products for the name."
+  ],
+  "starter": "-- For each customer: the product(s) they ordered most often (all products on a tie)\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, price INTEGER);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, customer_id INTEGER, product_id INTEGER);\nINSERT INTO Products VALUES\n  (1, 'keyboard', 120),\n  (2, 'mouse', 80),\n  (3, 'screen', 600),\n  (4, 'hard disk', 450);\nINSERT INTO Orders VALUES\n  (1, '2020-07-31', 1, 1),\n  (2, '2020-07-30', 2, 2),\n  (3, '2020-08-29', 3, 3),\n  (4, '2020-07-29', 4, 1),\n  (5, '2020-06-10', 1, 2),\n  (6, '2020-08-01', 2, 1),\n  (7, '2020-08-01', 3, 3),\n  (8, '2020-08-03', 1, 2),\n  (9, '2020-08-07', 2, 3),\n  (10, '2020-07-15', 1, 2);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "product_id",
+          "product_name"
+        ],
+        "rows": [
+          [
+            1,
+            2,
+            "mouse"
+          ],
+          [
+            2,
+            1,
+            "keyboard"
+          ],
+          [
+            2,
+            2,
+            "mouse"
+          ],
+          [
+            2,
+            3,
+            "screen"
+          ],
+          [
+            3,
+            3,
+            "screen"
+          ],
+          [
+            4,
+            1,
+            "keyboard"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, price INTEGER);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, customer_id INTEGER, product_id INTEGER);\nINSERT INTO Products VALUES\n  (1, 'A', 1);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "product_id",
+          "product_name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, price INTEGER);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, customer_id INTEGER, product_id INTEGER);\nINSERT INTO Products VALUES\n  (1, 'A', 1),\n  (2, 'B', 2);\nINSERT INTO Orders VALUES\n  (1, '2020-01-01', 1, 1),\n  (2, '2020-01-02', 1, 2);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "product_id",
+          "product_name"
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            "A"
+          ],
+          [
+            1,
+            2,
+            "B"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, price INTEGER);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, customer_id INTEGER, product_id INTEGER);\nINSERT INTO Products VALUES\n  (1, 'A', 1),\n  (2, 'B', 2);\nINSERT INTO Orders VALUES\n  (1, '2020-01-01', 7, 2),\n  (2, '2020-01-02', 7, 2),\n  (3, '2020-01-03', 7, 1);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "product_id",
+          "product_name"
+        ],
+        "rows": [
+          [
+            7,
+            2,
+            "B"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, price INTEGER);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, customer_id INTEGER, product_id INTEGER);\nINSERT INTO Products VALUES\n  (1, 'Tea', 10),\n  (2, 'Mug', 25),\n  (3, 'Cap', 15),\n  (4, 'Pen', 5);\nINSERT INTO Orders VALUES\n  (1, '2020-07-13', 3, 3),\n  (2, '2020-07-17', 4, 4),\n  (3, '2020-07-03', 4, 2),\n  (4, '2020-07-22', 1, 4),\n  (5, '2020-07-09', 1, 1),\n  (6, '2020-07-09', 3, 1),\n  (7, '2020-07-21', 2, 3),\n  (8, '2020-07-19', 3, 4);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "product_id",
+          "product_name"
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            "Tea"
+          ],
+          [
+            1,
+            4,
+            "Pen"
+          ],
+          [
+            2,
+            3,
+            "Cap"
+          ],
+          [
+            3,
+            1,
+            "Tea"
+          ],
+          [
+            3,
+            3,
+            "Cap"
+          ],
+          [
+            3,
+            4,
+            "Pen"
+          ],
+          [
+            4,
+            2,
+            "Mug"
+          ],
+          [
+            4,
+            4,
+            "Pen"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, price INTEGER);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, customer_id INTEGER, product_id INTEGER);\nINSERT INTO Products VALUES\n  (1, 'Tea', 10),\n  (2, 'Mug', 25),\n  (3, 'Cap', 15),\n  (4, 'Pen', 5);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "product_id",
+          "product_name"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, price INTEGER);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, customer_id INTEGER, product_id INTEGER);\nINSERT INTO Products VALUES\n  (1, 'Tea', 10),\n  (2, 'Mug', 25),\n  (3, 'Cap', 15),\n  (4, 'Pen', 5);\nINSERT INTO Orders VALUES\n  (1, '2020-07-01', 4, 4),\n  (2, '2020-07-10', 1, 1),\n  (3, '2020-07-24', 3, 3),\n  (4, '2020-07-12', 4, 4);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "product_id",
+          "product_name"
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            "Tea"
+          ],
+          [
+            3,
+            3,
+            "Cap"
+          ],
+          [
+            4,
+            4,
+            "Pen"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, price INTEGER);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, customer_id INTEGER, product_id INTEGER);\nINSERT INTO Products VALUES\n  (1, 'Tea', 10),\n  (2, 'Mug', 25),\n  (3, 'Cap', 15),\n  (4, 'Pen', 5);\nINSERT INTO Orders VALUES\n  (1, '2020-07-15', 3, 2),\n  (2, '2020-07-27', 2, 1),\n  (3, '2020-07-06', 3, 1),\n  (4, '2020-07-06', 3, 3),\n  (5, '2020-07-04', 3, 4),\n  (6, '2020-07-17', 4, 2),\n  (7, '2020-07-24', 2, 4),\n  (8, '2020-07-09', 2, 4),\n  (9, '2020-07-16', 2, 3),\n  (10, '2020-07-16', 4, 4);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "product_id",
+          "product_name"
+        ],
+        "rows": [
+          [
+            2,
+            4,
+            "Pen"
+          ],
+          [
+            3,
+            1,
+            "Tea"
+          ],
+          [
+            3,
+            2,
+            "Mug"
+          ],
+          [
+            3,
+            3,
+            "Cap"
+          ],
+          [
+            3,
+            4,
+            "Pen"
+          ],
+          [
+            4,
+            2,
+            "Mug"
+          ],
+          [
+            4,
+            4,
+            "Pen"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, price INTEGER);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, customer_id INTEGER, product_id INTEGER);\nINSERT INTO Products VALUES\n  (1, 'Tea', 10),\n  (2, 'Mug', 25),\n  (3, 'Cap', 15),\n  (4, 'Pen', 5);\nINSERT INTO Orders VALUES\n  (1, '2020-07-06', 2, 3),\n  (2, '2020-07-14', 3, 3);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "product_id",
+          "product_name"
+        ],
+        "rows": [
+          [
+            2,
+            3,
+            "Cap"
+          ],
+          [
+            3,
+            3,
+            "Cap"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, price INTEGER);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, customer_id INTEGER, product_id INTEGER);\nINSERT INTO Products VALUES\n  (1, 'Tea', 10),\n  (2, 'Mug', 25),\n  (3, 'Cap', 15),\n  (4, 'Pen', 5);\nINSERT INTO Orders VALUES\n  (1, '2020-07-12', 2, 1),\n  (2, '2020-07-28', 2, 4),\n  (3, '2020-07-16', 1, 1),\n  (4, '2020-07-13', 2, 2),\n  (5, '2020-07-18', 1, 3),\n  (6, '2020-07-10', 4, 2),\n  (7, '2020-07-23', 2, 4),\n  (8, '2020-07-21', 3, 3);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "product_id",
+          "product_name"
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            "Tea"
+          ],
+          [
+            1,
+            3,
+            "Cap"
+          ],
+          [
+            2,
+            4,
+            "Pen"
+          ],
+          [
+            3,
+            3,
+            "Cap"
+          ],
+          [
+            4,
+            2,
+            "Mug"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, price INTEGER);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, customer_id INTEGER, product_id INTEGER);\nINSERT INTO Products VALUES\n  (1, 'Tea', 10),\n  (2, 'Mug', 25),\n  (3, 'Cap', 15),\n  (4, 'Pen', 5);\nINSERT INTO Orders VALUES\n  (1, '2020-07-24', 4, 1),\n  (2, '2020-07-18', 4, 1),\n  (3, '2020-07-15', 3, 3),\n  (4, '2020-07-01', 1, 1),\n  (5, '2020-07-15', 4, 2),\n  (6, '2020-07-28', 4, 2),\n  (7, '2020-07-18', 3, 3),\n  (8, '2020-07-20', 3, 3),\n  (9, '2020-07-05', 3, 4),\n  (10, '2020-07-06', 1, 3);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "product_id",
+          "product_name"
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            "Tea"
+          ],
+          [
+            1,
+            3,
+            "Cap"
+          ],
+          [
+            3,
+            3,
+            "Cap"
+          ],
+          [
+            4,
+            1,
+            "Tea"
+          ],
+          [
+            4,
+            2,
+            "Mug"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER PRIMARY KEY, product_name TEXT, price INTEGER);\nCREATE TABLE Orders (order_id INTEGER PRIMARY KEY, order_date TEXT, customer_id INTEGER, product_id INTEGER);\nINSERT INTO Products VALUES\n  (1, 'Tea', 10),\n  (2, 'Mug', 25),\n  (3, 'Cap', 15),\n  (4, 'Pen', 5);\nINSERT INTO Orders VALUES\n  (1, '2020-07-17', 2, 1),\n  (2, '2020-07-28', 3, 1),\n  (3, '2020-07-07', 3, 4),\n  (4, '2020-07-19', 2, 3),\n  (5, '2020-07-03', 2, 4),\n  (6, '2020-07-27', 4, 2),\n  (7, '2020-07-09', 4, 2),\n  (8, '2020-07-28', 4, 3),\n  (9, '2020-07-06', 3, 1),\n  (10, '2020-07-26', 2, 2),\n  (11, '2020-07-18', 3, 3);\n",
+      "expected": {
+        "columns": [
+          "customer_id",
+          "product_id",
+          "product_name"
+        ],
+        "rows": [
+          [
+            2,
+            1,
+            "Tea"
+          ],
+          [
+            2,
+            2,
+            "Mug"
+          ],
+          [
+            2,
+            3,
+            "Cap"
+          ],
+          [
+            2,
+            4,
+            "Pen"
+          ],
+          [
+            3,
+            1,
+            "Tea"
+          ],
+          [
+            4,
+            2,
+            "Mug"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "RANK over grouped counts",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Rank each customer's products by how often they were ordered and keep every rank-1 row.",
+      "code": "WITH c AS (\n  SELECT customer_id, product_id, COUNT(*) AS n,\n         RANK() OVER (PARTITION BY customer_id ORDER BY COUNT(*) DESC) AS rk\n  FROM Orders\n  GROUP BY customer_id, product_id\n)\nSELECT c.customer_id, c.product_id, p.product_name\nFROM c JOIN Products p ON p.product_id = c.product_id\nWHERE c.rk = 1;\n"
+    },
+    {
+      "name": "Compare with the customer's max count",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Group once into a CTE, then keep the rows whose count equals the maximum count of that customer.",
+      "code": "WITH c AS (\n  SELECT customer_id, product_id, COUNT(*) AS n FROM Orders GROUP BY customer_id, product_id\n)\nSELECT c.customer_id, c.product_id, p.product_name\nFROM c JOIN Products p ON p.product_id = c.product_id\nWHERE c.n = (SELECT MAX(n) FROM c c2 WHERE c2.customer_id = c.customer_id);\n"
+    }
+  ]
+}

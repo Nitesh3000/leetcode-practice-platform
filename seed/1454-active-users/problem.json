@@ -1,0 +1,302 @@
+{
+  "platform": "LeetCode",
+  "number": 1454,
+  "code": "1454",
+  "title": "Active Users",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "window-function",
+    "gaps-and-islands"
+  ],
+  "url": "https://leetcode.com/problems/active-users/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p><code>Accounts</code> lists users; <code>Logins</code> records the days on which a user logged in (a user may log in several times on the same day, so rows can repeat).</p><p>An <b>active</b> user is one who logged in on at least <b>five consecutive calendar days</b> at some point. Return the <code>id</code> and <code>name</code> of every active user, sorted by id ascending.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Accounts</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>name</code></td><td>text</td></tr></tbody></table>\n<p><b>Table <code>Logins</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer</td></tr><tr><td><code>login_date</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows matters here.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Accounts</code></p><table class=\"ex\"><thead><tr><th>id</th><th>name</th></tr></thead><tbody><tr><td>1</td><td>Winston</td></tr><tr><td>7</td><td>Jonathan</td></tr></tbody></table>\n<p>Input: <code>Logins</code></p><table class=\"ex\"><thead><tr><th>id</th><th>login_date</th></tr></thead><tbody><tr><td>7</td><td>2020-05-30</td></tr><tr><td>1</td><td>2020-05-30</td></tr><tr><td>7</td><td>2020-05-31</td></tr><tr><td>7</td><td>2020-06-01</td></tr><tr><td>7</td><td>2020-06-02</td></tr><tr><td>7</td><td>2020-06-02</td></tr><tr><td>7</td><td>2020-06-03</td></tr><tr><td>1</td><td>2020-06-07</td></tr><tr><td>7</td><td>2020-06-10</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>id</th><th>name</th></tr></thead><tbody><tr><td>7</td><td>Jonathan</td></tr></tbody></table>",
+  "hints": [
+    "Duplicate rows must not inflate a streak, so work with DISTINCT (id, login_date) pairs.",
+    "Number each user's distinct days in order. The difference between the date and its row number is constant inside a run of consecutive days.",
+    "Group by user and that constant (julianday(login_date) - row_number) and keep groups with COUNT(*) >= 5."
+  ],
+  "starter": "-- Users with a streak of at least five consecutive login days\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Accounts (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Logins (id INTEGER, login_date TEXT);\nINSERT INTO Accounts VALUES\n  (1, 'Winston'),\n  (7, 'Jonathan');\nINSERT INTO Logins VALUES\n  (7, '2020-05-30'),\n  (1, '2020-05-30'),\n  (7, '2020-05-31'),\n  (7, '2020-06-01'),\n  (7, '2020-06-02'),\n  (7, '2020-06-02'),\n  (7, '2020-06-03'),\n  (1, '2020-06-07'),\n  (7, '2020-06-10');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            7,
+            "Jonathan"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Accounts (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Logins (id INTEGER, login_date TEXT);\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Logins (id INTEGER, login_date TEXT);\nINSERT INTO Accounts VALUES\n  (1, 'A');\nINSERT INTO Logins VALUES\n  (1, '2024-01-01'),\n  (1, '2024-01-02'),\n  (1, '2024-01-03'),\n  (1, '2024-01-04');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Logins (id INTEGER, login_date TEXT);\nINSERT INTO Accounts VALUES\n  (1, 'A');\nINSERT INTO Logins VALUES\n  (1, '2024-02-26'),\n  (1, '2024-02-27'),\n  (1, '2024-02-28'),\n  (1, '2024-02-29'),\n  (1, '2024-03-01');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "A"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Logins (id INTEGER, login_date TEXT);\nINSERT INTO Accounts VALUES\n  (1, 'A');\nINSERT INTO Logins VALUES\n  (1, '2024-01-01'),\n  (1, '2024-01-02'),\n  (1, '2024-01-04'),\n  (1, '2024-01-05'),\n  (1, '2024-01-06');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Logins (id INTEGER, login_date TEXT);\nINSERT INTO Accounts VALUES\n  (1, 'Ben'),\n  (2, 'Cara');\nINSERT INTO Logins VALUES\n  (1, '2024-06-01'),\n  (1, '2024-06-05'),\n  (1, '2024-06-06'),\n  (1, '2024-06-07'),\n  (1, '2024-06-08'),\n  (1, '2024-06-09'),\n  (1, '2024-06-10'),\n  (1, '2024-06-11'),\n  (2, '2024-06-04'),\n  (2, '2024-06-18');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "Ben"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Logins (id INTEGER, login_date TEXT);\nINSERT INTO Accounts VALUES\n  (1, 'Ben'),\n  (2, 'Cara'),\n  (3, 'Dev');\nINSERT INTO Logins VALUES\n  (1, '2024-06-01'),\n  (1, '2024-06-02'),\n  (1, '2024-06-03'),\n  (1, '2024-06-19'),\n  (2, '2024-06-05'),\n  (2, '2024-06-11'),\n  (2, '2024-06-12'),\n  (2, '2024-06-13'),\n  (2, '2024-06-14'),\n  (2, '2024-06-15'),\n  (3, '2024-06-04'),\n  (3, '2024-06-05');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            2,
+            "Cara"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Logins (id INTEGER, login_date TEXT);\nINSERT INTO Accounts VALUES\n  (1, 'Ben'),\n  (2, 'Cara'),\n  (3, 'Dev'),\n  (4, 'Eli'),\n  (5, 'Fay');\nINSERT INTO Logins VALUES\n  (1, '2024-06-08'),\n  (1, '2024-06-09'),\n  (1, '2024-06-10'),\n  (1, '2024-06-11'),\n  (1, '2024-06-12'),\n  (1, '2024-06-13'),\n  (1, '2024-06-14'),\n  (1, '2024-06-18'),\n  (2, '2024-06-05'),\n  (2, '2024-06-13'),\n  (2, '2024-06-14'),\n  (2, '2024-06-18'),\n  (3, '2024-06-04'),\n  (3, '2024-06-11'),\n  (3, '2024-06-12'),\n  (3, '2024-06-15'),\n  (4, '2024-06-02'),\n  (5, '2024-06-08'),\n  (5, '2024-06-09'),\n  (5, '2024-06-10'),\n  (5, '2024-06-18'),\n  (1, '2024-06-08');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "Ben"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Logins (id INTEGER, login_date TEXT);\nINSERT INTO Accounts VALUES\n  (1, 'Ben'),\n  (2, 'Cara');\nINSERT INTO Logins VALUES\n  (1, '2024-06-07'),\n  (1, '2024-06-08'),\n  (1, '2024-06-09'),\n  (1, '2024-06-10'),\n  (2, '2024-06-01'),\n  (2, '2024-06-04'),\n  (2, '2024-06-11'),\n  (2, '2024-06-12'),\n  (2, '2024-06-13'),\n  (2, '2024-06-14'),\n  (2, '2024-06-15'),\n  (2, '2024-06-16');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            2,
+            "Cara"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Logins (id INTEGER, login_date TEXT);\nINSERT INTO Accounts VALUES\n  (1, 'Ben'),\n  (2, 'Cara');\nINSERT INTO Logins VALUES\n  (1, '2024-06-03'),\n  (1, '2024-06-04'),\n  (1, '2024-06-10'),\n  (1, '2024-06-11'),\n  (1, '2024-06-12'),\n  (1, '2024-06-13'),\n  (1, '2024-06-18'),\n  (2, '2024-06-02'),\n  (2, '2024-06-17');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Logins (id INTEGER, login_date TEXT);\nINSERT INTO Accounts VALUES\n  (1, 'Ben'),\n  (2, 'Cara'),\n  (3, 'Dev');\nINSERT INTO Logins VALUES\n  (1, '2024-06-01'),\n  (1, '2024-06-06'),\n  (1, '2024-06-07'),\n  (1, '2024-06-08'),\n  (1, '2024-06-09'),\n  (1, '2024-06-10'),\n  (2, '2024-06-04'),\n  (2, '2024-06-09'),\n  (2, '2024-06-10'),\n  (2, '2024-06-11'),\n  (2, '2024-06-12'),\n  (2, '2024-06-13'),\n  (3, '2024-06-05'),\n  (3, '2024-06-09'),\n  (3, '2024-06-10'),\n  (3, '2024-06-11'),\n  (3, '2024-06-15');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "Ben"
+          ],
+          [
+            2,
+            "Cara"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Logins (id INTEGER, login_date TEXT);\nINSERT INTO Accounts VALUES\n  (1, 'Ben'),\n  (2, 'Cara'),\n  (3, 'Dev');\nINSERT INTO Logins VALUES\n  (1, '2024-06-06'),\n  (1, '2024-06-07'),\n  (1, '2024-06-08'),\n  (1, '2024-06-09'),\n  (1, '2024-06-10'),\n  (1, '2024-06-11'),\n  (1, '2024-06-18'),\n  (2, '2024-06-08'),\n  (2, '2024-06-11'),\n  (2, '2024-06-12'),\n  (2, '2024-06-13'),\n  (2, '2024-06-14'),\n  (2, '2024-06-15'),\n  (2, '2024-06-16'),\n  (2, '2024-06-17'),\n  (3, '2024-06-06'),\n  (3, '2024-06-15'),\n  (3, '2024-06-16');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "Ben"
+          ],
+          [
+            2,
+            "Cara"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Logins (id INTEGER, login_date TEXT);\nINSERT INTO Accounts VALUES\n  (1, 'Ben'),\n  (2, 'Cara');\nINSERT INTO Logins VALUES\n  (1, '2024-06-06'),\n  (1, '2024-06-09'),\n  (1, '2024-06-13'),\n  (2, '2024-06-01'),\n  (2, '2024-06-02'),\n  (2, '2024-06-03'),\n  (2, '2024-06-04'),\n  (2, '2024-06-05'),\n  (2, '2024-06-15'),\n  (2, '2024-06-17'),\n  (2, '2024-06-18'),\n  (1, '2024-06-06');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            2,
+            "Cara"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Logins (id INTEGER, login_date TEXT);\nINSERT INTO Accounts VALUES\n  (1, 'Ben'),\n  (2, 'Cara'),\n  (3, 'Dev');\nINSERT INTO Logins VALUES\n  (1, '2024-06-04'),\n  (1, '2024-06-06'),\n  (1, '2024-06-07'),\n  (1, '2024-06-18'),\n  (2, '2024-06-09'),\n  (2, '2024-06-11'),\n  (2, '2024-06-13'),\n  (3, '2024-06-03'),\n  (3, '2024-06-04'),\n  (3, '2024-06-05'),\n  (3, '2024-06-06'),\n  (3, '2024-06-12'),\n  (1, '2024-06-04');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Logins (id INTEGER, login_date TEXT);\nINSERT INTO Accounts VALUES\n  (1, 'Ben'),\n  (2, 'Cara'),\n  (3, 'Dev');\nINSERT INTO Logins VALUES\n  (1, '2024-06-01'),\n  (1, '2024-06-02'),\n  (1, '2024-06-03'),\n  (1, '2024-06-04'),\n  (1, '2024-06-05'),\n  (1, '2024-06-06'),\n  (1, '2024-06-12'),\n  (1, '2024-06-17'),\n  (2, '2024-06-04'),\n  (2, '2024-06-13'),\n  (3, '2024-06-04'),\n  (3, '2024-06-06'),\n  (3, '2024-06-14'),\n  (3, '2024-06-18'),\n  (3, '2024-06-19');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "Ben"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Logins (id INTEGER, login_date TEXT);\nINSERT INTO Accounts VALUES\n  (1, 'Ben'),\n  (2, 'Cara');\nINSERT INTO Logins VALUES\n  (2, '2024-06-07'),\n  (2, '2024-06-08'),\n  (2, '2024-06-09');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Accounts (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE Logins (id INTEGER, login_date TEXT);\nINSERT INTO Accounts VALUES\n  (1, 'Ben'),\n  (2, 'Cara'),\n  (3, 'Dev'),\n  (4, 'Eli');\nINSERT INTO Logins VALUES\n  (1, '2024-06-19'),\n  (2, '2024-06-04'),\n  (2, '2024-06-11'),\n  (2, '2024-06-13'),\n  (3, '2024-06-03'),\n  (3, '2024-06-11'),\n  (3, '2024-06-15'),\n  (3, '2024-06-16'),\n  (4, '2024-06-15'),\n  (4, '2024-06-19');\n",
+      "expected": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Date minus row number",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Deduplicate, number each user's days and group by the constant gap; groups of five or more days are streaks.",
+      "code": "WITH d AS (SELECT DISTINCT id, login_date FROM Logins),\nr AS (SELECT id, login_date, julianday(login_date) - ROW_NUMBER() OVER (PARTITION BY id ORDER BY login_date) AS grp FROM d)\nSELECT DISTINCT a.id, a.name\nFROM r JOIN Accounts a ON a.id = r.id\nGROUP BY a.id, a.name, r.grp\nHAVING COUNT(*) >= 5\nORDER BY a.id;\n"
+    },
+    {
+      "name": "LEAD five days ahead",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "On distinct days, a streak of five starts at a day whose 4th next login is exactly 4 days later.",
+      "code": "WITH d AS (SELECT DISTINCT id, login_date FROM Logins),\nx AS (SELECT id, login_date, LEAD(login_date, 4) OVER (PARTITION BY id ORDER BY login_date) AS l4 FROM d)\nSELECT DISTINCT a.id, a.name\nFROM x JOIN Accounts a ON a.id = x.id\nWHERE julianday(x.l4) - julianday(x.login_date) = 4\nORDER BY a.id;\n"
+    }
+  ]
+}

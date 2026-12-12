@@ -1,0 +1,658 @@
+{
+  "platform": "LeetCode",
+  "number": 503,
+  "code": "503",
+  "title": "Next Greater Element II",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "stack",
+    "monotonic-stack"
+  ],
+  "url": "https://leetcode.com/problems/next-greater-element-ii/",
+  "style": "solution",
+  "function": "nextGreaterElements",
+  "statement": "<p>The array <code>nums</code> is <b>circular</b>: after the last element comes the first one again. For each element, find the first larger value you meet when walking forward (wrapping around at most once, never passing the element itself twice); output <code>-1</code> if there is none.</p>\n<p>Return the answers in the order of the array.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [1,2,1]\nOutput: [2,-1,2]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [1,2,3,4,3]\nOutput: [2,3,4,-1,4]</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 10^4\n-10^9 &lt;= nums[i] &lt;= 10^9</pre>",
+  "hints": [
+    "Imagine the array written twice and look for the next greater element in the doubled array.",
+    "Use a stack of indices with decreasing values and iterate i over 0 .. 2n - 1, reading nums[i % n].",
+    "Assign an answer only on the first pass (i < n)."
+  ],
+  "starter": "class Solution:\n    def nextGreaterElements(self, nums: list[int]) -> list[int]:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          2,
+          1
+        ]
+      ],
+      "expected": [
+        2,
+        -1,
+        2
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          3
+        ]
+      ],
+      "expected": [
+        2,
+        3,
+        4,
+        -1,
+        4
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          5
+        ]
+      ],
+      "expected": [
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          2
+        ]
+      ],
+      "expected": [
+        -1,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": [
+        2,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          1
+        ]
+      ],
+      "expected": [
+        -1,
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          3,
+          3
+        ]
+      ],
+      "expected": [
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": [
+        -1,
+        5,
+        5,
+        5,
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          5,
+          1,
+          5
+        ]
+      ],
+      "expected": [
+        5,
+        -1,
+        5,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          -1,
+          -2
+        ]
+      ],
+      "expected": [
+        -1,
+        5,
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          2,
+          2,
+          -1,
+          6,
+          5
+        ]
+      ],
+      "expected": [
+        6,
+        6,
+        6,
+        6,
+        -1,
+        6
+      ]
+    },
+    {
+      "args": [
+        [
+          -1
+        ]
+      ],
+      "expected": [
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          2
+        ]
+      ],
+      "expected": [
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          -1,
+          -1,
+          -2,
+          4,
+          6,
+          -2
+        ]
+      ],
+      "expected": [
+        4,
+        4,
+        4,
+        6,
+        -1,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          -1,
+          -1
+        ]
+      ],
+      "expected": [
+        -1,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          -4,
+          6,
+          6,
+          -4,
+          -4,
+          -4
+        ]
+      ],
+      "expected": [
+        6,
+        6,
+        -1,
+        -1,
+        -3,
+        -3,
+        -3
+      ]
+    },
+    {
+      "args": [
+        [
+          -2,
+          2,
+          2,
+          -4,
+          6,
+          1,
+          1
+        ]
+      ],
+      "expected": [
+        2,
+        6,
+        6,
+        6,
+        -1,
+        2,
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          0,
+          -1,
+          0,
+          0,
+          0,
+          3,
+          -2
+        ]
+      ],
+      "expected": [
+        3,
+        0,
+        3,
+        3,
+        3,
+        -1,
+        0
+      ]
+    },
+    {
+      "args": [
+        [
+          6,
+          -1,
+          1,
+          2,
+          5,
+          -1
+        ]
+      ],
+      "expected": [
+        -1,
+        1,
+        2,
+        5,
+        6,
+        6
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          4,
+          2,
+          -2,
+          1
+        ]
+      ],
+      "expected": [
+        4,
+        -1,
+        4,
+        1,
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          0,
+          -3,
+          -2,
+          -4,
+          -3,
+          -1
+        ]
+      ],
+      "expected": [
+        -1,
+        5,
+        -2,
+        -1,
+        -3,
+        -1,
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          4,
+          4,
+          -4,
+          -4,
+          -1,
+          5,
+          0,
+          -4
+        ]
+      ],
+      "expected": [
+        5,
+        5,
+        -1,
+        -1,
+        5,
+        -1,
+        4,
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          0,
+          4,
+          1,
+          -2,
+          4,
+          -4,
+          0,
+          -1,
+          -4
+        ]
+      ],
+      "expected": [
+        4,
+        -1,
+        4,
+        4,
+        -1,
+        0,
+        4,
+        0,
+        0
+      ]
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": [
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          -1,
+          -2,
+          2,
+          1,
+          1
+        ]
+      ],
+      "expected": [
+        -1,
+        2,
+        2,
+        -1,
+        2,
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          -2,
+          2
+        ]
+      ],
+      "expected": [
+        2,
+        2,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          -4,
+          -2,
+          -1,
+          1,
+          3
+        ]
+      ],
+      "expected": [
+        -2,
+        -1,
+        1,
+        3,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          -4,
+          -4,
+          -4,
+          -3,
+          6
+        ]
+      ],
+      "expected": [
+        6,
+        -3,
+        -3,
+        -3,
+        6,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          4,
+          3,
+          5
+        ]
+      ],
+      "expected": [
+        5,
+        5,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          -3,
+          5,
+          4,
+          -4,
+          -3,
+          -3,
+          4
+        ]
+      ],
+      "expected": [
+        5,
+        -1,
+        5,
+        -3,
+        4,
+        4,
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          -4,
+          2,
+          3,
+          -2,
+          1,
+          -3,
+          -4,
+          -1,
+          0
+        ]
+      ],
+      "expected": [
+        2,
+        3,
+        -1,
+        1,
+        2,
+        -1,
+        -1,
+        0,
+        2
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1,
+          2,
+          4,
+          0,
+          3
+        ]
+      ],
+      "expected": [
+        2,
+        2,
+        2,
+        4,
+        -1,
+        3,
+        4
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          -4,
+          -4,
+          5,
+          -3,
+          -2,
+          3,
+          5
+        ]
+      ],
+      "expected": [
+        -1,
+        5,
+        5,
+        -1,
+        -2,
+        3,
+        5,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          -4,
+          3,
+          2,
+          3
+        ]
+      ],
+      "expected": [
+        3,
+        -1,
+        3,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          -1,
+          1,
+          5,
+          2,
+          -2,
+          5
+        ]
+      ],
+      "expected": [
+        -1,
+        1,
+        5,
+        -1,
+        5,
+        5,
+        -1
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Monotonic stack over two laps",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Walk the array twice; pop smaller values off an index stack and give them the current value.",
+      "code": "class Solution:\n    def nextGreaterElements(self, nums: list[int]) -> list[int]:\n        n = len(nums)\n        res = [-1] * n\n        stack = []\n        for i in range(2 * n):\n            x = nums[i % n]\n            while stack and nums[stack[-1]] < x:\n                res[stack.pop()] = x\n            if i < n:\n                stack.append(i)\n        return res\n"
+    },
+    {
+      "name": "Backward scan with a stack",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Process the doubled array from the right, keeping a stack of candidate values greater than the current one.",
+      "code": "class Solution:\n    def nextGreaterElements(self, nums: list[int]) -> list[int]:\n        n = len(nums)\n        res = [-1] * n\n        stack = []\n        for i in range(2 * n - 1, -1, -1):\n            x = nums[i % n]\n            while stack and stack[-1] <= x:\n                stack.pop()\n            if i < n and stack:\n                res[i] = stack[-1]\n            stack.append(x)\n        return res\n"
+    }
+  ]
+}

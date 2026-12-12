@@ -1,0 +1,282 @@
+{
+  "platform": "LeetCode",
+  "number": 1501,
+  "code": "1501",
+  "title": "Countries You Can Safely Invest In",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "join",
+    "aggregation",
+    "subquery"
+  ],
+  "url": "https://leetcode.com/problems/countries-you-can-safely-invest-in/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>A phone company stores <code>Person</code> (id, name and a phone number written as a 3-digit country code, a dash and 7 digits), <code>Country</code> (name and the 3-character code) and <code>Calls</code> (caller, callee, duration in minutes, with caller_id &lt; callee_id). Every call involves two different people.</p><p>A call counts for <b>both</b> of its participants' countries. A country's <i>average call length</i> is the mean duration of all calls that involve at least one of its people, with each call counted once per participant (so a call between two people of the same country counts twice for it). The <i>global average</i> is the plain mean duration over all rows of <code>Calls</code>.</p><p>Return the names of the countries whose average call length is strictly greater than the global average, in the column <code>country</code>. Any order.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Person</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer (primary key)</td></tr><tr><td><code>name</code></td><td>text</td></tr><tr><td><code>phone_number</code></td><td>text</td></tr></tbody></table>\n<p><b>Table <code>Country</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>name</code></td><td>text</td></tr><tr><td><code>country_code</code></td><td>text (primary key)</td></tr></tbody></table>\n<p><b>Table <code>Calls</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>caller_id</code></td><td>integer</td></tr><tr><td><code>callee_id</code></td><td>integer</td></tr><tr><td><code>duration</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Person</code></p><table class=\"ex\"><thead><tr><th>id</th><th>name</th><th>phone_number</th></tr></thead><tbody><tr><td>3</td><td>Jonathan</td><td>051-1234567</td></tr><tr><td>12</td><td>Elvis</td><td>051-7654321</td></tr><tr><td>1</td><td>Moncef</td><td>212-1234567</td></tr><tr><td>2</td><td>Maroua</td><td>212-6523651</td></tr><tr><td>7</td><td>Meir</td><td>972-1234567</td></tr><tr><td>9</td><td>Rachel</td><td>972-0011100</td></tr></tbody></table>\n<p>Input: <code>Country</code></p><table class=\"ex\"><thead><tr><th>name</th><th>country_code</th></tr></thead><tbody><tr><td>Peru</td><td>051</td></tr><tr><td>Israel</td><td>972</td></tr><tr><td>Morocco</td><td>212</td></tr><tr><td>Germany</td><td>049</td></tr><tr><td>Ethiopia</td><td>251</td></tr></tbody></table>\n<p>Input: <code>Calls</code></p><table class=\"ex\"><thead><tr><th>caller_id</th><th>callee_id</th><th>duration</th></tr></thead><tbody><tr><td>1</td><td>9</td><td>33</td></tr><tr><td>2</td><td>9</td><td>4</td></tr><tr><td>1</td><td>2</td><td>59</td></tr><tr><td>3</td><td>12</td><td>102</td></tr><tr><td>3</td><td>12</td><td>330</td></tr><tr><td>12</td><td>3</td><td>5</td></tr><tr><td>7</td><td>9</td><td>13</td></tr><tr><td>7</td><td>1</td><td>3</td></tr><tr><td>9</td><td>7</td><td>1</td></tr><tr><td>1</td><td>7</td><td>7</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>country</th></tr></thead><tbody><tr><td>Peru</td></tr></tbody></table>",
+  "hints": [
+    "The country code is the first three characters of the phone number: SUBSTR(phone_number, 1, 3).",
+    "Put every call twice (once for the caller, once for the callee) with UNION ALL, then join to Person and Country.",
+    "Compare each country's AVG(duration) with (SELECT AVG(duration) FROM Calls)."
+  ],
+  "starter": "-- Countries whose average call length beats the global average\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, name TEXT, phone_number TEXT);\nCREATE TABLE Country (name TEXT, country_code TEXT PRIMARY KEY);\nCREATE TABLE Calls (caller_id INTEGER, callee_id INTEGER, duration INTEGER);\nINSERT INTO Person VALUES\n  (3, 'Jonathan', '051-1234567'),\n  (12, 'Elvis', '051-7654321'),\n  (1, 'Moncef', '212-1234567'),\n  (2, 'Maroua', '212-6523651'),\n  (7, 'Meir', '972-1234567'),\n  (9, 'Rachel', '972-0011100');\nINSERT INTO Country VALUES\n  ('Peru', '051'),\n  ('Israel', '972'),\n  ('Morocco', '212'),\n  ('Germany', '049'),\n  ('Ethiopia', '251');\nINSERT INTO Calls VALUES\n  (1, 9, 33),\n  (2, 9, 4),\n  (1, 2, 59),\n  (3, 12, 102),\n  (3, 12, 330),\n  (12, 3, 5),\n  (7, 9, 13),\n  (7, 1, 3),\n  (9, 7, 1),\n  (1, 7, 7);\n",
+      "expected": {
+        "columns": [
+          "country"
+        ],
+        "rows": [
+          [
+            "Peru"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, name TEXT, phone_number TEXT);\nCREATE TABLE Country (name TEXT, country_code TEXT PRIMARY KEY);\nCREATE TABLE Calls (caller_id INTEGER, callee_id INTEGER, duration INTEGER);\nINSERT INTO Person VALUES\n  (1, 'A', '051-1111111');\nINSERT INTO Country VALUES\n  ('Peru', '051');\n",
+      "expected": {
+        "columns": [
+          "country"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, name TEXT, phone_number TEXT);\nCREATE TABLE Country (name TEXT, country_code TEXT PRIMARY KEY);\nCREATE TABLE Calls (caller_id INTEGER, callee_id INTEGER, duration INTEGER);\nINSERT INTO Person VALUES\n  (1, 'A', '051-1111111'),\n  (2, 'B', '212-2222222');\nINSERT INTO Country VALUES\n  ('Peru', '051'),\n  ('Morocco', '212');\nINSERT INTO Calls VALUES\n  (1, 2, 10);\n",
+      "expected": {
+        "columns": [
+          "country"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, name TEXT, phone_number TEXT);\nCREATE TABLE Country (name TEXT, country_code TEXT PRIMARY KEY);\nCREATE TABLE Calls (caller_id INTEGER, callee_id INTEGER, duration INTEGER);\nINSERT INTO Person VALUES\n  (1, 'A', '051-1111111'),\n  (2, 'B', '051-2222222'),\n  (3, 'C', '212-3333333');\nINSERT INTO Country VALUES\n  ('Peru', '051'),\n  ('Morocco', '212');\nINSERT INTO Calls VALUES\n  (1, 2, 100),\n  (1, 3, 1),\n  (2, 3, 1);\n",
+      "expected": {
+        "columns": [
+          "country"
+        ],
+        "rows": [
+          [
+            "Peru"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, name TEXT, phone_number TEXT);\nCREATE TABLE Country (name TEXT, country_code TEXT PRIMARY KEY);\nCREATE TABLE Calls (caller_id INTEGER, callee_id INTEGER, duration INTEGER);\nINSERT INTO Person VALUES\n  (1, 'Ben', '212-1994550'),\n  (2, 'Cara', '051-3432175'),\n  (3, 'Dev', '972-1752972'),\n  (4, 'Eli', '049-6576452');\nINSERT INTO Country VALUES\n  ('Peru', '051'),\n  ('Israel', '972'),\n  ('Morocco', '212'),\n  ('Germany', '049');\nINSERT INTO Calls VALUES\n  (3, 4, 55),\n  (1, 4, 7),\n  (1, 2, 25),\n  (1, 4, 51),\n  (1, 4, 30),\n  (1, 3, 21),\n  (2, 4, 43);\n",
+      "expected": {
+        "columns": [
+          "country"
+        ],
+        "rows": [
+          [
+            "Israel"
+          ],
+          [
+            "Germany"
+          ],
+          [
+            "Peru"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, name TEXT, phone_number TEXT);\nCREATE TABLE Country (name TEXT, country_code TEXT PRIMARY KEY);\nCREATE TABLE Calls (caller_id INTEGER, callee_id INTEGER, duration INTEGER);\nINSERT INTO Person VALUES\n  (1, 'Ben', '212-3736704'),\n  (2, 'Cara', '972-5273458'),\n  (3, 'Dev', '972-4116118'),\n  (4, 'Eli', '972-7256590'),\n  (5, 'Fay', '212-3726115'),\n  (6, 'Gus', '051-9282254'),\n  (7, 'Hana', '212-4346780');\nINSERT INTO Country VALUES\n  ('Peru', '051'),\n  ('Israel', '972'),\n  ('Morocco', '212'),\n  ('Germany', '049');\nINSERT INTO Calls VALUES\n  (5, 6, 38),\n  (1, 7, 10),\n  (3, 4, 33),\n  (4, 7, 51),\n  (3, 5, 30);\n",
+      "expected": {
+        "columns": [
+          "country"
+        ],
+        "rows": [
+          [
+            "Peru"
+          ],
+          [
+            "Israel"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, name TEXT, phone_number TEXT);\nCREATE TABLE Country (name TEXT, country_code TEXT PRIMARY KEY);\nCREATE TABLE Calls (caller_id INTEGER, callee_id INTEGER, duration INTEGER);\nINSERT INTO Person VALUES\n  (1, 'Ben', '972-2730407'),\n  (2, 'Cara', '049-4214780');\nINSERT INTO Country VALUES\n  ('Peru', '051'),\n  ('Israel', '972'),\n  ('Morocco', '212'),\n  ('Germany', '049');\nINSERT INTO Calls VALUES\n  (1, 2, 43),\n  (1, 2, 51),\n  (1, 2, 43),\n  (1, 2, 9),\n  (1, 2, 11),\n  (1, 2, 55),\n  (1, 2, 36);\n",
+      "expected": {
+        "columns": [
+          "country"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, name TEXT, phone_number TEXT);\nCREATE TABLE Country (name TEXT, country_code TEXT PRIMARY KEY);\nCREATE TABLE Calls (caller_id INTEGER, callee_id INTEGER, duration INTEGER);\nINSERT INTO Person VALUES\n  (1, 'Ben', '212-5621572'),\n  (2, 'Cara', '212-2436183'),\n  (3, 'Dev', '972-5486912');\nINSERT INTO Country VALUES\n  ('Peru', '051'),\n  ('Israel', '972'),\n  ('Morocco', '212'),\n  ('Germany', '049');\nINSERT INTO Calls VALUES\n  (2, 3, 54),\n  (1, 2, 18),\n  (1, 2, 37),\n  (1, 3, 54);\n",
+      "expected": {
+        "columns": [
+          "country"
+        ],
+        "rows": [
+          [
+            "Israel"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, name TEXT, phone_number TEXT);\nCREATE TABLE Country (name TEXT, country_code TEXT PRIMARY KEY);\nCREATE TABLE Calls (caller_id INTEGER, callee_id INTEGER, duration INTEGER);\nINSERT INTO Person VALUES\n  (1, 'Ben', '212-9207786'),\n  (2, 'Cara', '051-5399279'),\n  (3, 'Dev', '051-5989508'),\n  (4, 'Eli', '972-1525216'),\n  (5, 'Fay', '051-6575294'),\n  (6, 'Gus', '972-2961045'),\n  (7, 'Hana', '212-3330455'),\n  (8, 'Ivan', '051-5344562');\nINSERT INTO Country VALUES\n  ('Peru', '051'),\n  ('Israel', '972'),\n  ('Morocco', '212'),\n  ('Germany', '049');\nINSERT INTO Calls VALUES\n  (2, 6, 25);\n",
+      "expected": {
+        "columns": [
+          "country"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, name TEXT, phone_number TEXT);\nCREATE TABLE Country (name TEXT, country_code TEXT PRIMARY KEY);\nCREATE TABLE Calls (caller_id INTEGER, callee_id INTEGER, duration INTEGER);\nINSERT INTO Person VALUES\n  (1, 'Ben', '049-6643819'),\n  (2, 'Cara', '212-1676488'),\n  (3, 'Dev', '049-7246191'),\n  (4, 'Eli', '212-8938726'),\n  (5, 'Fay', '051-7766233');\nINSERT INTO Country VALUES\n  ('Peru', '051'),\n  ('Israel', '972'),\n  ('Morocco', '212'),\n  ('Germany', '049');\nINSERT INTO Calls VALUES\n  (2, 4, 32),\n  (3, 4, 27),\n  (2, 5, 46),\n  (3, 5, 44),\n  (1, 3, 15),\n  (3, 5, 54),\n  (2, 5, 15),\n  (4, 5, 42),\n  (4, 5, 16);\n",
+      "expected": {
+        "columns": [
+          "country"
+        ],
+        "rows": [
+          [
+            "Peru"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, name TEXT, phone_number TEXT);\nCREATE TABLE Country (name TEXT, country_code TEXT PRIMARY KEY);\nCREATE TABLE Calls (caller_id INTEGER, callee_id INTEGER, duration INTEGER);\nINSERT INTO Person VALUES\n  (1, 'Ben', '049-5440101'),\n  (2, 'Cara', '212-5927059'),\n  (3, 'Dev', '972-8419295'),\n  (4, 'Eli', '972-5583554'),\n  (5, 'Fay', '049-5002216'),\n  (6, 'Gus', '049-9832813');\nINSERT INTO Country VALUES\n  ('Peru', '051'),\n  ('Israel', '972'),\n  ('Morocco', '212'),\n  ('Germany', '049');\nINSERT INTO Calls VALUES\n  (2, 6, 13),\n  (1, 3, 55),\n  (1, 5, 54),\n  (4, 6, 30),\n  (2, 3, 44),\n  (2, 5, 58),\n  (4, 5, 55);\n",
+      "expected": {
+        "columns": [
+          "country"
+        ],
+        "rows": [
+          [
+            "Germany"
+          ],
+          [
+            "Israel"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, name TEXT, phone_number TEXT);\nCREATE TABLE Country (name TEXT, country_code TEXT PRIMARY KEY);\nCREATE TABLE Calls (caller_id INTEGER, callee_id INTEGER, duration INTEGER);\nINSERT INTO Person VALUES\n  (1, 'Ben', '049-8682991'),\n  (2, 'Cara', '972-6971627');\nINSERT INTO Country VALUES\n  ('Peru', '051'),\n  ('Israel', '972'),\n  ('Morocco', '212'),\n  ('Germany', '049');\nINSERT INTO Calls VALUES\n  (1, 2, 21);\n",
+      "expected": {
+        "columns": [
+          "country"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, name TEXT, phone_number TEXT);\nCREATE TABLE Country (name TEXT, country_code TEXT PRIMARY KEY);\nCREATE TABLE Calls (caller_id INTEGER, callee_id INTEGER, duration INTEGER);\nINSERT INTO Person VALUES\n  (1, 'Ben', '051-7651534'),\n  (2, 'Cara', '049-8300204'),\n  (3, 'Dev', '049-2364713'),\n  (4, 'Eli', '212-7806991'),\n  (5, 'Fay', '049-1069732'),\n  (6, 'Gus', '972-8122553'),\n  (7, 'Hana', '049-5496207'),\n  (8, 'Ivan', '212-1117245');\nINSERT INTO Country VALUES\n  ('Peru', '051'),\n  ('Israel', '972'),\n  ('Morocco', '212'),\n  ('Germany', '049');\nINSERT INTO Calls VALUES\n  (5, 6, 56),\n  (1, 5, 39),\n  (5, 7, 19),\n  (1, 3, 55),\n  (1, 8, 42),\n  (1, 6, 20);\n",
+      "expected": {
+        "columns": [
+          "country"
+        ],
+        "rows": [
+          [
+            "Peru"
+          ],
+          [
+            "Morocco"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, name TEXT, phone_number TEXT);\nCREATE TABLE Country (name TEXT, country_code TEXT PRIMARY KEY);\nCREATE TABLE Calls (caller_id INTEGER, callee_id INTEGER, duration INTEGER);\nINSERT INTO Person VALUES\n  (1, 'Ben', '051-6857364'),\n  (2, 'Cara', '212-6528640'),\n  (3, 'Dev', '049-9018545');\nINSERT INTO Country VALUES\n  ('Peru', '051'),\n  ('Israel', '972'),\n  ('Morocco', '212'),\n  ('Germany', '049');\nINSERT INTO Calls VALUES\n  (1, 3, 42),\n  (2, 3, 39),\n  (1, 3, 20),\n  (1, 2, 20),\n  (2, 3, 35),\n  (1, 3, 47),\n  (1, 3, 22),\n  (2, 3, 21),\n  (1, 2, 25);\n",
+      "expected": {
+        "columns": [
+          "country"
+        ],
+        "rows": [
+          [
+            "Germany"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, name TEXT, phone_number TEXT);\nCREATE TABLE Country (name TEXT, country_code TEXT PRIMARY KEY);\nCREATE TABLE Calls (caller_id INTEGER, callee_id INTEGER, duration INTEGER);\nINSERT INTO Person VALUES\n  (1, 'Ben', '972-1710391'),\n  (2, 'Cara', '051-4540374'),\n  (3, 'Dev', '051-9159037'),\n  (4, 'Eli', '051-7976351'),\n  (5, 'Fay', '972-4777465'),\n  (6, 'Gus', '049-9278002');\nINSERT INTO Country VALUES\n  ('Peru', '051'),\n  ('Israel', '972'),\n  ('Morocco', '212'),\n  ('Germany', '049');\nINSERT INTO Calls VALUES\n  (3, 4, 10),\n  (1, 2, 17),\n  (4, 6, 2);\n",
+      "expected": {
+        "columns": [
+          "country"
+        ],
+        "rows": [
+          [
+            "Peru"
+          ],
+          [
+            "Israel"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Person (id INTEGER PRIMARY KEY, name TEXT, phone_number TEXT);\nCREATE TABLE Country (name TEXT, country_code TEXT PRIMARY KEY);\nCREATE TABLE Calls (caller_id INTEGER, callee_id INTEGER, duration INTEGER);\nINSERT INTO Person VALUES\n  (1, 'Ben', '212-9472816'),\n  (2, 'Cara', '212-1783348'),\n  (3, 'Dev', '049-8071985'),\n  (4, 'Eli', '972-2603961'),\n  (5, 'Fay', '972-3433735'),\n  (6, 'Gus', '049-4903131'),\n  (7, 'Hana', '212-8147114');\nINSERT INTO Country VALUES\n  ('Peru', '051'),\n  ('Israel', '972'),\n  ('Morocco', '212'),\n  ('Germany', '049');\nINSERT INTO Calls VALUES\n  (3, 6, 14),\n  (3, 6, 24),\n  (2, 7, 13),\n  (1, 3, 30),\n  (4, 7, 21),\n  (2, 5, 25),\n  (4, 5, 19);\n",
+      "expected": {
+        "columns": [
+          "country"
+        ],
+        "rows": [
+          [
+            "Germany"
+          ],
+          [
+            "Israel"
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "UNION ALL of both sides",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Expand every call into two (person, duration) rows, map to countries and compare each average with the global one.",
+      "code": "WITH legs AS (\n  SELECT caller_id AS pid, duration FROM Calls\n  UNION ALL\n  SELECT callee_id, duration FROM Calls\n)\nSELECT c.name AS country\nFROM legs l\nJOIN Person p ON p.id = l.pid\nJOIN Country c ON c.country_code = SUBSTR(p.phone_number, 1, 3)\nGROUP BY c.name\nHAVING AVG(l.duration) > (SELECT AVG(duration) FROM Calls);\n"
+    },
+    {
+      "name": "Join calls to people with OR",
+      "time": "O(n * p)",
+      "space": "O(n)",
+      "explanation": "Join Calls to Person whenever the person is the caller or the callee; a join row per participant results.",
+      "code": "SELECT c.name AS country\nFROM Calls k\nJOIN Person p ON p.id = k.caller_id OR p.id = k.callee_id\nJOIN Country c ON c.country_code = SUBSTR(p.phone_number, 1, 3)\nGROUP BY c.name\nHAVING AVG(k.duration) > (SELECT AVG(duration) FROM Calls);\n"
+    }
+  ]
+}

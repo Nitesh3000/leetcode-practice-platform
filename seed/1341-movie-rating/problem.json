@@ -1,0 +1,247 @@
+{
+  "platform": "LeetCode",
+  "number": 1341,
+  "code": "1341",
+  "title": "Movie Rating",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "join",
+    "group-by",
+    "set-ops"
+  ],
+  "url": "https://leetcode.com/problems/movie-rating/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>A film club stores its members in <code>Users</code>, its films in <code>Movies</code>, and every rating in <code>MovieRating</code> (who rated which film, with what score from 1 to 5, and on which date).</p><p>Produce a single column <code>results</code> with up to two rows, in this order: first, the <b>name of the member who rated the most films</b>; second, the <b>title of the film with the highest average rating during February 2020</b> (dates from <code>2020-02-01</code> to <code>2020-02-29</code>). Break ties in either case by choosing the name or title that comes first alphabetically. If nothing qualifies for a part, leave that row out.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Movies</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>movie_id</code></td><td>integer (primary key)</td></tr><tr><td><code>title</code></td><td>text</td></tr></tbody></table>\n<p><b>Table <code>Users</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>user_id</code></td><td>integer (primary key)</td></tr><tr><td><code>name</code></td><td>text</td></tr></tbody></table>\n<p><b>Table <code>MovieRating</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>movie_id</code></td><td>integer (primary key)</td></tr><tr><td><code>user_id</code></td><td>integer (primary key)</td></tr><tr><td><code>rating</code></td><td>integer</td></tr><tr><td><code>created_at</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows matters here.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Movies</code></p><table class=\"ex\"><thead><tr><th>movie_id</th><th>title</th></tr></thead><tbody><tr><td>1</td><td>Avengers</td></tr><tr><td>2</td><td>Frozen 2</td></tr><tr><td>3</td><td>Joker</td></tr></tbody></table>\n<p>Input: <code>Users</code></p><table class=\"ex\"><thead><tr><th>user_id</th><th>name</th></tr></thead><tbody><tr><td>1</td><td>Daniel</td></tr><tr><td>2</td><td>Monica</td></tr><tr><td>3</td><td>Maria</td></tr><tr><td>4</td><td>James</td></tr></tbody></table>\n<p>Input: <code>MovieRating</code></p><table class=\"ex\"><thead><tr><th>movie_id</th><th>user_id</th><th>rating</th><th>created_at</th></tr></thead><tbody><tr><td>1</td><td>1</td><td>3</td><td>2020-01-12</td></tr><tr><td>1</td><td>2</td><td>4</td><td>2020-02-11</td></tr><tr><td>1</td><td>3</td><td>2</td><td>2020-02-12</td></tr><tr><td>1</td><td>4</td><td>1</td><td>2020-01-01</td></tr><tr><td>2</td><td>1</td><td>5</td><td>2020-02-17</td></tr><tr><td>2</td><td>2</td><td>2</td><td>2020-02-01</td></tr><tr><td>2</td><td>3</td><td>2</td><td>2020-03-01</td></tr><tr><td>3</td><td>1</td><td>3</td><td>2020-02-22</td></tr><tr><td>3</td><td>2</td><td>4</td><td>2020-02-25</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>results</th></tr></thead><tbody><tr><td>Daniel</td></tr><tr><td>Frozen 2</td></tr></tbody></table>",
+  "hints": [
+    "There are two independent questions; answer each with its own query and stack them with UNION ALL.",
+    "Each part needs ORDER BY ... LIMIT 1. In SQLite, wrap each part in a subquery (SELECT ... FROM (SELECT ... LIMIT 1)) so UNION ALL accepts it.",
+    "Order the first part by COUNT(*) DESC, name; the second by AVG(rating) DESC, title, filtering created_at to February."
+  ],
+  "starter": "-- Return one column 'results': the most active rater, then the best February-2020 film\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Movies (movie_id INTEGER PRIMARY KEY, title TEXT);\nCREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE MovieRating (movie_id INTEGER, user_id INTEGER, rating INTEGER, created_at TEXT, PRIMARY KEY (movie_id, user_id));\nINSERT INTO Movies VALUES\n  (1, 'Avengers'),\n  (2, 'Frozen 2'),\n  (3, 'Joker');\nINSERT INTO Users VALUES\n  (1, 'Daniel'),\n  (2, 'Monica'),\n  (3, 'Maria'),\n  (4, 'James');\nINSERT INTO MovieRating VALUES\n  (1, 1, 3, '2020-01-12'),\n  (1, 2, 4, '2020-02-11'),\n  (1, 3, 2, '2020-02-12'),\n  (1, 4, 1, '2020-01-01'),\n  (2, 1, 5, '2020-02-17'),\n  (2, 2, 2, '2020-02-01'),\n  (2, 3, 2, '2020-03-01'),\n  (3, 1, 3, '2020-02-22'),\n  (3, 2, 4, '2020-02-25');\n",
+      "expected": {
+        "columns": [
+          "results"
+        ],
+        "rows": [
+          [
+            "Daniel"
+          ],
+          [
+            "Frozen 2"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Movies (movie_id INTEGER PRIMARY KEY, title TEXT);\nCREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE MovieRating (movie_id INTEGER, user_id INTEGER, rating INTEGER, created_at TEXT, PRIMARY KEY (movie_id, user_id));\n",
+      "expected": {
+        "columns": [
+          "results"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Movies (movie_id INTEGER PRIMARY KEY, title TEXT);\nCREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE MovieRating (movie_id INTEGER, user_id INTEGER, rating INTEGER, created_at TEXT, PRIMARY KEY (movie_id, user_id));\nINSERT INTO Movies VALUES\n  (1, 'Solo');\nINSERT INTO Users VALUES\n  (1, 'Zed');\nINSERT INTO MovieRating VALUES\n  (1, 1, 5, '2020-03-05');\n",
+      "expected": {
+        "columns": [
+          "results"
+        ],
+        "rows": [
+          [
+            "Zed"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Movies (movie_id INTEGER PRIMARY KEY, title TEXT);\nCREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE MovieRating (movie_id INTEGER, user_id INTEGER, rating INTEGER, created_at TEXT, PRIMARY KEY (movie_id, user_id));\nINSERT INTO Movies VALUES\n  (1, 'B'),\n  (2, 'A');\nINSERT INTO Users VALUES\n  (1, 'Y'),\n  (2, 'X');\nINSERT INTO MovieRating VALUES\n  (1, 1, 4, '2020-02-02'),\n  (2, 1, 4, '2020-02-03'),\n  (1, 2, 4, '2020-02-29'),\n  (2, 2, 4, '2020-02-01');\n",
+      "expected": {
+        "columns": [
+          "results"
+        ],
+        "rows": [
+          [
+            "X"
+          ],
+          [
+            "A"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Movies (movie_id INTEGER PRIMARY KEY, title TEXT);\nCREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE MovieRating (movie_id INTEGER, user_id INTEGER, rating INTEGER, created_at TEXT, PRIMARY KEY (movie_id, user_id));\nINSERT INTO Movies VALUES\n  (1, 'Cosmos'),\n  (2, 'Ember'),\n  (3, 'Birdcage');\nINSERT INTO Users VALUES\n  (1, 'Sia'),\n  (2, 'Ben'),\n  (3, 'Pia'),\n  (4, 'Quin');\nINSERT INTO MovieRating VALUES\n  (1, 1, 3, '2020-02-17'),\n  (1, 2, 4, '2020-03-04'),\n  (2, 1, 4, '2020-01-25'),\n  (2, 2, 5, '2020-02-13'),\n  (2, 4, 1, '2020-02-16'),\n  (3, 1, 5, '2020-01-22'),\n  (3, 2, 1, '2020-02-16'),\n  (3, 4, 3, '2020-01-20');\n",
+      "expected": {
+        "columns": [
+          "results"
+        ],
+        "rows": [
+          [
+            "Ben"
+          ],
+          [
+            "Cosmos"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Movies (movie_id INTEGER PRIMARY KEY, title TEXT);\nCREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE MovieRating (movie_id INTEGER, user_id INTEGER, rating INTEGER, created_at TEXT, PRIMARY KEY (movie_id, user_id));\nINSERT INTO Movies VALUES\n  (1, 'Fable'),\n  (2, 'Cosmos');\nINSERT INTO Users VALUES\n  (1, 'Jo'),\n  (2, 'Nia'),\n  (3, 'Dev'),\n  (4, 'Cara');\nINSERT INTO MovieRating VALUES\n  (1, 4, 3, '2020-02-15'),\n  (2, 2, 4, '2020-02-28'),\n  (2, 3, 1, '2020-02-09'),\n  (2, 4, 1, '2020-02-18');\n",
+      "expected": {
+        "columns": [
+          "results"
+        ],
+        "rows": [
+          [
+            "Cara"
+          ],
+          [
+            "Fable"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Movies (movie_id INTEGER PRIMARY KEY, title TEXT);\nCREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE MovieRating (movie_id INTEGER, user_id INTEGER, rating INTEGER, created_at TEXT, PRIMARY KEY (movie_id, user_id));\nINSERT INTO Movies VALUES\n  (1, 'Cosmos'),\n  (2, 'Fable'),\n  (3, 'Ember'),\n  (4, 'Drift');\nINSERT INTO Users VALUES\n  (1, 'Mo'),\n  (2, 'Hana'),\n  (3, 'Kai');\nINSERT INTO MovieRating VALUES\n  (1, 1, 2, '2020-02-28'),\n  (1, 3, 2, '2020-02-18'),\n  (2, 1, 3, '2020-02-12'),\n  (2, 2, 5, '2020-01-27'),\n  (4, 2, 3, '2020-01-21');\n",
+      "expected": {
+        "columns": [
+          "results"
+        ],
+        "rows": [
+          [
+            "Hana"
+          ],
+          [
+            "Fable"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Movies (movie_id INTEGER PRIMARY KEY, title TEXT);\nCREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE MovieRating (movie_id INTEGER, user_id INTEGER, rating INTEGER, created_at TEXT, PRIMARY KEY (movie_id, user_id));\nINSERT INTO Movies VALUES\n  (1, 'Drift'),\n  (2, 'Ember');\nINSERT INTO Users VALUES\n  (1, 'Fay'),\n  (2, 'Dev');\nINSERT INTO MovieRating VALUES\n  (1, 1, 5, '2020-02-17'),\n  (1, 2, 3, '2020-02-22'),\n  (2, 1, 2, '2020-01-23'),\n  (2, 2, 5, '2020-02-08');\n",
+      "expected": {
+        "columns": [
+          "results"
+        ],
+        "rows": [
+          [
+            "Dev"
+          ],
+          [
+            "Ember"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Movies (movie_id INTEGER PRIMARY KEY, title TEXT);\nCREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE MovieRating (movie_id INTEGER, user_id INTEGER, rating INTEGER, created_at TEXT, PRIMARY KEY (movie_id, user_id));\nINSERT INTO Movies VALUES\n  (1, 'Birdcage'),\n  (2, 'Drift'),\n  (3, 'Ember'),\n  (4, 'Atlas');\nINSERT INTO Users VALUES\n  (1, 'Quin'),\n  (2, 'Tom'),\n  (3, 'Sia');\nINSERT INTO MovieRating VALUES\n  (1, 2, 1, '2020-01-29'),\n  (1, 3, 3, '2020-02-01'),\n  (2, 3, 2, '2020-01-24'),\n  (3, 3, 4, '2020-02-05'),\n  (4, 1, 4, '2020-02-05'),\n  (4, 2, 3, '2020-02-09');\n",
+      "expected": {
+        "columns": [
+          "results"
+        ],
+        "rows": [
+          [
+            "Sia"
+          ],
+          [
+            "Ember"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Movies (movie_id INTEGER PRIMARY KEY, title TEXT);\nCREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE MovieRating (movie_id INTEGER, user_id INTEGER, rating INTEGER, created_at TEXT, PRIMARY KEY (movie_id, user_id));\nINSERT INTO Movies VALUES\n  (1, 'Birdcage'),\n  (2, 'Fable');\nINSERT INTO Users VALUES\n  (1, 'Ivan'),\n  (2, 'Omar'),\n  (3, 'Ana'),\n  (4, 'Dev');\nINSERT INTO MovieRating VALUES\n  (1, 1, 1, '2020-01-28'),\n  (1, 2, 3, '2020-01-30'),\n  (1, 3, 3, '2020-02-19'),\n  (1, 4, 2, '2020-02-02'),\n  (2, 2, 1, '2020-01-25');\n",
+      "expected": {
+        "columns": [
+          "results"
+        ],
+        "rows": [
+          [
+            "Omar"
+          ],
+          [
+            "Birdcage"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Movies (movie_id INTEGER PRIMARY KEY, title TEXT);\nCREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE MovieRating (movie_id INTEGER, user_id INTEGER, rating INTEGER, created_at TEXT, PRIMARY KEY (movie_id, user_id));\nINSERT INTO Movies VALUES\n  (1, 'Drift'),\n  (2, 'Ember'),\n  (3, 'Atlas');\nINSERT INTO Users VALUES\n  (1, 'Ben'),\n  (2, 'Ivan');\nINSERT INTO MovieRating VALUES\n  (1, 2, 5, '2020-03-05'),\n  (2, 1, 4, '2020-01-27'),\n  (2, 2, 1, '2020-02-14'),\n  (3, 2, 5, '2020-01-28');\n",
+      "expected": {
+        "columns": [
+          "results"
+        ],
+        "rows": [
+          [
+            "Ivan"
+          ],
+          [
+            "Ember"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Movies (movie_id INTEGER PRIMARY KEY, title TEXT);\nCREATE TABLE Users (user_id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE MovieRating (movie_id INTEGER, user_id INTEGER, rating INTEGER, created_at TEXT, PRIMARY KEY (movie_id, user_id));\nINSERT INTO Movies VALUES\n  (1, 'Ember'),\n  (2, 'Drift'),\n  (3, 'Birdcage');\nINSERT INTO Users VALUES\n  (1, 'Eli'),\n  (2, 'Tom'),\n  (3, 'Quin'),\n  (4, 'Omar');\nINSERT INTO MovieRating VALUES\n  (1, 1, 4, '2020-03-03'),\n  (1, 3, 1, '2020-02-21'),\n  (1, 4, 5, '2020-01-25'),\n  (2, 2, 5, '2020-02-18'),\n  (2, 3, 4, '2020-02-12'),\n  (2, 4, 3, '2020-02-04'),\n  (3, 1, 2, '2020-02-12'),\n  (3, 3, 4, '2020-02-07');\n",
+      "expected": {
+        "columns": [
+          "results"
+        ],
+        "rows": [
+          [
+            "Quin"
+          ],
+          [
+            "Drift"
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Two ranked subqueries with UNION ALL",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "The top rater and the top February film are separate questions. Each takes the first row of its own ordering; UNION ALL stacks them.",
+      "code": "SELECT name AS results FROM (\n  SELECT u.name\n  FROM MovieRating r JOIN Users u ON u.user_id = r.user_id\n  GROUP BY u.user_id, u.name\n  ORDER BY COUNT(*) DESC, u.name\n  LIMIT 1\n)\nUNION ALL\nSELECT title FROM (\n  SELECT m.title\n  FROM MovieRating r JOIN Movies m ON m.movie_id = r.movie_id\n  WHERE r.created_at BETWEEN '2020-02-01' AND '2020-02-29'\n  GROUP BY m.movie_id, m.title\n  ORDER BY AVG(r.rating) DESC, m.title\n  LIMIT 1\n);\n"
+    },
+    {
+      "name": "CTEs with ROW_NUMBER",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Compute per-user counts and per-film averages in CTEs, number them by the required ordering and keep number 1.",
+      "code": "WITH ur AS (\n  SELECT u.name, ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC, u.name) AS rn\n  FROM MovieRating r JOIN Users u ON u.user_id = r.user_id\n  GROUP BY u.user_id, u.name\n),\nfr AS (\n  SELECT m.title, ROW_NUMBER() OVER (ORDER BY AVG(r.rating) DESC, m.title) AS rn\n  FROM MovieRating r JOIN Movies m ON m.movie_id = r.movie_id\n  WHERE r.created_at BETWEEN '2020-02-01' AND '2020-02-29'\n  GROUP BY m.movie_id, m.title\n)\nSELECT name AS results FROM ur WHERE rn = 1\nUNION ALL\nSELECT title FROM fr WHERE rn = 1;\n"
+    }
+  ]
+}

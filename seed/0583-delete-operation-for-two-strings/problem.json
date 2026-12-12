@@ -1,0 +1,265 @@
+{
+  "platform": "LeetCode",
+  "number": 583,
+  "code": "583",
+  "title": "Delete Operation for Two Strings",
+  "difficulty": "Medium",
+  "tags": [
+    "dynamic-programming",
+    "string"
+  ],
+  "url": "https://leetcode.com/problems/delete-operation-for-two-strings/",
+  "style": "solution",
+  "function": "minDistance",
+  "statement": "<p>In one step you may delete a single character from either <code>word1</code> or <code>word2</code>. Return the smallest number of steps needed to make the two strings identical.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: word1 = \"sea\", word2 = \"eat\"\nOutput: 2\nExplanation: Delete 's' from \"sea\" and 't' from \"eat\" to reach \"ea\".</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: word1 = \"leetcode\", word2 = \"etco\"\nOutput: 4</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= word1.length, word2.length &lt;= 500\nBoth strings use lowercase letters</pre>",
+  "hints": [
+    "Whatever remains after the deletions is a common subsequence of both words.",
+    "To delete as little as possible, keep the longest common subsequence (LCS).",
+    "Answer = len(word1) + len(word2) - 2 * LCS. Compute the LCS with the standard 2D table."
+  ],
+  "starter": "class Solution:\n    def minDistance(self, word1: str, word2: str) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "sea",
+        "eat"
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        "leetcode",
+        "etco"
+      ],
+      "expected": 4,
+      "example": true
+    },
+    {
+      "args": [
+        "a",
+        "a"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "a",
+        "b"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "abc",
+        "abc"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "abc",
+        "cba"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "aaaa",
+        "aa"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "abcd",
+        "xyz"
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        "cbbccbcbc",
+        "ccbaa"
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        "aaccb",
+        "aabaaba"
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "cbbaccbac",
+        "aaca"
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        "aaabbb",
+        "bbbb"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "acbaacc",
+        "babcbcb"
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "abbbabaaa",
+        "aba"
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "bbb",
+        "ab"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "bbbabb",
+        "aaa"
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        "bacaab",
+        "ccccbb"
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        "accbc",
+        "bbaabaa"
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        "abcbbcc",
+        "ccaaa"
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        "baccacbb",
+        "aacaccac"
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "a",
+        "babba"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "cbbb",
+        "aabcaac"
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        "ccacab",
+        "c"
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        "bccaacb",
+        "abaaaacab"
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        "baa",
+        "a"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "ba",
+        "abb"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "b",
+        "bb"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "bbbabaaa",
+        "baaabbaab"
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        "bbbbabba",
+        "b"
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        "baaaabaab",
+        "babaab"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "baaaabb",
+        "aaaa"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "abbbbbb",
+        "abbbbaba"
+      ],
+      "expected": 3
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Via longest common subsequence",
+      "time": "O(mn)",
+      "space": "O(mn)",
+      "explanation": "Keep the LCS; delete everything else from both strings.",
+      "code": "class Solution:\n    def minDistance(self, word1: str, word2: str) -> int:\n        m, n = len(word1), len(word2)\n        lcs = [[0] * (n + 1) for _ in range(m + 1)]\n        for i in range(m):\n            for j in range(n):\n                if word1[i] == word2[j]:\n                    lcs[i + 1][j + 1] = lcs[i][j] + 1\n                else:\n                    lcs[i + 1][j + 1] = max(lcs[i][j + 1], lcs[i + 1][j])\n        return m + n - 2 * lcs[m][n]\n"
+    },
+    {
+      "name": "Direct edit-distance style DP",
+      "time": "O(mn)",
+      "space": "O(n)",
+      "explanation": "dp[j] is the fewest deletions to equalise the prefixes: equal characters cost nothing extra, otherwise delete one of the two last characters.",
+      "code": "class Solution:\n    def minDistance(self, word1: str, word2: str) -> int:\n        n = len(word2)\n        prev = list(range(n + 1))\n        for i, a in enumerate(word1, 1):\n            cur = [i]\n            for j, b in enumerate(word2, 1):\n                if a == b:\n                    cur.append(prev[j - 1])\n                else:\n                    cur.append(1 + min(prev[j], cur[j - 1]))\n            prev = cur\n        return prev[n]\n"
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "platform": "Codeforces",
+  "code": "122A",
+  "title": "Lucky Division",
+  "difficulty": "Easy",
+  "tags": [
+    "brute-force",
+    "number-theory"
+  ],
+  "url": "https://codeforces.com/problemset/problem/122/A",
+  "style": "stdin",
+  "statement": "<p>A <i>lucky number</i> is a positive integer whose decimal digits are only <code>4</code> and <code>7</code>, such as 4, 47, 744. A number is <i>almost lucky</i> if it can be divided evenly by at least one lucky number.</p>\n<p>Given <code>n</code>, print <code>YES</code> if it is almost lucky and <code>NO</code> otherwise.</p>\n<p><b>Example 1:</b></p>\n<pre>Input:\n47\nOutput:\nYES\nExplanation: 47 is lucky itself.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input:\n16\nOutput:\nYES\nExplanation: 16 is divisible by 4.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input:\n78\nOutput:\nNO</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= n &lt;= 1000</pre>",
+  "hints": [
+    "There are only a few lucky numbers up to 1000: 4, 7, 44, 47, 74, 77, 444, 447, 474, 477, 744, 747, 774, 777.",
+    "Test n against each of them.",
+    "You can also test every divisor d of n and check whether all its digits are 4 or 7."
+  ],
+  "starter": "n = int(input())\n# print YES or NO\n",
+  "tests": [
+    {
+      "input": "47\n",
+      "expected": "YES\n",
+      "example": true
+    },
+    {
+      "input": "16\n",
+      "expected": "YES\n",
+      "example": true
+    },
+    {
+      "input": "78\n",
+      "expected": "NO\n",
+      "example": true
+    },
+    {
+      "input": "1\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "4\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "7\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "28\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "1000\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "777\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "13\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "166\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "107\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "369\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "356\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "941\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "585\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "564\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "374\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "352\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "98\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "407\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "858\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "500\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "285\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "152\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "957\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "418\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "626\n",
+      "expected": "NO\n"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Check all divisors",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "For every divisor d of n, test whether d consists only of the digits 4 and 7.",
+      "code": "n = int(input())\nok = any(n % d == 0 and set(str(d)) <= {'4', '7'} for d in range(1, n + 1))\nprint('YES' if ok else 'NO')\n"
+    },
+    {
+      "name": "Generate the lucky numbers",
+      "time": "O(1)",
+      "space": "O(1)",
+      "explanation": "Generate all lucky numbers up to 1000 by building them digit by digit and test divisibility.",
+      "code": "n = int(input())\nlucky = [4, 7]\nfor x in lucky:\n    for d in (4, 7):\n        y = x * 10 + d\n        if y <= 1000:\n            lucky.append(y)\nprint('YES' if any(n % x == 0 for x in lucky) else 'NO')\n"
+    }
+  ]
+}

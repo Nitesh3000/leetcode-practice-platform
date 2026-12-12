@@ -1,0 +1,202 @@
+{
+  "platform": "LeetCode",
+  "number": 1747,
+  "code": "1747",
+  "title": "Leetflex Banned Accounts",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "self-join",
+    "date"
+  ],
+  "url": "https://leetcode.com/problems/leetflex-banned-accounts/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>A streaming service logs every session in <code>LogInfo</code>: the account, the IP address used, and the login and logout timestamps (text in <code>YYYY-MM-DD HH:MM:SS</code> form, so they sort correctly). An account is <b>banned</b> if it was logged in from <b>two different IP addresses at the same moment</b>.</p><p>Two sessions overlap when one starts no later than the other ends, and the other starts no later than the first ends (touching at the boundary counts). Return the <code>account_id</code> of every banned account, each once. Row order does not matter. The table can contain duplicate rows.</p>\n<h4>Tables</h4>\n<p><b>Table <code>LogInfo</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>account_id</code></td><td>integer</td></tr><tr><td><code>ip_address</code></td><td>text</td></tr><tr><td><code>login</code></td><td>text</td></tr><tr><td><code>logout</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>LogInfo</code></p><table class=\"ex\"><thead><tr><th>account_id</th><th>ip_address</th><th>login</th><th>logout</th></tr></thead><tbody><tr><td>1</td><td>1.1.1.1</td><td>2021-02-01 09:00:00</td><td>2021-02-01 09:30:00</td></tr><tr><td>1</td><td>2.2.2.2</td><td>2021-02-01 08:00:00</td><td>2021-02-01 11:30:00</td></tr><tr><td>2</td><td>3.3.3.3</td><td>2021-02-01 20:30:00</td><td>2021-02-01 22:00:00</td></tr><tr><td>2</td><td>4.4.4.4</td><td>2021-02-02 20:30:00</td><td>2021-02-02 22:00:00</td></tr><tr><td>3</td><td>5.5.5.5</td><td>2021-02-01 16:00:00</td><td>2021-02-01 16:59:59</td></tr><tr><td>3</td><td>6.6.6.6</td><td>2021-02-01 17:00:00</td><td>2021-02-01 17:59:59</td></tr><tr><td>4</td><td>7.7.7.7</td><td>2021-02-01 16:00:00</td><td>2021-02-01 17:00:00</td></tr><tr><td>4</td><td>8.8.8.8</td><td>2021-02-01 17:00:00</td><td>2021-02-01 17:59:59</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>account_id</th></tr></thead><tbody><tr><td>1</td></tr><tr><td>4</td></tr></tbody></table>",
+  "hints": [
+    "You are comparing pairs of sessions of the same account, so join the table to itself.",
+    "Two sessions overlap when a.login <= b.logout AND b.login <= a.logout.",
+    "Require a.account_id = b.account_id and a.ip_address <> b.ip_address, then SELECT DISTINCT the account."
+  ],
+  "starter": "-- Return account_id of accounts with overlapping sessions from different IPs (each once)\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE LogInfo (account_id INTEGER, ip_address TEXT, login TEXT, logout TEXT);\nINSERT INTO LogInfo VALUES\n  (1, '1.1.1.1', '2021-02-01 09:00:00', '2021-02-01 09:30:00'),\n  (1, '2.2.2.2', '2021-02-01 08:00:00', '2021-02-01 11:30:00'),\n  (2, '3.3.3.3', '2021-02-01 20:30:00', '2021-02-01 22:00:00'),\n  (2, '4.4.4.4', '2021-02-02 20:30:00', '2021-02-02 22:00:00'),\n  (3, '5.5.5.5', '2021-02-01 16:00:00', '2021-02-01 16:59:59'),\n  (3, '6.6.6.6', '2021-02-01 17:00:00', '2021-02-01 17:59:59'),\n  (4, '7.7.7.7', '2021-02-01 16:00:00', '2021-02-01 17:00:00'),\n  (4, '8.8.8.8', '2021-02-01 17:00:00', '2021-02-01 17:59:59');\n",
+      "expected": {
+        "columns": [
+          "account_id"
+        ],
+        "rows": [
+          [
+            1
+          ],
+          [
+            4
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE LogInfo (account_id INTEGER, ip_address TEXT, login TEXT, logout TEXT);\n",
+      "expected": {
+        "columns": [
+          "account_id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE LogInfo (account_id INTEGER, ip_address TEXT, login TEXT, logout TEXT);\nINSERT INTO LogInfo VALUES\n  (1, 'a', '2021-02-01 01:00:00', '2021-02-01 05:00:00'),\n  (1, 'a', '2021-02-01 02:00:00', '2021-02-01 06:00:00');\n",
+      "expected": {
+        "columns": [
+          "account_id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE LogInfo (account_id INTEGER, ip_address TEXT, login TEXT, logout TEXT);\nINSERT INTO LogInfo VALUES\n  (1, 'a', '2021-02-01 01:00:00', '2021-02-01 05:00:00'),\n  (1, 'b', '2021-02-01 05:00:00', '2021-02-01 07:00:00');\n",
+      "expected": {
+        "columns": [
+          "account_id"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE LogInfo (account_id INTEGER, ip_address TEXT, login TEXT, logout TEXT);\nINSERT INTO LogInfo VALUES\n  (1, 'a', '2021-02-01 01:00:00', '2021-02-01 05:00:00'),\n  (1, 'b', '2021-02-01 06:00:00', '2021-02-01 07:00:00');\n",
+      "expected": {
+        "columns": [
+          "account_id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE LogInfo (account_id INTEGER, ip_address TEXT, login TEXT, logout TEXT);\nINSERT INTO LogInfo VALUES\n  (1, '2.2.2.2', '2021-02-01 05:00:00', '2021-02-01 08:00:00'),\n  (1, '1.1.1.1', '2021-02-01 19:00:00', '2021-02-01 23:00:00'),\n  (1, '1.1.1.1', '2021-02-01 07:00:00', '2021-02-01 11:00:00');\n",
+      "expected": {
+        "columns": [
+          "account_id"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE LogInfo (account_id INTEGER, ip_address TEXT, login TEXT, logout TEXT);\nINSERT INTO LogInfo VALUES\n  (1, '1.1.1.1', '2021-02-01 19:00:00', '2021-02-01 20:00:00'),\n  (2, '1.1.1.1', '2021-02-01 05:00:00', '2021-02-01 07:00:00'),\n  (2, '3.3.3.3', '2021-02-01 09:00:00', '2021-02-01 10:00:00'),\n  (3, '1.1.1.1', '2021-02-01 13:00:00', '2021-02-01 17:00:00'),\n  (3, '1.1.1.1', '2021-02-01 07:00:00', '2021-02-01 08:00:00');\n",
+      "expected": {
+        "columns": [
+          "account_id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE LogInfo (account_id INTEGER, ip_address TEXT, login TEXT, logout TEXT);\nINSERT INTO LogInfo VALUES\n  (1, '3.3.3.3', '2021-02-01 14:00:00', '2021-02-01 16:00:00'),\n  (1, '3.3.3.3', '2021-02-01 11:00:00', '2021-02-01 11:00:00'),\n  (2, '3.3.3.3', '2021-02-01 17:00:00', '2021-02-01 20:00:00'),\n  (2, '1.1.1.1', '2021-02-01 08:00:00', '2021-02-01 11:00:00'),\n  (2, '1.1.1.1', '2021-02-01 14:00:00', '2021-02-01 15:00:00');\n",
+      "expected": {
+        "columns": [
+          "account_id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE LogInfo (account_id INTEGER, ip_address TEXT, login TEXT, logout TEXT);\nINSERT INTO LogInfo VALUES\n  (1, '1.1.1.1', '2021-02-01 00:00:00', '2021-02-01 03:00:00'),\n  (1, '1.1.1.1', '2021-02-01 06:00:00', '2021-02-01 08:00:00'),\n  (2, '2.2.2.2', '2021-02-01 15:00:00', '2021-02-01 18:00:00'),\n  (3, '2.2.2.2', '2021-02-01 04:00:00', '2021-02-01 04:00:00'),\n  (4, '2.2.2.2', '2021-02-01 05:00:00', '2021-02-01 07:00:00'),\n  (4, '1.1.1.1', '2021-02-01 08:00:00', '2021-02-01 09:00:00'),\n  (4, '3.3.3.3', '2021-02-01 03:00:00', '2021-02-01 04:00:00');\n",
+      "expected": {
+        "columns": [
+          "account_id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE LogInfo (account_id INTEGER, ip_address TEXT, login TEXT, logout TEXT);\nINSERT INTO LogInfo VALUES\n  (1, '2.2.2.2', '2021-02-01 19:00:00', '2021-02-01 23:00:00'),\n  (1, '1.1.1.1', '2021-02-01 20:00:00', '2021-02-01 21:00:00');\n",
+      "expected": {
+        "columns": [
+          "account_id"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE LogInfo (account_id INTEGER, ip_address TEXT, login TEXT, logout TEXT);\nINSERT INTO LogInfo VALUES\n  (1, '2.2.2.2', '2021-02-01 19:00:00', '2021-02-01 20:00:00'),\n  (2, '3.3.3.3', '2021-02-01 08:00:00', '2021-02-01 12:00:00'),\n  (2, '3.3.3.3', '2021-02-01 19:00:00', '2021-02-01 22:00:00'),\n  (2, '1.1.1.1', '2021-02-01 13:00:00', '2021-02-01 17:00:00'),\n  (3, '3.3.3.3', '2021-02-01 03:00:00', '2021-02-01 07:00:00'),\n  (4, '1.1.1.1', '2021-02-01 09:00:00', '2021-02-01 11:00:00'),\n  (4, '1.1.1.1', '2021-02-01 15:00:00', '2021-02-01 16:00:00'),\n  (4, '2.2.2.2', '2021-02-01 08:00:00', '2021-02-01 08:00:00');\n",
+      "expected": {
+        "columns": [
+          "account_id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE LogInfo (account_id INTEGER, ip_address TEXT, login TEXT, logout TEXT);\nINSERT INTO LogInfo VALUES\n  (1, '1.1.1.1', '2021-02-01 16:00:00', '2021-02-01 18:00:00'),\n  (1, '2.2.2.2', '2021-02-01 09:00:00', '2021-02-01 10:00:00'),\n  (2, '1.1.1.1', '2021-02-01 07:00:00', '2021-02-01 08:00:00'),\n  (2, '1.1.1.1', '2021-02-01 14:00:00', '2021-02-01 16:00:00'),\n  (2, '2.2.2.2', '2021-02-01 09:00:00', '2021-02-01 11:00:00');\n",
+      "expected": {
+        "columns": [
+          "account_id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE LogInfo (account_id INTEGER, ip_address TEXT, login TEXT, logout TEXT);\nINSERT INTO LogInfo VALUES\n  (1, '2.2.2.2', '2021-02-01 06:00:00', '2021-02-01 07:00:00'),\n  (1, '1.1.1.1', '2021-02-01 19:00:00', '2021-02-01 23:00:00');\n",
+      "expected": {
+        "columns": [
+          "account_id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Self-join on overlap",
+      "time": "O(n^2)",
+      "space": "O(1)",
+      "explanation": "Pair sessions of one account that used different IPs and whose time ranges intersect.",
+      "code": "SELECT DISTINCT a.account_id\nFROM LogInfo a\nJOIN LogInfo b\n  ON a.account_id = b.account_id\n AND a.ip_address <> b.ip_address\n AND a.login <= b.logout\n AND b.login <= a.logout;\n"
+    },
+    {
+      "name": "EXISTS subquery",
+      "time": "O(n^2)",
+      "space": "O(1)",
+      "explanation": "Keep each account that has some session overlapping a session from another IP.",
+      "code": "SELECT DISTINCT account_id\nFROM LogInfo a\nWHERE EXISTS (\n  SELECT 1 FROM LogInfo b\n  WHERE b.account_id = a.account_id AND b.ip_address <> a.ip_address\n    AND a.login <= b.logout AND b.login <= a.logout\n);\n"
+    }
+  ]
+}

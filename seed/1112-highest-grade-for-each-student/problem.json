@@ -1,0 +1,377 @@
+{
+  "platform": "LeetCode",
+  "number": 1112,
+  "code": "1112",
+  "title": "Highest Grade For Each Student",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "window",
+    "group-by",
+    "subquery"
+  ],
+  "url": "https://leetcode.com/problems/highest-grade-for-each-student/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>The <code>Enrollments</code> table holds one grade per student per course. For every student, find the course where they scored their <b>highest grade</b>. If the best grade was reached in several courses, report the one with the <b>smallest</b> <code>course_id</code>.</p><p>Return <code>student_id</code>, <code>course_id</code> and <code>grade</code>, one row per student, sorted by <code>student_id</code>.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Enrollments</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>student_id</code></td><td>integer (primary key)</td></tr><tr><td><code>course_id</code></td><td>integer (primary key)</td></tr><tr><td><code>grade</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows matters here.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Enrollments</code></p><table class=\"ex\"><thead><tr><th>student_id</th><th>course_id</th><th>grade</th></tr></thead><tbody><tr><td>2</td><td>2</td><td>95</td></tr><tr><td>2</td><td>3</td><td>95</td></tr><tr><td>1</td><td>1</td><td>90</td></tr><tr><td>1</td><td>2</td><td>99</td></tr><tr><td>3</td><td>1</td><td>80</td></tr><tr><td>3</td><td>2</td><td>75</td></tr><tr><td>3</td><td>3</td><td>82</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>student_id</th><th>course_id</th><th>grade</th></tr></thead><tbody><tr><td>1</td><td>2</td><td>99</td></tr><tr><td>2</td><td>2</td><td>95</td></tr><tr><td>3</td><td>3</td><td>82</td></tr></tbody></table>",
+  "hints": [
+    "For each student you need the maximum grade first, then to choose among the courses that reached it.",
+    "Ordering each student's rows by grade DESC, course_id ASC puts the wanted row first.",
+    "ROW_NUMBER() OVER (PARTITION BY student_id ORDER BY grade DESC, course_id) and keep row number 1."
+  ],
+  "starter": "-- One row per student: the course with their top grade (smallest course_id on ties), sorted by student_id\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Enrollments (student_id INTEGER, course_id INTEGER, grade INTEGER, PRIMARY KEY (student_id, course_id));\nINSERT INTO Enrollments VALUES\n  (2, 2, 95),\n  (2, 3, 95),\n  (1, 1, 90),\n  (1, 2, 99),\n  (3, 1, 80),\n  (3, 2, 75),\n  (3, 3, 82);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "course_id",
+          "grade"
+        ],
+        "rows": [
+          [
+            1,
+            2,
+            99
+          ],
+          [
+            2,
+            2,
+            95
+          ],
+          [
+            3,
+            3,
+            82
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Enrollments (student_id INTEGER, course_id INTEGER, grade INTEGER, PRIMARY KEY (student_id, course_id));\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "course_id",
+          "grade"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Enrollments (student_id INTEGER, course_id INTEGER, grade INTEGER, PRIMARY KEY (student_id, course_id));\nINSERT INTO Enrollments VALUES\n  (1, 5, 10);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "course_id",
+          "grade"
+        ],
+        "rows": [
+          [
+            1,
+            5,
+            10
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Enrollments (student_id INTEGER, course_id INTEGER, grade INTEGER, PRIMARY KEY (student_id, course_id));\nINSERT INTO Enrollments VALUES\n  (1, 4, 70),\n  (1, 2, 70),\n  (1, 3, 70);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "course_id",
+          "grade"
+        ],
+        "rows": [
+          [
+            1,
+            2,
+            70
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Enrollments (student_id INTEGER, course_id INTEGER, grade INTEGER, PRIMARY KEY (student_id, course_id));\nINSERT INTO Enrollments VALUES\n  (1, 1, 60),\n  (2, 1, 60),\n  (2, 2, 90);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "course_id",
+          "grade"
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            60
+          ],
+          [
+            2,
+            2,
+            90
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Enrollments (student_id INTEGER, course_id INTEGER, grade INTEGER, PRIMARY KEY (student_id, course_id));\nINSERT INTO Enrollments VALUES\n  (3, 5, 60),\n  (2, 3, 70),\n  (2, 5, 60),\n  (4, 4, 80),\n  (2, 1, 90),\n  (1, 6, 90),\n  (3, 3, 70),\n  (2, 2, 80),\n  (5, 4, 60),\n  (5, 6, 80),\n  (3, 6, 70);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "course_id",
+          "grade"
+        ],
+        "rows": [
+          [
+            1,
+            6,
+            90
+          ],
+          [
+            2,
+            1,
+            90
+          ],
+          [
+            3,
+            3,
+            70
+          ],
+          [
+            4,
+            4,
+            80
+          ],
+          [
+            5,
+            6,
+            80
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Enrollments (student_id INTEGER, course_id INTEGER, grade INTEGER, PRIMARY KEY (student_id, course_id));\nINSERT INTO Enrollments VALUES\n  (1, 1, 80);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "course_id",
+          "grade"
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            80
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Enrollments (student_id INTEGER, course_id INTEGER, grade INTEGER, PRIMARY KEY (student_id, course_id));\nINSERT INTO Enrollments VALUES\n  (2, 5, 90),\n  (2, 4, 80),\n  (2, 1, 80),\n  (2, 3, 90),\n  (1, 3, 70),\n  (3, 1, 90),\n  (3, 6, 60),\n  (4, 3, 70);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "course_id",
+          "grade"
+        ],
+        "rows": [
+          [
+            1,
+            3,
+            70
+          ],
+          [
+            2,
+            3,
+            90
+          ],
+          [
+            3,
+            1,
+            90
+          ],
+          [
+            4,
+            3,
+            70
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Enrollments (student_id INTEGER, course_id INTEGER, grade INTEGER, PRIMARY KEY (student_id, course_id));\nINSERT INTO Enrollments VALUES\n  (2, 2, 60),\n  (2, 6, 90),\n  (1, 1, 70);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "course_id",
+          "grade"
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            70
+          ],
+          [
+            2,
+            6,
+            90
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Enrollments (student_id INTEGER, course_id INTEGER, grade INTEGER, PRIMARY KEY (student_id, course_id));\nINSERT INTO Enrollments VALUES\n  (1, 3, 90),\n  (3, 4, 90),\n  (2, 4, 90),\n  (3, 5, 80),\n  (3, 1, 70),\n  (1, 5, 60),\n  (1, 6, 70),\n  (1, 2, 70);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "course_id",
+          "grade"
+        ],
+        "rows": [
+          [
+            1,
+            3,
+            90
+          ],
+          [
+            2,
+            4,
+            90
+          ],
+          [
+            3,
+            4,
+            90
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Enrollments (student_id INTEGER, course_id INTEGER, grade INTEGER, PRIMARY KEY (student_id, course_id));\nINSERT INTO Enrollments VALUES\n  (1, 2, 70),\n  (3, 5, 80),\n  (2, 5, 70);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "course_id",
+          "grade"
+        ],
+        "rows": [
+          [
+            1,
+            2,
+            70
+          ],
+          [
+            2,
+            5,
+            70
+          ],
+          [
+            3,
+            5,
+            80
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Enrollments (student_id INTEGER, course_id INTEGER, grade INTEGER, PRIMARY KEY (student_id, course_id));\nINSERT INTO Enrollments VALUES\n  (1, 3, 90),\n  (2, 6, 60),\n  (2, 2, 70),\n  (4, 4, 60),\n  (1, 2, 90),\n  (4, 3, 70),\n  (1, 1, 80),\n  (2, 3, 60),\n  (3, 5, 80),\n  (1, 6, 60);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "course_id",
+          "grade"
+        ],
+        "rows": [
+          [
+            1,
+            2,
+            90
+          ],
+          [
+            2,
+            2,
+            70
+          ],
+          [
+            3,
+            5,
+            80
+          ],
+          [
+            4,
+            3,
+            70
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Enrollments (student_id INTEGER, course_id INTEGER, grade INTEGER, PRIMARY KEY (student_id, course_id));\nINSERT INTO Enrollments VALUES\n  (1, 4, 90),\n  (2, 6, 70),\n  (2, 1, 60),\n  (1, 3, 90),\n  (2, 4, 90),\n  (2, 3, 70);\n",
+      "expected": {
+        "columns": [
+          "student_id",
+          "course_id",
+          "grade"
+        ],
+        "rows": [
+          [
+            1,
+            3,
+            90
+          ],
+          [
+            2,
+            4,
+            90
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "ROW_NUMBER per student",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Number each student's rows from best grade (smallest course first on ties) and keep number 1.",
+      "code": "SELECT student_id, course_id, grade\nFROM (\n  SELECT student_id, course_id, grade,\n         ROW_NUMBER() OVER (PARTITION BY student_id ORDER BY grade DESC, course_id) AS rn\n  FROM Enrollments\n)\nWHERE rn = 1\nORDER BY student_id;\n"
+    },
+    {
+      "name": "Max grade, then min course",
+      "time": "O(n^2)",
+      "space": "O(1)",
+      "explanation": "Find the student's top grade, then the smallest course that reached it.",
+      "code": "SELECT e.student_id, MIN(e.course_id) AS course_id, e.grade\nFROM Enrollments e\nWHERE e.grade = (SELECT MAX(grade) FROM Enrollments WHERE student_id = e.student_id)\nGROUP BY e.student_id, e.grade\nORDER BY e.student_id;\n"
+    }
+  ]
+}

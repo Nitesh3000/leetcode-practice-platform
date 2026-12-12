@@ -1,0 +1,251 @@
+{
+  "platform": "LeetCode",
+  "number": 343,
+  "code": "343",
+  "title": "Integer Break",
+  "difficulty": "Medium",
+  "tags": [
+    "dynamic-programming",
+    "math"
+  ],
+  "url": "https://leetcode.com/problems/integer-break/",
+  "style": "solution",
+  "function": "integerBreak",
+  "statement": "<p>Split the integer <code>n</code> into the sum of <b>at least two</b> positive integers. Return the largest product that the parts can have.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: n = 2\nOutput: 1\nExplanation: 2 = 1 + 1 and 1 * 1 = 1.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: n = 10\nOutput: 36\nExplanation: 10 = 3 + 3 + 4 and 3 * 3 * 4 = 36.</pre>\n<p><b>Constraints:</b></p>\n<pre>2 &lt;= n &lt;= 58</pre>",
+  "hints": [
+    "For small n write the best answers down by hand and look for the pattern.",
+    "best[x] = max over a split x = a + (x - a) of a * max(x - a, best[x - a]): the second part may stay whole or be broken further.",
+    "Mathematically, the product is largest with as many 3s as possible (never leave a part of size 1; two 2s beat a 3 plus a 1)."
+  ],
+  "starter": "class Solution:\n    def integerBreak(self, n: int) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        2
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        10
+      ],
+      "expected": 36,
+      "example": true
+    },
+    {
+      "args": [
+        3
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        4
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        5
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        6
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        7
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        8
+      ],
+      "expected": 18
+    },
+    {
+      "args": [
+        9
+      ],
+      "expected": 27
+    },
+    {
+      "args": [
+        11
+      ],
+      "expected": 54
+    },
+    {
+      "args": [
+        38
+      ],
+      "expected": 1062882
+    },
+    {
+      "args": [
+        27
+      ],
+      "expected": 19683
+    },
+    {
+      "args": [
+        21
+      ],
+      "expected": 2187
+    },
+    {
+      "args": [
+        35
+      ],
+      "expected": 354294
+    },
+    {
+      "args": [
+        13
+      ],
+      "expected": 108
+    },
+    {
+      "args": [
+        15
+      ],
+      "expected": 243
+    },
+    {
+      "args": [
+        30
+      ],
+      "expected": 59049
+    },
+    {
+      "args": [
+        22
+      ],
+      "expected": 2916
+    },
+    {
+      "args": [
+        34
+      ],
+      "expected": 236196
+    },
+    {
+      "args": [
+        29
+      ],
+      "expected": 39366
+    },
+    {
+      "args": [
+        20
+      ],
+      "expected": 1458
+    },
+    {
+      "args": [
+        14
+      ],
+      "expected": 162
+    },
+    {
+      "args": [
+        31
+      ],
+      "expected": 78732
+    },
+    {
+      "args": [
+        26
+      ],
+      "expected": 13122
+    },
+    {
+      "args": [
+        12
+      ],
+      "expected": 81
+    },
+    {
+      "args": [
+        32
+      ],
+      "expected": 118098
+    },
+    {
+      "args": [
+        24
+      ],
+      "expected": 6561
+    },
+    {
+      "args": [
+        28
+      ],
+      "expected": 26244
+    },
+    {
+      "args": [
+        36
+      ],
+      "expected": 531441
+    },
+    {
+      "args": [
+        33
+      ],
+      "expected": 177147
+    },
+    {
+      "args": [
+        19
+      ],
+      "expected": 972
+    },
+    {
+      "args": [
+        18
+      ],
+      "expected": 729
+    },
+    {
+      "args": [
+        16
+      ],
+      "expected": 324
+    },
+    {
+      "args": [
+        37
+      ],
+      "expected": 708588
+    },
+    {
+      "args": [
+        23
+      ],
+      "expected": 4374
+    }
+  ],
+  "solutions": [
+    {
+      "name": "DP over the first part",
+      "time": "O(n^2)",
+      "space": "O(n)",
+      "explanation": "For each total x try every first part a; the rest can either stay as one number or be split with the best known product.",
+      "code": "class Solution:\n    def integerBreak(self, n: int) -> int:\n        best = [0] * (n + 1)\n        best[1] = 1\n        for x in range(2, n + 1):\n            for a in range(1, x):\n                best[x] = max(best[x], a * max(x - a, best[x - a]))\n        return best[n]\n"
+    },
+    {
+      "name": "Use as many 3s as possible",
+      "time": "O(1)",
+      "space": "O(1)",
+      "explanation": "Parts of size 3 give the best growth. Handle n = 2, 3 separately, then take 3s and fix the remainder: remainder 1 turns the last 3 + 1 into 2 + 2, remainder 2 stays as a factor 2.",
+      "code": "class Solution:\n    def integerBreak(self, n: int) -> int:\n        if n <= 3:\n            return n - 1\n        q, r = divmod(n, 3)\n        if r == 0:\n            return 3 ** q\n        if r == 1:\n            return 3 ** (q - 1) * 4\n        return 3 ** q * 2\n"
+    }
+  ]
+}

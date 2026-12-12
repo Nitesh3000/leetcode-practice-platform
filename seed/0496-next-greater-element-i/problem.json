@@ -1,0 +1,733 @@
+{
+  "platform": "LeetCode",
+  "number": 496,
+  "code": "496",
+  "title": "Next Greater Element I",
+  "difficulty": "Easy",
+  "tags": [
+    "array",
+    "stack",
+    "monotonic-stack",
+    "hash-table"
+  ],
+  "url": "https://leetcode.com/problems/next-greater-element-i/",
+  "style": "solution",
+  "function": "nextGreaterElement",
+  "statement": "<p>For a value <code>x</code> in an array, its <i>next greater element</i> is the first value to its right that is larger than <code>x</code>.</p>\n<p>All numbers are distinct. <code>nums1</code> is a subset of <code>nums2</code>. For every <code>x</code> in <code>nums1</code>, find <code>x</code> inside <code>nums2</code> and report its next greater element there, or <code>-1</code> if none exists. Return the answers in the order of <code>nums1</code>.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums1 = [4,1,2], nums2 = [1,3,4,2]\nOutput: [-1,3,-1]</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums1 = [2,4], nums2 = [1,2,3,4]\nOutput: [3,-1]</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums1.length &lt;= nums2.length &lt;= 1000\n0 &lt;= nums1[i], nums2[i] &lt;= 10^4\nAll values are distinct and nums1 is a subset of nums2</pre>",
+  "hints": [
+    "Scanning to the right for each query costs O(n) each.",
+    "Compute the next greater element of every value of nums2 once, with a stack that holds a decreasing run.",
+    "Store results in a dictionary and answer nums1 by lookup."
+  ],
+  "starter": "class Solution:\n    def nextGreaterElement(self, nums1: list[int], nums2: list[int]) -> list[int]:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          4,
+          1,
+          2
+        ],
+        [
+          1,
+          3,
+          4,
+          2
+        ]
+      ],
+      "expected": [
+        -1,
+        3,
+        -1
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          2,
+          4
+        ],
+        [
+          1,
+          2,
+          3,
+          4
+        ]
+      ],
+      "expected": [
+        3,
+        -1
+      ],
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        [
+          1
+        ]
+      ],
+      "expected": [
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          2
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": [
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": [
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": [
+        2,
+        3,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          1
+        ],
+        [
+          5,
+          4,
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": [
+        -1,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          2,
+          8,
+          10,
+          11,
+          1,
+          5,
+          3
+        ],
+        [
+          1,
+          5,
+          3,
+          10,
+          2,
+          8,
+          6,
+          11
+        ]
+      ],
+      "expected": [
+        8,
+        11,
+        11,
+        -1,
+        5,
+        10,
+        10
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          6,
+          4,
+          14,
+          2,
+          1,
+          12,
+          13
+        ],
+        [
+          13,
+          5,
+          2,
+          6,
+          14,
+          12,
+          1,
+          4
+        ]
+      ],
+      "expected": [
+        6,
+        14,
+        -1,
+        -1,
+        6,
+        4,
+        -1,
+        14
+      ]
+    },
+    {
+      "args": [
+        [
+          12
+        ],
+        [
+          11,
+          12
+        ]
+      ],
+      "expected": [
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          2,
+          12,
+          3,
+          10
+        ],
+        [
+          3,
+          12,
+          2,
+          5,
+          8,
+          10
+        ]
+      ],
+      "expected": [
+        8,
+        5,
+        -1,
+        12,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          2
+        ],
+        [
+          2,
+          6,
+          13,
+          4,
+          12,
+          14
+        ]
+      ],
+      "expected": [
+        6
+      ]
+    },
+    {
+      "args": [
+        [
+          7
+        ],
+        [
+          7
+        ]
+      ],
+      "expected": [
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          13,
+          7
+        ],
+        [
+          13,
+          6,
+          7
+        ]
+      ],
+      "expected": [
+        -1,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          7,
+          5,
+          4
+        ],
+        [
+          3,
+          7,
+          4,
+          5
+        ]
+      ],
+      "expected": [
+        7,
+        -1,
+        -1,
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          5
+        ],
+        [
+          14,
+          5
+        ]
+      ],
+      "expected": [
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          10,
+          2
+        ],
+        [
+          10,
+          4,
+          14,
+          2
+        ]
+      ],
+      "expected": [
+        14,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          12,
+          9,
+          1,
+          13
+        ],
+        [
+          1,
+          13,
+          7,
+          3,
+          10,
+          9,
+          12
+        ]
+      ],
+      "expected": [
+        10,
+        -1,
+        12,
+        13,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          12,
+          14,
+          6,
+          9
+        ],
+        [
+          9,
+          14,
+          7,
+          1,
+          12,
+          6
+        ]
+      ],
+      "expected": [
+        12,
+        -1,
+        -1,
+        -1,
+        14
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          4,
+          3
+        ],
+        [
+          1,
+          5,
+          12,
+          3,
+          8,
+          2,
+          4
+        ]
+      ],
+      "expected": [
+        12,
+        -1,
+        8
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          14,
+          12
+        ],
+        [
+          11,
+          13,
+          1,
+          12,
+          9,
+          3,
+          14
+        ]
+      ],
+      "expected": [
+        12,
+        -1,
+        14
+      ]
+    },
+    {
+      "args": [
+        [
+          12,
+          14,
+          11
+        ],
+        [
+          14,
+          12,
+          11,
+          10,
+          6,
+          8,
+          4
+        ]
+      ],
+      "expected": [
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          8,
+          13,
+          9,
+          7
+        ],
+        [
+          13,
+          9,
+          7,
+          1,
+          12,
+          14,
+          8
+        ]
+      ],
+      "expected": [
+        -1,
+        14,
+        12,
+        12
+      ]
+    },
+    {
+      "args": [
+        [
+          5,
+          2
+        ],
+        [
+          9,
+          6,
+          8,
+          5,
+          2,
+          14
+        ]
+      ],
+      "expected": [
+        14,
+        14
+      ]
+    },
+    {
+      "args": [
+        [
+          6,
+          5,
+          2
+        ],
+        [
+          6,
+          10,
+          14,
+          8,
+          2,
+          5
+        ]
+      ],
+      "expected": [
+        10,
+        -1,
+        5
+      ]
+    },
+    {
+      "args": [
+        [
+          10
+        ],
+        [
+          10,
+          7,
+          3,
+          11,
+          5,
+          2,
+          9
+        ]
+      ],
+      "expected": [
+        11
+      ]
+    },
+    {
+      "args": [
+        [
+          13,
+          6,
+          12,
+          2,
+          9,
+          4
+        ],
+        [
+          2,
+          13,
+          4,
+          12,
+          9,
+          6
+        ]
+      ],
+      "expected": [
+        -1,
+        -1,
+        -1,
+        13,
+        -1,
+        12
+      ]
+    },
+    {
+      "args": [
+        [
+          8,
+          4,
+          13,
+          3
+        ],
+        [
+          13,
+          4,
+          8,
+          3,
+          14
+        ]
+      ],
+      "expected": [
+        14,
+        8,
+        14,
+        14
+      ]
+    },
+    {
+      "args": [
+        [
+          3,
+          1,
+          2,
+          11
+        ],
+        [
+          3,
+          10,
+          2,
+          1,
+          11,
+          6
+        ]
+      ],
+      "expected": [
+        10,
+        11,
+        11,
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          1
+        ],
+        [
+          9,
+          1
+        ]
+      ],
+      "expected": [
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          5
+        ],
+        [
+          5
+        ]
+      ],
+      "expected": [
+        -1
+      ]
+    },
+    {
+      "args": [
+        [
+          1,
+          13,
+          14,
+          6,
+          3
+        ],
+        [
+          3,
+          6,
+          13,
+          2,
+          1,
+          14
+        ]
+      ],
+      "expected": [
+        14,
+        14,
+        -1,
+        13,
+        6
+      ]
+    },
+    {
+      "args": [
+        [
+          12,
+          3,
+          5
+        ],
+        [
+          9,
+          10,
+          2,
+          8,
+          6,
+          5,
+          12,
+          3
+        ]
+      ],
+      "expected": [
+        -1,
+        -1,
+        12
+      ]
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Monotonic stack over nums2",
+      "time": "O(n + m)",
+      "space": "O(n)",
+      "explanation": "A decreasing stack: when a larger value arrives, it is the next greater element of every smaller value on the stack.",
+      "code": "class Solution:\n    def nextGreaterElement(self, nums1: list[int], nums2: list[int]) -> list[int]:\n        nxt = {}\n        stack = []\n        for x in nums2:\n            while stack and stack[-1] < x:\n                nxt[stack.pop()] = x\n            stack.append(x)\n        return [nxt.get(x, -1) for x in nums1]\n"
+    },
+    {
+      "name": "Scan right for each query",
+      "time": "O(n * m)",
+      "space": "O(1)",
+      "explanation": "Locate x in nums2 and walk to the right until a larger value is found.",
+      "code": "class Solution:\n    def nextGreaterElement(self, nums1: list[int], nums2: list[int]) -> list[int]:\n        res = []\n        for x in nums1:\n            i = nums2.index(x) + 1\n            while i < len(nums2) and nums2[i] < x:\n                i += 1\n            res.append(nums2[i] if i < len(nums2) else -1)\n        return res\n"
+    }
+  ]
+}

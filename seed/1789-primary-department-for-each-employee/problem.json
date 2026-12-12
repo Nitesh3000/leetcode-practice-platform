@@ -1,0 +1,389 @@
+{
+  "platform": "LeetCode",
+  "number": 1789,
+  "code": "1789",
+  "title": "Primary Department for Each Employee",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "group-by",
+    "set-ops",
+    "window"
+  ],
+  "url": "https://leetcode.com/problems/primary-department-for-each-employee/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>An employee can work in several departments. The <code>Employee</code> table has one row per employee and department, plus <code>primary_flag</code>: <code>Y</code> marks the department the employee considers primary, <code>N</code> otherwise.</p><p>An employee who belongs to <b>several</b> departments has exactly one row flagged <code>Y</code>. An employee who belongs to <b>just one</b> department has that single row, and its flag may be either <code>Y</code> or <code>N</code>, yet that department is still their primary one.</p><p>Return <code>employee_id</code> and <code>department_id</code> of every employee's primary department. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Employee</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>employee_id</code></td><td>integer (primary key)</td></tr><tr><td><code>department_id</code></td><td>integer (primary key)</td></tr><tr><td><code>primary_flag</code></td><td>text</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Employee</code></p><table class=\"ex\"><thead><tr><th>employee_id</th><th>department_id</th><th>primary_flag</th></tr></thead><tbody><tr><td>1</td><td>1</td><td>N</td></tr><tr><td>2</td><td>1</td><td>Y</td></tr><tr><td>2</td><td>2</td><td>N</td></tr><tr><td>3</td><td>3</td><td>N</td></tr><tr><td>4</td><td>2</td><td>N</td></tr><tr><td>4</td><td>3</td><td>Y</td></tr><tr><td>4</td><td>4</td><td>N</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>employee_id</th><th>department_id</th></tr></thead><tbody><tr><td>1</td><td>1</td></tr><tr><td>2</td><td>1</td></tr><tr><td>3</td><td>3</td></tr><tr><td>4</td><td>3</td></tr></tbody></table>",
+  "hints": [
+    "Split the employees into two groups: the ones with a Y row, and the ones with only one department.",
+    "Rows flagged 'Y' always qualify. Employees counted once (GROUP BY employee_id HAVING COUNT(*) = 1) qualify with their only row.",
+    "Join the two parts with UNION, or use a window function that prefers the Y row (ORDER BY primary_flag DESC)."
+  ],
+  "starter": "-- Return employee_id and department_id of each employee's primary department\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER, department_id INTEGER, primary_flag TEXT, PRIMARY KEY (employee_id, department_id));\nINSERT INTO Employee VALUES\n  (1, 1, 'N'),\n  (2, 1, 'Y'),\n  (2, 2, 'N'),\n  (3, 3, 'N'),\n  (4, 2, 'N'),\n  (4, 3, 'Y'),\n  (4, 4, 'N');\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "department_id"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            4,
+            3
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER, department_id INTEGER, primary_flag TEXT, PRIMARY KEY (employee_id, department_id));\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "department_id"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER, department_id INTEGER, primary_flag TEXT, PRIMARY KEY (employee_id, department_id));\nINSERT INTO Employee VALUES\n  (1, 9, 'Y');\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "department_id"
+        ],
+        "rows": [
+          [
+            1,
+            9
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER, department_id INTEGER, primary_flag TEXT, PRIMARY KEY (employee_id, department_id));\nINSERT INTO Employee VALUES\n  (1, 9, 'N');\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "department_id"
+        ],
+        "rows": [
+          [
+            1,
+            9
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER, department_id INTEGER, primary_flag TEXT, PRIMARY KEY (employee_id, department_id));\nINSERT INTO Employee VALUES\n  (1, 1, 'N'),\n  (1, 2, 'Y'),\n  (2, 5, 'Y'),\n  (2, 6, 'N');\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "department_id"
+        ],
+        "rows": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            5
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER, department_id INTEGER, primary_flag TEXT, PRIMARY KEY (employee_id, department_id));\nINSERT INTO Employee VALUES\n  (6, 5, 'Y'),\n  (4, 1, 'N'),\n  (3, 4, 'N'),\n  (1, 5, 'Y'),\n  (1, 4, 'N'),\n  (3, 3, 'N'),\n  (6, 4, 'N'),\n  (2, 2, 'Y'),\n  (5, 4, 'N'),\n  (1, 2, 'N'),\n  (4, 2, 'Y'),\n  (6, 2, 'N'),\n  (3, 5, 'Y');\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "department_id"
+        ],
+        "rows": [
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            6,
+            5
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER, department_id INTEGER, primary_flag TEXT, PRIMARY KEY (employee_id, department_id));\nINSERT INTO Employee VALUES\n  (2, 2, 'N'),\n  (1, 4, 'N');\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "department_id"
+        ],
+        "rows": [
+          [
+            1,
+            4
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER, department_id INTEGER, primary_flag TEXT, PRIMARY KEY (employee_id, department_id));\nINSERT INTO Employee VALUES\n  (4, 1, 'Y'),\n  (2, 3, 'N'),\n  (6, 4, 'N'),\n  (1, 3, 'N'),\n  (1, 2, 'Y'),\n  (3, 2, 'N'),\n  (6, 1, 'Y'),\n  (4, 5, 'N'),\n  (2, 5, 'Y'),\n  (2, 4, 'N'),\n  (5, 3, 'Y'),\n  (4, 4, 'N'),\n  (6, 3, 'N');\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "department_id"
+        ],
+        "rows": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            6,
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER, department_id INTEGER, primary_flag TEXT, PRIMARY KEY (employee_id, department_id));\nINSERT INTO Employee VALUES\n  (1, 1, 'N'),\n  (1, 2, 'N'),\n  (2, 5, 'Y'),\n  (4, 4, 'Y'),\n  (1, 3, 'Y'),\n  (3, 4, 'N'),\n  (2, 1, 'N'),\n  (3, 5, 'Y');\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "department_id"
+        ],
+        "rows": [
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            4,
+            4
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER, department_id INTEGER, primary_flag TEXT, PRIMARY KEY (employee_id, department_id));\nINSERT INTO Employee VALUES\n  (1, 2, 'N'),\n  (1, 3, 'N'),\n  (1, 4, 'Y'),\n  (2, 3, 'Y'),\n  (2, 2, 'N'),\n  (2, 5, 'N');\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "department_id"
+        ],
+        "rows": [
+          [
+            1,
+            4
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER, department_id INTEGER, primary_flag TEXT, PRIMARY KEY (employee_id, department_id));\nINSERT INTO Employee VALUES\n  (5, 3, 'Y'),\n  (2, 3, 'Y'),\n  (1, 4, 'N'),\n  (2, 2, 'N'),\n  (1, 1, 'Y'),\n  (5, 1, 'N'),\n  (3, 5, 'N'),\n  (4, 1, 'Y'),\n  (4, 2, 'N'),\n  (3, 2, 'Y');\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "department_id"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            3
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER, department_id INTEGER, primary_flag TEXT, PRIMARY KEY (employee_id, department_id));\nINSERT INTO Employee VALUES\n  (4, 1, 'Y'),\n  (6, 1, 'Y'),\n  (6, 2, 'N'),\n  (1, 4, 'N'),\n  (4, 5, 'N'),\n  (3, 3, 'N'),\n  (2, 3, 'N'),\n  (7, 2, 'N'),\n  (1, 3, 'N'),\n  (6, 4, 'N'),\n  (1, 2, 'Y'),\n  (5, 1, 'N'),\n  (3, 4, 'Y'),\n  (5, 2, 'Y');\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "department_id"
+        ],
+        "rows": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            6,
+            1
+          ],
+          [
+            7,
+            2
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employee (employee_id INTEGER, department_id INTEGER, primary_flag TEXT, PRIMARY KEY (employee_id, department_id));\nINSERT INTO Employee VALUES\n  (5, 2, 'Y'),\n  (1, 4, 'Y'),\n  (2, 2, 'N'),\n  (4, 1, 'Y'),\n  (5, 4, 'N'),\n  (4, 3, 'N'),\n  (4, 2, 'N'),\n  (3, 5, 'N'),\n  (1, 5, 'N');\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "department_id"
+        ],
+        "rows": [
+          [
+            1,
+            4
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            2
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "UNION of the two cases",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Take every Y row, plus the only row of employees who have a single department.",
+      "code": "SELECT employee_id, department_id FROM Employee WHERE primary_flag = 'Y'\nUNION\nSELECT employee_id, department_id FROM Employee\nWHERE employee_id IN (SELECT employee_id FROM Employee GROUP BY employee_id HAVING COUNT(*) = 1);\n"
+    },
+    {
+      "name": "ROW_NUMBER preferring Y",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Number each employee's rows with Y first; the first row is the primary one in both cases (a single row is always first).",
+      "code": "WITH r AS (\n  SELECT employee_id, department_id,\n         ROW_NUMBER() OVER (PARTITION BY employee_id ORDER BY primary_flag DESC) AS rn\n  FROM Employee\n)\nSELECT employee_id, department_id FROM r WHERE rn = 1;\n"
+    }
+  ]
+}

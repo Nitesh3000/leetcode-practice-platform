@@ -1,0 +1,467 @@
+{
+  "platform": "LeetCode",
+  "number": 376,
+  "code": "376",
+  "title": "Wiggle Subsequence",
+  "difficulty": "Medium",
+  "tags": [
+    "dynamic-programming",
+    "greedy",
+    "array"
+  ],
+  "url": "https://leetcode.com/problems/wiggle-subsequence/",
+  "style": "solution",
+  "function": "wiggleMaxLength",
+  "statement": "<p>A sequence is a <i>wiggle</i> if the differences between neighbouring elements are non-zero and strictly alternate between positive and negative. A sequence with one element, or with two different elements, is a wiggle too.</p>\n<p>Return the length of the longest subsequence of <code>nums</code> (obtained by deleting elements, keeping order) that is a wiggle.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [1,7,4,9,2,5]\nOutput: 6\nExplanation: The differences 6, -3, 5, -7, 3 alternate.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [1,17,5,10,13,15,10,5,16,8]\nOutput: 7</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: nums = [1,2,3,4,5,6,7,8,9]\nOutput: 2</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 1000\n0 &lt;= nums[i] &lt;= 1000</pre>",
+  "hints": [
+    "Track the best wiggle length that currently ends going up, and the best that ends going down.",
+    "A rise (nums[i] > nums[i - 1]) can extend any wiggle that ended going down: up = down + 1. A fall does the symmetric thing.",
+    "In the end this just counts the turning points of the sequence, so one pass with two counters is enough."
+  ],
+  "starter": "class Solution:\n    def wiggleMaxLength(self, nums: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          1,
+          7,
+          4,
+          9,
+          2,
+          5
+        ]
+      ],
+      "expected": 6,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          17,
+          5,
+          10,
+          13,
+          15,
+          10,
+          5,
+          16,
+          8
+        ]
+      ],
+      "expected": 7,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ]
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          5
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          3,
+          3,
+          3
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          2,
+          1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          2,
+          2,
+          1
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          2,
+          4,
+          3,
+          5
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          3,
+          2,
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          3,
+          3,
+          0,
+          1,
+          0,
+          4,
+          4,
+          3,
+          3,
+          3
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          8,
+          2,
+          2,
+          2,
+          3,
+          0,
+          3,
+          3,
+          3,
+          0
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          0,
+          3,
+          1,
+          3,
+          3,
+          2,
+          0,
+          0,
+          2,
+          1
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          4
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          1,
+          1,
+          1,
+          3,
+          0,
+          2,
+          4
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          9,
+          8,
+          1,
+          3,
+          1,
+          3,
+          3,
+          2,
+          4
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          3
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          5,
+          2,
+          2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          0
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          9,
+          5
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          8,
+          0,
+          4
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          8,
+          2,
+          3,
+          0
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          3,
+          2,
+          3
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          2
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          5,
+          3,
+          0,
+          9,
+          0
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          3,
+          1
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          9,
+          0,
+          3,
+          9,
+          3,
+          3
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          5,
+          3,
+          0
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          3,
+          3,
+          6,
+          4,
+          1,
+          0,
+          1,
+          5
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          0,
+          1,
+          3,
+          8,
+          7,
+          3,
+          1,
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          3,
+          1,
+          0,
+          1,
+          2,
+          4,
+          0,
+          9
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          9,
+          2,
+          1,
+          1,
+          8,
+          8
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          2,
+          1,
+          3,
+          2,
+          2,
+          7
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          2,
+          3,
+          3,
+          3,
+          0,
+          1
+        ]
+      ],
+      "expected": 4
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Up/down counters",
+      "time": "O(n)",
+      "space": "O(1)",
+      "explanation": "up is the longest wiggle ending with a rise and down the longest ending with a fall. A rise sets up = down + 1, a fall sets down = up + 1.",
+      "code": "class Solution:\n    def wiggleMaxLength(self, nums: list[int]) -> int:\n        up = down = 1\n        for a, b in zip(nums, nums[1:]):\n            if b > a:\n                up = down + 1\n            elif b < a:\n                down = up + 1\n        return max(up, down)\n"
+    },
+    {
+      "name": "O(n^2) dynamic programming",
+      "time": "O(n^2)",
+      "space": "O(n)",
+      "explanation": "up[i] / down[i] is the longest wiggle ending at i with a rise / a fall; extend from every earlier index j that makes the right kind of step.",
+      "code": "class Solution:\n    def wiggleMaxLength(self, nums: list[int]) -> int:\n        n = len(nums)\n        up = [1] * n\n        down = [1] * n\n        for i in range(n):\n            for j in range(i):\n                if nums[i] > nums[j]:\n                    up[i] = max(up[i], down[j] + 1)\n                elif nums[i] < nums[j]:\n                    down[i] = max(down[i], up[j] + 1)\n        return max(max(up), max(down))\n"
+    }
+  ]
+}

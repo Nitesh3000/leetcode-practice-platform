@@ -1,0 +1,368 @@
+{
+  "platform": "LeetCode",
+  "number": 1783,
+  "code": "1783",
+  "title": "Grand Slam Titles",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "pivot",
+    "set-ops",
+    "join"
+  ],
+  "url": "https://leetcode.com/problems/grand-slam-titles/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>The <code>Championships</code> table has one row per year, with four columns naming the <code>player_id</code> who won each of the four Grand Slam tournaments that year (<code>Wimbledon</code>, <code>Fr_open</code>, <code>US_open</code>, <code>Au_open</code>). <code>Players</code> maps ids to names.</p><p>For every player who won <b>at least one</b> Grand Slam title, return <code>player_id</code>, <code>player_name</code> and <code>grand_slams_count</code>, the total number of titles across all years and tournaments. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Players</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>player_id</code></td><td>integer (primary key)</td></tr><tr><td><code>player_name</code></td><td>text</td></tr></tbody></table>\n<p><b>Table <code>Championships</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>year</code></td><td>integer (primary key)</td></tr><tr><td><code>Wimbledon</code></td><td>integer</td></tr><tr><td><code>Fr_open</code></td><td>integer</td></tr><tr><td><code>US_open</code></td><td>integer</td></tr><tr><td><code>Au_open</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Players</code></p><table class=\"ex\"><thead><tr><th>player_id</th><th>player_name</th></tr></thead><tbody><tr><td>1</td><td>Nadal</td></tr><tr><td>2</td><td>Federer</td></tr><tr><td>3</td><td>Novak</td></tr></tbody></table>\n<p>Input: <code>Championships</code></p><table class=\"ex\"><thead><tr><th>year</th><th>Wimbledon</th><th>Fr_open</th><th>US_open</th><th>Au_open</th></tr></thead><tbody><tr><td>2018</td><td>1</td><td>1</td><td>1</td><td>1</td></tr><tr><td>2019</td><td>1</td><td>1</td><td>2</td><td>2</td></tr><tr><td>2020</td><td>2</td><td>1</td><td>2</td><td>2</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>player_id</th><th>player_name</th><th>grand_slams_count</th></tr></thead><tbody><tr><td>1</td><td>Nadal</td><td>7</td></tr><tr><td>2</td><td>Federer</td><td>5</td></tr></tbody></table>",
+  "hints": [
+    "The tournaments are spread over four columns, but you want to count titles per player: turn the four columns into one column of winners.",
+    "UNION ALL of the four columns (SELECT Wimbledon AS player_id FROM Championships UNION ALL SELECT Fr_open ...) stacks them.",
+    "Join the stacked winners to Players and GROUP BY player; players that never win simply do not appear. Alternatively add four comparisons per player: (Wimbledon = player_id) + (Fr_open = player_id) + ..."
+  ],
+  "starter": "-- player_id, player_name, grand_slams_count for players with at least one title\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Players (player_id INTEGER PRIMARY KEY, player_name TEXT);\nCREATE TABLE Championships (year INTEGER PRIMARY KEY, Wimbledon INTEGER, Fr_open INTEGER, US_open INTEGER, Au_open INTEGER);\nINSERT INTO Players VALUES\n  (1, 'Nadal'),\n  (2, 'Federer'),\n  (3, 'Novak');\nINSERT INTO Championships VALUES\n  (2018, 1, 1, 1, 1),\n  (2019, 1, 1, 2, 2),\n  (2020, 2, 1, 2, 2);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "player_name",
+          "grand_slams_count"
+        ],
+        "rows": [
+          [
+            1,
+            "Nadal",
+            7
+          ],
+          [
+            2,
+            "Federer",
+            5
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Players (player_id INTEGER PRIMARY KEY, player_name TEXT);\nCREATE TABLE Championships (year INTEGER PRIMARY KEY, Wimbledon INTEGER, Fr_open INTEGER, US_open INTEGER, Au_open INTEGER);\nINSERT INTO Players VALUES\n  (1, 'A'),\n  (2, 'B');\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "player_name",
+          "grand_slams_count"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Players (player_id INTEGER PRIMARY KEY, player_name TEXT);\nCREATE TABLE Championships (year INTEGER PRIMARY KEY, Wimbledon INTEGER, Fr_open INTEGER, US_open INTEGER, Au_open INTEGER);\nINSERT INTO Players VALUES\n  (1, 'A'),\n  (2, 'B');\nINSERT INTO Championships VALUES\n  (2001, 1, 1, 1, 1);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "player_name",
+          "grand_slams_count"
+        ],
+        "rows": [
+          [
+            1,
+            "A",
+            4
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Players (player_id INTEGER PRIMARY KEY, player_name TEXT);\nCREATE TABLE Championships (year INTEGER PRIMARY KEY, Wimbledon INTEGER, Fr_open INTEGER, US_open INTEGER, Au_open INTEGER);\nINSERT INTO Players VALUES\n  (1, 'A'),\n  (2, 'B'),\n  (3, 'C');\nINSERT INTO Championships VALUES\n  (2001, 1, 2, 3, 3);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "player_name",
+          "grand_slams_count"
+        ],
+        "rows": [
+          [
+            1,
+            "A",
+            1
+          ],
+          [
+            2,
+            "B",
+            1
+          ],
+          [
+            3,
+            "C",
+            2
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Players (player_id INTEGER PRIMARY KEY, player_name TEXT);\nCREATE TABLE Championships (year INTEGER PRIMARY KEY, Wimbledon INTEGER, Fr_open INTEGER, US_open INTEGER, Au_open INTEGER);\nINSERT INTO Players VALUES\n  (1, 'Ana'),\n  (2, 'Ben'),\n  (3, 'Cara');\nINSERT INTO Championships VALUES\n  (2000, 3, 2, 3, 3),\n  (2001, 1, 1, 3, 1),\n  (2002, 1, 2, 1, 3);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "player_name",
+          "grand_slams_count"
+        ],
+        "rows": [
+          [
+            1,
+            "Ana",
+            5
+          ],
+          [
+            2,
+            "Ben",
+            2
+          ],
+          [
+            3,
+            "Cara",
+            5
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Players (player_id INTEGER PRIMARY KEY, player_name TEXT);\nCREATE TABLE Championships (year INTEGER PRIMARY KEY, Wimbledon INTEGER, Fr_open INTEGER, US_open INTEGER, Au_open INTEGER);\nINSERT INTO Players VALUES\n  (1, 'Ana'),\n  (2, 'Ben'),\n  (3, 'Cara');\nINSERT INTO Championships VALUES\n  (2000, 2, 3, 1, 1),\n  (2001, 1, 2, 1, 3),\n  (2002, 2, 2, 2, 3);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "player_name",
+          "grand_slams_count"
+        ],
+        "rows": [
+          [
+            1,
+            "Ana",
+            4
+          ],
+          [
+            2,
+            "Ben",
+            5
+          ],
+          [
+            3,
+            "Cara",
+            3
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Players (player_id INTEGER PRIMARY KEY, player_name TEXT);\nCREATE TABLE Championships (year INTEGER PRIMARY KEY, Wimbledon INTEGER, Fr_open INTEGER, US_open INTEGER, Au_open INTEGER);\nINSERT INTO Players VALUES\n  (1, 'Ana'),\n  (2, 'Ben'),\n  (3, 'Cara');\nINSERT INTO Championships VALUES\n  (2000, 1, 1, 2, 1),\n  (2001, 3, 3, 3, 1),\n  (2002, 2, 3, 3, 1),\n  (2003, 2, 2, 3, 2),\n  (2004, 2, 3, 2, 3),\n  (2005, 1, 3, 3, 1);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "player_name",
+          "grand_slams_count"
+        ],
+        "rows": [
+          [
+            1,
+            "Ana",
+            7
+          ],
+          [
+            2,
+            "Ben",
+            7
+          ],
+          [
+            3,
+            "Cara",
+            10
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Players (player_id INTEGER PRIMARY KEY, player_name TEXT);\nCREATE TABLE Championships (year INTEGER PRIMARY KEY, Wimbledon INTEGER, Fr_open INTEGER, US_open INTEGER, Au_open INTEGER);\nINSERT INTO Players VALUES\n  (1, 'Ana'),\n  (2, 'Ben'),\n  (3, 'Cara');\nINSERT INTO Championships VALUES\n  (2000, 3, 2, 1, 1),\n  (2001, 2, 1, 3, 1),\n  (2002, 2, 3, 3, 3),\n  (2003, 1, 1, 1, 2);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "player_name",
+          "grand_slams_count"
+        ],
+        "rows": [
+          [
+            1,
+            "Ana",
+            7
+          ],
+          [
+            2,
+            "Ben",
+            4
+          ],
+          [
+            3,
+            "Cara",
+            5
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Players (player_id INTEGER PRIMARY KEY, player_name TEXT);\nCREATE TABLE Championships (year INTEGER PRIMARY KEY, Wimbledon INTEGER, Fr_open INTEGER, US_open INTEGER, Au_open INTEGER);\nINSERT INTO Players VALUES\n  (1, 'Ana'),\n  (2, 'Ben'),\n  (3, 'Cara'),\n  (4, 'Dev');\nINSERT INTO Championships VALUES\n  (2000, 2, 1, 4, 2),\n  (2001, 1, 2, 1, 1),\n  (2002, 4, 2, 4, 3),\n  (2003, 2, 1, 4, 4),\n  (2004, 4, 2, 4, 2);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "player_name",
+          "grand_slams_count"
+        ],
+        "rows": [
+          [
+            1,
+            "Ana",
+            5
+          ],
+          [
+            2,
+            "Ben",
+            7
+          ],
+          [
+            3,
+            "Cara",
+            1
+          ],
+          [
+            4,
+            "Dev",
+            7
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Players (player_id INTEGER PRIMARY KEY, player_name TEXT);\nCREATE TABLE Championships (year INTEGER PRIMARY KEY, Wimbledon INTEGER, Fr_open INTEGER, US_open INTEGER, Au_open INTEGER);\nINSERT INTO Players VALUES\n  (1, 'Ana'),\n  (2, 'Ben'),\n  (3, 'Cara'),\n  (4, 'Dev'),\n  (5, 'Eli');\nINSERT INTO Championships VALUES\n  (2000, 1, 2, 5, 5),\n  (2001, 2, 4, 4, 4);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "player_name",
+          "grand_slams_count"
+        ],
+        "rows": [
+          [
+            1,
+            "Ana",
+            1
+          ],
+          [
+            2,
+            "Ben",
+            2
+          ],
+          [
+            4,
+            "Dev",
+            3
+          ],
+          [
+            5,
+            "Eli",
+            2
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Players (player_id INTEGER PRIMARY KEY, player_name TEXT);\nCREATE TABLE Championships (year INTEGER PRIMARY KEY, Wimbledon INTEGER, Fr_open INTEGER, US_open INTEGER, Au_open INTEGER);\nINSERT INTO Players VALUES\n  (1, 'Ana'),\n  (2, 'Ben'),\n  (3, 'Cara');\nINSERT INTO Championships VALUES\n  (2000, 2, 3, 1, 1);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "player_name",
+          "grand_slams_count"
+        ],
+        "rows": [
+          [
+            1,
+            "Ana",
+            2
+          ],
+          [
+            2,
+            "Ben",
+            1
+          ],
+          [
+            3,
+            "Cara",
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Players (player_id INTEGER PRIMARY KEY, player_name TEXT);\nCREATE TABLE Championships (year INTEGER PRIMARY KEY, Wimbledon INTEGER, Fr_open INTEGER, US_open INTEGER, Au_open INTEGER);\nINSERT INTO Players VALUES\n  (1, 'Ana'),\n  (2, 'Ben'),\n  (3, 'Cara');\nINSERT INTO Championships VALUES\n  (2000, 2, 2, 1, 3);\n",
+      "expected": {
+        "columns": [
+          "player_id",
+          "player_name",
+          "grand_slams_count"
+        ],
+        "rows": [
+          [
+            1,
+            "Ana",
+            1
+          ],
+          [
+            2,
+            "Ben",
+            2
+          ],
+          [
+            3,
+            "Cara",
+            1
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "UNION ALL unpivot",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Stack the four winner columns into one, join the names and count per player.",
+      "code": "WITH w AS (\n  SELECT Wimbledon AS player_id FROM Championships\n  UNION ALL SELECT Fr_open FROM Championships\n  UNION ALL SELECT US_open FROM Championships\n  UNION ALL SELECT Au_open FROM Championships\n)\nSELECT p.player_id, p.player_name, COUNT(*) AS grand_slams_count\nFROM w JOIN Players p ON p.player_id = w.player_id\nGROUP BY p.player_id, p.player_name;\n"
+    },
+    {
+      "name": "Count matches per player",
+      "time": "O(p*n)",
+      "space": "O(1)",
+      "explanation": "For each player add the number of tournaments they won in every year row with boolean sums, and keep players with a positive total.",
+      "code": "SELECT p.player_id, p.player_name,\n       SUM((c.Wimbledon = p.player_id) + (c.Fr_open = p.player_id) + (c.US_open = p.player_id) + (c.Au_open = p.player_id)) AS grand_slams_count\nFROM Players p\nJOIN Championships c\nGROUP BY p.player_id, p.player_name\nHAVING grand_slams_count > 0;\n"
+    }
+  ]
+}

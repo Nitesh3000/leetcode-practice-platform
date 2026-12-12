@@ -1,0 +1,426 @@
+{
+  "platform": "LeetCode",
+  "number": 907,
+  "code": "907",
+  "title": "Sum of Subarray Minimums",
+  "difficulty": "Medium",
+  "tags": [
+    "array",
+    "stack",
+    "monotonic-stack",
+    "dynamic-programming"
+  ],
+  "url": "https://leetcode.com/problems/sum-of-subarray-minimums/",
+  "style": "solution",
+  "function": "sumSubarrayMins",
+  "statement": "<p>Take every contiguous non-empty subarray of <code>arr</code>, find its minimum, and add all those minimums. Return the sum modulo <code>10^9 + 7</code>.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: arr = [3,1,2,4]\nOutput: 17\nExplanation: Subarray minimums: 3,1,2,4,1,1,2,1,1,1.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: arr = [11,81,94,43,3]\nOutput: 444</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= arr.length &lt;= 3 * 10^4\n1 &lt;= arr[i] &lt;= 3 * 10^4</pre>",
+  "hints": [
+    "Count, for each element, in how many subarrays it is the minimum.",
+    "If the nearest smaller element to the left is i - L steps away and the nearest smaller-or-equal to the right is R - i steps away, it is the minimum of (i - L) * (R - i) subarrays.",
+    "Use strict on one side and non-strict on the other so equal values are not double counted. A monotonic stack finds both boundaries in one pass."
+  ],
+  "starter": "class Solution:\n    def sumSubarrayMins(self, arr: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          3,
+          1,
+          2,
+          4
+        ]
+      ],
+      "expected": 17,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          11,
+          81,
+          94,
+          43,
+          3
+        ]
+      ],
+      "expected": 444,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          5,
+          5
+        ]
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          2
+        ]
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          30000,
+          30000,
+          30000,
+          30000,
+          30000,
+          30000
+        ]
+      ],
+      "expected": 630000
+    },
+    {
+      "args": [
+        [
+          9,
+          2,
+          6,
+          2
+        ]
+      ],
+      "expected": 31
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          7,
+          1,
+          7,
+          6
+        ]
+      ],
+      "expected": 44
+    },
+    {
+      "args": [
+        [
+          2,
+          5
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          5,
+          5,
+          3
+        ]
+      ],
+      "expected": 24
+    },
+    {
+      "args": [
+        [
+          3,
+          1,
+          1,
+          6,
+          2
+        ]
+      ],
+      "expected": 24
+    },
+    {
+      "args": [
+        [
+          9,
+          2,
+          1,
+          1
+        ]
+      ],
+      "expected": 20
+    },
+    {
+      "args": [
+        [
+          7,
+          2,
+          3,
+          3,
+          8,
+          2
+        ]
+      ],
+      "expected": 58
+    },
+    {
+      "args": [
+        [
+          4,
+          1
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          9
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        [
+          8,
+          1,
+          1,
+          5
+        ]
+      ],
+      "expected": 21
+    },
+    {
+      "args": [
+        [
+          1,
+          6,
+          9,
+          4,
+          6,
+          2,
+          8,
+          2,
+          8
+        ]
+      ],
+      "expected": 124
+    },
+    {
+      "args": [
+        [
+          1,
+          3
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          2
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          6,
+          4,
+          3,
+          4,
+          7,
+          6,
+          7
+        ]
+      ],
+      "expected": 113
+    },
+    {
+      "args": [
+        [
+          7,
+          9,
+          9,
+          8,
+          3,
+          2
+        ]
+      ],
+      "expected": 106
+    },
+    {
+      "args": [
+        [
+          3,
+          2,
+          4
+        ]
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          3,
+          5,
+          5,
+          6,
+          2,
+          7
+        ]
+      ],
+      "expected": 70
+    },
+    {
+      "args": [
+        [
+          6,
+          8,
+          4,
+          7
+        ]
+      ],
+      "expected": 51
+    },
+    {
+      "args": [
+        [
+          5,
+          2,
+          2,
+          9,
+          7,
+          6
+        ]
+      ],
+      "expected": 74
+    },
+    {
+      "args": [
+        [
+          4,
+          7,
+          5,
+          4,
+          7,
+          4
+        ]
+      ],
+      "expected": 92
+    },
+    {
+      "args": [
+        [
+          9,
+          7,
+          5
+        ]
+      ],
+      "expected": 38
+    },
+    {
+      "args": [
+        [
+          9,
+          8,
+          5,
+          1,
+          2,
+          1,
+          8,
+          5
+        ]
+      ],
+      "expected": 86
+    },
+    {
+      "args": [
+        [
+          6,
+          3,
+          3,
+          1,
+          2,
+          1,
+          7,
+          3,
+          4,
+          6
+        ]
+      ],
+      "expected": 100
+    },
+    {
+      "args": [
+        [
+          7
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        [
+          2,
+          8,
+          3,
+          4,
+          2
+        ]
+      ],
+      "expected": 42
+    },
+    {
+      "args": [
+        [
+          1,
+          6
+        ]
+      ],
+      "expected": 8
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Contribution of each element (monotonic stack)",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Find previous strictly smaller and next smaller-or-equal elements, then add value * left span * right span.",
+      "code": "class Solution:\n    def sumSubarrayMins(self, arr: list[int]) -> int:\n        n = len(arr)\n        left = [0] * n\n        right = [0] * n\n        stack = []\n        for i in range(n):\n            while stack and arr[stack[-1]] >= arr[i]:\n                stack.pop()\n            left[i] = i - (stack[-1] if stack else -1)\n            stack.append(i)\n        stack = []\n        for i in range(n - 1, -1, -1):\n            while stack and arr[stack[-1]] > arr[i]:\n                stack.pop()\n            right[i] = (stack[-1] if stack else n) - i\n            stack.append(i)\n        return sum(a * l * r for a, l, r in zip(arr, left, right)) % (10 ** 9 + 7)\n"
+    },
+    {
+      "name": "DP over subarrays ending at each index",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "dp[i] is the sum of minimums of all subarrays ending at i; it extends dp[j] where j is the previous smaller element.",
+      "code": "class Solution:\n    def sumSubarrayMins(self, arr: list[int]) -> int:\n        n = len(arr)\n        dp = [0] * n\n        stack = []\n        total = 0\n        for i in range(n):\n            while stack and arr[stack[-1]] >= arr[i]:\n                stack.pop()\n            j = stack[-1] if stack else -1\n            dp[i] = (dp[j] if j >= 0 else 0) + arr[i] * (i - j)\n            stack.append(i)\n            total += dp[i]\n        return total % (10 ** 9 + 7)\n"
+    }
+  ]
+}

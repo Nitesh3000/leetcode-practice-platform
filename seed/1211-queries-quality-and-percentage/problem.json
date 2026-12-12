@@ -1,0 +1,307 @@
+{
+  "platform": "LeetCode",
+  "number": 1211,
+  "code": "1211",
+  "title": "Queries Quality and Percentage",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "aggregation",
+    "percentage"
+  ],
+  "url": "https://leetcode.com/problems/queries-quality-and-percentage/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>A search engine stores, for each query text, the results it returned. Each row of <code>Queries</code> has the <code>query_name</code>, the <code>result</code> title, the <code>position</code> (1 is the top of the page) of that result and the user's <code>rating</code> from 1 to 5.</p><p>The <b>quality</b> of a single row is <code>rating / position</code>. A row is <b>poor</b> when its rating is below 3. For every query name return the average quality and the <code>poor_query_percentage</code>, the percentage of its rows that are poor. Round both numbers to 2 decimals. Return <code>query_name</code>, <code>quality</code> and <code>poor_query_percentage</code> in any order.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Queries</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>query_name</code></td><td>text</td></tr><tr><td><code>result</code></td><td>text</td></tr><tr><td><code>position</code></td><td>integer</td></tr><tr><td><code>rating</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Queries</code></p><table class=\"ex\"><thead><tr><th>query_name</th><th>result</th><th>position</th><th>rating</th></tr></thead><tbody><tr><td>Dog</td><td>Golden Retriever</td><td>1</td><td>5</td></tr><tr><td>Dog</td><td>German Shepherd</td><td>2</td><td>5</td></tr><tr><td>Dog</td><td>Mule</td><td>200</td><td>1</td></tr><tr><td>Cat</td><td>Shirazi</td><td>5</td><td>2</td></tr><tr><td>Cat</td><td>Siamese</td><td>3</td><td>3</td></tr><tr><td>Cat</td><td>Sphynx</td><td>7</td><td>4</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>query_name</th><th>quality</th><th>poor_query_percentage</th></tr></thead><tbody><tr><td>Cat</td><td>0.66</td><td>33.33</td></tr><tr><td>Dog</td><td>2.5</td><td>33.33</td></tr></tbody></table>",
+  "hints": [
+    "Divide as decimals: multiply by 1.0 so SQLite does not use integer division.",
+    "AVG(rating * 1.0 / position) is the quality.",
+    "The poor percentage is 100 * the average of a 0/1 flag, or 100.0 * SUM(rating < 3) / COUNT(*)."
+  ],
+  "starter": "-- Per query_name: average rating/position and percentage of poor (rating < 3) rows, both rounded to 2 decimals\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Queries (query_name TEXT, result TEXT, position INTEGER, rating INTEGER);\nINSERT INTO Queries VALUES\n  ('Dog', 'Golden Retriever', 1, 5),\n  ('Dog', 'German Shepherd', 2, 5),\n  ('Dog', 'Mule', 200, 1),\n  ('Cat', 'Shirazi', 5, 2),\n  ('Cat', 'Siamese', 3, 3),\n  ('Cat', 'Sphynx', 7, 4);\n",
+      "expected": {
+        "columns": [
+          "query_name",
+          "quality",
+          "poor_query_percentage"
+        ],
+        "rows": [
+          [
+            "Cat",
+            0.66,
+            33.33
+          ],
+          [
+            "Dog",
+            2.5,
+            33.33
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Queries (query_name TEXT, result TEXT, position INTEGER, rating INTEGER);\n",
+      "expected": {
+        "columns": [
+          "query_name",
+          "quality",
+          "poor_query_percentage"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queries (query_name TEXT, result TEXT, position INTEGER, rating INTEGER);\nINSERT INTO Queries VALUES\n  ('A', 'x', 1, 1);\n",
+      "expected": {
+        "columns": [
+          "query_name",
+          "quality",
+          "poor_query_percentage"
+        ],
+        "rows": [
+          [
+            "A",
+            1.0,
+            100.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queries (query_name TEXT, result TEXT, position INTEGER, rating INTEGER);\nINSERT INTO Queries VALUES\n  ('A', 'x', 3, 3),\n  ('A', 'y', 3, 2);\n",
+      "expected": {
+        "columns": [
+          "query_name",
+          "quality",
+          "poor_query_percentage"
+        ],
+        "rows": [
+          [
+            "A",
+            0.83,
+            50.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queries (query_name TEXT, result TEXT, position INTEGER, rating INTEGER);\n",
+      "expected": {
+        "columns": [
+          "query_name",
+          "quality",
+          "poor_query_percentage"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queries (query_name TEXT, result TEXT, position INTEGER, rating INTEGER);\nINSERT INTO Queries VALUES\n  ('Cat', 'res Cat2', 14, 3);\n",
+      "expected": {
+        "columns": [
+          "query_name",
+          "quality",
+          "poor_query_percentage"
+        ],
+        "rows": [
+          [
+            "Cat",
+            0.21,
+            0.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queries (query_name TEXT, result TEXT, position INTEGER, rating INTEGER);\nINSERT INTO Queries VALUES\n  ('Dog', 'res Dog8', 15, 5),\n  ('Dog', 'res Dog8', 19, 5),\n  ('Dog', 'res Dog6', 10, 4),\n  ('Fish', 'res Fish4', 12, 3),\n  ('Fish', 'res Fish7', 9, 2),\n  ('Fish', 'res Fish8', 4, 4),\n  ('Fish', 'res Fish2', 6, 3),\n  ('Fish', 'res Fish6', 14, 5);\n",
+      "expected": {
+        "columns": [
+          "query_name",
+          "quality",
+          "poor_query_percentage"
+        ],
+        "rows": [
+          [
+            "Dog",
+            0.33,
+            0.0
+          ],
+          [
+            "Fish",
+            0.47,
+            20.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queries (query_name TEXT, result TEXT, position INTEGER, rating INTEGER);\n",
+      "expected": {
+        "columns": [
+          "query_name",
+          "quality",
+          "poor_query_percentage"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queries (query_name TEXT, result TEXT, position INTEGER, rating INTEGER);\nINSERT INTO Queries VALUES\n  ('Cow', 'res Cow3', 9, 3),\n  ('Cow', 'res Cow6', 10, 1),\n  ('Dog', 'res Dog6', 6, 5),\n  ('Dog', 'res Dog3', 4, 5),\n  ('Dog', 'res Dog7', 15, 2),\n  ('Dog', 'res Dog3', 8, 3);\n",
+      "expected": {
+        "columns": [
+          "query_name",
+          "quality",
+          "poor_query_percentage"
+        ],
+        "rows": [
+          [
+            "Cow",
+            0.22,
+            50.0
+          ],
+          [
+            "Dog",
+            0.65,
+            25.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queries (query_name TEXT, result TEXT, position INTEGER, rating INTEGER);\n",
+      "expected": {
+        "columns": [
+          "query_name",
+          "quality",
+          "poor_query_percentage"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queries (query_name TEXT, result TEXT, position INTEGER, rating INTEGER);\nINSERT INTO Queries VALUES\n  ('Dog', 'res Dog4', 13, 1),\n  ('Dog', 'res Dog9', 2, 3);\n",
+      "expected": {
+        "columns": [
+          "query_name",
+          "quality",
+          "poor_query_percentage"
+        ],
+        "rows": [
+          [
+            "Dog",
+            0.79,
+            50.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queries (query_name TEXT, result TEXT, position INTEGER, rating INTEGER);\nINSERT INTO Queries VALUES\n  ('Dog', 'res Dog9', 9, 5),\n  ('Dog', 'res Dog7', 18, 4),\n  ('Cow', 'res Cow6', 2, 1),\n  ('Cow', 'res Cow7', 12, 2),\n  ('Cow', 'res Cow4', 20, 4);\n",
+      "expected": {
+        "columns": [
+          "query_name",
+          "quality",
+          "poor_query_percentage"
+        ],
+        "rows": [
+          [
+            "Cow",
+            0.29,
+            66.67
+          ],
+          [
+            "Dog",
+            0.39,
+            0.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queries (query_name TEXT, result TEXT, position INTEGER, rating INTEGER);\nINSERT INTO Queries VALUES\n  ('Cow', 'res Cow2', 14, 5),\n  ('Cow', 'res Cow7', 13, 4),\n  ('Cow', 'res Cow8', 9, 5);\n",
+      "expected": {
+        "columns": [
+          "query_name",
+          "quality",
+          "poor_query_percentage"
+        ],
+        "rows": [
+          [
+            "Cow",
+            0.41,
+            0.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Queries (query_name TEXT, result TEXT, position INTEGER, rating INTEGER);\nINSERT INTO Queries VALUES\n  ('Cat', 'res Cat9', 17, 3),\n  ('Cat', 'res Cat7', 19, 4),\n  ('Cow', 'res Cow2', 17, 3),\n  ('Cow', 'res Cow4', 18, 3),\n  ('Cow', 'res Cow8', 8, 1),\n  ('Cow', 'res Cow3', 20, 5);\n",
+      "expected": {
+        "columns": [
+          "query_name",
+          "quality",
+          "poor_query_percentage"
+        ],
+        "rows": [
+          [
+            "Cat",
+            0.19,
+            0.0
+          ],
+          [
+            "Cow",
+            0.18,
+            25.0
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "AVG of a flag",
+      "time": "O(n)",
+      "space": "O(q)",
+      "explanation": "Average the ratio and the 0/1 flag per query, scale the flag by 100.",
+      "code": "SELECT query_name,\n       ROUND(AVG(rating * 1.0 / position), 2) AS quality,\n       ROUND(100.0 * AVG(rating < 3), 2) AS poor_query_percentage\nFROM Queries\nGROUP BY query_name;\n"
+    },
+    {
+      "name": "SUM and COUNT",
+      "time": "O(n)",
+      "space": "O(q)",
+      "explanation": "Count the poor rows with a CASE and divide by the row count.",
+      "code": "SELECT query_name,\n       ROUND(SUM(rating * 1.0 / position) / COUNT(*), 2) AS quality,\n       ROUND(100.0 * SUM(CASE WHEN rating < 3 THEN 1 ELSE 0 END) / COUNT(*), 2) AS poor_query_percentage\nFROM Queries\nGROUP BY query_name;\n"
+    }
+  ]
+}

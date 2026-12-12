@@ -1,0 +1,185 @@
+{
+  "platform": "AtCoder",
+  "code": "ABC049C",
+  "title": "Daydream",
+  "difficulty": "Medium",
+  "tags": [
+    "strings",
+    "dynamic-programming",
+    "greedy"
+  ],
+  "url": "https://atcoder.jp/contests/abc049/tasks",
+  "style": "stdin",
+  "statement": "<p>A child can say only four words: <code>dream</code>, <code>dreamer</code>, <code>erase</code> and <code>eraser</code>. Whatever he says is the concatenation of such words, one after another, with no spaces. You hear the lowercase string <code>S</code>.</p>\n<p>Print <code>YES</code> if <code>S</code> can be the child's speech, otherwise print <code>NO</code>.</p>\n<p><b>Example 1:</b></p>\n<pre>Input:\nerasedream\nOutput:\nYES</pre>\n<p><b>Example 2:</b></p>\n<pre>Input:\ndreameraser\nOutput:\nYES\nExplanation: dream + eraser (dreamer + aser would not work).</pre>\n<p><b>Example 3:</b></p>\n<pre>Input:\ndreamerer\nOutput:\nNO</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= |S| &lt;= 100000\nS consists of lowercase English letters</pre>",
+  "hints": [
+    "Greedy matching from the left is risky: 'dreamer' and 'dream' share a prefix, so after 'dream' you do not know yet whether 'er' belongs to it.",
+    "Process from the right end instead. Every word ends in a different way and the suffixes do not conflict.",
+    "Or use dp[i] = can the first i letters be built: dp[i] is true if dp[i - len(w)] is true and S ends there with w."
+  ],
+  "starter": "s = input()\n# print YES or NO\n",
+  "tests": [
+    {
+      "input": "erasedream\n",
+      "expected": "YES\n",
+      "example": true
+    },
+    {
+      "input": "dreameraser\n",
+      "expected": "YES\n",
+      "example": true
+    },
+    {
+      "input": "dreamerer\n",
+      "expected": "NO\n",
+      "example": true
+    },
+    {
+      "input": "dream\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "dreamer\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "erase\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "eraser\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "dreamdreamer\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "dreamerase\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "dreameraseer\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "d\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "dreamererase\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "mmarasasermm\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "asdsardssres\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "eraserdreamereraseeraser\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "mararrrr\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "erasereraserdreamerdreaser\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "dreamdreamdreamerdreamer\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "dreamdreamdream\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "aaeesrredrrd\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "erasedreamererase\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "smar\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "dreamerdreameraser\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "eraseeraserdreamerdreamer\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "dreameraserdreamdream\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "drsamdreamereraser\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "arermesdrrr\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "asmsrsemerr\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "erasedreamer\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "dreamerdeeamererasererase\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "dreamereresedreamer\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "esderessr\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "amm\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "erasedreamdreamdream\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "erasemerasedream\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "rmararrdrrar\n",
+      "expected": "NO\n"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "DP over prefixes",
+      "time": "O(|S|)",
+      "space": "O(|S|)",
+      "explanation": "dp[i] says whether the first i characters can be split into words; check the four possible final words.",
+      "code": "s = input()\nwords = ['dream', 'dreamer', 'erase', 'eraser']\ndp = [True] + [False] * len(s)\nfor i in range(1, len(s) + 1):\n    for w in words:\n        if i >= len(w) and dp[i - len(w)] and s[i - len(w):i] == w:\n            dp[i] = True\nprint('YES' if dp[-1] else 'NO')\n"
+    },
+    {
+      "name": "Strip words from the right",
+      "time": "O(|S|)",
+      "space": "O(1)",
+      "explanation": "Peel off a word from the end whenever the string ends with one; because the endings never overlap ambiguously, this is safe.",
+      "code": "s = input()\nwhile s:\n    for w in ('dreamer', 'eraser', 'dream', 'erase'):\n        if s.endswith(w):\n            s = s[:-len(w)]\n            break\n    else:\n        break\nprint('YES' if not s else 'NO')\n"
+    }
+  ]
+}

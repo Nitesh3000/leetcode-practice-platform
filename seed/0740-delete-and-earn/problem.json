@@ -1,0 +1,420 @@
+{
+  "platform": "LeetCode",
+  "number": 740,
+  "code": "740",
+  "title": "Delete and Earn",
+  "difficulty": "Medium",
+  "tags": [
+    "dynamic-programming",
+    "array",
+    "hash-table"
+  ],
+  "url": "https://leetcode.com/problems/delete-and-earn/",
+  "style": "solution",
+  "function": "deleteAndEarn",
+  "statement": "<p>In one operation you pick any element <code>x</code> of <code>nums</code>, earn <code>x</code> points, and then delete <b>every</b> element equal to <code>x - 1</code> or <code>x + 1</code> from the list. The picked element itself is also used up, but other copies of <code>x</code> stay, so you can pick them in later operations.</p>\n<p>Return the largest number of points you can earn by repeating the operation as often as you like.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: nums = [3,4,2]\nOutput: 6\nExplanation: Pick 4 (deletes 3), then pick 2: 4 + 2 = 6.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: nums = [2,2,3,3,3,4]\nOutput: 9\nExplanation: Pick a 3 (deletes the 2s and the 4), then the other two 3s: 9 points.</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= nums.length &lt;= 2 * 10^4\n1 &lt;= nums[i] &lt;= 10^4</pre>",
+  "hints": [
+    "Picking one copy of a value leaves all its copies free to pick, so decide per distinct value: take all copies or none.",
+    "Taking value v forbids v - 1 and v + 1, which is the House Robber rule on the line of values.",
+    "Compute total[v] = v * count(v) for each v and run take/skip DP over the values in increasing order."
+  ],
+  "starter": "class Solution:\n    def deleteAndEarn(self, nums: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        [
+          3,
+          4,
+          2
+        ]
+      ],
+      "expected": 6,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          2,
+          2,
+          3,
+          3,
+          3,
+          4
+        ]
+      ],
+      "expected": 9,
+      "example": true
+    },
+    {
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          1,
+          3
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          5,
+          5,
+          6,
+          7,
+          7
+        ]
+      ],
+      "expected": 24
+    },
+    {
+      "args": [
+        [
+          10,
+          8,
+          4,
+          9,
+          1,
+          3,
+          6,
+          9,
+          4
+        ]
+      ],
+      "expected": 33
+    },
+    {
+      "args": [
+        [
+          2,
+          5,
+          7,
+          4,
+          4,
+          5
+        ]
+      ],
+      "expected": 19
+    },
+    {
+      "args": [
+        [
+          4,
+          7,
+          3,
+          5
+        ]
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          1,
+          4,
+          6,
+          1,
+          1,
+          1,
+          2,
+          2
+        ]
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          6,
+          2,
+          4
+        ]
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          2,
+          1,
+          2,
+          1,
+          2,
+          2
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          1,
+          1,
+          4,
+          2,
+          2,
+          2,
+          3
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          1,
+          7,
+          6,
+          2,
+          6,
+          6,
+          2
+        ]
+      ],
+      "expected": 22
+    },
+    {
+      "args": [
+        [
+          3,
+          1,
+          4,
+          1,
+          4,
+          4
+        ]
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          1,
+          6,
+          3,
+          5
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        [
+          4,
+          3,
+          3
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          4,
+          3,
+          1,
+          1,
+          6,
+          6
+        ]
+      ],
+      "expected": 18
+    },
+    {
+      "args": [
+        [
+          4,
+          2,
+          3,
+          3
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          4
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          1,
+          4
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        [
+          3
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          6
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        [
+          5,
+          1,
+          5,
+          3,
+          1,
+          4
+        ]
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        [
+          4,
+          4,
+          7,
+          4
+        ]
+      ],
+      "expected": 19
+    },
+    {
+      "args": [
+        [
+          6,
+          4,
+          1,
+          2,
+          3,
+          1
+        ]
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        [
+          4,
+          3
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        [
+          5,
+          1,
+          2,
+          6,
+          1
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        [
+          5,
+          7,
+          4,
+          3,
+          3,
+          3,
+          4
+        ]
+      ],
+      "expected": 21
+    },
+    {
+      "args": [
+        [
+          1,
+          3,
+          2,
+          5,
+          3,
+          4,
+          6,
+          1
+        ]
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        [
+          4,
+          1,
+          2,
+          2,
+          2,
+          3
+        ]
+      ],
+      "expected": 10
+    }
+  ],
+  "solutions": [
+    {
+      "name": "House-robber over values",
+      "time": "O(n + maxValue)",
+      "space": "O(maxValue)",
+      "explanation": "Total points for value v is v times its count. Choosing v blocks v - 1 and v + 1, so walk the values with the usual take/skip recurrence.",
+      "code": "from collections import Counter\n\n\nclass Solution:\n    def deleteAndEarn(self, nums: list[int]) -> int:\n        count = Counter(nums)\n        take = skip = 0\n        for v in range(1, max(nums) + 1):\n            take, skip = skip + v * count[v], max(skip, take)\n        return max(take, skip)\n"
+    },
+    {
+      "name": "DP over sorted distinct values",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Sort the distinct values. For value v, if the previous distinct value is v - 1 you cannot combine them; otherwise you can add the best before it.",
+      "code": "from collections import Counter\n\n\nclass Solution:\n    def deleteAndEarn(self, nums: list[int]) -> int:\n        count = Counter(nums)\n        best_prev2 = best_prev = 0\n        prev_value = None\n        for v in sorted(count):\n            gain = v * count[v]\n            if prev_value is not None and prev_value == v - 1:\n                cur = max(best_prev, best_prev2 + gain)\n            else:\n                cur = best_prev + gain\n            best_prev2, best_prev = best_prev, cur\n            prev_value = v\n        return best_prev\n"
+    }
+  ]
+}

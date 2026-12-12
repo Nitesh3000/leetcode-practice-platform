@@ -1,0 +1,378 @@
+{
+  "platform": "LeetCode",
+  "number": 1164,
+  "code": "1164",
+  "title": "Product Price at a Given Date",
+  "difficulty": "Medium",
+  "tags": [
+    "sql",
+    "date",
+    "subquery",
+    "cte",
+    "window"
+  ],
+  "url": "https://leetcode.com/problems/product-price-at-a-given-date/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>The <code>Products</code> table logs every price change: from <code>change_date</code> onwards the product costs <code>new_price</code>, until the next change. A product's price before its first change was <b>10</b>.</p><p>Find the price of <b>every</b> product on <code>2019-08-16</code>. Return <code>product_id</code> and <code>price</code>. Products whose first change happens after that date still have to appear, with the price 10. Row order does not matter.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Products</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>product_id</code></td><td>integer (primary key)</td></tr><tr><td><code>new_price</code></td><td>integer</td></tr><tr><td><code>change_date</code></td><td>text (primary key)</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows does not matter.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Products</code></p><table class=\"ex\"><thead><tr><th>product_id</th><th>new_price</th><th>change_date</th></tr></thead><tbody><tr><td>1</td><td>20</td><td>2019-08-14</td></tr><tr><td>2</td><td>50</td><td>2019-08-14</td></tr><tr><td>1</td><td>30</td><td>2019-08-15</td></tr><tr><td>1</td><td>35</td><td>2019-08-16</td></tr><tr><td>2</td><td>65</td><td>2019-08-17</td></tr><tr><td>3</td><td>20</td><td>2019-08-18</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>product_id</th><th>price</th></tr></thead><tbody><tr><td>1</td><td>35</td></tr><tr><td>2</td><td>50</td></tr><tr><td>3</td><td>10</td></tr></tbody></table>",
+  "hints": [
+    "For one product, the right price is the one from its latest change on or before 2019-08-16.",
+    "Handle the products with no change before that date separately, or give them a default of 10 with COALESCE.",
+    "Take the distinct product ids, then look up the newest earlier change with a correlated subquery ordered by change_date DESC LIMIT 1."
+  ],
+  "starter": "-- Return product_id and price on 2019-08-16 (10 if the first change is later)\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, new_price INTEGER, change_date TEXT, PRIMARY KEY (product_id, change_date));\nINSERT INTO Products VALUES\n  (1, 20, '2019-08-14'),\n  (2, 50, '2019-08-14'),\n  (1, 30, '2019-08-15'),\n  (1, 35, '2019-08-16'),\n  (2, 65, '2019-08-17'),\n  (3, 20, '2019-08-18');\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "price"
+        ],
+        "rows": [
+          [
+            1,
+            35
+          ],
+          [
+            2,
+            50
+          ],
+          [
+            3,
+            10
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, new_price INTEGER, change_date TEXT, PRIMARY KEY (product_id, change_date));\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "price"
+        ],
+        "rows": []
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, new_price INTEGER, change_date TEXT, PRIMARY KEY (product_id, change_date));\nINSERT INTO Products VALUES\n  (1, 99, '2019-08-17');\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "price"
+        ],
+        "rows": [
+          [
+            1,
+            10
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, new_price INTEGER, change_date TEXT, PRIMARY KEY (product_id, change_date));\nINSERT INTO Products VALUES\n  (1, 7, '2019-08-16');\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "price"
+        ],
+        "rows": [
+          [
+            1,
+            7
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, new_price INTEGER, change_date TEXT, PRIMARY KEY (product_id, change_date));\nINSERT INTO Products VALUES\n  (1, 5, '2019-01-01'),\n  (1, 9, '2019-12-31');\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "price"
+        ],
+        "rows": [
+          [
+            1,
+            5
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, new_price INTEGER, change_date TEXT, PRIMARY KEY (product_id, change_date));\nINSERT INTO Products VALUES\n  (1, 50, '2019-08-14'),\n  (1, 65, '2019-08-24'),\n  (1, 75, '2019-08-17'),\n  (2, 10, '2019-08-03'),\n  (3, 130, '2019-08-01'),\n  (4, 55, '2019-08-11'),\n  (4, 195, '2019-08-23'),\n  (4, 80, '2019-08-26'),\n  (5, 55, '2019-08-06');\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "price"
+        ],
+        "rows": [
+          [
+            1,
+            50
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            3,
+            130
+          ],
+          [
+            4,
+            55
+          ],
+          [
+            5,
+            55
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, new_price INTEGER, change_date TEXT, PRIMARY KEY (product_id, change_date));\nINSERT INTO Products VALUES\n  (1, 95, '2019-08-08'),\n  (1, 150, '2019-08-26'),\n  (1, 130, '2019-08-24'),\n  (1, 45, '2019-08-17'),\n  (2, 85, '2019-08-30'),\n  (2, 35, '2019-08-23'),\n  (2, 15, '2019-08-19'),\n  (2, 90, '2019-08-29'),\n  (3, 35, '2019-08-22'),\n  (3, 25, '2019-08-07'),\n  (3, 20, '2019-08-03'),\n  (4, 50, '2019-08-28'),\n  (4, 165, '2019-08-13'),\n  (4, 145, '2019-08-11'),\n  (4, 195, '2019-08-08'),\n  (5, 200, '2019-08-06'),\n  (5, 85, '2019-08-05');\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "price"
+        ],
+        "rows": [
+          [
+            1,
+            95
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            3,
+            25
+          ],
+          [
+            4,
+            165
+          ],
+          [
+            5,
+            200
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, new_price INTEGER, change_date TEXT, PRIMARY KEY (product_id, change_date));\nINSERT INTO Products VALUES\n  (1, 200, '2019-08-12'),\n  (1, 50, '2019-08-22'),\n  (1, 60, '2019-08-02'),\n  (2, 60, '2019-08-20'),\n  (3, 85, '2019-08-09'),\n  (3, 35, '2019-08-13'),\n  (3, 195, '2019-08-24'),\n  (3, 90, '2019-08-11'),\n  (4, 185, '2019-08-24'),\n  (4, 10, '2019-08-08'),\n  (4, 200, '2019-08-07'),\n  (4, 180, '2019-08-02'),\n  (5, 30, '2019-08-03'),\n  (5, 165, '2019-08-23'),\n  (5, 170, '2019-08-15'),\n  (5, 125, '2019-08-19');\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "price"
+        ],
+        "rows": [
+          [
+            1,
+            200
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            3,
+            35
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            170
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, new_price INTEGER, change_date TEXT, PRIMARY KEY (product_id, change_date));\nINSERT INTO Products VALUES\n  (1, 200, '2019-08-29'),\n  (2, 45, '2019-08-15'),\n  (2, 125, '2019-08-17'),\n  (2, 25, '2019-08-19'),\n  (3, 25, '2019-08-14'),\n  (3, 135, '2019-08-09'),\n  (4, 30, '2019-08-13'),\n  (4, 20, '2019-08-11');\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "price"
+        ],
+        "rows": [
+          [
+            1,
+            10
+          ],
+          [
+            2,
+            45
+          ],
+          [
+            3,
+            25
+          ],
+          [
+            4,
+            30
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, new_price INTEGER, change_date TEXT, PRIMARY KEY (product_id, change_date));\nINSERT INTO Products VALUES\n  (1, 180, '2019-08-03'),\n  (2, 150, '2019-08-26'),\n  (2, 170, '2019-08-25'),\n  (2, 25, '2019-08-27'),\n  (2, 10, '2019-08-06'),\n  (3, 105, '2019-08-30'),\n  (3, 195, '2019-08-13'),\n  (4, 65, '2019-08-03'),\n  (4, 130, '2019-08-15'),\n  (4, 115, '2019-08-24'),\n  (5, 55, '2019-08-13');\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "price"
+        ],
+        "rows": [
+          [
+            1,
+            180
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            3,
+            195
+          ],
+          [
+            4,
+            130
+          ],
+          [
+            5,
+            55
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, new_price INTEGER, change_date TEXT, PRIMARY KEY (product_id, change_date));\nINSERT INTO Products VALUES\n  (1, 185, '2019-08-20'),\n  (1, 20, '2019-08-15'),\n  (1, 25, '2019-08-14'),\n  (1, 155, '2019-08-26'),\n  (2, 140, '2019-08-23'),\n  (2, 110, '2019-08-27'),\n  (2, 200, '2019-08-24'),\n  (2, 180, '2019-08-05'),\n  (3, 80, '2019-08-25'),\n  (3, 65, '2019-08-07'),\n  (3, 105, '2019-08-02'),\n  (3, 170, '2019-08-11'),\n  (4, 165, '2019-08-25'),\n  (4, 85, '2019-08-08'),\n  (4, 100, '2019-08-17');\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "price"
+        ],
+        "rows": [
+          [
+            1,
+            20
+          ],
+          [
+            2,
+            180
+          ],
+          [
+            3,
+            170
+          ],
+          [
+            4,
+            85
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, new_price INTEGER, change_date TEXT, PRIMARY KEY (product_id, change_date));\nINSERT INTO Products VALUES\n  (1, 200, '2019-08-23'),\n  (2, 15, '2019-08-09'),\n  (2, 75, '2019-08-30'),\n  (2, 65, '2019-08-19'),\n  (3, 50, '2019-08-16'),\n  (3, 125, '2019-08-11');\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "price"
+        ],
+        "rows": [
+          [
+            1,
+            10
+          ],
+          [
+            2,
+            15
+          ],
+          [
+            3,
+            50
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Products (product_id INTEGER, new_price INTEGER, change_date TEXT, PRIMARY KEY (product_id, change_date));\nINSERT INTO Products VALUES\n  (1, 140, '2019-08-03'),\n  (1, 170, '2019-08-23'),\n  (1, 25, '2019-08-29'),\n  (2, 15, '2019-08-22'),\n  (3, 50, '2019-08-16'),\n  (3, 190, '2019-08-27'),\n  (3, 180, '2019-08-18'),\n  (3, 55, '2019-08-07'),\n  (4, 190, '2019-08-09'),\n  (4, 125, '2019-08-29'),\n  (4, 40, '2019-08-22'),\n  (4, 45, '2019-08-16'),\n  (5, 35, '2019-08-09');\n",
+      "expected": {
+        "columns": [
+          "product_id",
+          "price"
+        ],
+        "rows": [
+          [
+            1,
+            140
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            3,
+            50
+          ],
+          [
+            4,
+            45
+          ],
+          [
+            5,
+            35
+          ]
+        ]
+      },
+      "ordered": false,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Latest change per product (subquery)",
+      "time": "O(n^2)",
+      "space": "O(1)",
+      "explanation": "For every product id, fetch the newest price change on or before the date; COALESCE supplies 10 when there is none.",
+      "code": "SELECT p.product_id,\n       COALESCE((SELECT x.new_price FROM Products x\n                 WHERE x.product_id = p.product_id AND x.change_date <= '2019-08-16'\n                 ORDER BY x.change_date DESC LIMIT 1), 10) AS price\nFROM (SELECT DISTINCT product_id FROM Products) p;\n"
+    },
+    {
+      "name": "Window ranking + left join",
+      "time": "O(n log n)",
+      "space": "O(n)",
+      "explanation": "Rank each product's qualifying changes newest first, keep rank 1, and left join back onto all products.",
+      "code": "WITH r AS (\n  SELECT product_id, new_price,\n         ROW_NUMBER() OVER (PARTITION BY product_id ORDER BY change_date DESC) AS rn\n  FROM Products\n  WHERE change_date <= '2019-08-16'\n)\nSELECT p.product_id, COALESCE(r.new_price, 10) AS price\nFROM (SELECT DISTINCT product_id FROM Products) p\nLEFT JOIN r ON r.product_id = p.product_id AND r.rn = 1;\n"
+    }
+  ]
+}

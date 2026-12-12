@@ -1,0 +1,479 @@
+{
+  "platform": "LeetCode",
+  "number": 188,
+  "code": "188",
+  "title": "Best Time to Buy and Sell Stock IV",
+  "difficulty": "Hard",
+  "tags": [
+    "dynamic-programming",
+    "array"
+  ],
+  "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock-iv/",
+  "style": "solution",
+  "function": "maxProfit",
+  "statement": "<p><code>prices[i]</code> is the price of a stock on day <code>i</code>. You may complete at most <code>k</code> transactions, where one transaction is a buy followed by a later sell. You can hold at most one share at a time, so you must sell before you buy again.</p>\n<p>Return the largest total profit you can make (<code>0</code> if no profitable trade exists).</p>\n<p><b>Example 1:</b></p>\n<pre>Input: k = 2, prices = [2,4,1]\nOutput: 2\nExplanation: Buy at 2, sell at 4.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: k = 2, prices = [3,2,6,5,0,3]\nOutput: 7\nExplanation: Buy at 2 and sell at 6 (profit 4), then buy at 0 and sell at 3 (profit 3).</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= k &lt;= 100\n0 &lt;= prices.length &lt;= 1000\n0 &lt;= prices[i] &lt;= 1000</pre>",
+  "hints": [
+    "For each day track three things: transactions used so far, and whether you currently hold a share.",
+    "buy[t] = best balance after buying for the t-th time; sell[t] = best balance after completing t transactions.",
+    "If k >= n / 2, every profitable rise can be taken, so the answer is the sum of all positive day-to-day differences."
+  ],
+  "starter": "class Solution:\n    def maxProfit(self, k: int, prices: list[int]) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        2,
+        [
+          2,
+          4,
+          1
+        ]
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        2,
+        [
+          3,
+          2,
+          6,
+          5,
+          0,
+          3
+        ]
+      ],
+      "expected": 7,
+      "example": true
+    },
+    {
+      "args": [
+        1,
+        []
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        1,
+        [
+          5
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        1,
+        [
+          5,
+          3,
+          1
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        1,
+        [
+          1,
+          5
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        2,
+        [
+          1,
+          5,
+          2,
+          8
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        3,
+        [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        2,
+        [
+          9,
+          1,
+          9,
+          1,
+          9
+        ]
+      ],
+      "expected": 16
+    },
+    {
+      "args": [
+        2,
+        [
+          4,
+          9,
+          8,
+          8,
+          3,
+          7
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        1,
+        [
+          1,
+          5,
+          7,
+          0,
+          4,
+          9
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        1,
+        [
+          9,
+          1,
+          0,
+          3,
+          1,
+          2,
+          3,
+          7,
+          7
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        2,
+        [
+          4,
+          5,
+          3
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        1,
+        [
+          0,
+          6,
+          5,
+          5
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        3,
+        [
+          1,
+          7,
+          3,
+          5,
+          8,
+          1,
+          7,
+          3,
+          2
+        ]
+      ],
+      "expected": 17
+    },
+    {
+      "args": [
+        1,
+        [
+          8,
+          6,
+          6,
+          2,
+          7,
+          9
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        2,
+        [
+          6,
+          3,
+          1,
+          9,
+          4,
+          0
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        1,
+        [
+          3,
+          4,
+          4,
+          3
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        2,
+        [
+          9,
+          7,
+          0,
+          1,
+          6,
+          9,
+          8,
+          8
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        2,
+        [
+          1,
+          4,
+          5,
+          6,
+          5,
+          7,
+          2
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        3,
+        [
+          6,
+          4,
+          8,
+          3,
+          5,
+          1,
+          9,
+          5
+        ]
+      ],
+      "expected": 14
+    },
+    {
+      "args": [
+        2,
+        [
+          2,
+          6,
+          5,
+          5,
+          6,
+          9,
+          2,
+          2,
+          7
+        ]
+      ],
+      "expected": 12
+    },
+    {
+      "args": [
+        2,
+        [
+          6,
+          2
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        3,
+        [
+          4,
+          9,
+          6,
+          7,
+          1,
+          5
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        3,
+        [
+          4,
+          8,
+          6,
+          6,
+          3,
+          4,
+          1,
+          0
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        2,
+        [
+          2,
+          1,
+          6,
+          6,
+          6,
+          4,
+          7,
+          5
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "args": [
+        2,
+        [
+          3
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        1,
+        [
+          0,
+          5,
+          3,
+          9
+        ]
+      ],
+      "expected": 9
+    },
+    {
+      "args": [
+        1,
+        [
+          2,
+          6,
+          7,
+          9,
+          1,
+          3,
+          7,
+          5
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        1,
+        [
+          0,
+          5,
+          4,
+          5,
+          3,
+          2,
+          3,
+          3
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "args": [
+        1,
+        [
+          2,
+          9,
+          6,
+          1,
+          6
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        3,
+        [
+          6,
+          7,
+          8,
+          9
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        1,
+        [
+          7,
+          9,
+          6,
+          4,
+          3,
+          7,
+          8
+        ]
+      ],
+      "expected": 5
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Buy/sell arrays",
+      "time": "O(n * k)",
+      "space": "O(k)",
+      "explanation": "buy[t] is the best balance after buying for the t-th time and sell[t] the best balance after selling the t-th time. Update both for each day.",
+      "code": "class Solution:\n    def maxProfit(self, k: int, prices: list[int]) -> int:\n        if not prices:\n            return 0\n        if k >= len(prices) // 2:\n            return sum(max(0, b - a) for a, b in zip(prices, prices[1:]))\n        buy = [float('-inf')] * (k + 1)\n        sell = [0] * (k + 1)\n        for p in prices:\n            for t in range(1, k + 1):\n                buy[t] = max(buy[t], sell[t - 1] - p)\n                sell[t] = max(sell[t], buy[t] + p)\n        return sell[k]\n"
+    },
+    {
+      "name": "Day-by-day table with memo",
+      "time": "O(n * k)",
+      "space": "O(n * k)",
+      "explanation": "f(day, transactions left, holding) is the best future profit. Either do nothing today, or sell (if holding), or buy (if a transaction is left).",
+      "code": "from functools import lru_cache\n\n\nclass Solution:\n    def maxProfit(self, k: int, prices: list[int]) -> int:\n        n = len(prices)\n\n        @lru_cache(None)\n        def f(i, left, holding):\n            if i == n:\n                return 0\n            best = f(i + 1, left, holding)\n            if holding:\n                best = max(best, prices[i] + f(i + 1, left, 0))\n            elif left:\n                best = max(best, -prices[i] + f(i + 1, left - 1, 1))\n            return best\n\n        return f(0, k, 0)\n"
+    }
+  ]
+}

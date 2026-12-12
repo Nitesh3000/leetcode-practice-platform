@@ -1,0 +1,303 @@
+{
+  "platform": "LeetCode",
+  "number": 402,
+  "code": "402",
+  "title": "Remove K Digits",
+  "difficulty": "Medium",
+  "tags": [
+    "string",
+    "stack",
+    "greedy",
+    "monotonic-stack"
+  ],
+  "url": "https://leetcode.com/problems/remove-k-digits/",
+  "style": "solution",
+  "function": "removeKdigits",
+  "statement": "<p>A non-negative integer is written as the string <code>num</code> without leading zeros. Delete exactly <code>k</code> digits so that the number that remains is as small as possible, and return it as a string.</p>\n<p>The result must not contain leading zeros (remove them), and if nothing is left or only zeros remain, return <code>\"0\"</code>.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: num = \"1432219\", k = 3\nOutput: \"1219\"\nExplanation: Remove 4, 3 and 2.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: num = \"10200\", k = 1\nOutput: \"200\"\nExplanation: Remove the 1; the leading zero then disappears.</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: num = \"10\", k = 2\nOutput: \"0\"</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= num.length &lt;= 10^5\n0 &lt;= k &lt;= num.length\nnum contains only digits and has no leading zero</pre>",
+  "hints": [
+    "A digit that is larger than the digit right after it should be removed first: it makes the number smaller.",
+    "Scan left to right with a stack; while the top is bigger than the current digit and you can still delete, pop.",
+    "At the end drop leftover deletions from the tail, strip leading zeros and handle the empty result."
+  ],
+  "starter": "class Solution:\n    def removeKdigits(self, num: str, k: int) -> str:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "1432219",
+        3
+      ],
+      "expected": "1219",
+      "example": true
+    },
+    {
+      "args": [
+        "10200",
+        1
+      ],
+      "expected": "200",
+      "example": true
+    },
+    {
+      "args": [
+        "10",
+        2
+      ],
+      "expected": "0",
+      "example": true
+    },
+    {
+      "args": [
+        "9",
+        1
+      ],
+      "expected": "0"
+    },
+    {
+      "args": [
+        "9",
+        0
+      ],
+      "expected": "9"
+    },
+    {
+      "args": [
+        "10",
+        1
+      ],
+      "expected": "0"
+    },
+    {
+      "args": [
+        "112",
+        1
+      ],
+      "expected": "11"
+    },
+    {
+      "args": [
+        "1234567",
+        3
+      ],
+      "expected": "1234"
+    },
+    {
+      "args": [
+        "7654321",
+        3
+      ],
+      "expected": "4321"
+    },
+    {
+      "args": [
+        "100",
+        1
+      ],
+      "expected": "0"
+    },
+    {
+      "args": [
+        "1000",
+        2
+      ],
+      "expected": "0"
+    },
+    {
+      "args": [
+        "55",
+        0
+      ],
+      "expected": "55"
+    },
+    {
+      "args": [
+        "62111",
+        3
+      ],
+      "expected": "11"
+    },
+    {
+      "args": [
+        "3977244",
+        7
+      ],
+      "expected": "0"
+    },
+    {
+      "args": [
+        "130",
+        2
+      ],
+      "expected": "0"
+    },
+    {
+      "args": [
+        "919910",
+        0
+      ],
+      "expected": "919910"
+    },
+    {
+      "args": [
+        "611919110",
+        2
+      ],
+      "expected": "1119110"
+    },
+    {
+      "args": [
+        "623",
+        1
+      ],
+      "expected": "23"
+    },
+    {
+      "args": [
+        "919",
+        3
+      ],
+      "expected": "0"
+    },
+    {
+      "args": [
+        "81588",
+        2
+      ],
+      "expected": "158"
+    },
+    {
+      "args": [
+        "119",
+        1
+      ],
+      "expected": "11"
+    },
+    {
+      "args": [
+        "390",
+        2
+      ],
+      "expected": "0"
+    },
+    {
+      "args": [
+        "4123",
+        0
+      ],
+      "expected": "4123"
+    },
+    {
+      "args": [
+        "519110019",
+        9
+      ],
+      "expected": "0"
+    },
+    {
+      "args": [
+        "69",
+        1
+      ],
+      "expected": "6"
+    },
+    {
+      "args": [
+        "403",
+        0
+      ],
+      "expected": "403"
+    },
+    {
+      "args": [
+        "8",
+        0
+      ],
+      "expected": "8"
+    },
+    {
+      "args": [
+        "9990119",
+        7
+      ],
+      "expected": "0"
+    },
+    {
+      "args": [
+        "82031001",
+        5
+      ],
+      "expected": "0"
+    },
+    {
+      "args": [
+        "1",
+        1
+      ],
+      "expected": "0"
+    },
+    {
+      "args": [
+        "838",
+        1
+      ],
+      "expected": "38"
+    },
+    {
+      "args": [
+        "4",
+        1
+      ],
+      "expected": "0"
+    },
+    {
+      "args": [
+        "9132",
+        0
+      ],
+      "expected": "9132"
+    },
+    {
+      "args": [
+        "61100",
+        2
+      ],
+      "expected": "100"
+    },
+    {
+      "args": [
+        "6090000",
+        2
+      ],
+      "expected": "0"
+    },
+    {
+      "args": [
+        "40869339",
+        2
+      ],
+      "expected": "69339"
+    },
+    {
+      "args": [
+        "359452",
+        3
+      ],
+      "expected": "342"
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Monotonic stack",
+      "time": "O(n)",
+      "space": "O(n)",
+      "explanation": "Keep the stack of digits non-decreasing while deletions remain.",
+      "code": "class Solution:\n    def removeKdigits(self, num: str, k: int) -> str:\n        stack = []\n        for d in num:\n            while k and stack and stack[-1] > d:\n                stack.pop()\n                k -= 1\n            stack.append(d)\n        if k:\n            stack = stack[:-k]\n        return ''.join(stack).lstrip('0') or '0'\n"
+    },
+    {
+      "name": "Delete the first peak, k times",
+      "time": "O(n * k)",
+      "space": "O(n)",
+      "explanation": "Each round removes the first digit that is larger than its right neighbour (or the last digit if there is none).",
+      "code": "class Solution:\n    def removeKdigits(self, num: str, k: int) -> str:\n        s = num\n        for _ in range(k):\n            i = 0\n            while i + 1 < len(s) and s[i] <= s[i + 1]:\n                i += 1\n            s = s[:i] + s[i + 1:]\n        return s.lstrip('0') or '0'\n"
+    }
+  ]
+}

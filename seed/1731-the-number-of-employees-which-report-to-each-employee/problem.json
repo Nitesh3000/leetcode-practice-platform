@@ -1,0 +1,356 @@
+{
+  "platform": "LeetCode",
+  "number": 1731,
+  "code": "1731",
+  "title": "The Number of Employees Which Report to Each Employee",
+  "difficulty": "Easy",
+  "tags": [
+    "sql",
+    "self-join",
+    "aggregation"
+  ],
+  "url": "https://leetcode.com/problems/the-number-of-employees-which-report-to-each-employee/",
+  "style": "sql",
+  "function": "",
+  "statement": "<p>The <code>Employees</code> table lists staff members with the id of their direct manager (<code>reports_to</code>, NULL for the top person) and their age.</p><p>A <b>manager</b> is an employee with at least one direct report. For every manager return <code>employee_id</code>, <code>name</code>, <code>reports_count</code> (how many people report directly to them) and <code>average_age</code> of those direct reports, rounded to the nearest integer (halves round up). Sort by <code>employee_id</code>.</p>\n<h4>Tables</h4>\n<p><b>Table <code>Employees</code></b></p><table class=\"ex\"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody><tr><td><code>employee_id</code></td><td>integer (primary key)</td></tr><tr><td><code>name</code></td><td>text</td></tr><tr><td><code>reports_to</code></td><td>integer</td></tr><tr><td><code>age</code></td><td>integer</td></tr></tbody></table>\n<p class=\"muted\">Write a single SQLite query. The order of the rows matters here.</p>\n<p><b>Example 1</b></p>\n<p>Input: <code>Employees</code></p><table class=\"ex\"><thead><tr><th>employee_id</th><th>name</th><th>reports_to</th><th>age</th></tr></thead><tbody><tr><td>9</td><td>Hercy</td><td>NULL</td><td>43</td></tr><tr><td>6</td><td>Alice</td><td>9</td><td>41</td></tr><tr><td>4</td><td>Bob</td><td>9</td><td>36</td></tr><tr><td>2</td><td>Winston</td><td>NULL</td><td>37</td></tr></tbody></table>\n<p>Output:</p><table class=\"ex\"><thead><tr><th>employee_id</th><th>name</th><th>reports_count</th><th>average_age</th></tr></thead><tbody><tr><td>9</td><td>Hercy</td><td>2</td><td>39.0</td></tr></tbody></table>",
+  "hints": [
+    "Join the table to itself: the manager row on one side, the report row on the other.",
+    "Group by the manager and use COUNT and AVG over the report rows.",
+    "ROUND(AVG(age), 0) rounds halves away from zero; cast the result to INTEGER if you want whole numbers."
+  ],
+  "starter": "-- Managers with the count and (rounded) average age of their direct reports\nSELECT \n",
+  "tests": [
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, name TEXT, reports_to INTEGER, age INTEGER);\nINSERT INTO Employees VALUES\n  (9, 'Hercy', NULL, 43),\n  (6, 'Alice', 9, 41),\n  (4, 'Bob', 9, 36),\n  (2, 'Winston', NULL, 37);\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "name",
+          "reports_count",
+          "average_age"
+        ],
+        "rows": [
+          [
+            9,
+            "Hercy",
+            2,
+            39.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": true
+    },
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, name TEXT, reports_to INTEGER, age INTEGER);\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "name",
+          "reports_count",
+          "average_age"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, name TEXT, reports_to INTEGER, age INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Solo', NULL, 30);\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "name",
+          "reports_count",
+          "average_age"
+        ],
+        "rows": []
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, name TEXT, reports_to INTEGER, age INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Boss', NULL, 50),\n  (2, 'A', 1, 31),\n  (3, 'B', 1, 30);\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "name",
+          "reports_count",
+          "average_age"
+        ],
+        "rows": [
+          [
+            1,
+            "Boss",
+            2,
+            31.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, name TEXT, reports_to INTEGER, age INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Ben', NULL, 38),\n  (2, 'Cara', 1, 46),\n  (3, 'Dev', 2, 48),\n  (4, 'Eli', 1, 29),\n  (5, 'Fay', 3, 48);\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "name",
+          "reports_count",
+          "average_age"
+        ],
+        "rows": [
+          [
+            1,
+            "Ben",
+            2,
+            38.0
+          ],
+          [
+            2,
+            "Cara",
+            1,
+            48.0
+          ],
+          [
+            3,
+            "Dev",
+            1,
+            48.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, name TEXT, reports_to INTEGER, age INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Ben', NULL, 39),\n  (2, 'Cara', NULL, 29),\n  (3, 'Dev', NULL, 54),\n  (4, 'Eli', NULL, 55),\n  (5, 'Fay', 4, 49),\n  (6, 'Gus', 4, 56),\n  (7, 'Hana', 1, 37),\n  (8, 'Ivan', 1, 34),\n  (9, 'Jo', 2, 21);\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "name",
+          "reports_count",
+          "average_age"
+        ],
+        "rows": [
+          [
+            1,
+            "Ben",
+            2,
+            36.0
+          ],
+          [
+            2,
+            "Cara",
+            1,
+            21.0
+          ],
+          [
+            4,
+            "Eli",
+            2,
+            53.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, name TEXT, reports_to INTEGER, age INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Ben', NULL, 48),\n  (2, 'Cara', NULL, 44),\n  (3, 'Dev', 1, 39),\n  (4, 'Eli', NULL, 49),\n  (5, 'Fay', 1, 22),\n  (6, 'Gus', 4, 35),\n  (7, 'Hana', 1, 46),\n  (8, 'Ivan', 7, 49),\n  (9, 'Jo', 7, 21);\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "name",
+          "reports_count",
+          "average_age"
+        ],
+        "rows": [
+          [
+            1,
+            "Ben",
+            3,
+            36.0
+          ],
+          [
+            4,
+            "Eli",
+            1,
+            35.0
+          ],
+          [
+            7,
+            "Hana",
+            2,
+            35.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, name TEXT, reports_to INTEGER, age INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Ben', NULL, 23),\n  (2, 'Cara', NULL, 33),\n  (3, 'Dev', NULL, 57),\n  (4, 'Eli', 1, 46),\n  (5, 'Fay', 2, 34),\n  (6, 'Gus', NULL, 23),\n  (7, 'Hana', 6, 34),\n  (8, 'Ivan', 1, 39);\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "name",
+          "reports_count",
+          "average_age"
+        ],
+        "rows": [
+          [
+            1,
+            "Ben",
+            2,
+            43.0
+          ],
+          [
+            2,
+            "Cara",
+            1,
+            34.0
+          ],
+          [
+            6,
+            "Gus",
+            1,
+            34.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, name TEXT, reports_to INTEGER, age INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Ben', NULL, 29),\n  (2, 'Cara', 1, 36);\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "name",
+          "reports_count",
+          "average_age"
+        ],
+        "rows": [
+          [
+            1,
+            "Ben",
+            1,
+            36.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, name TEXT, reports_to INTEGER, age INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Ben', NULL, 24),\n  (2, 'Cara', NULL, 20),\n  (3, 'Dev', NULL, 20),\n  (4, 'Eli', NULL, 31),\n  (5, 'Fay', 1, 40),\n  (6, 'Gus', 5, 25),\n  (7, 'Hana', 1, 21);\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "name",
+          "reports_count",
+          "average_age"
+        ],
+        "rows": [
+          [
+            1,
+            "Ben",
+            2,
+            31.0
+          ],
+          [
+            5,
+            "Fay",
+            1,
+            25.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, name TEXT, reports_to INTEGER, age INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Ben', NULL, 46),\n  (2, 'Cara', 1, 59),\n  (3, 'Dev', 2, 30),\n  (4, 'Eli', 2, 29),\n  (5, 'Fay', 2, 28),\n  (6, 'Gus', NULL, 25),\n  (7, 'Hana', 3, 56),\n  (8, 'Ivan', 3, 56);\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "name",
+          "reports_count",
+          "average_age"
+        ],
+        "rows": [
+          [
+            1,
+            "Ben",
+            1,
+            59.0
+          ],
+          [
+            2,
+            "Cara",
+            3,
+            29.0
+          ],
+          [
+            3,
+            "Dev",
+            2,
+            56.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    },
+    {
+      "setup": "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, name TEXT, reports_to INTEGER, age INTEGER);\nINSERT INTO Employees VALUES\n  (1, 'Ben', NULL, 22),\n  (2, 'Cara', 1, 57),\n  (3, 'Dev', 2, 27),\n  (4, 'Eli', 3, 60),\n  (5, 'Fay', NULL, 30);\n",
+      "expected": {
+        "columns": [
+          "employee_id",
+          "name",
+          "reports_count",
+          "average_age"
+        ],
+        "rows": [
+          [
+            1,
+            "Ben",
+            1,
+            57.0
+          ],
+          [
+            2,
+            "Cara",
+            1,
+            27.0
+          ],
+          [
+            3,
+            "Dev",
+            1,
+            60.0
+          ]
+        ]
+      },
+      "ordered": true,
+      "example": false
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Self-join and group",
+      "time": "O(n)",
+      "space": "O(m)",
+      "explanation": "Join each employee to the manager row and aggregate per manager.",
+      "code": "SELECT m.employee_id, m.name, COUNT(*) AS reports_count, CAST(ROUND(AVG(e.age), 0) AS INTEGER) AS average_age\nFROM Employees e\nJOIN Employees m ON m.employee_id = e.reports_to\nGROUP BY m.employee_id, m.name\nORDER BY m.employee_id;\n"
+    },
+    {
+      "name": "Aggregate first, join the name later",
+      "time": "O(n)",
+      "space": "O(m)",
+      "explanation": "Group the reports by reports_to in a subquery, then fetch the manager's name.",
+      "code": "SELECT m.employee_id, m.name, g.c AS reports_count, CAST(ROUND(g.a, 0) AS INTEGER) AS average_age\nFROM (SELECT reports_to, COUNT(*) AS c, AVG(age) AS a FROM Employees WHERE reports_to IS NOT NULL GROUP BY reports_to) g\nJOIN Employees m ON m.employee_id = g.reports_to\nORDER BY m.employee_id;\n"
+    }
+  ]
+}

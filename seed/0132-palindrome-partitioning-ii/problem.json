@@ -1,0 +1,270 @@
+{
+  "platform": "LeetCode",
+  "number": 132,
+  "code": "132",
+  "title": "Palindrome Partitioning II",
+  "difficulty": "Hard",
+  "tags": [
+    "dynamic-programming",
+    "string"
+  ],
+  "url": "https://leetcode.com/problems/palindrome-partitioning-ii/",
+  "style": "solution",
+  "function": "minCut",
+  "statement": "<p>Cut the string <code>s</code> into consecutive pieces so that every piece is a palindrome. Return the smallest number of <b>cuts</b> needed (a string that is already a palindrome needs 0 cuts).</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"aab\"\nOutput: 1\nExplanation: \"aa\" | \"b\".</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"a\"\nOutput: 0</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: s = \"ab\"\nOutput: 1</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s.length &lt;= 2000\ns consists of lowercase English letters</pre>",
+  "hints": [
+    "First precompute pal[i][j], whether s[i..j] is a palindrome, using pal[i][j] = (s[i] == s[j] and pal[i + 1][j - 1]).",
+    "Let cuts[j] be the fewest cuts for the prefix s[:j + 1]. If the whole prefix is a palindrome it is 0.",
+    "Otherwise cuts[j] = min(cuts[i - 1] + 1) over i for which s[i..j] is a palindrome."
+  ],
+  "starter": "class Solution:\n    def minCut(self, s: str) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "aab"
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        "a"
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        "ab"
+      ],
+      "expected": 1,
+      "example": true
+    },
+    {
+      "args": [
+        "aa"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "abc"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "aba"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "abab"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "aaaa"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "abcba"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "abccbaabc"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "abaaba"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "baa"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "baaabbcb"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "bccccbaaa"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "cc"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "aaa"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "aabaaab"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "bbba"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "cbbbabc"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "abaababb"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "aaaaaa"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "bbbb"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "abcbcabac"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "babaa"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "b"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "bbabaab"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "aabbbaa"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "cabaabbaba"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "bbab"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "baabab"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "bbb"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "c"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "aacbba"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "abba"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "babbbba"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "baaaacbc"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "cababbcacb"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "baaab"
+      ],
+      "expected": 0
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Palindrome table + prefix DP",
+      "time": "O(n^2)",
+      "space": "O(n^2)",
+      "explanation": "Mark every palindromic substring in a table, then compute the cheapest cut count of each prefix from the palindromes that end there.",
+      "code": "class Solution:\n    def minCut(self, s: str) -> int:\n        n = len(s)\n        pal = [[False] * n for _ in range(n)]\n        for i in range(n - 1, -1, -1):\n            for j in range(i, n):\n                if s[i] == s[j] and (j - i < 2 or pal[i + 1][j - 1]):\n                    pal[i][j] = True\n        cuts = [0] * n\n        for j in range(n):\n            if pal[0][j]:\n                cuts[j] = 0\n            else:\n                cuts[j] = min(cuts[i - 1] + 1 for i in range(1, j + 1) if pal[i][j])\n        return cuts[n - 1]\n"
+    },
+    {
+      "name": "Expand around centres",
+      "time": "O(n^2)",
+      "space": "O(n)",
+      "explanation": "Instead of a table, grow every palindrome outward from each centre and relax cuts[right] with cuts[left - 1] + 1 as it grows.",
+      "code": "class Solution:\n    def minCut(self, s: str) -> int:\n        n = len(s)\n        cuts = list(range(-1, n))  # cuts[j + 1] = fewest cuts for s[:j + 1]\n        for c in range(n):\n            for l, r in ((c, c), (c, c + 1)):\n                while l >= 0 and r < n and s[l] == s[r]:\n                    cuts[r + 1] = min(cuts[r + 1], cuts[l] + 1)\n                    l -= 1\n                    r += 1\n        return cuts[n]\n"
+    }
+  ]
+}

@@ -1,0 +1,246 @@
+{
+  "platform": "LeetCode",
+  "number": 1312,
+  "code": "1312",
+  "title": "Minimum Insertion Steps to Make a String Palindrome",
+  "difficulty": "Hard",
+  "tags": [
+    "dynamic-programming",
+    "string"
+  ],
+  "url": "https://leetcode.com/problems/minimum-insertion-steps-to-make-a-string-palindrome/",
+  "style": "solution",
+  "function": "minInsertions",
+  "statement": "<p>In one step you may insert any character at any position of <code>s</code>. Return the smallest number of insertions that turns <code>s</code> into a palindrome.</p>\n<p><b>Example 1:</b></p>\n<pre>Input: s = \"zzazz\"\nOutput: 0\nExplanation: Already a palindrome.</pre>\n<p><b>Example 2:</b></p>\n<pre>Input: s = \"mbadm\"\nOutput: 2\nExplanation: \"mbdadbm\" or \"mdbabdm\".</pre>\n<p><b>Example 3:</b></p>\n<pre>Input: s = \"leetcode\"\nOutput: 5</pre>\n<p><b>Constraints:</b></p>\n<pre>1 &lt;= s.length &lt;= 500\ns consists of lowercase English letters</pre>",
+  "hints": [
+    "Characters that already form a palindromic subsequence need no partner; every other character needs one inserted mirror.",
+    "So the answer is len(s) minus the length of the longest palindromic subsequence.",
+    "Compute that with interval DP, or as the LCS of s and its reverse."
+  ],
+  "starter": "class Solution:\n    def minInsertions(self, s: str) -> int:\n        pass\n",
+  "tests": [
+    {
+      "args": [
+        "zzazz"
+      ],
+      "expected": 0,
+      "example": true
+    },
+    {
+      "args": [
+        "mbadm"
+      ],
+      "expected": 2,
+      "example": true
+    },
+    {
+      "args": [
+        "leetcode"
+      ],
+      "expected": 5,
+      "example": true
+    },
+    {
+      "args": [
+        "a"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "ab"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "aba"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "abc"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "abcd"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "aab"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "abcba"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "aacbcbdab"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "aa"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "bbabbbab"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "bab"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "cadbcc"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "acb"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "bcbbaccac"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "daaaddbbd"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "bbcbbc"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "cdccbccba"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "d"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "bdbbdbcd"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "aaaabbbaaa"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "abd"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "bbbaacbbbb"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "aacc"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "bbbbbababa"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "babaaba"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "cccbab"
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        "cacaaacb"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "ccbc"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        "abbabbaaba"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        "baab"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        "cd"
+      ],
+      "expected": 1
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Length minus longest palindromic subsequence",
+      "time": "O(n^2)",
+      "space": "O(n^2)",
+      "explanation": "Every character outside a longest palindromic subsequence must be mirrored by one inserted character.",
+      "code": "class Solution:\n    def minInsertions(self, s: str) -> int:\n        n = len(s)\n        dp = [[0] * n for _ in range(n)]\n        for i in range(n - 1, -1, -1):\n            dp[i][i] = 1\n            for j in range(i + 1, n):\n                if s[i] == s[j]:\n                    dp[i][j] = dp[i + 1][j - 1] + 2\n                else:\n                    dp[i][j] = max(dp[i + 1][j], dp[i][j - 1])\n        return n - dp[0][n - 1]\n"
+    },
+    {
+      "name": "Direct interval DP on insertions",
+      "time": "O(n^2)",
+      "space": "O(n^2)",
+      "explanation": "cost[i][j] is the number of insertions to make s[i..j] a palindrome: free when the ends match (inner cost), otherwise one insertion plus the cheaper of dropping either end.",
+      "code": "class Solution:\n    def minInsertions(self, s: str) -> int:\n        n = len(s)\n        cost = [[0] * n for _ in range(n)]\n        for length in range(2, n + 1):\n            for i in range(n - length + 1):\n                j = i + length - 1\n                if s[i] == s[j]:\n                    cost[i][j] = cost[i + 1][j - 1] if length > 2 else 0\n                else:\n                    cost[i][j] = 1 + min(cost[i + 1][j], cost[i][j - 1])\n        return cost[0][n - 1]\n"
+    }
+  ]
+}
