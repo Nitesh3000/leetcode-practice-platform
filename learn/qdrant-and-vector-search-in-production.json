@@ -1,0 +1,674 @@
+{
+  "title": "Qdrant and vector search in production",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 520,
+  "summary": "Collections, points, payload indexes, filtered HNSW search, quantization, sharding, multi-tenancy and memory sizing for Qdrant, compared with pgvector, FAISS, Pinecone and Milvus.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about it",
+      "body": "When a system lists a vector database, the interviewer wants to know whether you understand what happens below the API: how a query becomes a graph walk, why a filter can wreck recall, how much memory 100 million vectors need, and what you do when a node dies. Qdrant is a good vehicle because its knobs are explicit: collections, points, payloads, payload indexes, HNSW settings, quantization, shards and replicas.\n\nExpect the conversation to move from vocabulary (\"what is a point?\") to design (\"how do you serve 500 tenants?\") to operations (\"recall dropped after a bulk load, why?\"). Qdrant is an open source vector search engine written in Rust, available self-hosted or as a managed cloud service."
+    },
+    {
+      "type": "table",
+      "heading": "Data model in one table",
+      "columns": [
+        "Term",
+        "Meaning",
+        "Notes"
+      ],
+      "rows": [
+        [
+          "**Collection**",
+          "A named set of points that share vector size and distance metric",
+          "Roughly a table. Settings such as HNSW, quantization and shard count are per collection."
+        ],
+        [
+          "**Point**",
+          "An id, one or more vectors, and an optional payload",
+          "The id is an unsigned integer or a UUID. Upserting an existing id replaces the point."
+        ],
+        [
+          "**Vector**",
+          "Dense array of floats, or a sparse vector of index and value pairs",
+          "A collection can hold several **named vectors** per point, for example a text vector and an image vector, or a dense and a sparse one."
+        ],
+        [
+          "**Payload**",
+          "Arbitrary JSON stored with the point",
+          "Used for filtering and for returning metadata, such as tenant, source, date, tags."
+        ],
+        [
+          "**Payload index**",
+          "An index on one payload field",
+          "Types include keyword, integer, float, bool, geo, datetime and full-text. Without one, a filter has to check each candidate payload."
+        ],
+        [
+          "**Segment**",
+          "Internal unit of storage inside a shard",
+          "Holds vectors, payload, and the HNSW graph. Background optimizers merge and index segments."
+        ]
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Where a query goes",
+      "caption": "A search is fanned out to shards, run per segment, then merged.",
+      "alt": "Qdrant query path",
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "client",
+          "label": "Client",
+          "x": 90,
+          "y": 165
+        },
+        {
+          "id": "col",
+          "kind": "service",
+          "label": "Collection",
+          "sub": "routes the query",
+          "x": 280,
+          "y": 165
+        },
+        {
+          "id": "s1",
+          "kind": "db",
+          "label": "Shard 1",
+          "sub": "segments + HNSW",
+          "x": 470,
+          "y": 70
+        },
+        {
+          "id": "s2",
+          "kind": "db",
+          "label": "Shard 2",
+          "sub": "segments + HNSW",
+          "x": 470,
+          "y": 260
+        },
+        {
+          "id": "m",
+          "kind": "service",
+          "label": "Merge top k",
+          "sub": "sort by score",
+          "x": 660,
+          "y": 165
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "c",
+          "to": "col",
+          "label": "search"
+        },
+        {
+          "id": "e2",
+          "from": "col",
+          "to": "s1"
+        },
+        {
+          "id": "e3",
+          "from": "col",
+          "to": "s2"
+        },
+        {
+          "id": "e4",
+          "from": "s1",
+          "to": "m"
+        },
+        {
+          "id": "e5",
+          "from": "s2",
+          "to": "m"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The client sends one request",
+          "text": "A search carries the query vector, a limit, an optional filter and optional search parameters such as hnsw_ef.",
+          "nodes": [
+            "c",
+            "col"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "The collection fans out",
+          "text": "With several shards the query goes to every shard, or to the shards chosen by a shard key. Each shard picks one replica to answer.",
+          "nodes": [
+            "s1",
+            "s2"
+          ],
+          "edges": [
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e2",
+            "e3"
+          ]
+        },
+        {
+          "title": "Each shard searches its segments",
+          "text": "Inside a shard every segment is searched, indexed segments through HNSW and small unindexed ones by brute force. Each returns its own top k.",
+          "nodes": [],
+          "edges": [],
+          "focus": [
+            "s1",
+            "s2"
+          ]
+        },
+        {
+          "title": "Results are merged",
+          "text": "The coordinator merges the per-shard lists by score and returns the global top k, with payloads if requested.",
+          "nodes": [
+            "m"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Filtered search inside a segment",
+      "caption": "The planner picks a strategy from how many points the filter matches.",
+      "alt": "Qdrant filtered search",
+      "nodes": [
+        {
+          "id": "q",
+          "kind": "client",
+          "label": "Query + filter",
+          "x": 90,
+          "y": 165
+        },
+        {
+          "id": "p",
+          "kind": "service",
+          "label": "Query planner",
+          "sub": "estimates matches",
+          "x": 280,
+          "y": 165
+        },
+        {
+          "id": "pi",
+          "kind": "db",
+          "label": "Payload index",
+          "sub": "keyword, range",
+          "x": 470,
+          "y": 70
+        },
+        {
+          "id": "fs",
+          "kind": "service",
+          "label": "Filtered scan",
+          "sub": "few matches",
+          "x": 470,
+          "y": 165
+        },
+        {
+          "id": "h",
+          "kind": "db",
+          "label": "HNSW graph",
+          "sub": "filter-aware walk",
+          "x": 470,
+          "y": 260
+        },
+        {
+          "id": "r",
+          "kind": "service",
+          "label": "Top k",
+          "x": 660,
+          "y": 165
+        }
+      ],
+      "edges": [
+        {
+          "id": "a1",
+          "from": "q",
+          "to": "p"
+        },
+        {
+          "id": "a2",
+          "from": "p",
+          "to": "pi",
+          "label": "look up"
+        },
+        {
+          "id": "a3",
+          "from": "p",
+          "to": "fs",
+          "label": "small set"
+        },
+        {
+          "id": "a4",
+          "from": "p",
+          "to": "h",
+          "label": "large set"
+        },
+        {
+          "id": "a5",
+          "from": "pi",
+          "to": "r"
+        },
+        {
+          "id": "a6",
+          "from": "fs",
+          "to": "r"
+        },
+        {
+          "id": "a7",
+          "from": "h",
+          "to": "r"
+        }
+      ],
+      "steps": [
+        {
+          "title": "A filter arrives with the vector",
+          "text": "The filter is a boolean tree of must, should and must_not conditions on payload fields.",
+          "nodes": [
+            "q",
+            "p"
+          ],
+          "edges": [
+            "a1"
+          ],
+          "flow": [
+            "a1"
+          ]
+        },
+        {
+          "title": "The planner uses payload indexes",
+          "text": "It asks the payload index how many points match. This estimate is why indexing the filtered fields matters.",
+          "nodes": [
+            "pi"
+          ],
+          "edges": [
+            "a2"
+          ],
+          "flow": [
+            "a2"
+          ]
+        },
+        {
+          "title": "Selective filter: scan the matches",
+          "text": "If few points match, below a threshold, it is cheaper and exact to score only those points directly.",
+          "nodes": [
+            "fs"
+          ],
+          "edges": [
+            "a3",
+            "a6"
+          ],
+          "flow": [
+            "a3",
+            "a6"
+          ]
+        },
+        {
+          "title": "Loose filter: walk the graph",
+          "text": "If many points match, HNSW traversal runs while skipping non-matching nodes. Qdrant adds extra graph links built from payload values so a selective filter does not disconnect the walk.",
+          "nodes": [
+            "h"
+          ],
+          "edges": [
+            "a4",
+            "a7"
+          ],
+          "flow": [
+            "a4",
+            "a7"
+          ]
+        },
+        {
+          "title": "Both paths return the top k",
+          "text": "The caller sees one result list and does not choose the path. Tuning is done through payload indexes and the collection settings.",
+          "nodes": [
+            "r"
+          ],
+          "edges": [
+            "a5"
+          ],
+          "flow": [
+            "a5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "HNSW settings and what they move",
+      "columns": [
+        "Setting",
+        "Where",
+        "Effect",
+        "Rule of thumb"
+      ],
+      "rows": [
+        [
+          "**m**",
+          "Collection (build)",
+          "Links per node. More links raise recall and memory.",
+          "Default 16. Raise for high-dimensional data or high recall targets."
+        ],
+        [
+          "**ef_construct**",
+          "Collection (build)",
+          "Beam width while building. Higher gives a better graph and slower indexing.",
+          "Default 100. Raising it costs indexing time only, not query time."
+        ],
+        [
+          "**hnsw_ef**",
+          "Per query",
+          "Beam width at search. The main recall versus latency knob.",
+          "Sweep it against measured recall and pick the smallest value that meets the target."
+        ],
+        [
+          "**exact**",
+          "Per query",
+          "Skips the index and scans everything.",
+          "Use it for ground truth in recall tests, not for production traffic."
+        ],
+        [
+          "**full_scan_threshold**",
+          "Collection",
+          "Below this many points a filtered query scans instead of walking the graph.",
+          "Leave the default unless measurements say otherwise."
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Create, index, upsert, search",
+      "caption": "Python client. The payload index is created on the field used in filters.",
+      "code": "from qdrant_client import QdrantClient, models\n\nclient = QdrantClient(url=\"http://localhost:6333\")\n\nclient.create_collection(\n    collection_name=\"docs\",\n    vectors_config=models.VectorParams(size=768, distance=models.Distance.COSINE),\n    hnsw_config=models.HnswConfigDiff(m=16, ef_construct=128),\n)\nclient.create_payload_index(\n    \"docs\", field_name=\"tenant_id\",\n    field_schema=models.PayloadSchemaType.KEYWORD,\n)\n\nclient.upsert(\"docs\", points=[\n    models.PointStruct(id=1, vector=vec, payload={\"tenant_id\": \"acme\", \"lang\": \"en\"}),\n])\n\nhits = client.query_points(\n    \"docs\",\n    query=query_vec,\n    query_filter=models.Filter(must=[\n        models.FieldCondition(key=\"tenant_id\", match=models.MatchValue(value=\"acme\"))]),\n    search_params=models.SearchParams(hnsw_ef=128),\n    limit=10,\n).points"
+    },
+    {
+      "type": "calc",
+      "heading": "Memory sizing",
+      "inputs": [
+        {
+          "id": "n",
+          "label": "Vectors",
+          "value": 10000000
+        },
+        {
+          "id": "dim",
+          "label": "Dimensions",
+          "value": 768
+        },
+        {
+          "id": "m",
+          "label": "HNSW m",
+          "value": 16
+        },
+        {
+          "id": "pay",
+          "label": "Payload bytes per point (indexed fields)",
+          "value": 100
+        }
+      ],
+      "outputs": [
+        {
+          "id": "raw",
+          "label": "Raw float32 vectors",
+          "formula": "n * dim * 4",
+          "fmt": "bytes",
+          "note": "100K vectors at 768 dimensions is about 0.3 GB, 1M about 3 GB, 100M about 307 GB."
+        },
+        {
+          "id": "graph",
+          "label": "HNSW links (approx)",
+          "formula": "n * m * 2 * 4",
+          "fmt": "bytes",
+          "note": "Layer 0 keeps about 2m links per node at 4 bytes each. Upper layers add little."
+        },
+        {
+          "id": "all",
+          "label": "Vectors, graph and payload with 20 percent headroom",
+          "formula": "(raw + graph + n * pay) * 1.2",
+          "fmt": "bytes",
+          "note": "Rule of thumb for planning. Measure a real sample before buying hardware."
+        },
+        {
+          "id": "sq",
+          "label": "Same with int8 scalar quantization in RAM, originals on disk",
+          "formula": "(n * dim + graph + n * pay) * 1.2",
+          "fmt": "bytes",
+          "note": "Vectors take 4 times less RAM. Originals stay on disk for rescoring."
+        },
+        {
+          "label": "Binary quantization, 1 bit per dimension",
+          "formula": "n * dim / 8",
+          "fmt": "bytes",
+          "note": "32 times smaller than float32. Works best for high-dimensional vectors and needs rescoring."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Quantization and storage choices",
+      "columns": [
+        "Option",
+        "Size vs float32",
+        "Cost",
+        "Use when"
+      ],
+      "rows": [
+        [
+          "**Scalar (int8)**",
+          "4 times smaller",
+          "Small recall loss, fast",
+          "Safe default when RAM is the limit."
+        ],
+        [
+          "**Product**",
+          "Up to 64 times smaller",
+          "Larger recall loss, slower to build",
+          "Memory is very tight and rescoring is available."
+        ],
+        [
+          "**Binary**",
+          "32 times smaller",
+          "Needs high dimensions and rescoring",
+          "Large collections of modern high-dimension embeddings."
+        ],
+        [
+          "**Vectors on disk (memmap)**",
+          "Not smaller, but off RAM",
+          "Latency depends on the SSD and page cache",
+          "Collection is larger than RAM and the disk is NVMe."
+        ],
+        [
+          "**Payload on disk**",
+          "Frees RAM used by payloads",
+          "Slower payload reads",
+          "Large payloads that are rarely filtered on."
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "decision": "Multi-tenancy: how do you separate customers?",
+      "pick": "One collection with a tenant payload field",
+      "why": "Qdrant documents this as the recommended approach for many tenants. Mark the tenant field as a keyword index optimised for tenant use so data for one tenant is stored together. Use separate collections only for a handful of large tenants that need isolation.",
+      "options": [
+        {
+          "name": "Collection per tenant",
+          "pros": "Strong isolation, per-tenant settings and deletion, no filter risk.",
+          "cons": "Each collection has fixed overhead, so thousands of them waste memory and slow cluster operations."
+        },
+        {
+          "name": "Shared collection with payload filter",
+          "pros": "Cheap per tenant, scales to very many tenants, one index to operate.",
+          "cons": "A missing filter leaks data across tenants. Needs a payload index and care with selective filters."
+        },
+        {
+          "name": "Shared collection with shard keys",
+          "pros": "Queries touch only the tenant's shard, a big tenant can have its own shard.",
+          "cons": "More cluster planning. Shard keys must be chosen at write time."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Qdrant against the alternatives",
+      "columns": [
+        "Option",
+        "What it is",
+        "Strength",
+        "Watch for"
+      ],
+      "rows": [
+        [
+          "**Qdrant**",
+          "Dedicated vector engine, self-hosted or managed",
+          "Rich filtering, quantization, sparse plus dense, sharding and replicas",
+          "Another service to run and keep in sync with the source of truth."
+        ],
+        [
+          "**pgvector**",
+          "Postgres extension with HNSW and IVFFlat indexes",
+          "Transactions, joins and one database",
+          "Memory and index build time at tens of millions of vectors, filters interact with the planner."
+        ],
+        [
+          "**FAISS**",
+          "C++ library with Python bindings",
+          "Many index types, very fast, good for offline work",
+          "No server, persistence, replication or payload filtering of its own."
+        ],
+        [
+          "**Pinecone**",
+          "Fully managed proprietary service",
+          "No operations, scales for you",
+          "Closed source, cost, less control over index internals."
+        ],
+        [
+          "**Milvus**",
+          "Distributed open source vector database",
+          "Built for very large, multi-component clusters",
+          "More moving parts to operate than a single binary."
+        ]
+      ]
+    },
+    {
+      "type": "list",
+      "heading": "Operations checklist",
+      "items": [
+        "**Hybrid search:** store a dense and a sparse vector per point, run both in the Query API with prefetch, and combine with a fusion method such as reciprocal rank fusion.",
+        "**Replication:** set replication_factor for availability and read throughput, and write_consistency_factor for how many replicas must acknowledge a write.",
+        "**Snapshots:** per-shard or per-collection snapshots for backup and for restoring a cluster. Test a restore, not only the backup.",
+        "**Resharding and growth:** choose shard count with growth in mind. Moving shards between nodes is supported, changing the count of an existing collection needs resharding.",
+        "**Bulk load:** upsert in batches, and consider deferring index building during a large initial load, then let the optimizer index. Recall and latency are worse until indexing finishes.",
+        "**Monitoring:** watch RAM against the data size, indexed versus unindexed points, search latency percentiles, optimizer status and disk IO.",
+        "**Security:** enable an API key and TLS, never expose the port publicly, and apply the tenant filter on the server side rather than trusting the client."
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Filtering on a field that has no payload index, then wondering why latency or recall is poor. Without an index the engine cannot estimate how many points match, and a selective filter can leave the HNSW walk with too few reachable candidates. Index every field you filter on, and measure recall with the real filters, not on an unfiltered benchmark."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What is a point in Qdrant?",
+          "a": "A record made of an id, one or more vectors and an optional JSON payload. Points live in a collection, and all vectors of one name in a collection share a size and a distance metric."
+        },
+        {
+          "q": "Why create a payload index?",
+          "a": "It lets the engine find and count points matching a filter quickly, so it can choose between a direct scan and a filter-aware graph walk. Without it filtered queries are slower and the plan is poorer."
+        },
+        {
+          "q": "Which distance metric should I pick?",
+          "a": "The one the embedding model was trained for, usually cosine. Qdrant normalises vectors for cosine, which then equals dot product ranking. Dot product suits models trained for it, Euclid suits geometric data."
+        },
+        {
+          "q": "What do m, ef_construct and hnsw_ef do?",
+          "a": "m is links per node and ef_construct the beam width at build time, both raise recall at the cost of memory and indexing time. hnsw_ef is the query-time beam width: larger means higher recall and higher latency."
+        },
+        {
+          "q": "How do you pick hnsw_ef?",
+          "a": "Build a ground-truth set with exact search for a sample of real queries, sweep hnsw_ef, and plot recall at k against p95 latency. Pick the smallest value that meets the recall target under production filters."
+        },
+        {
+          "q": "Filtering and HNSW: why is it hard and how does Qdrant handle it?",
+          "a": "Skipping non-matching nodes during a walk can cut paths in the graph when the filter is selective. Qdrant estimates cardinality with payload indexes, scans directly for small sets, and uses extra links built from indexed payload values so the walk stays connected."
+        },
+        {
+          "q": "How much memory do 100 million 768-dimension vectors need?",
+          "a": "Raw float32 is about 307 GB, plus roughly 13 GB of graph links at m = 16, plus payload and overhead. With int8 scalar quantization held in RAM it is about 77 GB plus graph, with originals on disk for rescoring. Binary quantization brings vectors to about 10 GB, with rescoring and a recall check."
+        },
+        {
+          "q": "Quantization hurt recall. What do you do?",
+          "a": "Enable rescoring with the original vectors and oversampling, so the quantized search fetches extra candidates and the top ones are rescored. If recall is still short, move to scalar from product or binary, or raise hnsw_ef."
+        },
+        {
+          "q": "How do you scale reads and writes?",
+          "a": "Writes scale with shards, because each point belongs to one shard. Reads scale with replicas, because any replica can answer. Add shards for data size and write rate, add replicas for QPS and availability."
+        },
+        {
+          "q": "Collection per tenant or payload filter for 5,000 tenants?",
+          "a": "One collection with a tenant field, indexed as a tenant keyword, so data for one tenant is co-located. 5,000 collections would carry fixed overhead each. Give a very large or regulated tenant its own collection or shard key."
+        },
+        {
+          "q": "Recall dropped after a bulk load. How do you debug?",
+          "a": "Check how many points are still unindexed, because the optimizer may be behind and unindexed segments are scanned by brute force. Then compare against exact search on a sample, check whether quantization or a changed hnsw_ef is involved, and check filter fields have indexes."
+        },
+        {
+          "q": "When would you not use Qdrant?",
+          "a": "When the data is under a million vectors and already in Postgres, where pgvector avoids a second system. For a one-off offline job, FAISS in-process is simpler. If you need no operations at all, a managed service may fit better."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Parts of a Qdrant point?",
+          "back": "An id, one or more vectors (dense or sparse, optionally named) and a JSON payload."
+        },
+        {
+          "front": "Query-time HNSW knob?",
+          "back": "hnsw_ef. Larger raises recall and latency. exact=true bypasses the index."
+        },
+        {
+          "front": "Memory for N vectors of D dimensions?",
+          "back": "N x D x 4 bytes for float32, plus about N x m x 8 bytes of graph, plus payload and headroom."
+        },
+        {
+          "front": "Why index payload fields?",
+          "back": "So filters can be counted and applied fast, and filtered HNSW stays connected."
+        },
+        {
+          "front": "Many small tenants?",
+          "back": "One collection, a tenant keyword payload index, and a server-side filter on every query."
+        },
+        {
+          "front": "Scale reads versus data size?",
+          "back": "Replicas for read throughput and availability, shards for data size and write throughput."
+        }
+      ]
+    }
+  ]
+}

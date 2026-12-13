@@ -1,0 +1,189 @@
+{
+  "title": "MySQL and InnoDB internals and tuning",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 140,
+  "summary": "How InnoDB stores rows, caches pages, logs changes, isolates transactions and replicates, plus how to read EXPLAIN, find slow queries, load data fast, change schemas online and untangle deadlocks.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about this",
+      "body": "Saying MySQL on a resume invites questions that test whether you know what the database does under your queries: why a primary key choice matters, why a query is slow, what a lock is protecting, why a replica is behind, and how you would change a huge table without downtime.\n\nThe frame to carry: **InnoDB** is the default storage engine. Data lives in 16 KB pages arranged in B+trees, cached in the **buffer pool**; changes are protected by a **redo log** (durability) and **undo log** (rollback and old versions); the server layer above writes a **binary log** that replication uses."
+    },
+    {
+      "type": "diagram",
+      "heading": "Life of a write",
+      "caption": "One UPDATE from the client to a durable, replicated commit.",
+      "alt": "InnoDB write path with redo, undo and binlog",
+      "nodes": [
+        { "id": "c", "kind": "client", "label": "Client", "x": 70, "y": 150 },
+        { "id": "sql", "kind": "service", "label": "SQL layer", "sub": "parse, optimize", "x": 250, "y": 150 },
+        { "id": "bp", "kind": "cache", "label": "Buffer pool", "sub": "pages in RAM", "x": 430, "y": 60 },
+        { "id": "redo", "kind": "db", "label": "Redo log", "sub": "sequential", "x": 430, "y": 150 },
+        { "id": "undo", "kind": "db", "label": "Undo log", "sub": "old versions", "x": 430, "y": 240 },
+        { "id": "ts", "kind": "blob", "label": "Data files", "sub": "tablespace", "x": 610, "y": 60 },
+        { "id": "bin", "kind": "queue", "label": "Binary log", "x": 610, "y": 150 },
+        { "id": "rep", "kind": "db", "label": "Replica", "sub": "relay log, apply", "x": 790, "y": 150 }
+      ],
+      "edges": [
+        { "id": "e1", "from": "c", "to": "sql", "label": "UPDATE" },
+        { "id": "e2", "from": "sql", "to": "bp", "label": "modify page" },
+        { "id": "e3", "from": "sql", "to": "undo", "label": "keep old row" },
+        { "id": "e4", "from": "sql", "to": "redo", "label": "log change" },
+        { "id": "e5", "from": "redo", "to": "bin", "label": "commit (2PC)" },
+        { "id": "e6", "from": "bin", "to": "rep", "label": "ship events" },
+        { "id": "e7", "from": "bp", "to": "ts", "label": "flush later" }
+      ],
+      "steps": [
+        { "title": "The server plans and runs the statement", "text": "The SQL layer parses the query and picks a plan. InnoDB finds the row by walking the clustered index, reading pages from the buffer pool or from disk on a miss.", "nodes": ["c", "sql"], "edges": ["e1"], "flow": ["e1"] },
+        { "title": "Change the page in memory", "text": "The row is modified in the cached page, which becomes a dirty page. Nothing has been written to the data file yet.", "nodes": ["bp"], "edges": ["e2"], "flow": ["e2"], "focus": ["bp"] },
+        { "title": "Save the old version", "text": "The previous row version goes to the undo log. It serves two purposes: roll back if the transaction aborts, and show older snapshots to concurrent readers (MVCC).", "nodes": ["undo"], "edges": ["e3"], "flow": ["e3"] },
+        { "title": "Write ahead to the redo log", "text": "The change is appended to the redo log, a sequential file. This write, not the data page write, is what makes the commit durable. After a crash InnoDB replays the redo log.", "nodes": ["redo"], "edges": ["e4"], "flow": ["e4"], "focus": ["redo"] },
+        { "title": "Commit across redo and binlog", "text": "InnoDB marks the transaction prepared, the server writes it to the binary log, then InnoDB commits. This two-phase commit keeps both logs in agreement. With `innodb_flush_log_at_trx_commit=1` and `sync_binlog=1` both are flushed on every commit.", "nodes": ["bin"], "edges": ["e5"], "flow": ["e5"] },
+        { "title": "Replicas pull the binlog", "text": "A replica copies binlog events into its relay log and applies them. How fast it applies sets replication lag.", "nodes": ["rep"], "edges": ["e6"], "flow": ["e6"] },
+        { "title": "Flush dirty pages in the background", "text": "Page cleaner threads write dirty pages to the tablespace later, advancing the checkpoint so old redo can be reused.", "nodes": ["ts"], "edges": ["e7"], "flow": ["e7"] }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Clustered primary key and secondary indexes",
+      "body": "An InnoDB table **is** its primary key B+tree: leaf pages hold the full rows in primary key order. If you define no primary key, InnoDB uses the first unique non-null index, else a hidden 6-byte row id. Every **secondary index** stores its indexed columns plus the **primary key value** in the leaf. A lookup by secondary index therefore finds the primary key and then makes a second trip into the clustered index, unless the index **covers** the query (all needed columns are inside the index, shown as `Using index` in EXPLAIN).\n\nConsequences you should state: keep the primary key **short** because it is copied into every secondary index; prefer a monotonically increasing key (auto-increment, or time-ordered ids) so inserts append to the right edge, while random UUIDs scatter inserts across pages, cause page splits and fragmentation and churn the buffer pool; a wide composite key bloats every index. Range scans on the primary key are efficient because rows are physically ordered."
+    },
+    {
+      "type": "widget",
+      "name": "btree-index",
+      "caption": "Index lookups and range scans: the shape that makes primary key access fast."
+    },
+    {
+      "type": "text",
+      "heading": "Buffer pool, redo and undo",
+      "body": "The **buffer pool** (`innodb_buffer_pool_size`) caches data and index pages. On a dedicated server a common rule of thumb is 50 to 75 percent of RAM; the goal is for the hot working set to fit. It uses an LRU list with a midpoint insertion so a one-off table scan does not flush hot pages. Writes to non-unique secondary index pages that are not cached can be buffered by the **change buffer** and merged later. A **doublewrite buffer** protects against torn page writes.\n\nThe **redo log** is a circular write-ahead log. Setting `innodb_flush_log_at_trx_commit` to 1 flushes on each commit (full durability); 2 writes to the OS cache each commit and flushes about once a second; 0 is looser still. Values other than 1 trade a window of lost transactions on a crash for throughput. Redo capacity (`innodb_redo_log_capacity` in recent 8.0, `innodb_log_file_size` earlier) that is too small forces aggressive flushing and write stalls.\n\nThe **undo log** holds old row versions. A transaction left open for hours stops purge from removing old versions, so undo grows and the **history list length** climbs, slowing reads. Long transactions are a classic hidden cause of MySQL slowness."
+    },
+    {
+      "type": "table",
+      "heading": "Isolation levels in InnoDB",
+      "columns": ["Level", "Snapshot", "Locking behaviour", "Notes"],
+      "rows": [
+        ["READ COMMITTED", "New snapshot for each statement", "Record locks; gap locks mostly off", "Fewer deadlocks and blocking. Non-repeatable reads possible."],
+        ["REPEATABLE READ (default)", "One snapshot from the first read in the transaction", "Next-key locks (record plus gap) on locking reads and writes", "Prevents phantoms for locking reads. Plain reads can hide changes made by others."],
+        ["SERIALIZABLE", "Plain reads become locking reads", "Shared next-key locks", "Lowest concurrency."]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "MVCC, gap locks and next-key locks",
+      "body": "**MVCC** gives a plain `SELECT` a **read view**: it sees rows committed before the view was made, rebuilding older versions from undo when a row has changed since. Readers do not block writers and writers do not block readers.\n\n**Locking reads and writes** (`SELECT ... FOR UPDATE`, `UPDATE`, `DELETE`) do not use the snapshot; they read the latest committed row and lock it. In REPEATABLE READ, InnoDB takes a **next-key lock**: a record lock plus a **gap lock** on the gap before it, so no one can insert into the scanned range. This prevents phantom rows but means a range update can block unrelated inserts.\n\nLocks are placed on **index records**. If a `WHERE` clause has no usable index, InnoDB scans the clustered index and locks every row it touches, which can freeze a whole table. This is why missing indexes cause lock pile-ups, not only slowness. A good interview answer mentions that a mix of a snapshot read and a locking read in one transaction can show surprising results (a row you could not see through the snapshot but just updated)."
+    },
+    {
+      "type": "text",
+      "heading": "Deadlocks",
+      "body": "A deadlock is a cycle of transactions each waiting for a lock another holds. InnoDB detects it, rolls back one victim (error 1213) and lets the other proceed. Your code must **catch it and retry the whole transaction**. A lock wait timeout (error 1205, default 50 seconds) is different: no cycle, just a long wait, often from an open transaction.\n\nTo diagnose: run `SHOW ENGINE INNODB STATUS` and read the `LATEST DETECTED DEADLOCK` section (the two statements, the locks each held and waited for), enable `innodb_print_all_deadlocks` to log every one, and in MySQL 8 query `performance_schema.data_locks` and `data_lock_waits` for live locks. To prevent: access tables and rows in a consistent order, keep transactions short, add indexes so statements lock fewer rows, avoid user interaction inside a transaction, and consider READ COMMITTED if gap locks are the cause."
+    },
+    {
+      "type": "code",
+      "heading": "A classic deadlock",
+      "caption": "Two sessions update the same two rows in opposite order.",
+      "code": "-- session A                       -- session B\nBEGIN;                              BEGIN;\nUPDATE acct SET bal=bal-10          UPDATE acct SET bal=bal-5\n  WHERE id=1;                         WHERE id=2;\nUPDATE acct SET bal=bal+10          UPDATE acct SET bal=bal+5\n  WHERE id=2;  -- waits for B         WHERE id=1;  -- waits for A: deadlock\n\n-- fix: always lock in the same order, for example by ascending id,\n-- and retry on error 1213\nSHOW ENGINE INNODB STATUS\\G"
+    },
+    {
+      "type": "text",
+      "heading": "Binlog and replication lag",
+      "body": "The **binary log** is a server-level logical log of changes, separate from InnoDB's redo log. Formats are `STATEMENT`, `ROW` (the default, safest for correctness) and `MIXED`. Replication: the replica's **I/O thread** fetches events into a **relay log**, the **SQL (applier) thread** replays them. **GTIDs** give each transaction a global id, which makes failover and re-pointing replicas simpler. Replication is asynchronous by default; **semi-synchronous** waits for a replica to acknowledge receipt before commit returns.\n\nCommon causes of **lag**: a single applier thread falling behind a many-threaded primary (use multi-threaded replicas with `replica_parallel_workers` and logical-clock parallelism), a single huge transaction (a bulk update or delete that takes minutes on the primary and again on the replica), a slow or overloaded replica doing heavy reads, missing indexes on the replica for row-based updates, and network or disk limits. Watch `Seconds_Behind_Source` in `SHOW REPLICA STATUS` (older name `SHOW SLAVE STATUS`) and remember it is an estimate. For reads that must see a user's own writes, read from the primary or wait for the replica to reach the writer's GTID."
+    },
+    {
+      "type": "widget",
+      "name": "replication-lag",
+      "caption": "Async replication: a read from a lagging replica can return stale data."
+    },
+    {
+      "type": "calc",
+      "heading": "How long will a lagging replica take to catch up",
+      "inputs": [
+        { "id": "backlog", "label": "Events behind", "value": 600000 },
+        { "id": "arrive", "label": "New events per second", "value": 2000 },
+        { "id": "apply", "label": "Replica apply rate", "value": 2500, "unit": "per s" }
+      ],
+      "outputs": [
+        { "label": "Seconds to catch up", "formula": "backlog / (apply - arrive)", "fmt": "num", "note": "If apply is not above arrival, the replica never catches up. Parallel apply raises the apply rate." }
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Reading EXPLAIN",
+      "caption": "Look at type, key, rows and Extra. ALL means a full table scan.",
+      "code": "EXPLAIN SELECT o.id, o.total\nFROM orders o\nWHERE o.customer_id = 42 AND o.created_at >= '2025-01-01'\nORDER BY o.created_at DESC LIMIT 20;\n\n-- good: type=range or ref, key=idx_cust_created, small rows,\n--       Extra has no 'Using filesort'\n-- bad:  type=ALL, key=NULL, rows in the millions,\n--       Extra: 'Using where; Using filesort'\n\nCREATE INDEX idx_cust_created ON orders (customer_id, created_at);\n\nEXPLAIN ANALYZE SELECT ...;   -- MySQL 8.0.18+: runs it, shows real timings"
+    },
+    {
+      "type": "text",
+      "heading": "Finding and fixing slow queries",
+      "body": "Turn on the **slow query log** (`slow_query_log`, `long_query_time`, optionally `log_queries_not_using_indexes`) and summarize it with a digest tool such as `pt-query-digest`, or use `performance_schema` and the `sys` schema. Sort by **total time**, not only by the slowest single run: a cheap query called a million times often costs more than a rare slow one.\n\nTypical fixes: add or reorder a composite index so equality columns come first, then range, then sort columns; make it covering when worthwhile; stop wrapping indexed columns in functions (`WHERE DATE(created_at) = ...` cannot use an index, use a range instead); fix implicit type conversions (comparing a string column to a number); avoid a leading wildcard `LIKE '%x'`; replace deep `OFFSET` pagination with keyset pagination (`WHERE id > last_seen ORDER BY id LIMIT n`); update statistics with `ANALYZE TABLE`; in MySQL 8 try **invisible indexes** to test dropping an index safely and **histograms** for skewed columns. Remember `rows` and `filtered` in EXPLAIN are estimates."
+    },
+    {
+      "type": "table",
+      "heading": "Bulk insert and online DDL",
+      "columns": ["Topic", "What to do", "Why"],
+      "rows": [
+        ["Bulk insert", "Multi-row `INSERT` (hundreds to a few thousand rows) or `LOAD DATA`, inside a transaction, rows sorted by primary key", "Fewer round trips and commits, append-friendly page fills"],
+        ["Bulk insert", "Create secondary indexes after loading very large tables; commit in batches", "Avoids maintaining indexes row by row and one giant transaction"],
+        ["Durability trade", "Relaxing `innodb_flush_log_at_trx_commit` only for a controlled load", "Fewer flushes at the cost of crash safety, restore the setting afterwards"],
+        ["Online DDL", "`ALGORITHM=INSTANT` where supported (such as adding a column in 8.0), else `INPLACE, LOCK=NONE`", "Avoids rebuilding the table or blocking writes"],
+        ["Heavy schema change", "Use gh-ost or pt-online-schema-change to copy and swap", "Works in the background, throttles on replica lag"]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Classic mistakes",
+      "body": "Random UUID primary keys on a huge table. Running an `ALTER` that waits on a metadata lock behind a long transaction, which then blocks every new query on that table. Leaving transactions open. Using `utf8` and discovering it cannot store emoji. Deleting 100 million rows in one statement and creating hours of replica lag. Trusting `Seconds_Behind_Source` as exact."
+    },
+    {
+      "type": "text",
+      "heading": "utf8mb4 and collation pitfalls",
+      "body": "In MySQL, `utf8` is an alias for `utf8mb3`, which stores at most 3 bytes per character and **cannot hold emoji or some rare characters**. Use **utf8mb4** (the default in MySQL 8). It uses up to 4 bytes per character, so a `VARCHAR(255)` index can need 1020 bytes; the index key limit is 3072 bytes with DYNAMIC row format (767 on old formats), which is why long indexed strings need prefix indexes or hashing. The 8.0 default collation `utf8mb4_0900_ai_ci` is accent- and case-insensitive, so unique keys treat `a` and `A` as equal. Mixing collations between joined columns causes errors or index-defeating conversions. Make connection charset, table charset and application agree."
+    },
+    {
+      "type": "table",
+      "heading": "MySQL (InnoDB) compared with PostgreSQL",
+      "columns": ["Area", "MySQL InnoDB", "PostgreSQL"],
+      "rows": [
+        ["Table layout", "Clustered on primary key; secondary indexes hold the key", "Heap table; indexes point to tuple locations"],
+        ["MVCC", "Old versions in undo log, purged in background", "Old tuple versions stay in the table, reclaimed by VACUUM"],
+        ["Repeatable read", "Snapshot reads plus next-key locks for locking reads", "Snapshot isolation without gap locks; can abort with a serialization error"],
+        ["Replication", "Logical binlog (row events), GTIDs", "Physical WAL streaming and logical replication"],
+        ["DDL", "Mostly implicit commit, not rolled back with a transaction", "Most DDL is transactional"],
+        ["Strengths", "Simple operations, fast primary key lookups, wide hosting support", "Richer types, partial and expression indexes, advanced SQL features"]
+      ]
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        { "q": "What is a clustered index and why does the primary key choice matter?", "a": "InnoDB stores rows in the primary key B+tree. Secondary indexes store the primary key, so a long key inflates every index and a random key (UUIDv4) causes page splits and cache churn. Prefer a short, increasing key." },
+        { "q": "What is a covering index?", "a": "An index containing every column a query needs, so InnoDB answers from the index alone without visiting the clustered index. EXPLAIN shows `Using index`." },
+        { "q": "What does the buffer pool do and how do you size it?", "a": "It caches pages in RAM so reads avoid disk. Size it to hold the working set, often 50 to 75 percent of RAM on a dedicated server, and check the hit rate and read-from-disk rate rather than guessing." },
+        { "q": "Explain redo log versus undo log versus binlog.", "a": "Redo makes committed changes durable after a crash. Undo lets a transaction roll back and serves old versions for MVCC. The binlog is a server-level logical log used for replication and point-in-time recovery. Commit coordinates redo and binlog with two-phase commit." },
+        { "q": "How does MVCC work and what is repeatable read?", "a": "A plain read uses a snapshot read view and rebuilds old row versions from undo. Under repeatable read the view is created at the first read and kept for the transaction, so reads are consistent. Locking reads see the latest data instead." },
+        { "q": "What are gap and next-key locks and what side effect do they have?", "a": "A record lock locks an index entry, a gap lock locks the space between entries, and a next-key lock is both. They stop phantom inserts in a scanned range, but can block inserts that look unrelated and raise deadlock odds. READ COMMITTED mostly avoids gap locks." },
+        { "q": "An UPDATE with no matching index blocks the whole table. Why?", "a": "Without an index InnoDB scans the clustered index and locks each row it examines, plus gaps under repeatable read. Add an index that matches the WHERE clause and keep transactions short." },
+        { "q": "How do you diagnose and handle a deadlock?", "a": "Read LATEST DETECTED DEADLOCK in SHOW ENGINE INNODB STATUS, or log all deadlocks. Find the opposite lock ordering, fix it with a consistent order, shorter transactions or better indexes, and have the application retry on error 1213." },
+        { "q": "A replica is minutes behind. What do you check?", "a": "Is it the I/O thread (network) or the applier? Look for a huge transaction, single-threaded apply, slow queries on the replica, missing indexes or disk saturation. Enable parallel workers, chunk big writes, and route read-your-writes traffic to the primary." },
+        { "q": "How do you add a column to a 500 million row table without downtime?", "a": "Use ALGORITHM=INSTANT if the change supports it, otherwise INPLACE with LOCK=NONE, or gh-ost or pt-online-schema-change. Set a lock wait timeout so the ALTER does not queue behind a long transaction and block everything, and monitor replica lag." },
+        { "q": "Why does a query on a utf8mb4 string column fail to create an index or not use it?", "a": "Four bytes per character can exceed the index key limit, so you need a shorter column or a prefix index. Differing collations or charsets between joined columns force conversion and skip the index." },
+        { "q": "How does InnoDB differ from PostgreSQL in how it handles old row versions?", "a": "InnoDB updates rows in place and keeps old versions in undo, purged in the background. PostgreSQL writes a new tuple version in the table and relies on VACUUM to reclaim the old ones." }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        { "front": "What do secondary index leaves store?", "back": "The indexed columns plus the primary key value." },
+        { "front": "Which setting gives full durability on commit?", "back": "innodb_flush_log_at_trx_commit=1 (with sync_binlog=1 for the binlog)." },
+        { "front": "Error numbers for deadlock and lock wait timeout", "back": "1213 deadlock (retry), 1205 lock wait timeout." },
+        { "front": "Default isolation level and its signature lock", "back": "REPEATABLE READ, next-key locks for locking reads." },
+        { "front": "Why can a long open transaction hurt reads?", "back": "Purge cannot drop old undo versions, so history grows and reads rebuild more versions." },
+        { "front": "Does MySQL utf8 store emoji?", "back": "No. utf8 is utf8mb3. Use utf8mb4." }
+      ]
+    }
+  ]
+}

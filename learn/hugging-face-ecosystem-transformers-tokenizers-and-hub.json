@@ -1,0 +1,571 @@
+{
+  "title": "Hugging Face: transformers, tokenizers, datasets and the Hub",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 430,
+  "summary": "The Hugging Face stack, AutoModel and AutoTokenizer, padding and attention masks, precision and quantization concepts, Trainer, safetensors, licences, diffusers and common errors.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about it",
+      "body": "Hugging Face is the default way to load, run and fine-tune open models, so a resume line about it invites questions on what each library does, what a tokenizer really returns, why padding and attention masks exist, and what can go wrong when you download code and weights from a public hub. Strong answers explain the mechanics (token ids, masks, dtypes, file formats) and the risks (licences, pickle, remote code, version drift).\n\nThe stack is several small libraries rather than one: `transformers` for models, `tokenizers` for fast text splitting, `datasets` for data, `huggingface_hub` for downloads, `accelerate` for running on different hardware setups, `peft` for parameter-efficient fine-tuning, `evaluate` for metrics, `safetensors` for weight files and `diffusers` for image generation."
+    },
+    {
+      "type": "table",
+      "heading": "The library stack",
+      "columns": [
+        "Library",
+        "Role",
+        "Key idea"
+      ],
+      "rows": [
+        [
+          "**transformers**",
+          "Model classes, configs, pipelines, Trainer",
+          "`from_pretrained` downloads and caches weights and config from the Hub or a local folder."
+        ],
+        [
+          "**tokenizers**",
+          "Fast tokenizer implementations, written in Rust",
+          "Used behind AutoTokenizer; also handles training a new tokenizer."
+        ],
+        [
+          "**datasets**",
+          "Loading, mapping and streaming datasets",
+          "Backed by Apache Arrow files that are memory-mapped, so data larger than RAM works. Streaming mode avoids downloading it all."
+        ],
+        [
+          "**huggingface_hub**",
+          "Download, upload, cache, authentication",
+          "Repos are git-based. Pin a `revision` for reproducibility."
+        ],
+        [
+          "**accelerate**",
+          "Run the same training code on CPU, one device or many",
+          "Handles device placement and mixed precision."
+        ],
+        [
+          "**peft**",
+          "Adapter methods such as LoRA",
+          "Train a small set of extra weights instead of the full model."
+        ],
+        [
+          "**safetensors**",
+          "Weight file format",
+          "Plain tensors plus a header, no code execution on load, memory-mappable."
+        ],
+        [
+          "**diffusers**",
+          "Diffusion pipelines for images",
+          "Pipelines combine a text encoder, a denoiser, a scheduler and a decoder."
+        ]
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "What from_pretrained and a pipeline do",
+      "caption": "One name on the Hub gives you matching tokenizer and model.",
+      "alt": "Hugging Face pipeline",
+      "nodes": [
+        {
+          "id": "hub",
+          "kind": "external",
+          "label": "Hub repo",
+          "sub": "config, weights",
+          "x": 375,
+          "y": 60
+        },
+        {
+          "id": "t",
+          "kind": "client",
+          "label": "Text",
+          "x": 90,
+          "y": 165
+        },
+        {
+          "id": "tok",
+          "kind": "service",
+          "label": "Tokenizer",
+          "sub": "text to ids",
+          "x": 280,
+          "y": 165
+        },
+        {
+          "id": "m",
+          "kind": "ml",
+          "label": "Model",
+          "sub": "ids to tensors",
+          "x": 470,
+          "y": 165
+        },
+        {
+          "id": "post",
+          "kind": "service",
+          "label": "Post-process",
+          "sub": "labels, text",
+          "x": 660,
+          "y": 165
+        }
+      ],
+      "edges": [
+        {
+          "id": "h1",
+          "from": "hub",
+          "to": "tok",
+          "label": "tokenizer files"
+        },
+        {
+          "id": "h2",
+          "from": "hub",
+          "to": "m",
+          "label": "weights + config"
+        },
+        {
+          "id": "p1",
+          "from": "t",
+          "to": "tok"
+        },
+        {
+          "id": "p2",
+          "from": "tok",
+          "to": "m",
+          "label": "input_ids, mask"
+        },
+        {
+          "id": "p3",
+          "from": "m",
+          "to": "post",
+          "label": "logits"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Names resolve to files",
+          "text": "A repo id such as an organisation and model name points to a config, tokenizer files and weight files. They are downloaded once and cached locally.",
+          "nodes": [
+            "hub"
+          ],
+          "edges": [],
+          "focus": [
+            "hub"
+          ]
+        },
+        {
+          "title": "Load tokenizer and model together",
+          "text": "AutoTokenizer and AutoModel read the config to choose the right class. They must come from the same checkpoint, because the vocabulary defines the embedding rows.",
+          "nodes": [
+            "tok",
+            "m"
+          ],
+          "edges": [
+            "h1",
+            "h2"
+          ],
+          "flow": [
+            "h1",
+            "h2"
+          ]
+        },
+        {
+          "title": "Text becomes ids",
+          "text": "The tokenizer returns input_ids and an attention_mask as tensors.",
+          "nodes": [
+            "t"
+          ],
+          "edges": [
+            "p1",
+            "p2"
+          ],
+          "flow": [
+            "p1",
+            "p2"
+          ]
+        },
+        {
+          "title": "The model returns logits",
+          "text": "The base model returns hidden states. A task head, such as classification or language modelling, returns logits over labels or the vocabulary.",
+          "nodes": [],
+          "edges": [],
+          "focus": [
+            "m"
+          ]
+        },
+        {
+          "title": "Post-processing makes it readable",
+          "text": "A pipeline then applies softmax, picks labels, or decodes generated ids back to text. That is all `pipeline()` bundles together.",
+          "nodes": [
+            "post"
+          ],
+          "edges": [
+            "p3"
+          ],
+          "flow": [
+            "p3"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Tokenizer output, padding and masks",
+      "caption": "Padding makes a batch rectangular, the mask tells the model which positions are real.",
+      "alt": "Padding and attention mask",
+      "nodes": [
+        {
+          "id": "raw",
+          "kind": "client",
+          "label": "Raw text",
+          "sub": "two sentences",
+          "x": 90,
+          "y": 165
+        },
+        {
+          "id": "pc",
+          "kind": "service",
+          "label": "Split and map",
+          "sub": "subwords to ids",
+          "x": 280,
+          "y": 165
+        },
+        {
+          "id": "sp",
+          "kind": "service",
+          "label": "Add special",
+          "sub": "CLS, SEP, BOS",
+          "x": 470,
+          "y": 165
+        },
+        {
+          "id": "pad",
+          "kind": "service",
+          "label": "Pad, truncate",
+          "sub": "to equal length",
+          "x": 660,
+          "y": 165
+        },
+        {
+          "id": "mk",
+          "kind": "ml",
+          "label": "Attention mask",
+          "sub": "1 real, 0 pad",
+          "x": 660,
+          "y": 50
+        }
+      ],
+      "edges": [
+        {
+          "id": "t1",
+          "from": "raw",
+          "to": "pc"
+        },
+        {
+          "id": "t2",
+          "from": "pc",
+          "to": "sp"
+        },
+        {
+          "id": "t3",
+          "from": "sp",
+          "to": "pad"
+        },
+        {
+          "id": "t4",
+          "from": "pad",
+          "to": "mk"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Subword splitting",
+          "text": "Text is split into pieces from the model's vocabulary and mapped to integer ids. Unknown words become several known pieces.",
+          "nodes": [
+            "raw",
+            "pc"
+          ],
+          "edges": [
+            "t1"
+          ],
+          "flow": [
+            "t1"
+          ]
+        },
+        {
+          "title": "Special tokens are added",
+          "text": "Many models need markers: a start or classification token, a separator between sentence pairs, an end token. Each model defines its own, so use its tokenizer.",
+          "nodes": [
+            "sp"
+          ],
+          "edges": [
+            "t2"
+          ],
+          "flow": [
+            "t2"
+          ]
+        },
+        {
+          "title": "Truncate and pad",
+          "text": "Sequences longer than max_length are cut. Shorter ones are filled with the pad id until the batch is rectangular.",
+          "nodes": [
+            "pad"
+          ],
+          "edges": [
+            "t3"
+          ],
+          "flow": [
+            "t3"
+          ]
+        },
+        {
+          "title": "The mask marks real tokens",
+          "text": "attention_mask is 1 for real tokens and 0 for padding, so attention ignores the padding positions.",
+          "nodes": [
+            "mk"
+          ],
+          "edges": [
+            "t4"
+          ],
+          "flow": [
+            "t4"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Tokenizer, model and pipeline",
+      "caption": "Typical usage. Pin the revision you tested.",
+      "code": "from transformers import AutoTokenizer, AutoModelForSequenceClassification, pipeline\nimport torch\n\nname = \"distilbert-base-uncased-finetuned-sst-2-english\"\ntok = AutoTokenizer.from_pretrained(name)\nmodel = AutoModelForSequenceClassification.from_pretrained(name)\nmodel.eval()\n\nbatch = tok([\"great film\", \"not good at all, honestly\"],\n            padding=True, truncation=True, max_length=128, return_tensors=\"pt\")\nprint(batch[\"input_ids\"].shape, batch[\"attention_mask\"])\n\nwith torch.no_grad():\n    logits = model(**batch).logits\nprobs = logits.softmax(dim=-1)\n\n# the same thing, bundled:\nclf = pipeline(\"sentiment-analysis\", model=name)\nclf([\"great film\"])"
+    },
+    {
+      "type": "table",
+      "heading": "Tokenizer details that cause bugs",
+      "columns": [
+        "Topic",
+        "What to know"
+      ],
+      "rows": [
+        [
+          "**Padding side**",
+          "Encoder models pad on the right. Decoder-only models generating text need **left** padding so the last position is a real token."
+        ],
+        [
+          "**Missing pad token**",
+          "Some decoder models ship without one. A common fix is to set the pad token to the end token and pass the attention mask."
+        ],
+        [
+          "**Truncation**",
+          "Without `truncation=True` and a `max_length`, long inputs may exceed the model limit and fail or warn. With it, the tail is silently lost."
+        ],
+        [
+          "**Sentence pairs**",
+          "Pass two texts to the tokenizer so it inserts separators and, for some models, token type ids."
+        ],
+        [
+          "**Added tokens**",
+          "After adding tokens to a tokenizer you must resize the model's embedding matrix, and the new rows are untrained."
+        ],
+        [
+          "**Fast vs slow**",
+          "The Rust fast tokenizer is the default and also returns offset mappings from tokens back to characters, which is needed for span tasks such as NER."
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Dynamic padding and batching",
+      "body": "Padding every example to the model maximum wastes compute on pad positions. **Dynamic padding** pads each batch only to the longest example in that batch, which a data collator such as `DataCollatorWithPadding` does at batch time. Grouping examples of similar length into the same batch (a length-grouped sampler) reduces padding further.\n\nFor inference the same idea applies: sort requests by length, batch them, and cap batch size by memory. Tokenize once, outside the hot loop, and keep tensors on the device the model uses."
+    },
+    {
+      "type": "calc",
+      "heading": "Weights and training memory by precision",
+      "inputs": [
+        {
+          "id": "p",
+          "label": "Parameters (billions)",
+          "value": 7
+        },
+        {
+          "id": "bytes",
+          "label": "Bytes per weight (4 fp32, 2 fp16 or bf16, 1 int8, 0.5 for 4-bit)",
+          "value": 2
+        }
+      ],
+      "outputs": [
+        {
+          "id": "w",
+          "label": "Weights only (GB)",
+          "formula": "p * bytes",
+          "fmt": "num",
+          "unit": "GB",
+          "note": "One billion parameters at one byte is about 1 GB. Add runtime buffers and activations."
+        },
+        {
+          "id": "train",
+          "label": "Full fine-tune with Adam in fp32 (GB)",
+          "formula": "p * 16",
+          "fmt": "num",
+          "unit": "GB",
+          "note": "4 bytes weights, 4 gradients, 8 for two Adam moments per parameter, before activations. Mixed precision keeps similar totals."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Precision and quantization at concept level",
+      "columns": [
+        "Format",
+        "Idea",
+        "Trade-off"
+      ],
+      "rows": [
+        [
+          "**fp32**",
+          "32-bit floats",
+          "Safest, largest, slowest."
+        ],
+        [
+          "**fp16**",
+          "16-bit floats, small range",
+          "Half the memory. Training needs loss scaling to avoid underflow and overflow."
+        ],
+        [
+          "**bf16**",
+          "16-bit with the same exponent range as fp32, fewer mantissa bits",
+          "Stable for training without loss scaling, slightly less precise. Needs hardware support."
+        ],
+        [
+          "**int8 and 4-bit**",
+          "Store weights as small integers with scale factors",
+          "Large memory savings, small quality loss, mainly for inference or adapter training on top."
+        ],
+        [
+          "**Pre-quantized checkpoints**",
+          "Formats such as GPTQ, AWQ or GGUF",
+          "Ready to load, tied to a specific runtime or library."
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "decision": "Trainer or your own training loop?",
+      "pick": "Trainer for standard tasks, custom loop for unusual objectives",
+      "why": "A custom loop is easy to write in PyTorch, but then you own checkpointing, logging, mixed precision and resumption. Use Trainer until it blocks you.",
+      "options": [
+        {
+          "name": "Trainer",
+          "pros": "Evaluation, checkpoints, mixed precision, gradient accumulation, logging, distributed support out of the box.",
+          "cons": "Less transparent, customising the loss or batching means subclassing or callbacks."
+        },
+        {
+          "name": "Custom PyTorch loop (with accelerate)",
+          "pros": "Full control and clear code, simple to debug.",
+          "cons": "More code and more places for mistakes."
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "heading": "Hub, licences, safety and production",
+      "items": [
+        "**Model card:** read intended use, training data, limitations and the licence. Licences vary: permissive such as Apache-2.0 or MIT, community licences with usage conditions, non-commercial licences, and gated models that need an agreement and a token.",
+        "**safetensors versus pickle:** old `.bin` checkpoints are pickled and can execute code when loaded. safetensors stores only tensors, so loading is safe and fast. Prefer it.",
+        "**trust_remote_code:** setting it to true runs Python from the model repo. Only use it for code you have reviewed, and pin the revision.",
+        "**Reproducibility:** pin library versions and the model `revision` (a commit hash), not just the name. A repo can change under the same name.",
+        "**Offline and caching:** bake weights into the image or a volume and use offline mode in production, so startup does not depend on the Hub.",
+        "**Serving:** load the model once per process, set eval mode, use no_grad, batch requests, and consider a dedicated inference server for large language models.",
+        "**Images with diffusers:** a Stable Diffusion pipeline has a text encoder, a denoising network that runs many steps on a compressed latent, a scheduler that sets the step schedule, and a VAE that decodes the latent to pixels. Guidance scale trades prompt adherence against variety, and a fixed seed through a generator makes results repeatable."
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Pairing a tokenizer and a model from different checkpoints, or forgetting the attention mask and padding side. The code runs and returns plausible numbers, but ids map to the wrong embeddings or the model attends to pad tokens. Always load both from the same name, pass the full tokenizer output with `**batch`, and check a decoded batch by eye."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What does AutoModel do?",
+          "a": "It reads the checkpoint's config, chooses the matching architecture class, builds the model and loads the weights. Variants such as AutoModelForCausalLM add a task-specific head."
+        },
+        {
+          "q": "Why do we need an attention mask?",
+          "a": "Batches are padded to equal length. The mask lets the model ignore padding positions in attention, so the same input gives the same output whether or not it is padded."
+        },
+        {
+          "q": "What is dynamic padding?",
+          "a": "Padding each batch to its own longest example rather than to the model maximum. It saves compute and is done by a collator at batch time."
+        },
+        {
+          "q": "Why left padding for generation?",
+          "a": "A decoder-only model continues from the last position. With right padding the last position is a pad token, so generation starts from the wrong place."
+        },
+        {
+          "q": "fp16 or bf16?",
+          "a": "bf16 has the range of fp32, so training is stable without loss scaling, if hardware supports it. fp16 has more mantissa precision but a small range and needs loss scaling."
+        },
+        {
+          "q": "How much memory does a 7B model need?",
+          "a": "About 14 GB for weights at 16 bit, 7 GB at 8 bit, around 3.5 GB at 4 bit, plus runtime memory. Full fine-tuning with Adam needs about 16 bytes per parameter before activations, so around 112 GB."
+        },
+        {
+          "q": "Why prefer safetensors?",
+          "a": "Pickle-based checkpoints can run arbitrary code during loading. Safetensors holds raw tensors and metadata only, loads without executing code and can be memory-mapped for fast loading."
+        },
+        {
+          "q": "Trainer or custom loop?",
+          "a": "Trainer for standard supervised tasks because it gives evaluation, checkpoints, accumulation and mixed precision. A custom loop when the loss, sampling or update logic is unusual."
+        },
+        {
+          "q": "A model gives 'index out of range in self'. What is wrong?",
+          "a": "Usually a token id is larger than the embedding table. Causes: tokens added without resize_token_embeddings, or a tokenizer from a different checkpoint. Check the maximum id against the vocabulary size."
+        },
+        {
+          "q": "A fine-tuned model gives different results in serving than in training. Why?",
+          "a": "Common causes: model left in train mode so dropout is active, different tokenizer or max_length, different padding side or dtype, or a different revision. Compare tokenized inputs and logits on a fixed example."
+        },
+        {
+          "q": "Can you use any model from the Hub in a product?",
+          "a": "Not without checking. Read the licence and the model card for commercial restrictions, the training data terms and gating. Also review what the repo executes, avoid remote code unless reviewed, and pin the revision."
+        },
+        {
+          "q": "How does Stable Diffusion generate an image with diffusers?",
+          "a": "The prompt is encoded to embeddings. A denoising network, guided by them, removes noise from a random latent over many scheduler steps, then a VAE decoder turns the final latent into pixels. More steps cost time, guidance scale and seed change the result."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What does attention_mask contain?",
+          "back": "1 for real tokens and 0 for padding positions."
+        },
+        {
+          "front": "Padding side for decoder-only generation?",
+          "back": "Left, so the last position is a real token."
+        },
+        {
+          "front": "bf16 versus fp16?",
+          "back": "bf16 keeps the fp32 exponent range, so no loss scaling. fp16 has a small range and needs scaling."
+        },
+        {
+          "front": "Why safetensors?",
+          "back": "No code execution on load, plus fast memory-mapped loading."
+        },
+        {
+          "front": "What does trust_remote_code=True do?",
+          "back": "Runs Python from the model repo. Review it and pin the revision."
+        },
+        {
+          "front": "Memory for full Adam fine-tune in fp32?",
+          "back": "About 16 bytes per parameter before activations."
+        }
+      ]
+    }
+  ]
+}

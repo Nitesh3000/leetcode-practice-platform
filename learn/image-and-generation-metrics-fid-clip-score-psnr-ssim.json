@@ -1,0 +1,140 @@
+{
+  "title": "Image and generation metrics: FID, CLIP score, PSNR and SSIM",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 350,
+  "summary": "What each image metric measures, how FID is computed, why numbers are not comparable across setups, and how to report results so they hold up.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about it",
+      "body": "Image metrics split into two kinds, and mixing them up is the most common failure. **Reference-based** metrics (PSNR, SSIM, LPIPS) compare one image with one ground-truth image, so they fit restoration, compression and watermark invisibility. **Distribution-based** metrics (FID) compare a whole set of generated images with a set of real ones, so they fit generative models. **Prompt-based** metrics (CLIP score) compare an image with text.\n\nThe interviewer wants to hear which one you would pick for which question, and what each one cannot see."
+    },
+    {
+      "type": "table",
+      "heading": "The metrics side by side",
+      "columns": ["Metric", "Compares", "Better is", "Blind spot"],
+      "rows": [
+        ["PSNR", "Image against its reference, pixel by pixel", "Higher", "Ignores structure, so a blurry result can score well and a shifted copy scores badly"],
+        ["SSIM", "Local luminance, contrast and structure against a reference", "Higher, max 1", "Still sensitive to small shifts, and weak on textures and generative differences"],
+        ["LPIPS", "Distance between deep network features of two images", "Lower", "Depends on the backbone, and is not a true metric on all content"],
+        ["FID", "Distribution of real versus generated images in a feature space", "Lower", "Biased by sample size, depends on the Inception network and preprocessing, says little about a single image"],
+        ["CLIP score", "Image and prompt, cosine similarity of CLIP embeddings", "Higher", "Inherits CLIP biases, weak on counting, spatial relations and fine attributes"]
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "How FID is computed",
+      "caption": "Both image sets go through the same fixed network. Only the statistics of the features are compared.",
+      "alt": "FID computation pipeline",
+      "nodes": [
+        {"id": "real", "kind": "blob", "label": "Real images", "sub": "reference set", "x": 70, "y": 70},
+        {"id": "gen", "kind": "blob", "label": "Generated", "sub": "same count or more", "x": 70, "y": 230},
+        {"id": "net", "kind": "ml", "label": "Inception-v3", "sub": "pool layer, 2048", "x": 330, "y": 150},
+        {"id": "stats", "kind": "service", "label": "Mean and cov", "sub": "per set", "x": 560, "y": 150},
+        {"id": "fid", "kind": "db", "label": "Frechet dist.", "sub": "one number", "x": 770, "y": 150}
+      ],
+      "edges": [
+        {"id": "e1", "from": "real", "to": "net"},
+        {"id": "e2", "from": "gen", "to": "net"},
+        {"id": "e3", "from": "net", "to": "stats", "label": "features"},
+        {"id": "e4", "from": "stats", "to": "fid"}
+      ],
+      "steps": [
+        {"title": "Two sets of images", "text": "FID needs a set of real images and a set of generated ones. A single image has no distribution, so FID of one image is meaningless.", "nodes": ["real", "gen"], "edges": [], "focus": ["real", "gen"]},
+        {"title": "Extract features", "text": "Each image is resized and fed through a pretrained Inception-v3. The 2048-dimensional vector from the last pooling layer is kept.", "nodes": ["real", "gen", "net"], "edges": ["e1", "e2"], "flow": ["e1", "e2"], "focus": ["net"]},
+        {"title": "Fit a Gaussian to each set", "text": "For each set compute the mean vector and the covariance matrix of the features. This assumes features are roughly Gaussian, which is an approximation.", "nodes": ["real", "gen", "net", "stats"], "edges": ["e1", "e2", "e3"], "flow": ["e3"], "focus": ["stats"]},
+        {"title": "Frechet distance", "text": "The distance between the two Gaussians is the squared mean difference plus a covariance term. Lower means the generated features look more like the real ones in both centre and spread.", "nodes": ["real", "gen", "net", "stats", "fid"], "edges": ["e1", "e2", "e3", "e4"], "flow": ["e4"], "focus": ["fid"]}
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "The formulas in code",
+      "caption": "PSNR and SSIM with standard libraries, and FID from precomputed features.",
+      "code": "import numpy as np\nfrom scipy import linalg\nfrom skimage.metrics import peak_signal_noise_ratio, structural_similarity\n\n# reference-based, uint8 images of the same size\npsnr = peak_signal_noise_ratio(ref, test, data_range=255)   # 10*log10(255^2 / MSE)\nssim = structural_similarity(ref, test, channel_axis=-1, data_range=255)\n\ndef fid(feat_real, feat_gen):\n    mu1, mu2 = feat_real.mean(0), feat_gen.mean(0)\n    s1 = np.cov(feat_real, rowvar=False)\n    s2 = np.cov(feat_gen, rowvar=False)\n    covmean, _ = linalg.sqrtm(s1 @ s2, disp=False)\n    covmean = covmean.real            # drop tiny imaginary parts\n    return float(((mu1 - mu2) ** 2).sum()\n                 + np.trace(s1) + np.trace(s2) - 2 * np.trace(covmean))\n\n# CLIP score: cosine similarity of normalised embeddings, often scaled by 100\n# score = 100 * (img_emb @ txt_emb.T), with both embeddings unit length"
+    },
+    {
+      "type": "calc",
+      "heading": "Why FID needs many samples",
+      "inputs": [
+        {"id": "d", "label": "Feature dimension", "value": 2048},
+        {"id": "n", "label": "Images per set", "value": 5000}
+      ],
+      "outputs": [
+        {"label": "Unique covariance entries to estimate", "formula": "d * (d + 1) / 2", "fmt": "num", "note": "Each set must estimate this many numbers."},
+        {"id": "rank", "label": "Largest possible covariance rank", "formula": "n - 1", "fmt": "num"},
+        {"label": "Rank deficit", "formula": "d - rank", "fmt": "num", "note": "Zero or negative means full rank. With fewer than about 2049 images the covariance is singular and the estimate is unreliable. In practice even 5,000 gives a biased value, which is why 50,000 is the common protocol."}
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Choosing a metric for the job",
+      "decision": "What are you actually trying to measure",
+      "options": [
+        {"name": "PSNR and SSIM", "pros": "Cheap, deterministic, standard for restoration, compression and watermark invisibility", "cons": "Need a reference, poor proxy for perceived quality of generated content"},
+        {"name": "LPIPS", "pros": "Tracks perceived similarity better for restoration and super-resolution", "cons": "Needs a reference and a chosen backbone, a learned metric"},
+        {"name": "FID", "pros": "Compares whole distributions, widely reported for unconditional and class-conditional generation", "cons": "Needs thousands of samples, sensitive to preprocessing, not about prompt fidelity"},
+        {"name": "CLIP score", "pros": "Measures prompt alignment without a reference image", "cons": "Does not measure realism, and can be gamed by optimising against CLIP"}
+      ],
+      "pick": "FID",
+      "why": "Pair them. For a text-to-image model report FID for quality and diversity plus CLIP score for alignment, and add human preference ratings, because no single number captures both."
+    },
+    {
+      "type": "text",
+      "heading": "Details that change the number",
+      "body": "**FID is not comparable across setups.** The value depends on the Inception weights (the original TensorFlow ones and the PyTorch port differ slightly), the resizing filter, whether images were JPEG compressed, the reference set (which split, how many images), the sample size, and the resolution. Two papers can only be compared when they use the same implementation and reference statistics. Libraries such as clean-fid exist to remove implementation differences.\n\n**Sample-size bias:** FID is biased upward for small sets, so a model evaluated on 5,000 images looks worse than the same model on 50,000. Always state the count. **Precision and recall for generative models** and **KID** (an unbiased kernel-based alternative that works better on small sets) are common additions.\n\n**CLIP score** is the cosine similarity between the CLIP image embedding and text embedding, usually scaled by 100. The original CLIPScore paper used a rescaling of 2.5 times the clipped cosine. It rewards images that match the prompt overall, and it is blind to counts, negation and exact positions.\n\n**SSIM** is computed over local windows (the original uses an 11 by 11 Gaussian window) on luminance, contrast and structure, and averaged. Range is up to 1. **PSNR** is 10 times log10 of the squared peak value over the mean squared error, so a rule of thumb for lossy images is 30 to 40 dB being acceptable, though it is only a rule of thumb."
+    },
+    {
+      "type": "table",
+      "heading": "Reporting protocol",
+      "columns": ["Item", "State it"],
+      "rows": [
+        ["Reference set", "Dataset, split, resolution, number of images"],
+        ["Generated set", "Number of images, sampler and steps, guidance scale, seeds"],
+        ["Implementation", "Library and version, Inception weights, resize method"],
+        ["Uncertainty", "Repeat with several seeds and report mean and spread, since FID varies between runs"],
+        ["Companion metrics", "Alignment (CLIP score), diversity (precision and recall) and human evaluation"]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Comparing your FID to a number in a paper. Different Inception weights, resizing, sample size or reference set move FID by more than most model improvements. Recompute both models with the same code, same sample count and same reference statistics, and compare only those."
+    },
+    {
+      "type": "text",
+      "heading": "Fidelity versus robustness trade-offs",
+      "body": "Reference-based metrics also measure the cost of other goals. Adding a watermark, compressing harder, or applying an adversarial defence lowers PSNR and SSIM against the original, while robustness rises. Present the result as a curve (quality metric on one axis, robustness or bit rate on the other) over several strengths, not as one point, so the trade-off is visible. For a generative model, guidance scale behaves similarly: a higher scale raises CLIP score and often lowers FID quality and diversity after a point."
+    },
+    {
+      "type": "qa",
+      "heading": "Interview questions",
+      "items": [
+        {"q": "What does PSNR measure and what is its formula?", "a": "Peak signal-to-noise ratio, 10 log10 of peak squared over the mean squared error between a reference and a test image, in dB. Higher is closer. It is purely pixel-wise."},
+        {"q": "Why can a blurry image have a high PSNR?", "a": "Blur keeps the average colour of regions, so pixel squared error stays low, while perceived sharpness is lost. Perceptual metrics such as LPIPS penalise it more."},
+        {"q": "What does SSIM add over PSNR?", "a": "It compares local luminance, contrast and structure in windows, which tracks perceived similarity better. It still needs a reference and still reacts strongly to small shifts."},
+        {"q": "Explain FID in one minute.", "a": "Embed real and generated images with Inception-v3, fit a Gaussian to each set, and compute the Frechet distance: squared mean difference plus trace(S1 + S2 - 2 (S1 S2)^(1/2)). Lower means the distributions are closer."},
+        {"q": "Why Inception features, and what is the downside?", "a": "It is a fixed, widely available network, so numbers are shared across papers. It was trained on ImageNet classes, so it can miss artifacts and domains outside ImageNet, such as faces or medical images."},
+        {"q": "Why does FID depend on sample size?", "a": "The covariance estimate is noisy and the Frechet distance is biased upward for small samples. With fewer images than the feature dimension the covariance is singular. Use a fixed, large count such as 50,000, or use KID."},
+        {"q": "Can you compare your FID with a published one?", "a": "Only if you reproduce the same pipeline: same Inception weights, resizing, reference set and sample count. Otherwise recompute both with your own code."},
+        {"q": "What is CLIP score and what does it miss?", "a": "Cosine similarity between CLIP image and prompt embeddings. It checks overall topical match, but misses counting, negation, spatial relations and image realism, and can be gamed by optimising directly against CLIP."},
+        {"q": "How would you evaluate a text-to-image model end to end?", "a": "FID against a real reference set for quality and diversity, CLIP score and a compositional benchmark for prompt alignment, precision and recall for coverage, and human preference comparisons. Report counts, seeds and implementation."},
+        {"q": "How would you evaluate the visual cost of a watermark or compression scheme?", "a": "Compute PSNR, SSIM and LPIPS between original and processed images across many images, plot them against the strength setting along with bit accuracy or detection rate, and add a small human test for visible artifacts."},
+        {"q": "FID dropped by 2 after a change. Is the model better?", "a": "Not necessarily. Check run-to-run variance over several seeds, sample count and implementation. If the change is within the spread, it is noise. Confirm with other metrics and human evaluation."}
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Flashcards",
+      "items": [
+        {"front": "PSNR formula", "back": "10 log10(MAX^2 / MSE), in dB, higher is better, needs a reference."},
+        {"front": "FID in one line", "back": "Frechet distance between Gaussians fitted to Inception features of real and generated sets. Lower is better."},
+        {"front": "Why is FID biased for small samples?", "back": "Mean and covariance estimates are noisy, and the covariance is singular below the feature dimension. Report the count and use many samples."},
+        {"front": "CLIP score blind spots", "back": "Counting, negation, spatial relations, realism. It can be optimised against."},
+        {"front": "Reference-based versus distribution-based", "back": "PSNR, SSIM, LPIPS compare a pair of images. FID compares two sets. CLIP score compares an image with text."}
+      ]
+    }
+  ]
+}

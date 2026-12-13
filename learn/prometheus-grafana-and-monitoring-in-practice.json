@@ -1,0 +1,472 @@
+{
+  "title": "Prometheus and Grafana in practice",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 220,
+  "summary": "How Prometheus scrapes and stores metrics, the four metric types, labels and cardinality, the PromQL you must know, alerting, Grafana dashboards, and what to measure for an API, an LLM service and a voice pipeline.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about it",
+      "body": "Anyone who ships a service is expected to know how it is watched. Questions start with \"how did you monitor it\" and quickly become specific: why pull and not push, what is a counter, why does a label with user ids hurt, how do you get a p95 latency, how do you alert without waking people for noise. Answers should show you have operated something, so tie each idea to a concrete metric and a concrete query.\n\nThis lesson is about the tools. For the design of a monitoring system itself see the metrics and monitoring design lesson, and for the wider picture of logs, metrics and traces see the observability lesson."
+    },
+    {
+      "type": "diagram",
+      "heading": "The pull model end to end",
+      "caption": "Prometheus pulls from targets it discovers. Grafana and Alertmanager both read from Prometheus.",
+      "alt": "Prometheus scrape, alert and dashboard flow",
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "service",
+          "label": "Your service",
+          "sub": "exposes /metrics",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "sd",
+          "kind": "external",
+          "label": "Discovery",
+          "sub": "k8s, DNS, static",
+          "x": 70,
+          "y": 280
+        },
+        {
+          "id": "prom",
+          "kind": "db",
+          "label": "Prometheus",
+          "sub": "scrape and TSDB",
+          "x": 300,
+          "y": 150
+        },
+        {
+          "id": "am",
+          "kind": "service",
+          "label": "Alertmanager",
+          "sub": "group, route",
+          "x": 530,
+          "y": 60
+        },
+        {
+          "id": "notify",
+          "kind": "external",
+          "label": "Pager or chat",
+          "sub": "on-call person",
+          "x": 770,
+          "y": 60
+        },
+        {
+          "id": "graf",
+          "kind": "client",
+          "label": "Grafana",
+          "sub": "dashboards",
+          "x": 530,
+          "y": 240
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "sd",
+          "to": "prom",
+          "label": "targets"
+        },
+        {
+          "id": "e2",
+          "from": "prom",
+          "to": "app",
+          "label": "scrape"
+        },
+        {
+          "id": "e3",
+          "from": "prom",
+          "to": "am",
+          "label": "firing alerts"
+        },
+        {
+          "id": "e4",
+          "from": "am",
+          "to": "notify"
+        },
+        {
+          "id": "e5",
+          "from": "graf",
+          "to": "prom",
+          "label": "PromQL"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The service exposes metrics",
+          "text": "Your process keeps counters, gauges and histograms in memory and serves them as text on an HTTP endpoint, usually /metrics. It does not know who reads it.",
+          "nodes": [
+            "app"
+          ],
+          "edges": [],
+          "focus": [
+            "app"
+          ]
+        },
+        {
+          "title": "Prometheus finds targets",
+          "text": "Service discovery (Kubernetes, DNS, cloud APIs or a static list) tells Prometheus which endpoints exist, so new pods are scraped without config edits.",
+          "nodes": [
+            "app",
+            "sd",
+            "prom"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "sd",
+            "prom"
+          ]
+        },
+        {
+          "title": "Scrape on an interval",
+          "text": "Every scrape interval (15 to 60 seconds is typical) Prometheus fetches the text, attaches target labels, and appends samples to its local time series database. A failed scrape is itself visible as the metric up being 0.",
+          "nodes": [
+            "app",
+            "sd",
+            "prom"
+          ],
+          "edges": [
+            "e1",
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "prom"
+          ]
+        },
+        {
+          "title": "Rules fire alerts",
+          "text": "Prometheus evaluates alerting rules. A rule that stays true for its duration becomes a firing alert and is sent to Alertmanager.",
+          "nodes": [
+            "app",
+            "sd",
+            "prom",
+            "am"
+          ],
+          "edges": [
+            "e1",
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "am"
+          ]
+        },
+        {
+          "title": "Alertmanager notifies",
+          "text": "Alertmanager deduplicates, groups related alerts, applies silences and inhibition, and routes to a pager, chat or email.",
+          "nodes": [
+            "app",
+            "sd",
+            "prom",
+            "am",
+            "notify"
+          ],
+          "edges": [
+            "e1",
+            "e2",
+            "e3",
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "notify"
+          ]
+        },
+        {
+          "title": "Grafana draws it",
+          "text": "Grafana stores no metrics. Each panel sends a PromQL query to Prometheus and renders the result, so dashboards are just saved queries.",
+          "nodes": [
+            "app",
+            "sd",
+            "prom",
+            "am",
+            "notify",
+            "graf"
+          ],
+          "edges": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ],
+          "focus": [
+            "graf"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Pull versus push",
+      "decision": "How metrics reach the server",
+      "options": [
+        {
+          "name": "Pull (Prometheus default)",
+          "pros": "Server controls the rate, a dead target shows as up equal 0, you can curl /metrics to debug, easy to run two Prometheus copies",
+          "cons": "Needs network reach to every target, awkward for short-lived jobs and strict firewalls"
+        },
+        {
+          "name": "Push (agent or gateway)",
+          "pros": "Works behind NAT and for batch jobs that finish before a scrape",
+          "cons": "Silence is ambiguous (down or idle), no built-in health signal, risk of stale pushed values"
+        }
+      ],
+      "pick": "Pull (Prometheus default)",
+      "why": "Use the Pushgateway only for short-lived batch jobs, and for long-term or multi-cluster storage add remote write to a system such as Thanos, Mimir or Cortex. Default local retention is 15 days."
+    },
+    {
+      "type": "table",
+      "heading": "The four metric types",
+      "columns": [
+        "Type",
+        "Behaviour",
+        "Example",
+        "How you query it"
+      ],
+      "rows": [
+        [
+          "Counter",
+          "Only goes up, resets to zero on restart",
+          "http_requests_total, tokens_generated_total",
+          "rate() or increase(), never raw value"
+        ],
+        [
+          "Gauge",
+          "Goes up and down",
+          "queue_depth, active_sessions, memory bytes",
+          "Raw value, avg_over_time, max_over_time"
+        ],
+        [
+          "Histogram",
+          "Counts observations in cumulative buckets, plus sum and count",
+          "request_duration_seconds",
+          "histogram_quantile over rate of buckets"
+        ],
+        [
+          "Summary",
+          "Client-side quantiles, plus sum and count",
+          "gc_pause_seconds",
+          "Read quantile directly, cannot be aggregated across instances"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Labels and cardinality",
+      "body": "A **time series** is one metric name plus one unique set of label values. Labels such as method, route and status_code are what make a metric sliceable. But every new combination of label values creates a new series, held in memory and indexed. The series count is roughly the product of the number of values of each label.\n\n**High cardinality** means labels with many or unbounded values: user id, email, request id, full URL with ids, trace id. These blow up memory and query time, and in managed services they blow up the bill. Rules: label values come from a small, bounded set; use the route template (/users/{id}), not the raw path; put high-detail data in logs or traces instead. Histograms multiply the cost, because each label combination produces one series per bucket plus sum and count."
+    },
+    {
+      "type": "calc",
+      "heading": "Count the series before you ship",
+      "inputs": [
+        {
+          "id": "routes",
+          "label": "Routes",
+          "value": 50
+        },
+        {
+          "id": "methods",
+          "label": "HTTP methods used",
+          "value": 4
+        },
+        {
+          "id": "codes",
+          "label": "Status codes seen",
+          "value": 8
+        },
+        {
+          "id": "buckets",
+          "label": "Histogram buckets (including +Inf)",
+          "value": 12
+        },
+        {
+          "id": "inst",
+          "label": "Service instances",
+          "value": 20
+        }
+      ],
+      "outputs": [
+        {
+          "id": "combos",
+          "label": "Label combinations",
+          "formula": "routes * methods * codes",
+          "fmt": "num"
+        },
+        {
+          "id": "per",
+          "label": "Series per instance for a histogram",
+          "formula": "combos * (buckets + 2)",
+          "fmt": "num",
+          "note": "Each combination has one series per bucket plus the sum and count."
+        },
+        {
+          "label": "Series across the fleet",
+          "formula": "per * inst",
+          "fmt": "num",
+          "note": "Now add a user_id label with 100,000 values: multiply by 100,000. That is the classic outage. Keep unbounded values out of labels."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "PromQL you must be able to write",
+      "caption": "Rate, ratio, grouping and a percentile.",
+      "code": "# requests per second per route, over 5 minutes\nsum by (route) (rate(http_requests_total[5m]))\n\n# error ratio (5xx share of all requests)\nsum(rate(http_requests_total{status=~\"5..\"}[5m]))\n  /\nsum(rate(http_requests_total[5m]))\n\n# p95 latency from a histogram; keep the le label when aggregating\nhistogram_quantile(\n  0.95,\n  sum by (le, route) (rate(http_request_duration_seconds_bucket[5m]))\n)\n\n# saturation: how deep is the queue, worst instance\nmax(queue_depth)\n\n# is a target up?\nup == 0"
+    },
+    {
+      "type": "text",
+      "heading": "Details behind those queries",
+      "body": "**rate() and counters.** rate() computes the per-second average increase over the window and handles counter resets from restarts. The window should be at least several scrape intervals (a common rule is four times), or you get gaps. increase() is the total rise over the window, and irate() uses the last two samples, which is jumpy and suited to graphs of fast-moving counters, not to alerts.\n\n**Percentiles from histograms.** histogram_quantile interpolates inside the bucket where the quantile falls, so accuracy depends on bucket boundaries. Place buckets around your latency objective, for example near 100 ms and 500 ms if that is the target. You can aggregate histograms across instances (sum the bucket rates first, then take the quantile), but you must never average percentiles. Summaries expose pre-computed quantiles that cannot be combined, which is the main reason to prefer histograms.\n\n**Alerting.** A rule has an expression and a **for** duration so a brief spike does not page. Alertmanager groups alerts by labels, inhibits dependent ones (do not page for every service when the database is down) and supports silences during maintenance. Alert on **symptoms users feel** (error ratio, latency, queue age) and keep cause-level signals on dashboards.\n\n**RED and USE.** RED (rate, errors, duration) describes request-driven services from the user's side. USE (utilization, saturation, errors) describes resources such as CPU, disks, queues and pools. Use RED to see the symptom and USE to find the bottleneck. The four golden signals (latency, traffic, errors, saturation) combine the two."
+    },
+    {
+      "type": "code",
+      "heading": "Instrument a Python service and alert on it",
+      "caption": "prometheus_client with FastAPI-style middleware logic, then one alert rule.",
+      "code": "import time\nfrom prometheus_client import Counter, Histogram, Gauge, make_asgi_app\n\nREQS = Counter(\"http_requests_total\", \"Requests\", [\"method\", \"route\", \"status\"])\nLAT = Histogram(\"http_request_duration_seconds\", \"Latency\", [\"route\"],\n                buckets=(0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5))\nINFLIGHT = Gauge(\"http_requests_in_flight\", \"In flight\")\n\nasync def timing_middleware(request, call_next):\n    route = request.scope.get(\"route\").path if request.scope.get(\"route\") else \"unmatched\"\n    start = time.perf_counter()\n    INFLIGHT.inc()\n    status = \"500\"\n    try:\n        response = await call_next(request)\n        status = str(response.status_code)\n        return response\n    finally:\n        INFLIGHT.dec()\n        LAT.labels(route).observe(time.perf_counter() - start)\n        REQS.labels(request.method, route, status).inc()\n\nmetrics_app = make_asgi_app()   # mount at /metrics\n\n# prometheus rule file\n# - alert: HighErrorRatio\n#   expr: sum(rate(http_requests_total{status=~\"5..\"}[5m])) / sum(rate(http_requests_total[5m])) > 0.02\n#   for: 10m\n#   labels: {severity: page}\n#   annotations: {summary: \"5xx ratio above 2 percent for 10 minutes\"}"
+    },
+    {
+      "type": "table",
+      "heading": "What to measure for three kinds of service",
+      "columns": [
+        "Service",
+        "Key metrics",
+        "Alert on"
+      ],
+      "rows": [
+        [
+          "REST API",
+          "Request rate, error ratio by route, latency histogram, in-flight requests, database pool wait, dependency call latency",
+          "5xx ratio and p95 or p99 above the objective for a sustained time, saturation of the pool"
+        ],
+        [
+          "LLM service",
+          "Time to first token, tokens per second, input and output token counts, queue depth and wait time, error and timeout rate, cache hit rate, cost per request",
+          "Time to first token or queue wait above the objective, error ratio, sudden change in output token count"
+        ],
+        [
+          "Voice pipeline",
+          "Per-stage latency (speech recognition, model first token, speech synthesis first audio), end-to-end response latency, active calls, dropped audio frames, interruption count, fallback rate",
+          "End-to-end latency tail, stage timeouts, rising dropped frames or error ratio"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Grafana dashboards that help in an incident",
+      "body": "Grafana connects to a data source (Prometheus here), and each panel is a query plus a visualisation. Good dashboards follow a fixed layout: the top row shows the user-facing symptoms (RED), the next rows break down by route, instance or stage, and the bottom shows resources (USE). Use variables for environment, service and instance so one dashboard serves many services, and put an annotation on deploys so a change is visible next to a latency step. Dashboards are for investigation. If a condition needs a human, write an alert; nobody should be watching a graph to notice an outage.\n\nTwo practical details. First, a multi-process Python server such as gunicorn with several workers needs the client library's multiprocess mode (a shared directory set through PROMETHEUS_MULTIPROC_DIR), or each scrape sees only one worker. Second, a service-level objective is the best basis for alerts: define an availability or latency target, measure the error budget, and alert when it is being consumed too fast (a burn-rate alert)."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Using unbounded values as labels (user id, raw URL, request id), then watching Prometheus run out of memory. Close behind: alerting on CPU or on averages instead of user-facing symptoms, averaging percentiles across instances, and graphing a raw counter instead of its rate."
+    },
+    {
+      "type": "qa",
+      "heading": "Interview questions",
+      "items": [
+        {
+          "q": "How does Prometheus collect metrics?",
+          "a": "It pulls. It scrapes an HTTP endpoint (usually /metrics) on each target at a fixed interval, using service discovery to find targets, and stores samples in its local time series database."
+        },
+        {
+          "q": "Why pull instead of push?",
+          "a": "The server controls load and can tell when a target is down (the up metric), and you can inspect a target by hand. Push suits short-lived jobs, for which the Pushgateway exists."
+        },
+        {
+          "q": "What are the metric types?",
+          "a": "Counter (only increases), gauge (up and down), histogram (bucketed observations plus sum and count) and summary (client-side quantiles)."
+        },
+        {
+          "q": "Why do you apply rate() to a counter?",
+          "a": "A raw counter only grows and resets on restart, so its value means little. rate() gives a per-second rate over a window and handles resets."
+        },
+        {
+          "q": "How do you get p95 latency?",
+          "a": "Record a histogram, then histogram_quantile(0.95, sum by (le) (rate(name_bucket[5m]))). Keep le in the grouping, and choose buckets near your objective since the result is interpolated."
+        },
+        {
+          "q": "Why can't you average percentiles across instances?",
+          "a": "The average of per-instance p95 values is not the p95 of the combined traffic. Aggregate the histogram buckets first and take the quantile after. Summaries cannot be aggregated for this reason."
+        },
+        {
+          "q": "What is cardinality and why does it matter?",
+          "a": "The number of unique label combinations, each a separate series. High cardinality labels raise memory, disk and query cost. Keep labels bounded and put detail in logs or traces."
+        },
+        {
+          "q": "Explain RED and USE.",
+          "a": "RED (rate, errors, duration) describes request-driven services from the user's side. USE (utilization, saturation, errors) describes resources such as CPU, disks and pools. Use RED for symptoms and USE to find the bottleneck."
+        },
+        {
+          "q": "How does Alertmanager reduce noise?",
+          "a": "It deduplicates, groups related alerts into one notification, routes by labels, supports silences, and inhibits alerts that are consequences of another. The for clause in the rule also avoids paging on brief spikes."
+        },
+        {
+          "q": "What would you monitor for an LLM-backed API?",
+          "a": "RED metrics plus time to first token, tokens per second, token counts in and out, queue depth and wait, timeouts, cache hits and cost. Alert on time to first token and error ratio against the objective."
+        },
+        {
+          "q": "Latency alert fires but CPU is flat. How do you investigate?",
+          "a": "Break latency down by route and by dependency, check saturation signals (queue depth, connection pool wait, thread or worker exhaustion), look at upstream or database metrics, compare with deploy annotations, then use traces or logs for the slow requests."
+        },
+        {
+          "q": "Prometheus uses too much memory. What do you check?",
+          "a": "Series count by metric name and label (the TSDB status page or a topk(count by metric name) query), find the metric with exploding cardinality, drop or relabel the offending label, shorten retention or scrape interval, and consider sharding or remote storage."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Flashcards",
+      "items": [
+        {
+          "front": "Prometheus data model",
+          "back": "A time series is a metric name plus a set of label values, with timestamped float samples."
+        },
+        {
+          "front": "Counter versus gauge",
+          "back": "Counter only increases (use rate). Gauge goes up and down (read directly)."
+        },
+        {
+          "front": "p95 from a histogram",
+          "back": "histogram_quantile(0.95, sum by (le) (rate(x_bucket[5m])))"
+        },
+        {
+          "front": "What is high cardinality?",
+          "back": "Labels with many or unbounded values (user id, raw URL). Each combination is a series, so memory and cost explode."
+        },
+        {
+          "front": "RED versus USE",
+          "back": "RED for services: rate, errors, duration. USE for resources: utilization, saturation, errors."
+        },
+        {
+          "front": "What does Grafana store?",
+          "back": "Dashboards as saved queries. The metric data lives in the data source, such as Prometheus."
+        }
+      ]
+    }
+  ]
+}

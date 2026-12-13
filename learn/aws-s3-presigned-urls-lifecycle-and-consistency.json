@@ -1,0 +1,164 @@
+{
+  "title": "AWS S3: storage classes, presigned URLs and lifecycle",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 210,
+  "summary": "How S3 stores objects, what consistency it guarantees, how to cut cost with storage classes and lifecycle rules, and how presigned URLs let browsers upload large files safely.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about this",
+      "body": "S3 appears in almost every cloud architecture, so questions start simple (what is a bucket) and quickly turn practical: how does a browser upload a 5 GB file without passing through your server, who can read this object, why is the bill high, what happens when two writers update one key.\n\nHold one mental model: S3 is a **flat key-value store for immutable objects** with very high durability and per-request pricing. It is not a file system, has no append, no rename, and no multi-object transaction."
+    },
+    {
+      "type": "diagram",
+      "heading": "Browser upload with a presigned URL",
+      "caption": "The file bytes go straight to S3. Your server only signs a short-lived permission and later hears about the result.",
+      "alt": "Presigned upload flow with event notification",
+      "nodes": [
+        { "id": "br", "kind": "client", "label": "Browser", "x": 70, "y": 150 },
+        { "id": "api", "kind": "service", "label": "Your API", "sub": "has IAM role", "x": 250, "y": 60 },
+        { "id": "s3", "kind": "blob", "label": "S3 bucket", "sub": "private", "x": 430, "y": 150 },
+        { "id": "q", "kind": "queue", "label": "SQS queue", "x": 610, "y": 60 },
+        { "id": "wk", "kind": "worker", "label": "Worker", "sub": "scan, resize", "x": 790, "y": 60 },
+        { "id": "db", "kind": "db", "label": "Metadata DB", "x": 790, "y": 150 }
+      ],
+      "edges": [
+        { "id": "e1", "from": "br", "to": "api", "label": "ask to upload" },
+        { "id": "e2", "from": "api", "to": "br", "label": "presigned URL" },
+        { "id": "e3", "from": "br", "to": "s3", "label": "PUT file" },
+        { "id": "e4", "from": "s3", "to": "q", "label": "ObjectCreated" },
+        { "id": "e5", "from": "q", "to": "wk" },
+        { "id": "e6", "from": "wk", "to": "db", "label": "mark ready" }
+      ],
+      "steps": [
+        { "title": "The client asks permission", "text": "The browser tells your API the file name, type and size. The API checks that this user may upload and picks an object key it controls, such as `uploads/<user>/<uuid>`.", "nodes": ["br", "api"], "edges": ["e1"], "flow": ["e1"] },
+        { "title": "The server signs a URL", "text": "Using its own credentials, the API computes a signature locally (no call to S3) for one operation on one key with an expiry. The URL carries the signature in its query string.", "nodes": [], "edges": ["e2"], "flow": ["e2"], "focus": ["api"] },
+        { "title": "The browser uploads directly", "text": "The browser sends the file with HTTP PUT to the presigned URL. S3 checks the signature and expiry and stores the object. The bucket stays private and your servers carry none of the bytes.", "nodes": ["s3"], "edges": ["e3"], "flow": ["e3"], "focus": ["s3"] },
+        { "title": "S3 announces the new object", "text": "An event notification for `ObjectCreated` goes to an SQS queue. Delivery is at least once and not ordered, so consumers must be idempotent.", "nodes": ["q"], "edges": ["e4"], "flow": ["e4"] },
+        { "title": "Process asynchronously", "text": "A worker reads the event, scans or resizes the object, and records the result in the database so the upload becomes visible to users.", "nodes": ["wk", "db"], "edges": ["e5", "e6"], "flow": ["e5", "e6"] }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Keys, prefixes and consistency",
+      "body": "A bucket holds objects addressed by a **key** such as `logs/2025/01/app.gz`. The slashes are only characters. A **prefix** is just a key beginning, and the console shows folders by grouping on `/`. Because there are no real directories, renaming a prefix means copying every object and deleting the originals.\n\nS3 provides **strong read-after-write consistency** for new objects, overwrites, deletes and list operations: once a write succeeds, any later read or list sees it. There is no stale read of an overwritten key. What it does not give you is coordination: two concurrent writers to one key end with last writer wins, and nothing is atomic across several keys. If you need create-only or compare-and-set behaviour, use **conditional writes** (for example `If-None-Match`) or keep the coordination in a database.\n\nRequest rates scale per prefix: the documented baseline is 3,500 write-type and 5,500 read-type requests per second per prefix, with no limit on the number of prefixes. A burst of `503 SlowDown` means retry with exponential backoff and jitter, and spread hot load across prefixes."
+    },
+    {
+      "type": "table",
+      "heading": "Storage classes",
+      "columns": ["Class", "Good for", "Watch out for"],
+      "rows": [
+        ["**Standard**", "Frequently read data, low latency", "Highest storage price"],
+        ["**Intelligent-Tiering**", "Unknown or changing access pattern; moves objects between tiers automatically", "Small per-object monitoring fee; tiny objects are not tiered"],
+        ["**Standard-IA**", "Infrequent access, still needs fast reads", "30-day minimum charge, 128 KB minimum billable size, retrieval fee"],
+        ["**One Zone-IA**", "Re-creatable infrequent data", "Stored in one Availability Zone only, lost if the zone is lost"],
+        ["**Glacier Instant Retrieval**", "Archive read rarely but needing millisecond access", "90-day minimum, retrieval fee"],
+        ["**Glacier Flexible Retrieval**", "Archive with retrieval in minutes to hours", "90-day minimum, must restore before reading"],
+        ["**Glacier Deep Archive**", "Compliance data kept for years, cheapest", "180-day minimum, restore takes hours"]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Lifecycle and versioning",
+      "body": "A **lifecycle rule** applies by prefix or tag and can **transition** objects to a cheaper class after N days, **expire** them, expire **noncurrent versions**, and **abort incomplete multipart uploads**. Transition to the IA classes through lifecycle requires the object to have been in Standard for at least 30 days, and small objects can cost more after transition because of minimum sizes and per-object fees.\n\n**Versioning** keeps every overwrite as a version. Deleting without a version id adds a **delete marker**, so the data is still there and restorable; deleting a specific version id removes it for good. Once enabled it can only be suspended, never fully disabled. Versions cost storage, so pair versioning with a rule that expires old noncurrent versions. MFA delete and Object Lock add protection against accidental or malicious deletion."
+    },
+    {
+      "type": "code",
+      "heading": "A lifecycle configuration",
+      "caption": "Move logs to infrequent access after 30 days, archive after 90, delete after a year, and clean up failed uploads.",
+      "code": "{\n  \"Rules\": [{\n    \"ID\": \"logs-tiering\",\n    \"Status\": \"Enabled\",\n    \"Filter\": {\"Prefix\": \"logs/\"},\n    \"Transitions\": [\n      {\"Days\": 30, \"StorageClass\": \"STANDARD_IA\"},\n      {\"Days\": 90, \"StorageClass\": \"GLACIER\"}\n    ],\n    \"Expiration\": {\"Days\": 365},\n    \"NoncurrentVersionExpiration\": {\"NoncurrentDays\": 30},\n    \"AbortIncompleteMultipartUpload\": {\"DaysAfterInitiation\": 7}\n  }]\n}"
+    },
+    {
+      "type": "text",
+      "heading": "Multipart upload and presigned URLs",
+      "body": "A single PUT can carry up to 5 GB; larger objects (up to 5 TB) need **multipart upload**, and it is recommended from about 100 MB. You initiate an upload, send parts of 5 MiB to 5 GiB (the last may be smaller, at most 10,000 parts), then call complete with the part numbers and ETags. Parts upload in parallel and a failed part is retried alone, which gives resumability. Unfinished uploads keep costing storage until you abort them, so add the lifecycle rule above.\n\nA **presigned URL** embeds a signature made with the signer's credentials, so S3 treats the request as the signer, limited to that one operation, key and expiry. Key facts: access is evaluated with the signer's permissions at use time, so a role without rights cannot mint useful URLs; URLs signed with temporary role credentials stop working when those credentials expire even if the URL's own expiry is later; a long-lived IAM user can sign for up to 7 days; a presigned **PUT** cannot cap the file size, so use a **presigned POST** with a `content-length-range` condition when size limits matter. For huge files from browsers, your API signs a URL per part and calls complete after the browser reports the ETags. The bucket needs a **CORS** rule allowing the PUT method and exposing the `ETag` header."
+    },
+    {
+      "type": "code",
+      "heading": "Presigned upload and download in Python",
+      "code": "import boto3\ns3 = boto3.client('s3')\n\n# upload: browser sends PUT with the same Content-Type\nput_url = s3.generate_presigned_url(\n    'put_object',\n    Params={'Bucket': 'my-bucket', 'Key': 'uploads/u1/abc123',\n            'ContentType': 'image/png'},\n    ExpiresIn=600,\n)\n\n# size-limited upload: presigned POST with conditions\npost = s3.generate_presigned_post(\n    'my-bucket', 'uploads/u1/abc123',\n    Conditions=[['content-length-range', 1, 10 * 1024 * 1024]],\n    ExpiresIn=600,\n)\n\n# download link that forces a file name\nget_url = s3.generate_presigned_url(\n    'get_object',\n    Params={'Bucket': 'my-bucket', 'Key': 'reports/q1.pdf',\n            'ResponseContentDisposition': 'attachment; filename=q1.pdf'},\n    ExpiresIn=300,\n)"
+    },
+    {
+      "type": "table",
+      "heading": "Who may access: IAM, bucket policy, public access block",
+      "columns": ["Mechanism", "Attached to", "Use it for"],
+      "rows": [
+        ["**IAM policy**", "A user or role (identity-based)", "What your own principals may do"],
+        ["**Bucket policy**", "The bucket (resource-based)", "Cross-account access, requiring TLS, restricting to a VPC endpoint or an organization, granting a service"],
+        ["**Block Public Access**", "Account or bucket setting", "A safety net that overrides policies and ACLs that would make data public"],
+        ["**ACLs**", "Bucket or object", "Legacy. New buckets disable them (bucket owner enforced); avoid them"]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Evaluation rules, encryption and events",
+      "body": "Within one account, access is allowed if either the IAM policy or the bucket policy allows it and nothing explicitly denies it. **Across accounts, both sides must allow.** An explicit deny always wins. Leave **Block Public Access** on and serve public content through CloudFront with origin access control rather than a public bucket.\n\n**Encryption at rest** is on for every new object with SSE-S3 by default. SSE-KMS adds key policies and an audit trail but charges per KMS request, which an S3 Bucket Key reduces. SSE-C means you supply the key on each request. Client-side encryption keeps keys entirely outside AWS. Enforce TLS with a bucket policy condition on `aws:SecureTransport`.\n\n**Event notifications** can target SQS, SNS, Lambda or EventBridge, with prefix and suffix filters. Delivery is at least once, so duplicates occur and order is not guaranteed. Never let a Lambda triggered by a bucket write back into the same prefix, or it triggers itself in a loop."
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Where should the upload bytes flow",
+      "decision": "Large user uploads: through your server, or straight to S3.",
+      "pick": "Presigned direct upload",
+      "options": [
+        { "name": "Through your server", "pros": "Full control: validate content while streaming, one place for logic.", "cons": "Server bandwidth, memory and timeouts scale with file size. Gateways often cap request size." },
+        { "name": "Presigned direct upload", "pros": "No server load, scales with S3, resumable with multipart.", "cons": "Validation happens after the upload. Needs CORS, key control and an event for post-processing." }
+      ],
+      "why": "Validate size and type at signing time where possible, upload to a quarantine prefix, scan, then move or mark the object as ready."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Classic mistakes",
+      "body": "Letting the client choose the object key, so one user can overwrite another's file. Long-lived presigned URLs shared in logs or emails. Forgetting the abort rule for incomplete multipart uploads. Turning on versioning without expiring old versions. Moving millions of tiny objects to IA or Glacier and paying more than before. Assuming eventual consistency, which older advice described and S3 no longer has."
+    },
+    {
+      "type": "calc",
+      "heading": "Multipart planning",
+      "inputs": [
+        { "id": "size_mb", "label": "File size", "value": 20000, "unit": "MB" },
+        { "id": "part_mb", "label": "Part size", "value": 100, "unit": "MB" },
+        { "id": "rps", "label": "Target requests per second", "value": 20000 }
+      ],
+      "outputs": [
+        { "label": "Parts needed", "formula": "size_mb / part_mb", "fmt": "num", "note": "Must stay at or below 10,000. Raise the part size if it does not." },
+        { "label": "Prefixes to spread over at 5,500 reads per second each", "formula": "rps / 5500", "fmt": "num", "note": "Round up. Rule of thumb for sizing, not a guarantee." }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "What drives the bill",
+      "body": "Storage per GB-month by class, **requests** (PUT, COPY and LIST cost more than GET), **data transfer out** to the internet or across regions (data in is free, and same-region transfer to EC2 is free), retrieval and early-delete fees on IA and Glacier classes, lifecycle transition requests, KMS requests, non-current versions and abandoned multipart parts. A common surprise is an EC2 instance in a private subnet reaching S3 through a NAT gateway and paying per GB; a **gateway VPC endpoint** for S3 avoids that cost."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        { "q": "Is S3 a file system? What are keys and prefixes?", "a": "No. It is a flat object store. A key is the full name, a prefix is just the leading part, and folders in the console are a display convention. Objects are immutable: you replace, not edit or append." },
+        { "q": "What consistency does S3 provide?", "a": "Strong read-after-write for puts, overwrites, deletes and lists. It does not give atomic multi-key operations or protection from concurrent writers, where the last write wins." },
+        { "q": "How do you let a browser upload a large file securely?", "a": "Your API authenticates the user, chooses the key, and returns a presigned URL (or per-part URLs for multipart). The browser uploads straight to S3, then your system reacts through an event. The bucket stays private." },
+        { "q": "How does a presigned URL work and what are its limits?", "a": "It carries a signature computed with the signer's credentials for one operation, key and expiry, with no call to S3 at signing time. Anyone holding it can use it until it expires, and it stops working if the signing credentials are revoked or expire. A PUT version cannot limit size." },
+        { "q": "How do you enforce a maximum upload size?", "a": "Use a presigned POST with a content-length-range condition, or validate after upload from the event and delete oversize objects. Also cap multipart part counts server-side." },
+        { "q": "Explain lifecycle rules and a sensible policy for log data.", "a": "Transition to Standard-IA after 30 days, to an archive class after 90, expire after the retention period, and abort incomplete multipart uploads. Prefer Intelligent-Tiering when access is unpredictable." },
+        { "q": "What happens when you delete an object in a versioned bucket?", "a": "S3 adds a delete marker and the object looks gone, but earlier versions remain and can be restored by removing the marker. To delete for good you delete specific version ids, or let lifecycle expire them." },
+        { "q": "Bucket policy or IAM policy: which one grants access?", "a": "Same account: either allowing is enough unless something denies. Cross-account: both the bucket policy and the caller's IAM policy must allow. An explicit deny wins. Block Public Access overrides anything that would expose data publicly." },
+        { "q": "Objects are in the bucket but a reader gets AccessDenied. How do you debug?", "a": "Check the caller's identity, the IAM policy, the bucket policy and any explicit deny, KMS key permissions for SSE-KMS objects, the VPC endpoint policy, whether the object belongs to another account, and an expired presigned URL or mismatched signed headers." },
+        { "q": "Your S3 bill doubled. Where do you look?", "a": "Use Cost Explorer and Storage Lens: requests from a chatty job, data transfer out or through a NAT gateway, growing noncurrent versions, abandoned multipart parts, retrieval fees from Glacier, KMS request charges, and small-object overhead." },
+        { "q": "Event notification fires twice for one upload, and sometimes out of order. Why and what do you do?", "a": "Delivery is at least once and unordered. Make the consumer idempotent, key work by object key plus version or sequencer, and re-read the object state instead of trusting event order." }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        { "front": "Largest single PUT and largest object?", "back": "5 GB single PUT, 5 TB object. Use multipart above that." },
+        { "front": "Multipart limits", "back": "Parts 5 MiB to 5 GiB, at most 10,000 parts." },
+        { "front": "Does S3 list or read return stale data after a write?", "back": "No. It is strongly consistent for new writes, overwrites, deletes and lists." },
+        { "front": "How to cap the size of a browser upload?", "back": "Presigned POST with a content-length-range condition." },
+        { "front": "Cross-account access needs what?", "back": "An allow in both the bucket policy and the caller's IAM policy." },
+        { "front": "Cheap fix for NAT charges to S3", "back": "A gateway VPC endpoint for S3." }
+      ]
+    }
+  ]
+}

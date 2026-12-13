@@ -1,0 +1,567 @@
+{
+  "title": "Sentence embeddings, bi-encoders, cross-encoders and chunking",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 370,
+  "summary": "How sentence embedding models are trained, bi-encoder versus cross-encoder versus late interaction, chunking strategies, evaluating retrieval and re-indexing at scale.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about it",
+      "body": "Retrieval quality in a RAG or search system is set mostly by two choices: which model turns text into vectors, and how the text is cut into chunks. Interviewers use these topics to test whether you know why a bi-encoder is fast and a cross-encoder is accurate, why cosine and dot product sometimes agree, and whether you have ever measured retrieval instead of trusting a demo.\n\nThe short version: a bi-encoder encodes query and document **separately**, so document vectors are precomputed and searched with an index. A cross-encoder reads query and document **together**, which is more accurate but must run once per pair, so it only reranks a short list."
+    },
+    {
+      "type": "diagram",
+      "heading": "How a sentence embedding model is trained",
+      "caption": "Sentence-BERT: one shared encoder applied to both sentences, then pooling and a loss on the two vectors.",
+      "alt": "Siamese training",
+      "nodes": [
+        {
+          "id": "a",
+          "kind": "client",
+          "label": "Sentence A",
+          "sub": "e.g. a question",
+          "x": 90,
+          "y": 70
+        },
+        {
+          "id": "b",
+          "kind": "client",
+          "label": "Sentence B",
+          "sub": "e.g. its answer",
+          "x": 90,
+          "y": 260
+        },
+        {
+          "id": "enc",
+          "kind": "ml",
+          "label": "Shared encoder",
+          "sub": "same weights",
+          "x": 280,
+          "y": 165
+        },
+        {
+          "id": "pool",
+          "kind": "service",
+          "label": "Pooling",
+          "sub": "mean of tokens",
+          "x": 470,
+          "y": 165
+        },
+        {
+          "id": "loss",
+          "kind": "ml",
+          "label": "Pair loss",
+          "sub": "pull or push",
+          "x": 660,
+          "y": 165
+        }
+      ],
+      "edges": [
+        {
+          "id": "a1",
+          "from": "a",
+          "to": "enc"
+        },
+        {
+          "id": "a2",
+          "from": "b",
+          "to": "enc"
+        },
+        {
+          "id": "a3",
+          "from": "enc",
+          "to": "pool"
+        },
+        {
+          "id": "a4",
+          "from": "pool",
+          "to": "loss"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Two inputs, one network",
+          "text": "A siamese setup runs both sentences through the same transformer with shared weights, so both land in the same vector space.",
+          "nodes": [
+            "a",
+            "b",
+            "enc"
+          ],
+          "edges": [
+            "a1",
+            "a2"
+          ],
+          "flow": [
+            "a1",
+            "a2"
+          ]
+        },
+        {
+          "title": "Token vectors become one vector",
+          "text": "The encoder outputs one vector per token. Mean pooling averages them (ignoring padding) into a fixed-size sentence vector. Some models use the first token or max pooling instead.",
+          "nodes": [
+            "pool"
+          ],
+          "edges": [
+            "a3"
+          ],
+          "flow": [
+            "a3"
+          ]
+        },
+        {
+          "title": "The loss shapes the space",
+          "text": "Matching pairs must score high and other pairs low. The two main forms are a contrastive loss with in-batch negatives and a triplet loss with a margin between positive and negative.",
+          "nodes": [
+            "loss"
+          ],
+          "edges": [
+            "a4"
+          ],
+          "flow": [
+            "a4"
+          ]
+        },
+        {
+          "title": "Why this works",
+          "text": "Plain BERT token vectors are poor sentence vectors. Training with this objective makes cosine similarity between whole sentences meaningful.",
+          "nodes": [],
+          "edges": [],
+          "focus": [
+            "enc",
+            "pool"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Retrieve with a bi-encoder, rerank with a cross-encoder",
+      "caption": "Two stages: cheap and broad, then expensive and precise.",
+      "alt": "Two-stage retrieval",
+      "nodes": [
+        {
+          "id": "docs",
+          "kind": "blob",
+          "label": "Chunks",
+          "sub": "encoded offline",
+          "x": 280,
+          "y": 60
+        },
+        {
+          "id": "q",
+          "kind": "client",
+          "label": "Query",
+          "x": 90,
+          "y": 165
+        },
+        {
+          "id": "bi",
+          "kind": "ml",
+          "label": "Bi-encoder",
+          "sub": "vectors",
+          "x": 280,
+          "y": 165
+        },
+        {
+          "id": "ix",
+          "kind": "db",
+          "label": "Vector index",
+          "sub": "top 50 to 200",
+          "x": 470,
+          "y": 165
+        },
+        {
+          "id": "ce",
+          "kind": "ml",
+          "label": "Cross-encoder",
+          "sub": "scores each pair",
+          "x": 660,
+          "y": 260
+        },
+        {
+          "id": "out",
+          "kind": "service",
+          "label": "Final top k",
+          "sub": "to the LLM",
+          "x": 660,
+          "y": 70
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "docs",
+          "to": "bi",
+          "label": "encode once"
+        },
+        {
+          "id": "e2",
+          "from": "q",
+          "to": "bi"
+        },
+        {
+          "id": "e3",
+          "from": "bi",
+          "to": "ix",
+          "label": "search"
+        },
+        {
+          "id": "e4",
+          "from": "ix",
+          "to": "ce",
+          "label": "candidates"
+        },
+        {
+          "id": "e5",
+          "from": "ce",
+          "to": "out"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Documents are encoded ahead of time",
+          "text": "Each chunk goes through the bi-encoder once and the vector is stored. This is the expensive bulk step, done at index time.",
+          "nodes": [
+            "docs",
+            "bi"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "The query is encoded at request time",
+          "text": "One short forward pass per query, then a nearest-neighbour search over the stored vectors.",
+          "nodes": [
+            "q",
+            "ix"
+          ],
+          "edges": [
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e2",
+            "e3"
+          ]
+        },
+        {
+          "title": "A cross-encoder rescores the shortlist",
+          "text": "It reads query and chunk as one input and outputs a relevance score. That needs one forward pass per pair, so it only sees the top 50 to 200.",
+          "nodes": [
+            "ce"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Return the best few",
+          "text": "Sorting by the cross-encoder score gives the final top k. This usually improves precision noticeably over vector search alone.",
+          "nodes": [
+            "out"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Bi-encoder, cross-encoder and late interaction",
+      "columns": [
+        "Approach",
+        "How it scores",
+        "Speed",
+        "Accuracy",
+        "Use for"
+      ],
+      "rows": [
+        [
+          "**Bi-encoder**",
+          "Cosine or dot product of two independent vectors",
+          "Fast. Document vectors precomputed and indexed.",
+          "Good",
+          "First-stage retrieval over millions of chunks."
+        ],
+        [
+          "**Cross-encoder**",
+          "One transformer reads the pair and outputs a score",
+          "Slow. One pass per query and chunk pair.",
+          "Highest of the three",
+          "Reranking a shortlist."
+        ],
+        [
+          "**Late interaction** (ColBERT style)",
+          "One vector per token, score by summing each query token's best match (MaxSim)",
+          "Between the two, but index is much larger",
+          "Close to cross-encoder",
+          "Quality-critical search where storage is acceptable."
+        ]
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Cosine, dot product and Euclidean distance",
+      "columns": [
+        "Metric",
+        "Measures",
+        "When it equals the others"
+      ],
+      "rows": [
+        [
+          "**Cosine similarity**",
+          "Angle between vectors, ignores length",
+          "Equals dot product when vectors are unit length."
+        ],
+        [
+          "**Dot product**",
+          "Angle and length together",
+          "Same ranking as cosine on normalised vectors. Faster, and some models are trained for it."
+        ],
+        [
+          "**Euclidean distance**",
+          "Straight-line distance",
+          "On unit vectors it is a monotonic function of cosine, so the ranking matches."
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "decision": "Choosing an embedding model",
+      "pick": "Start with a strong general model, measure, then fine-tune only if it falls short",
+      "why": "Evaluate two or three candidates on your own labelled queries before committing. A general leaderboard score does not tell you how a model handles your domain terms.",
+      "options": [
+        {
+          "name": "Hosted embedding API",
+          "pros": "No hardware, strong quality, quick start.",
+          "cons": "Per-token cost, data leaves your environment, you cannot pin or change the model's behaviour."
+        },
+        {
+          "name": "Open model run yourself",
+          "pros": "Privacy, fixed cost, can be fine-tuned, version pinned.",
+          "cons": "You operate serving, batching and upgrades."
+        },
+        {
+          "name": "Fine-tuned open model",
+          "pros": "Best on domain vocabulary and your query style.",
+          "cons": "Needs labelled pairs, an evaluation set and a re-index whenever you retrain."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Encoding and reranking in code",
+      "caption": "sentence-transformers library. The in-batch loss is shown in plain PyTorch so you can explain it.",
+      "code": "from sentence_transformers import SentenceTransformer, CrossEncoder\nimport torch, torch.nn.functional as F\n\nbi = SentenceTransformer(\"all-MiniLM-L6-v2\")\nvecs = bi.encode(chunks, batch_size=64, normalize_embeddings=True)\nq = bi.encode([\"how do I reset my password?\"], normalize_embeddings=True)\nscores = vecs @ q.T          # cosine, because both are unit length\n\nce = CrossEncoder(\"cross-encoder/ms-marco-MiniLM-L-6-v2\")\nrerank = ce.predict([(\"how do I reset my password?\", c) for c in top_chunks])\n\n# In-batch negatives: row i of A matches row i of B, all other rows are negatives.\ndef mnr_loss(a, b, scale=20.0):\n    a, b = F.normalize(a, dim=-1), F.normalize(b, dim=-1)\n    logits = scale * a @ b.T                     # (batch, batch)\n    labels = torch.arange(len(a))\n    return F.cross_entropy(logits, labels)"
+    },
+    {
+      "type": "table",
+      "heading": "Chunking strategies",
+      "columns": [
+        "Strategy",
+        "How",
+        "Good for",
+        "Risk"
+      ],
+      "rows": [
+        [
+          "**Fixed size with overlap**",
+          "Cut every N tokens, repeat 10 to 20 percent at borders",
+          "Uniform prose, a simple baseline",
+          "Cuts sentences and ideas in half."
+        ],
+        [
+          "**Sentence or paragraph**",
+          "Split on natural boundaries, then group to a size limit",
+          "Articles, documentation",
+          "Very uneven chunk lengths."
+        ],
+        [
+          "**Structure aware**",
+          "Split on headings, sections, code blocks, table rows",
+          "Markdown, HTML, manuals, source code",
+          "Needs a parser per format."
+        ],
+        [
+          "**Semantic**",
+          "Start a new chunk when adjacent sentence similarity drops",
+          "Mixed-topic text",
+          "Extra embedding cost, unstable boundaries."
+        ],
+        [
+          "**Parent and child**",
+          "Search small chunks, return the larger parent section",
+          "Precise match with enough context for the LLM",
+          "More storage and bookkeeping."
+        ]
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "Chunk count, storage and encoding time",
+      "inputs": [
+        {
+          "id": "tok",
+          "label": "Total tokens in corpus",
+          "value": 50000000
+        },
+        {
+          "id": "size",
+          "label": "Chunk size (tokens)",
+          "value": 256
+        },
+        {
+          "id": "ov",
+          "label": "Overlap (tokens)",
+          "value": 32
+        },
+        {
+          "id": "dim",
+          "label": "Embedding dimensions",
+          "value": 768
+        },
+        {
+          "id": "rate",
+          "label": "Measured encode speed (chunks per second)",
+          "value": 300
+        }
+      ],
+      "outputs": [
+        {
+          "id": "chunks",
+          "label": "Chunks",
+          "formula": "tok / (size - ov)",
+          "fmt": "num",
+          "note": "Overlap increases the chunk count by size divided by size minus overlap."
+        },
+        {
+          "id": "store",
+          "label": "Vector storage (float32)",
+          "formula": "chunks * dim * 4",
+          "fmt": "bytes",
+          "note": "Before index overhead and metadata."
+        },
+        {
+          "id": "hrs",
+          "label": "Encoding time in hours",
+          "formula": "chunks / rate / 3600",
+          "fmt": "num",
+          "unit": "h",
+          "note": "Use a speed you measured on your own hardware and model. It varies widely with chunk length."
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "heading": "Practical details that get probed",
+      "items": [
+        "**Max sequence length:** many sentence models accept 256 to 512 tokens and silently truncate the rest. A longer chunk is partly invisible to the model.",
+        "**Prefixes:** some models expect a different prefix for queries and passages. Skipping it lowers quality without any error.",
+        "**Metadata:** store source, title, section path, date and tenant with each chunk. Use them for filters and for citations, and prepend the title or section to the chunk text when it helps retrieval.",
+        "**Evaluation:** build 100 or more real queries with known relevant chunks, report recall at k, MRR and nDCG, and compare chunking and model changes against the same set. Also read failures by hand.",
+        "**Re-indexing:** a new model or a new chunking scheme means re-embedding everything. Version the index, build the new one alongside, compare, then switch. Store a content hash so unchanged chunks are not re-encoded for the same model.",
+        "**Bulk encoding of 100K+ chunks:** sort by length to cut padding, use a batch size that fits memory, write results in checkpoints with stable ids so a failed job resumes, and deduplicate before encoding."
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Changing the chunk size or the embedding model and judging the result by trying a few questions. Retrieval changes are easy to see in one example and wrong across the set. Keep a fixed evaluation set with labelled relevant chunks, and compare recall and MRR before and after. Also never mix vectors from two models in one index."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What is a bi-encoder?",
+          "a": "A model that encodes query and document independently into vectors and compares them with cosine or dot product. Document vectors can be computed once and indexed, which makes search over millions of items fast."
+        },
+        {
+          "q": "Why not use a cross-encoder for all retrieval?",
+          "a": "It must read each query and document pair together, so scoring a corpus of 10 million chunks means 10 million transformer passes per query. It is used on a shortlist from a bi-encoder."
+        },
+        {
+          "q": "How is Sentence-BERT built?",
+          "a": "A pretrained transformer is applied with shared weights to both sentences, token outputs are pooled, usually by mean, into one vector each, and a loss on the pair is trained. Early versions used classification on natural language inference pairs, later ones use contrastive loss with in-batch negatives."
+        },
+        {
+          "q": "What are in-batch negatives?",
+          "a": "In a batch of matching pairs, every other pair's document acts as a negative for a given query. It gives many negatives for free and trains with a cross-entropy over the batch similarity matrix. Larger batches usually help."
+        },
+        {
+          "q": "Cosine or dot product?",
+          "a": "On unit-length vectors they give the same ranking, so normalise and use dot product for speed. If lengths carry information the model was trained to use, use dot product as trained. Follow the model's documentation."
+        },
+        {
+          "q": "How do you pick a chunk size?",
+          "a": "Start with a few hundred tokens and 10 to 20 percent overlap as a rule of thumb, then test several sizes on your evaluation set. Small chunks match precisely but lose context, large ones dilute the meaning and waste prompt tokens."
+        },
+        {
+          "q": "When would you fine-tune an embedding model?",
+          "a": "When off-the-shelf models miss domain vocabulary and you have query and relevant-passage pairs, from logs or labelling. Hard negatives, passages that look relevant but are not, give most of the gain. Evaluate on held-out queries, and plan a full re-index."
+        },
+        {
+          "q": "How do you evaluate retrieval?",
+          "a": "With labelled queries: recall at k tells whether the right chunk is in the top k, MRR rewards ranking it early, and nDCG handles graded relevance. Measure retrieval separately from the end-to-end answer quality so you know which stage failed."
+        },
+        {
+          "q": "Retrieval returns the right document but the wrong chunk. Fixes?",
+          "a": "Try structure-aware or smaller chunks, add the title and section path to each chunk, use parent and child retrieval, add hybrid keyword search for exact terms, or add a cross-encoder reranker."
+        },
+        {
+          "q": "You must embed 5 million chunks. How do you plan it?",
+          "a": "Measure encode speed on a sample to estimate time, deduplicate, sort by length, batch, and shard the work across workers writing checkpoints with stable ids. Upsert into the index in batches, validate counts and a recall sample, and keep the job idempotent so it can resume."
+        },
+        {
+          "q": "What is late interaction and why use it?",
+          "a": "Each token keeps its own vector and the score sums the best match for each query token. It captures finer matches than one pooled vector and costs more storage. It sits between a bi-encoder and a cross-encoder."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Bi-encoder versus cross-encoder?",
+          "back": "Bi-encoder: independent vectors, precomputed, fast. Cross-encoder: reads the pair jointly, accurate, used to rerank a shortlist."
+        },
+        {
+          "front": "How is a sentence vector made from a transformer?",
+          "back": "Pool the token outputs, usually the mean, ignoring padding."
+        },
+        {
+          "front": "When are cosine and dot product the same?",
+          "back": "When vectors are normalised to unit length."
+        },
+        {
+          "front": "In-batch negatives?",
+          "back": "Other items in the batch serve as negatives for each pair, trained with cross-entropy over similarities."
+        },
+        {
+          "front": "Sensible chunk starting point?",
+          "back": "A few hundred tokens with 10 to 20 percent overlap, then tune on a labelled evaluation set."
+        },
+        {
+          "front": "What forces a full re-index?",
+          "back": "Changing the embedding model, its prefix or normalisation, or the chunking scheme."
+        }
+      ]
+    }
+  ]
+}

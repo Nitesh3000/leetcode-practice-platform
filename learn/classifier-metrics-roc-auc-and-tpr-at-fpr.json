@@ -1,0 +1,464 @@
+{
+  "title": "ROC, AUC and TPR at a fixed FPR",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 100,
+  "summary": "How a score becomes a decision, how the ROC curve is built by sweeping the threshold, what AUC does and does not say, and why detection systems quote TPR at a fixed low FPR.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about it",
+      "body": "ROC and AUC are in almost every ML interview, so they are an easy place to probe depth. A shallow answer is \"AUC is the area under the curve, higher is better\". A strong answer explains what the curve is made from, what AUC means as a probability, why it can look excellent while a system is unusable (rare positives), and how you pick a threshold in production.\n\nThe core point: a classifier outputs a **score**. The decision rule (threshold) is a separate choice, and ROC shows performance across all thresholds at once."
+    },
+    {
+      "type": "diagram",
+      "heading": "A threshold sweeping two score distributions",
+      "caption": "Press Play and watch the threshold move down: each step reveals how true positives and false positives are counted.",
+      "alt": "Threshold sweep over positive and negative score distributions",
+      "nodes": [
+        {
+          "id": "pos",
+          "kind": "ml",
+          "label": "Positive scores",
+          "sub": "high on average",
+          "x": 70,
+          "y": 70
+        },
+        {
+          "id": "neg",
+          "kind": "ml",
+          "label": "Negative scores",
+          "sub": "low on average",
+          "x": 70,
+          "y": 230
+        },
+        {
+          "id": "thr",
+          "kind": "service",
+          "label": "Threshold t",
+          "sub": "score >= t is yes",
+          "x": 275,
+          "y": 150
+        },
+        {
+          "id": "cm",
+          "kind": "db",
+          "label": "Confusion",
+          "sub": "TP FP FN TN",
+          "x": 480,
+          "y": 150
+        },
+        {
+          "id": "tpr",
+          "kind": "worker",
+          "label": "TPR",
+          "sub": "TP / positives",
+          "x": 685,
+          "y": 70
+        },
+        {
+          "id": "fpr",
+          "kind": "worker",
+          "label": "FPR",
+          "sub": "FP / negatives",
+          "x": 685,
+          "y": 230
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "pos",
+          "to": "thr"
+        },
+        {
+          "id": "e2",
+          "from": "neg",
+          "to": "thr"
+        },
+        {
+          "id": "e3",
+          "from": "thr",
+          "to": "cm",
+          "label": "split"
+        },
+        {
+          "id": "e4",
+          "from": "cm",
+          "to": "tpr"
+        },
+        {
+          "id": "e5",
+          "from": "cm",
+          "to": "fpr"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Two overlapping groups",
+          "text": "True positives tend to get higher scores than true negatives, but the two distributions overlap. If they did not overlap, one threshold would separate them perfectly.",
+          "nodes": [
+            "pos",
+            "neg"
+          ],
+          "edges": [],
+          "focus": [
+            "pos",
+            "neg"
+          ]
+        },
+        {
+          "title": "Place a threshold",
+          "text": "Everything with score at or above t is called positive. Start with t very high: almost nothing is flagged, so both TPR and FPR are near 0. This is the bottom-left corner of the ROC curve.",
+          "nodes": [
+            "pos",
+            "neg",
+            "thr"
+          ],
+          "edges": [
+            "e1",
+            "e2"
+          ],
+          "flow": [
+            "e1",
+            "e2"
+          ],
+          "focus": [
+            "thr"
+          ]
+        },
+        {
+          "title": "Count the four outcomes",
+          "text": "Positives above t are true positives, negatives above t are false positives. The rest are false negatives and true negatives.",
+          "nodes": [
+            "pos",
+            "neg",
+            "thr",
+            "cm"
+          ],
+          "edges": [
+            "e1",
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "cm"
+          ]
+        },
+        {
+          "title": "Two rates, one point",
+          "text": "TPR is the share of positives caught. FPR is the share of negatives wrongly flagged. Together they are one point on the ROC plot.",
+          "nodes": [
+            "pos",
+            "neg",
+            "thr",
+            "cm",
+            "tpr",
+            "fpr"
+          ],
+          "edges": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ],
+          "focus": [
+            "tpr",
+            "fpr"
+          ]
+        },
+        {
+          "title": "Lower the threshold",
+          "text": "As t falls, both rates rise, because both groups start to cross it. The curve is the path of that point from (0,0) to (1,1). The more the positives sit above the negatives, the faster TPR rises relative to FPR.",
+          "nodes": [
+            "pos",
+            "neg",
+            "thr",
+            "cm",
+            "tpr",
+            "fpr"
+          ],
+          "edges": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5"
+          ],
+          "focus": [
+            "thr"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Worked example: build the curve by hand",
+      "columns": [
+        "Threshold (score >= t)",
+        "TP",
+        "FP",
+        "TPR",
+        "FPR"
+      ],
+      "rows": [
+        [
+          "0.9",
+          "1",
+          "0",
+          "0.25",
+          "0.00"
+        ],
+        [
+          "0.8",
+          "2",
+          "0",
+          "0.50",
+          "0.00"
+        ],
+        [
+          "0.7",
+          "2",
+          "1",
+          "0.50",
+          "0.25"
+        ],
+        [
+          "0.6",
+          "3",
+          "1",
+          "0.75",
+          "0.25"
+        ],
+        [
+          "0.5",
+          "3",
+          "2",
+          "0.75",
+          "0.50"
+        ],
+        [
+          "0.4",
+          "4",
+          "2",
+          "1.00",
+          "0.50"
+        ],
+        [
+          "0.3",
+          "4",
+          "3",
+          "1.00",
+          "0.75"
+        ],
+        [
+          "0.2",
+          "4",
+          "4",
+          "1.00",
+          "1.00"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "What AUC means",
+      "body": "The data above are four positives with scores 0.9, 0.8, 0.6, 0.4 and four negatives with 0.7, 0.5, 0.3, 0.2. Walking the curve gives area 13/16, so **AUC = 0.8125**.\n\nThe same number can be read as a probability: **AUC is the chance that a randomly chosen positive gets a higher score than a randomly chosen negative** (ties count half). Check it by pairs: 0.9 beats 4 negatives, 0.8 beats 4, 0.6 beats 3, 0.4 beats 2, which is 13 of 16 pairs. This is the Mann-Whitney U statistic divided by the number of pairs.\n\nConsequences: AUC depends only on the **ranking** of scores, so it ignores calibration and any monotonic rescaling. 0.5 is chance, 1.0 is perfect, and below 0.5 means the scores are inverted. It is also **independent of class balance**, which is both its strength and its trap."
+    },
+    {
+      "type": "calc",
+      "heading": "Why a good AUC can still be a bad detector",
+      "inputs": [
+        {
+          "id": "n",
+          "label": "Items scanned",
+          "value": 1000000
+        },
+        {
+          "id": "prev",
+          "label": "Prevalence of positives",
+          "value": 0.001
+        },
+        {
+          "id": "tpr",
+          "label": "TPR at the chosen threshold",
+          "value": 0.9
+        },
+        {
+          "id": "fpr",
+          "label": "FPR at the chosen threshold",
+          "value": 0.01
+        }
+      ],
+      "outputs": [
+        {
+          "id": "pos",
+          "label": "Real positives",
+          "formula": "n * prev",
+          "fmt": "num"
+        },
+        {
+          "id": "neg",
+          "label": "Real negatives",
+          "formula": "n - pos",
+          "fmt": "num"
+        },
+        {
+          "id": "tp",
+          "label": "True positives caught",
+          "formula": "pos * tpr",
+          "fmt": "num"
+        },
+        {
+          "id": "fp",
+          "label": "False positives raised",
+          "formula": "neg * fpr",
+          "fmt": "num"
+        },
+        {
+          "label": "Precision",
+          "formula": "tp / (tp + fp)",
+          "fmt": "num",
+          "note": "About 0.08: only about 8 of every 100 alerts are real, even at a 1 percent FPR. Rare positives make precision collapse. This is why PR curves and TPR at a very low FPR are used."
+        }
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "ROC or precision-recall",
+      "decision": "Which curve to report",
+      "options": [
+        {
+          "name": "ROC curve and AUC",
+          "pros": "Insensitive to class balance, easy to compare models, probabilistic meaning",
+          "cons": "FPR is divided by a huge negative count, so with rare positives a tiny FPR still means many false alarms"
+        },
+        {
+          "name": "Precision-recall curve and average precision",
+          "pros": "Directly shows how many alerts are real, sensitive to imbalance",
+          "cons": "Depends on prevalence, so values are not comparable across datasets with different base rates"
+        },
+        {
+          "name": "TPR at fixed low FPR",
+          "pros": "Matches a real constraint such as 'at most 1 in 1,000 legitimate items flagged'",
+          "cons": "Needs many negatives to estimate a tail rate, and one number hides the rest of the curve"
+        }
+      ],
+      "pick": "TPR at fixed low FPR",
+      "why": "For detection, moderation and fraud the false alarm budget is the real constraint, so quote TPR at 1 percent, 0.1 percent, or lower FPR, together with PR if prevalence is known."
+    },
+    {
+      "type": "code",
+      "heading": "Compute it",
+      "caption": "ROC points, AUC, TPR at a target FPR, and a bootstrap confidence interval.",
+      "code": "import numpy as np\nfrom sklearn.metrics import roc_curve, roc_auc_score\n\nfpr, tpr, thr = roc_curve(y_true, scores)\nauc = roc_auc_score(y_true, scores)\n\ndef tpr_at_fpr(y, s, target=0.01):\n    f, t, _ = roc_curve(y, s)\n    return float(np.interp(target, f, t))   # linear interpolation on the curve\n\ndef bootstrap_ci(y, s, fn, n=1000, seed=0):\n    rng = np.random.default_rng(seed)\n    y, s = np.asarray(y), np.asarray(s)\n    vals = []\n    for _ in range(n):\n        i = rng.integers(0, len(y), len(y))      # resample items with replacement\n        if y[i].min() == y[i].max():\n            continue                              # need both classes\n        vals.append(fn(y[i], s[i]))\n    return np.percentile(vals, [2.5, 97.5])\n\nlo, hi = bootstrap_ci(y_true, scores, lambda y, s: tpr_at_fpr(y, s, 0.01))"
+    },
+    {
+      "type": "text",
+      "heading": "Choosing an operating point, calibration and uncertainty",
+      "body": "**Operating point.** Pick the threshold from costs: minimise expected cost = cost of a miss times FN plus cost of a false alarm times FP, or maximise TPR subject to an FPR cap. Choose it on a validation set and measure it on a separate test set, or the reported rate is optimistic. Because the threshold depends on prevalence and score distribution, re-check it when the data drift.\n\n**Calibration.** ROC ignores whether a score of 0.8 really means an 80 percent chance. If scores feed expected-cost decisions or are shown to users, calibrate them (Platt scaling, isotonic regression) and check a reliability curve or the Brier score. Calibration does not change AUC, since it is a monotonic transform.\n\n**Uncertainty.** A TPR at 0.1 percent FPR is estimated from the top 0.1 percent of the negatives. With 10,000 negatives that is 10 samples, so the estimate is very noisy. Use a bootstrap interval over items, and make sure the negative set is large enough for the FPR you quote. If items come in groups (same user, same source image), resample groups, not rows, or the interval is too narrow."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Quoting AUC for a heavily imbalanced detector and stopping there. AUC 0.98 can still mean most alerts are false. Always give the operating point, the false alarm rate it implies, precision at the real prevalence, and an interval. Another frequent error is tuning the threshold on the test set, or computing AUC from hard labels instead of scores."
+    },
+    {
+      "type": "qa",
+      "heading": "Interview questions",
+      "items": [
+        {
+          "q": "What are TPR and FPR?",
+          "a": "TPR (recall) is TP divided by all real positives. FPR is FP divided by all real negatives. The ROC curve plots TPR against FPR for every threshold."
+        },
+        {
+          "q": "How do you build a ROC curve?",
+          "a": "Sort items by score. Sweep the threshold from high to low and at each distinct score compute TPR and FPR. Connect the points from (0,0) to (1,1)."
+        },
+        {
+          "q": "What does AUC mean in plain terms?",
+          "a": "The probability that a random positive is scored higher than a random negative, with ties counting half. 0.5 is chance, 1.0 is perfect."
+        },
+        {
+          "q": "Does AUC depend on the threshold or on calibration?",
+          "a": "No. It depends only on the ordering of scores, so any monotonic transform leaves it unchanged. Calibration quality is a separate question."
+        },
+        {
+          "q": "Why does a detection system quote TPR at 1 percent FPR instead of AUC?",
+          "a": "Because the false alarm budget is the real constraint. AUC averages over thresholds nobody will use, including high-FPR ones, while TPR at a low FPR measures the part of the curve that matters."
+        },
+        {
+          "q": "ROC or PR when classes are imbalanced?",
+          "a": "PR is more informative about how many alerts are real, because precision depends on prevalence. ROC can look excellent because FPR is divided by a huge number of negatives. Report both, plus the operating point."
+        },
+        {
+          "q": "How would you choose a threshold?",
+          "a": "Use the costs of misses and false alarms or a required FPR or precision. Fit on a validation set, evaluate on a held-out test set, then monitor drift and re-check as prevalence changes."
+        },
+        {
+          "q": "How do you put a confidence interval on TPR at 0.1 percent FPR?",
+          "a": "Bootstrap the evaluation set, recompute the metric each time, and take percentiles. Ensure there are enough negatives, since the tail contains few. Resample groups when items are correlated."
+        },
+        {
+          "q": "AUC is 0.5 on a model that should work. What do you check?",
+          "a": "Labels and scores misaligned, a bug that feeds constant or shuffled scores, leakage removed at test time, or inverted scores. An AUC well below 0.5 suggests inversion, since flipping the sign gives 1 minus AUC."
+        },
+        {
+          "q": "Two models have the same AUC. Which is better?",
+          "a": "Compare the part of the curve that matches the use case, such as TPR at the required FPR, and look at calibration and cost. The curves can cross, so equal AUC does not mean equal usefulness."
+        },
+        {
+          "q": "Can you compute ROC for a multi-class problem?",
+          "a": "Yes, one-vs-rest per class, then macro-average (each class equal) or micro-average (pooled), or one-vs-one. State which, because classes with few examples have noisy curves."
+        },
+        {
+          "q": "Is AUC affected by a duplicate-heavy test set?",
+          "a": "Yes. Near-duplicates between train and test inflate it, and duplicates inside test shrink the effective sample size so intervals are too narrow. Deduplicate and split by group."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Flashcards",
+      "items": [
+        {
+          "front": "TPR and FPR",
+          "back": "TPR = TP / (TP + FN). FPR = FP / (FP + TN)."
+        },
+        {
+          "front": "AUC as a probability",
+          "back": "Chance a random positive scores above a random negative, ties count half."
+        },
+        {
+          "front": "Why TPR at fixed low FPR?",
+          "back": "Matches the false alarm budget, and ignores irrelevant high-FPR thresholds."
+        },
+        {
+          "front": "Why can high AUC mislead?",
+          "back": "With rare positives, a small FPR still gives many false alerts, so precision is low."
+        },
+        {
+          "front": "Does calibration change AUC?",
+          "back": "No. Monotonic transforms keep the ranking, so AUC stays the same."
+        }
+      ]
+    }
+  ]
+}

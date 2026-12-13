@@ -1,0 +1,559 @@
+{
+  "title": "PyTorch: tensors, autograd and the training loop",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 260,
+  "summary": "Tensors, shapes and broadcasting, views and copies, the autograd graph, the canonical training loop, train and eval modes, DataLoader, saving, and debugging NaNs and shape errors on CPU.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about it",
+      "body": "PyTorch questions test whether you understand what a training step really does, not whether you can paste a tutorial. Interviewers ask why gradients must be zeroed, what `backward()` computes and stores, what `model.eval()` changes, why a reshape sometimes copies, and how you would find the source of a NaN loss or a shape error.\n\nThe core model is small. A **tensor** is an n-dimensional array. Operations on tensors that require gradients are recorded in a graph. `loss.backward()` walks that graph in reverse and **adds** each parameter's gradient into its `.grad`. An **optimizer** then uses `.grad` to update the parameters. Everything else is detail around those four facts. All code below runs on a CPU."
+    },
+    {
+      "type": "code",
+      "heading": "Tensors, shapes, broadcasting and views",
+      "caption": "Run this and predict each line before reading the comment.",
+      "code": "import torch\n\na = torch.arange(6)            # shape (6,), dtype int64\nb = a.reshape(2, 3)            # view of the same memory when possible\nb[0, 0] = 99\nprint(a[0])                    # 99: reshape returned a view, so a changed\n\nc = b.t()                      # transpose: a view with swapped strides, not contiguous\nd = c.reshape(6)               # must copy, because memory order does not match\nd[0] = -1\nprint(b[0, 0])                 # still 99: d is a copy\n\ne = b.clone()                  # explicit independent copy\nx = torch.ones(4, 1) + torch.ones(3)   # (4,1) + (3,) broadcasts to (4,3)\n\nw = torch.ones(3, requires_grad=True)\nv = w.detach()                 # shares memory but is cut from the graph\nv += 1                         # also changes w's values, with no autograd record"
+    },
+    {
+      "type": "table",
+      "heading": "Views, copies and broadcasting rules",
+      "columns": [
+        "Operation",
+        "Result",
+        "Detail"
+      ],
+      "rows": [
+        [
+          "**view, reshape (contiguous)**",
+          "View, shares memory",
+          "Changing one changes the other. `view` fails if strides do not allow it, `reshape` falls back to a copy."
+        ],
+        [
+          "**transpose, permute, slicing**",
+          "View",
+          "Non-contiguous. Call `.contiguous()` before `view`."
+        ],
+        [
+          "**clone**",
+          "Copy",
+          "Independent memory, stays in the autograd graph."
+        ],
+        [
+          "**detach**",
+          "View without gradient history",
+          "Shares memory with the original."
+        ],
+        [
+          "**Indexing with a list or mask**",
+          "Copy",
+          "Advanced indexing copies, basic slicing does not."
+        ],
+        [
+          "**Broadcasting**",
+          "Virtual expansion",
+          "Align shapes from the right. Each pair of dimensions must be equal or one of them 1. Missing leading dimensions count as 1."
+        ]
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Autograd: a graph recorded in the forward pass",
+      "caption": "Forward builds the graph, backward walks it in reverse applying the chain rule.",
+      "alt": "Autograd graph",
+      "nodes": [
+        {
+          "id": "w",
+          "kind": "db",
+          "label": "w (parameter)",
+          "sub": "requires_grad",
+          "x": 90,
+          "y": 70
+        },
+        {
+          "id": "x",
+          "kind": "client",
+          "label": "x and y",
+          "sub": "data, no grad",
+          "x": 90,
+          "y": 260
+        },
+        {
+          "id": "z",
+          "kind": "service",
+          "label": "z = w * x",
+          "sub": "saves inputs",
+          "x": 280,
+          "y": 165
+        },
+        {
+          "id": "l",
+          "kind": "service",
+          "label": "loss",
+          "sub": "(z - y) squared",
+          "x": 470,
+          "y": 165
+        },
+        {
+          "id": "g",
+          "kind": "blob",
+          "label": "w.grad",
+          "sub": "accumulated",
+          "x": 660,
+          "y": 165
+        }
+      ],
+      "edges": [
+        {
+          "id": "f1",
+          "from": "w",
+          "to": "z"
+        },
+        {
+          "id": "f2",
+          "from": "x",
+          "to": "z"
+        },
+        {
+          "id": "f3",
+          "from": "z",
+          "to": "l",
+          "label": "forward"
+        },
+        {
+          "id": "b1",
+          "from": "l",
+          "to": "g",
+          "label": "backward"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Leaves and data",
+          "text": "w is a leaf tensor with requires_grad=True. Data tensors do not need gradients.",
+          "nodes": [
+            "w",
+            "x"
+          ],
+          "edges": [],
+          "focus": [
+            "w"
+          ]
+        },
+        {
+          "title": "Operations are recorded",
+          "text": "Each operation on a tensor that needs gradients creates a node that remembers its inputs and how to differentiate. Here z = w * x.",
+          "nodes": [
+            "z"
+          ],
+          "edges": [
+            "f1",
+            "f2"
+          ],
+          "flow": [
+            "f1",
+            "f2"
+          ]
+        },
+        {
+          "title": "The loss ends the graph",
+          "text": "A scalar loss sits at the end. Calling backward needs a scalar, or a gradient argument for a non-scalar.",
+          "nodes": [
+            "l"
+          ],
+          "edges": [
+            "f3"
+          ],
+          "flow": [
+            "f3"
+          ]
+        },
+        {
+          "title": "backward applies the chain rule",
+          "text": "Gradients flow from the loss back through each node to the leaves. The result is added into `w.grad`, not assigned. That is why gradients must be zeroed each step.",
+          "nodes": [
+            "g"
+          ],
+          "edges": [
+            "b1"
+          ],
+          "flow": [
+            "b1"
+          ]
+        },
+        {
+          "title": "The graph is freed",
+          "text": "By default the saved intermediate tensors are released after backward, so a second backward on the same graph fails unless retain_graph=True.",
+          "nodes": [],
+          "edges": [],
+          "focus": [
+            "z",
+            "l"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "The canonical training loop",
+      "caption": "Six steps repeated for every batch.",
+      "alt": "Training loop",
+      "nodes": [
+        {
+          "id": "dl",
+          "kind": "client",
+          "label": "DataLoader",
+          "sub": "next batch",
+          "x": 90,
+          "y": 70
+        },
+        {
+          "id": "fw",
+          "kind": "ml",
+          "label": "Forward",
+          "sub": "model(x)",
+          "x": 280,
+          "y": 70
+        },
+        {
+          "id": "lo",
+          "kind": "service",
+          "label": "Loss",
+          "sub": "vs targets",
+          "x": 470,
+          "y": 70
+        },
+        {
+          "id": "bw",
+          "kind": "service",
+          "label": "backward()",
+          "sub": "fills .grad",
+          "x": 660,
+          "y": 70
+        },
+        {
+          "id": "op",
+          "kind": "service",
+          "label": "optimizer.step",
+          "sub": "update weights",
+          "x": 660,
+          "y": 260
+        },
+        {
+          "id": "zg",
+          "kind": "service",
+          "label": "zero_grad",
+          "sub": "clear .grad",
+          "x": 470,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "id": "t1",
+          "from": "dl",
+          "to": "fw"
+        },
+        {
+          "id": "t2",
+          "from": "fw",
+          "to": "lo"
+        },
+        {
+          "id": "t3",
+          "from": "lo",
+          "to": "bw"
+        },
+        {
+          "id": "t4",
+          "from": "bw",
+          "to": "op"
+        },
+        {
+          "id": "t5",
+          "from": "op",
+          "to": "zg"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Get a batch",
+          "text": "The DataLoader yields tensors for inputs and targets, already stacked into a batch.",
+          "nodes": [
+            "dl",
+            "fw"
+          ],
+          "edges": [
+            "t1"
+          ],
+          "flow": [
+            "t1"
+          ]
+        },
+        {
+          "title": "Forward pass",
+          "text": "The model computes predictions and autograd records the graph. Training mode is on, so dropout is active and batch norm uses batch statistics.",
+          "nodes": [],
+          "edges": [],
+          "focus": [
+            "fw"
+          ]
+        },
+        {
+          "title": "Compute the loss",
+          "text": "Compare predictions with targets. Use the loss that expects your output form, such as raw logits for CrossEntropyLoss.",
+          "nodes": [
+            "lo"
+          ],
+          "edges": [
+            "t2"
+          ],
+          "flow": [
+            "t2"
+          ]
+        },
+        {
+          "title": "Backward pass",
+          "text": "Gradients are computed and added to each parameter's .grad.",
+          "nodes": [
+            "bw"
+          ],
+          "edges": [
+            "t3"
+          ],
+          "flow": [
+            "t3"
+          ]
+        },
+        {
+          "title": "Optimizer step",
+          "text": "The optimizer reads .grad and updates the parameters in place.",
+          "nodes": [
+            "op"
+          ],
+          "edges": [
+            "t4"
+          ],
+          "flow": [
+            "t4"
+          ]
+        },
+        {
+          "title": "Clear the gradients",
+          "text": "Zero them before the next backward, otherwise they accumulate across batches. Many codebases call zero_grad at the start of the iteration instead.",
+          "nodes": [
+            "zg"
+          ],
+          "edges": [
+            "t5"
+          ],
+          "flow": [
+            "t5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "A complete CPU training loop",
+      "caption": "Synthetic linear regression. Every line is something an interviewer may ask about.",
+      "code": "import torch\nfrom torch import nn\nfrom torch.utils.data import TensorDataset, DataLoader\n\ntorch.manual_seed(0)\nX = torch.randn(1000, 3)\ny = X @ torch.tensor([2.0, -1.0, 0.5]) + 0.1 * torch.randn(1000)\nloader = DataLoader(TensorDataset(X, y), batch_size=32, shuffle=True)\n\nmodel = nn.Sequential(nn.Linear(3, 8), nn.ReLU(), nn.Linear(8, 1))\nopt = torch.optim.AdamW(model.parameters(), lr=1e-2, weight_decay=0.01)\nloss_fn = nn.MSELoss()\n\nfor epoch in range(5):\n    model.train()\n    for xb, yb in loader:\n        opt.zero_grad()\n        pred = model(xb).squeeze(-1)     # (32, 1) -> (32,)\n        loss = loss_fn(pred, yb)\n        loss.backward()\n        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)\n        opt.step()\n\n    model.eval()\n    with torch.no_grad():\n        val = loss_fn(model(X).squeeze(-1), y).item()\n    print(epoch, val)\n\ntorch.save(model.state_dict(), \"model.pt\")"
+    },
+    {
+      "type": "widget",
+      "name": "gradient-descent",
+      "heading": "Step size and momentum",
+      "caption": "Change the learning rate and momentum to see divergence, slow progress and overshoot. SGD steps along the negative gradient, momentum averages past gradients, Adam adds per-parameter step sizes from running gradient statistics (two extra tensors per parameter), and AdamW applies weight decay separately, the usual default for transformers."
+    },
+    {
+      "type": "table",
+      "heading": "Mode and gradient switches",
+      "columns": [
+        "Switch",
+        "Effect",
+        "Does not do"
+      ],
+      "rows": [
+        [
+          "**model.train()**",
+          "Dropout is active, batch norm uses batch statistics and updates running stats",
+          "Does not enable gradients."
+        ],
+        [
+          "**model.eval()**",
+          "Dropout off, batch norm uses running statistics",
+          "Does not stop gradient tracking or save memory."
+        ],
+        [
+          "**torch.no_grad()**",
+          "No graph is recorded, which saves memory and time",
+          "Does not change dropout or batch norm."
+        ],
+        [
+          "**torch.inference_mode()**",
+          "Like no_grad with extra optimisations, tensors cannot later be used in autograd",
+          "Same as above, stricter."
+        ],
+        [
+          "**requires_grad_(False)**",
+          "Freezes selected parameters",
+          "Parameters still take part in the forward pass."
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Gradient accumulation",
+      "caption": "Simulates a batch of 4 times 32 when memory allows only 32.",
+      "code": "accum = 4\nopt.zero_grad()\nfor i, (xb, yb) in enumerate(loader):\n    loss = loss_fn(model(xb).squeeze(-1), yb) / accum   # scale so the sum is an average\n    loss.backward()                                      # adds into .grad\n    if (i + 1) % accum == 0:\n        opt.step()\n        opt.zero_grad()"
+    },
+    {
+      "type": "calc",
+      "heading": "Parameters and training memory of a small network",
+      "inputs": [
+        {
+          "id": "i",
+          "label": "Input size",
+          "value": 512
+        },
+        {
+          "id": "h",
+          "label": "Hidden size",
+          "value": 1024
+        },
+        {
+          "id": "o",
+          "label": "Output size",
+          "value": 10
+        }
+      ],
+      "outputs": [
+        {
+          "id": "params",
+          "label": "Parameters (two Linear layers with bias)",
+          "formula": "i * h + h + h * o + o",
+          "fmt": "num",
+          "note": "Each Linear has in times out weights plus out biases."
+        },
+        {
+          "label": "Weights in float32",
+          "formula": "params * 4",
+          "fmt": "bytes"
+        },
+        {
+          "label": "Weights, gradients and Adam moments in float32",
+          "formula": "params * 16",
+          "fmt": "bytes",
+          "note": "4 bytes for weights, 4 for gradients, 8 for the two Adam moment tensors. Activations are extra."
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "heading": "Debugging checklist",
+      "items": [
+        "**DataLoader:** `batch_size`, `shuffle=True` for training only, `num_workers` for parallel loading (0 means load in the main process), `drop_last` to avoid a small final batch, and `collate_fn` to batch variable-length samples, for example by padding. Slow loading with many workers can be caused by heavy work in `__getitem__`.",
+        "**Shape errors:** print `.shape` at each stage. Watch `(N,1)` against `(N,)`, which broadcasts to `(N,N)` silently in a loss. For CrossEntropyLoss, logits are `(N,C)` floats and targets are `(N,)` long class indices, not one-hot.",
+        "**NaN or inf loss:** lower the learning rate, add gradient clipping, look for log of zero or division by zero, check inputs and labels for NaN with `torch.isfinite`, and use `torch.autograd.set_detect_anomaly(True)` to find the operation that produced it.",
+        "**Loss not decreasing:** overfit one small batch first. If it cannot, the bug is in the model, the loss or the update, not in the data volume. Check that parameters were passed to the optimizer and that `.grad` is not None.",
+        "**Gradient is None:** the tensor is not a leaf with requires_grad, the graph was cut by `detach` or `.item()`, or a non-differentiable operation was used.",
+        "**In-place errors:** modifying a tensor that autograd saved for backward raises a version-counter error. Use the out-of-place form.",
+        "**Memory growing each step:** accumulating `loss` instead of `loss.item()` keeps every graph alive.",
+        "**Reproducibility:** set seeds for Python, NumPy and PyTorch, seed DataLoader workers with a generator, and optionally call `torch.use_deterministic_algorithms(True)`. Results can still differ across hardware and library versions.",
+        "**Saving:** save `model.state_dict()` and, to resume, also the optimizer state, scheduler state and epoch. Load with `load_state_dict` and an explicit `map_location`. Recent versions load with `weights_only=True` by default, so pass it explicitly for state dicts. Never load untrusted pickle files."
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Forgetting `zero_grad()`, or forgetting `model.eval()` and `torch.no_grad()` at validation. The first makes gradients from earlier batches pile up so updates are wrong yet the loop still runs. The second leaves dropout on and builds graphs you never use, so validation numbers are noisy and memory grows."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What is a tensor, and how is it different from a NumPy array?",
+          "a": "A tensor is an n-dimensional array with a dtype, a shape and a device. It also carries autograd information and can live on an accelerator. On CPU it can share memory with a NumPy array via from_numpy."
+        },
+        {
+          "q": "What does backward() do?",
+          "a": "It computes the gradient of a scalar loss with respect to every leaf tensor that requires gradients, using the chain rule over the recorded graph, and adds the results into each tensor's .grad."
+        },
+        {
+          "q": "Why do we call zero_grad?",
+          "a": "Because backward accumulates into .grad. Without clearing, each step uses the sum of all earlier gradients. Accumulation is a feature when you want gradient accumulation across micro-batches."
+        },
+        {
+          "q": "View or copy: when does reshape copy?",
+          "a": "When the requested shape cannot be expressed on the existing memory layout, for example after a transpose. view raises an error in that case, reshape copies. Check with data_ptr or by modifying one."
+        },
+        {
+          "q": "Explain broadcasting.",
+          "a": "Shapes are aligned from the trailing dimension. Dimensions match if equal or if one is 1, and a missing leading dimension is treated as 1. The size-1 dimension is virtually repeated, without copying data."
+        },
+        {
+          "q": "What do train() and eval() change?",
+          "a": "Layers whose behaviour differs between training and inference: dropout is disabled in eval, and batch norm switches from batch statistics to running statistics. They do not affect gradient tracking."
+        },
+        {
+          "q": "How does gradient accumulation work, and what must you adjust?",
+          "a": "Run several backward passes before one optimizer step, so gradients add up. Divide each loss by the number of accumulation steps so the sum matches a large-batch average, and step the scheduler per optimizer step."
+        },
+        {
+          "q": "What is the difference between no_grad and detach?",
+          "a": "no_grad is a context that stops recording operations for everything inside it. detach returns a single tensor cut from the graph, sharing the same memory."
+        },
+        {
+          "q": "Why must a model's parameters be registered, and what does nn.Module do?",
+          "a": "Assigning nn.Parameter or sub-modules as attributes registers them, so parameters(), state_dict(), to(device) and train/eval reach them. A plain tensor or a Python list of modules is not registered. Use nn.ModuleList."
+        },
+        {
+          "q": "Your loss turns NaN after some hundred steps. How do you debug?",
+          "a": "Find the first step where it appears. Check inputs and targets for NaN or extreme values, reduce the learning rate, add gradient clipping, check for log or division on values that reach zero, and enable anomaly detection to identify the operation. With mixed precision check overflow handling."
+        },
+        {
+          "q": "Training works but validation accuracy is poor and unstable. What could be wrong?",
+          "a": "Forgetting eval mode, different preprocessing between train and validation, data leakage or misaligned labels, a validation set too small, or normalisation statistics computed differently."
+        },
+        {
+          "q": "How do you make a run reproducible?",
+          "a": "Seed Python, NumPy and torch, pass a seeded generator to DataLoader and seed workers, enable deterministic algorithms, and record library versions. Exact bit-for-bit results across different hardware are not guaranteed."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Does backward() assign or add to .grad?",
+          "back": "It adds, so call zero_grad() each step unless you want accumulation."
+        },
+        {
+          "front": "The training step in order?",
+          "back": "zero_grad, forward, loss, backward, optimizer step, with a scheduler step after the optimizer."
+        },
+        {
+          "front": "What does eval() change?",
+          "back": "Dropout off and batch norm uses running statistics. It does not stop gradients."
+        },
+        {
+          "front": "Targets for CrossEntropyLoss?",
+          "back": "Class indices as long, shape (N,), with raw logits of shape (N,C)."
+        },
+        {
+          "front": "What to save for resuming?",
+          "back": "Model state_dict, optimizer state, scheduler state, epoch and random state."
+        },
+        {
+          "front": "First step when the loss will not drop?",
+          "back": "Overfit a single small batch to find bugs in the model, loss or update."
+        }
+      ]
+    }
+  ]
+}

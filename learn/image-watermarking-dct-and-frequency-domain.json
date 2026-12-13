@@ -1,0 +1,582 @@
+{
+  "title": "Image watermarking in the frequency domain (DCT)",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 340,
+  "summary": "Hide a few bits in an image so that they survive resizing, compression and noise but stay invisible. Covers block DCT embedding, extraction, attacks, defences, generative images and how to evaluate a scheme honestly.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about it",
+      "body": "Watermarking sits where signal processing, security and machine learning meet. A question here tests whether you can reason about a **three-way trade-off** instead of naming one technique: the mark must be invisible (imperceptibility), it must still be readable after the image is edited (robustness), and it must carry enough bits to be useful (capacity). Improving any one of them costs the other two.\n\nExpect the conversation to move from \"what is a watermark\" to \"why the DCT\", then to \"what breaks it\", \"how do you know it works\" and \"how would you mark images from a generative model\". A good answer always names the attack model, because robustness is meaningless without one."
+    },
+    {
+      "type": "diagram",
+      "heading": "Embedding and extraction pipeline",
+      "caption": "Press Play. The top row embeds the bits, the bottom row is what a detector does after the image has been attacked.",
+      "alt": "Block DCT watermark embedding and extraction",
+      "nodes": [
+        {
+          "id": "cover",
+          "kind": "blob",
+          "label": "Cover image",
+          "sub": "8x8 blocks",
+          "x": 70,
+          "y": 70
+        },
+        {
+          "id": "dct",
+          "kind": "worker",
+          "label": "Block DCT",
+          "sub": "pixels to freq",
+          "x": 245,
+          "y": 70
+        },
+        {
+          "id": "embed",
+          "kind": "service",
+          "label": "Embed bits",
+          "sub": "mid-freq, alpha",
+          "x": 420,
+          "y": 70
+        },
+        {
+          "id": "idct",
+          "kind": "worker",
+          "label": "Inverse DCT",
+          "sub": "back to pixels",
+          "x": 595,
+          "y": 70
+        },
+        {
+          "id": "marked",
+          "kind": "blob",
+          "label": "Marked image",
+          "sub": "looks unchanged",
+          "x": 770,
+          "y": 70
+        },
+        {
+          "id": "attack",
+          "kind": "external",
+          "label": "Attack",
+          "sub": "JPEG, crop, noise",
+          "x": 770,
+          "y": 200
+        },
+        {
+          "id": "extract",
+          "kind": "service",
+          "label": "Detector",
+          "sub": "DCT then compare",
+          "x": 595,
+          "y": 200
+        },
+        {
+          "id": "bits",
+          "kind": "db",
+          "label": "Recovered bits",
+          "sub": "ECC decode",
+          "x": 420,
+          "y": 200
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "cover",
+          "to": "dct"
+        },
+        {
+          "id": "e2",
+          "from": "dct",
+          "to": "embed",
+          "label": "coeffs"
+        },
+        {
+          "id": "e3",
+          "from": "embed",
+          "to": "idct",
+          "label": "changed"
+        },
+        {
+          "id": "e4",
+          "from": "idct",
+          "to": "marked"
+        },
+        {
+          "id": "e5",
+          "from": "marked",
+          "to": "attack"
+        },
+        {
+          "id": "e6",
+          "from": "attack",
+          "to": "extract"
+        },
+        {
+          "id": "e7",
+          "from": "extract",
+          "to": "bits"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Split into blocks",
+          "text": "The image is cut into 8 by 8 pixel blocks, the same grid JPEG uses. Each block will carry a small part of the message.",
+          "nodes": [
+            "cover",
+            "dct"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "cover"
+          ]
+        },
+        {
+          "title": "Move to the frequency domain",
+          "text": "A 2D DCT turns the 64 pixels of a block into 64 coefficients. Position (0,0) is the average brightness, and frequency rises toward the bottom right.",
+          "nodes": [
+            "cover",
+            "dct",
+            "embed"
+          ],
+          "edges": [
+            "e1",
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "dct"
+          ]
+        },
+        {
+          "title": "Nudge mid-frequency coefficients",
+          "text": "A secret key picks which coefficients carry which bit. Each chosen coefficient is moved by a strength alpha. Low frequencies are visible, high ones are erased by compression, so the middle band is the compromise.",
+          "nodes": [
+            "cover",
+            "dct",
+            "embed",
+            "idct"
+          ],
+          "edges": [
+            "e1",
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "embed"
+          ]
+        },
+        {
+          "title": "Back to pixels",
+          "text": "The inverse DCT gives a normal image. Rounding to 8-bit pixels adds a little error, which a good scheme must survive.",
+          "nodes": [
+            "cover",
+            "dct",
+            "embed",
+            "idct",
+            "marked"
+          ],
+          "edges": [
+            "e1",
+            "e2",
+            "e3",
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "marked"
+          ]
+        },
+        {
+          "title": "The image is attacked",
+          "text": "In the wild the image is re-saved as JPEG, resized, cropped, screenshotted or filtered. Each of these perturbs the coefficients that carry the bits.",
+          "nodes": [
+            "cover",
+            "dct",
+            "embed",
+            "idct",
+            "marked",
+            "attack"
+          ],
+          "edges": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ],
+          "focus": [
+            "attack"
+          ]
+        },
+        {
+          "title": "Detect and decode",
+          "text": "The detector repeats the block DCT, compares the keyed coefficients and votes across blocks. An error-correcting code repairs the bits that flipped, and the recovered message is compared with the expected one.",
+          "nodes": [
+            "cover",
+            "dct",
+            "embed",
+            "idct",
+            "marked",
+            "attack",
+            "extract",
+            "bits"
+          ],
+          "edges": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5",
+            "e6",
+            "e7"
+          ],
+          "flow": [
+            "e6",
+            "e7"
+          ],
+          "focus": [
+            "extract",
+            "bits"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Spatial domain versus transform domain",
+      "columns": [
+        "Aspect",
+        "Spatial (for example LSB)",
+        "Transform (DCT, DWT, DFT)"
+      ],
+      "rows": [
+        [
+          "Where the bits go",
+          "Directly in pixel values, often the least significant bit",
+          "In coefficients of a frequency transform"
+        ],
+        [
+          "Imperceptibility",
+          "Good at tiny strength",
+          "Good, and the change spreads over many pixels"
+        ],
+        [
+          "JPEG compression",
+          "Destroyed, quantization rewrites low bits",
+          "Can survive if the change is larger than the quantization step"
+        ],
+        [
+          "Resize, blur, noise",
+          "Destroyed",
+          "Partly survives, depends on the band chosen"
+        ],
+        [
+          "Capacity",
+          "Very high",
+          "Lower, you trade bits for robustness"
+        ],
+        [
+          "Typical use",
+          "Steganography, fragile tamper detection",
+          "Robust copyright and provenance marks"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "How the DCT relates to JPEG",
+      "body": "JPEG converts each 8 by 8 block with a DCT, divides every coefficient by an entry of a **quantization table**, and rounds. High-frequency entries have large divisors, so those coefficients usually become zero. That is why the choice of band matters: a bit stored in a high-frequency coefficient is erased by the first JPEG save, while a bit in the DC or lowest frequencies is robust but visible as blotchy brightness change.\n\nThe practical rule is that the embedded difference must be **larger than the quantization step** of the band at the lowest JPEG quality you want to survive, otherwise rounding removes it. Embedding in the same 8 by 8 grid as JPEG also means a later JPEG save quantizes the exact coefficients you wrote, which is predictable. If the image is cropped by a few pixels, the grid shifts and the scheme fails unless the detector first re-synchronizes."
+    },
+    {
+      "type": "code",
+      "heading": "Block DCT embedding, blind extraction",
+      "caption": "One bit per 8x8 block, stored as the ordering of two mid-frequency coefficients. Extraction needs only the key (the two positions), not the original image.",
+      "code": "import numpy as np\nfrom scipy.fft import dctn, idctn\n\nP1, P2 = (3, 2), (2, 3)          # secret mid-frequency positions\n\ndef embed_bit(block, bit, alpha=8.0):\n    c = dctn(block.astype(float), norm=\"ortho\")\n    d = c[P1] - c[P2]\n    want = alpha if bit else -alpha  # bit 1: P1 above P2 by alpha\n    if (bit and d < alpha) or (not bit and d > -alpha):\n        shift = (want - d) / 2\n        c[P1] += shift\n        c[P2] -= shift\n    return idctn(c, norm=\"ortho\")\n\ndef extract_bit(block):\n    c = dctn(block.astype(float), norm=\"ortho\")\n    return int(c[P1] > c[P2])\n\ndef embed(img, bits, alpha=8.0):\n    out = img.astype(float).copy()\n    h, w = out.shape\n    i = 0\n    for y in range(0, h - 7, 8):\n        for x in range(0, w - 7, 8):\n            out[y:y+8, x:x+8] = embed_bit(out[y:y+8, x:x+8], bits[i % len(bits)], alpha)\n            i += 1               # bits repeat across blocks: redundancy\n    return np.clip(np.rint(out), 0, 255).astype(np.uint8)"
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Which band to embed in",
+      "decision": "Which DCT coefficients carry the bits",
+      "options": [
+        {
+          "name": "Low frequency (including DC)",
+          "pros": "Survives blur, scaling and strong compression",
+          "cons": "Changes are visible as smooth brightness or colour shifts, and edits to the image content disturb them"
+        },
+        {
+          "name": "Mid frequency",
+          "pros": "Balanced: survives moderate JPEG and is hard to see in textured areas",
+          "cons": "Needs tuning of alpha per image, fails under heavy compression or strong filtering"
+        },
+        {
+          "name": "High frequency",
+          "pros": "Invisible and high capacity",
+          "cons": "Erased by JPEG quantization, denoising and resizing"
+        }
+      ],
+      "pick": "Mid frequency",
+      "why": "It is the usual compromise. Many schemes also scale alpha by local texture, since busy regions hide more change than flat sky."
+    },
+    {
+      "type": "calc",
+      "heading": "Capacity budget",
+      "inputs": [
+        {
+          "id": "w",
+          "label": "Image width",
+          "value": 1024,
+          "unit": "px"
+        },
+        {
+          "id": "h",
+          "label": "Image height",
+          "value": 1024,
+          "unit": "px"
+        },
+        {
+          "id": "bpb",
+          "label": "Bits per 8x8 block",
+          "value": 1
+        },
+        {
+          "id": "rep",
+          "label": "Copies of each bit (redundancy)",
+          "value": 16
+        },
+        {
+          "id": "rate",
+          "label": "ECC code rate",
+          "value": 0.5
+        }
+      ],
+      "outputs": [
+        {
+          "id": "blocks",
+          "label": "Blocks in the image",
+          "formula": "(w / 8) * (h / 8)",
+          "fmt": "num"
+        },
+        {
+          "id": "raw",
+          "label": "Raw embeddable bits",
+          "formula": "blocks * bpb",
+          "fmt": "num"
+        },
+        {
+          "id": "coded",
+          "label": "Distinct coded bits after repetition",
+          "formula": "raw / rep",
+          "fmt": "num"
+        },
+        {
+          "label": "Payload bits after error correction",
+          "formula": "coded * rate",
+          "fmt": "num",
+          "note": "A large image still carries only a few hundred reliable bits once it is made robust. Payloads are IDs or short hashes, not text."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Attacks and defences",
+      "columns": [
+        "Attack",
+        "What it does to the mark",
+        "Defence"
+      ],
+      "rows": [
+        [
+          "JPEG compression",
+          "Quantization zeroes or rounds coefficients",
+          "Embed in mid band with alpha above the quantization step, train or test against JPEG at target quality"
+        ],
+        [
+          "Additive noise, blur",
+          "Noise swamps small changes, blur removes high frequencies",
+          "Redundancy across blocks, soft-decision voting, lower band"
+        ],
+        [
+          "Scaling",
+          "Block grid and coefficient meaning change",
+          "Normalise size before detection, or embed in a scale-tolerant domain such as log-polar DFT magnitude, or search over scales"
+        ],
+        [
+          "Rotation",
+          "Grid is rotated, detection fails",
+          "Embed a synchronization template or pattern in the DFT magnitude and estimate the angle first"
+        ],
+        [
+          "Cropping, translation",
+          "Block alignment is lost, part of the payload is gone",
+          "Repeat the payload in every region, search 64 grid offsets, use a sync template"
+        ],
+        [
+          "Screenshot or print and scan",
+          "Combination of resize, colour change, noise",
+          "Training with random combinations of these edits, strong ECC, low payload"
+        ],
+        [
+          "Regeneration (diffusion re-encode, upscaler, VAE round trip)",
+          "The image is re-synthesised, and fine detail where the mark lived is replaced",
+          "Put the mark in the generation process itself or in low-frequency, semantic structure; accept that a determined attacker may still remove it"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Blind versus non-blind, and watermarking generative images",
+      "body": "A **non-blind** detector needs the original image, so it can subtract it and read the difference. That is accurate but rarely available. A **blind** detector needs only the key, which is what the code above does, and it is what almost every deployed system needs. **Semi-blind** schemes use a small side channel such as a hash or the original size.\n\nFor generative images there are two families at concept level. **Post-hoc** marking runs after generation, using a classical transform embedding or a learned encoder and decoder trained together with differentiable attack layers (noise, blur, JPEG proxy, crop) so the decoder learns to survive them. **In-generation** marking changes the sampling process: for example fixing a pattern in the Fourier transform of the initial noise of a diffusion model (the Tree-Ring idea), or fine-tuning the decoder of a latent diffusion model so every output carries a keyed signature (the Stable Signature idea). In-generation marks tend to survive more edits because they are part of the content, and they cost nothing at inference, but they are tied to one model.\n\nProvenance metadata such as C2PA manifests is a separate, complementary layer. It is trivially removed by re-saving the file, which is exactly why signal-level watermarks exist."
+    },
+    {
+      "type": "table",
+      "heading": "How to evaluate a scheme",
+      "columns": [
+        "Measure",
+        "What it tells you",
+        "Note"
+      ],
+      "rows": [
+        [
+          "PSNR",
+          "Pixel error between original and marked image in dB",
+          "Rule of thumb: above about 40 dB is hard to see, but it ignores perception"
+        ],
+        [
+          "SSIM",
+          "Structural similarity, closer to human judgement",
+          "Report with PSNR, neither one proves invisibility"
+        ],
+        [
+          "Bit accuracy",
+          "Fraction of payload bits recovered, per attack and strength",
+          "0.5 means chance. Always plot it against attack strength"
+        ],
+        [
+          "Detection ROC, TPR at low FPR",
+          "Can the detector tell marked from unmarked images",
+          "False positives accuse real photos, so report TPR at 1 percent or 0.1 percent FPR"
+        ],
+        [
+          "Payload and capacity",
+          "Bits per image at the quality above",
+          "A scheme with 256 bits at 0.99 accuracy beats 1024 bits at 0.7"
+        ],
+        [
+          "Adaptive attack results",
+          "Robustness when the attacker knows the method",
+          "The honest test, and the one most papers skip"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Reporting a high PSNR and perfect bit accuracy on the **clean** marked image. That only proves the maths works. A watermark is judged against attacks, so show bit accuracy and detection rate for each attack family and strength, and on images the scheme was not tuned on. Also check false positives on unmarked images, otherwise a detector that always says yes scores perfectly."
+    },
+    {
+      "type": "text",
+      "heading": "Limits to state plainly",
+      "body": "No watermark is unremovable. Given enough freedom an attacker can regenerate the image, average several marked copies, or train a model that learns to erase the pattern. Robust watermarking also has a ceiling on payload, so it identifies a source or a model, not the full story of an image. A watermark proves nothing when it is absent, since unmarked images are normal. The defensible claim is: **raises the cost of removal and supports provenance at scale**, together with detection thresholds chosen from a measured false positive rate."
+    },
+    {
+      "type": "qa",
+      "heading": "Interview questions",
+      "items": [
+        {
+          "q": "What are the three properties a watermark trades off?",
+          "a": "Imperceptibility, robustness and capacity. A larger alpha or lower frequency raises robustness but becomes visible, and a higher payload needs more coefficients, which lowers per-bit strength."
+        },
+        {
+          "q": "Why embed in the frequency domain instead of changing pixel values?",
+          "a": "A change in one coefficient spreads over all 64 pixels of the block at low amplitude, so it is invisible, and the energy sits where compression and filtering do less damage. LSB changes live in the exact bits that JPEG and resizing rewrite."
+        },
+        {
+          "q": "Why mid-frequency coefficients?",
+          "a": "Low frequencies are visible and carry the image content, so edits and a bright change show. High frequencies are removed by JPEG quantization and denoising. The middle band is a compromise between visibility and survival."
+        },
+        {
+          "q": "What is the difference between blind and non-blind extraction?",
+          "a": "Non-blind needs the original image to compare against. Blind needs only the key. Deployed systems are blind because the original is unavailable at detection time."
+        },
+        {
+          "q": "How does the DCT relate to JPEG, and why does it matter here?",
+          "a": "JPEG applies an 8 by 8 DCT and quantizes the coefficients. A mark must differ by more than the quantization step in its band or rounding removes it. It also means cropping that shifts the 8 pixel grid breaks naive detection."
+        },
+        {
+          "q": "How do you make the payload survive when some bits flip?",
+          "a": "Add redundancy and error correction: repeat each bit across many blocks and vote, then use a code such as BCH or a convolutional code, with soft decisions where the detector gives confidences. Cost is lower payload."
+        },
+        {
+          "q": "The detector fails after a 3 degree rotation. Why, and what do you do?",
+          "a": "The block grid no longer lines up, so coefficients are read from the wrong places. Estimate the transform first using a synchronization template or the magnitude of the DFT, undo it, then run the normal detector. Or train a learned decoder with rotation augmentation."
+        },
+        {
+          "q": "How would you evaluate a watermark honestly?",
+          "a": "Fix a threat model, then measure PSNR and SSIM on clean marked images, and bit accuracy plus detection TPR at a fixed low FPR for each attack and strength, on held-out images. Include false positives on unmarked images and at least one adaptive attack."
+        },
+        {
+          "q": "How do you watermark images from a generative model?",
+          "a": "Either post-hoc, with a learned encoder and decoder trained against differentiable attacks, or in-generation, by shaping the initial noise or fine-tuning the decoder so every output carries a keyed signature. In-generation survives more edits but is bound to one model and key."
+        },
+        {
+          "q": "An attacker passes the image through a diffusion model to regenerate it. Does the watermark survive?",
+          "a": "Often not for post-hoc marks, because regeneration replaces the fine detail they live in. Marks tied to coarse structure survive better, but no scheme is proven safe. Say so, and say what you measured."
+        },
+        {
+          "q": "How do you set the detection threshold?",
+          "a": "Collect scores on a large set of unmarked images, choose the threshold that gives the false positive rate the use case allows (for example 1 in 10,000 or lower), then report TPR at that threshold. A bit-match count can be turned into a p-value using the binomial distribution under random bits."
+        },
+        {
+          "q": "Why not just use metadata?",
+          "a": "Metadata is removed by re-saving, screenshots and most social platforms. A signal-level watermark survives those, but carries few bits. They are complementary."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Flashcards",
+      "items": [
+        {
+          "front": "Three properties of a watermark",
+          "back": "Imperceptibility, robustness, capacity. Improving one costs the others."
+        },
+        {
+          "front": "Why mid-frequency DCT coefficients?",
+          "back": "Low is visible, high is wiped out by JPEG quantization and filtering. Mid is the compromise."
+        },
+        {
+          "front": "Blind extraction",
+          "back": "Detector needs only the key, not the original image."
+        },
+        {
+          "front": "How to survive cropping or rotation",
+          "back": "Repeat the payload everywhere, add a synchronization template, estimate and undo the transform before decoding."
+        },
+        {
+          "front": "Honest evaluation",
+          "back": "Bit accuracy and TPR at a fixed low FPR per attack and strength, plus PSNR and SSIM, on held-out images, with unmarked negatives."
+        }
+      ]
+    }
+  ]
+}

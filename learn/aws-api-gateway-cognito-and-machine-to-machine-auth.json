@@ -1,0 +1,170 @@
+{
+  "title": "AWS API Gateway, Cognito and machine-to-machine auth",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 200,
+  "summary": "How API Gateway fronts Lambda or HTTP backends, how authorizers decide who may call, and how the OAuth 2.0 client credentials flow with Cognito secures service-to-service and partner traffic.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about this",
+      "body": "API Gateway is the front door of most serverless and many container backends on AWS, and authentication is where it gets interesting. Expect a chain of questions: which API type did you pick and why, how is a request authenticated, what is inside the token, what happens when a partner floods you with calls, and how does a backend job obtain a token without a human.\n\nThe strong answer separates three concerns: **routing and integration** (what runs behind the route), **authentication** (who is calling, proven by a token, signature or certificate) and **authorization and protection** (what they may do, how fast, how much)."
+    },
+    {
+      "type": "diagram",
+      "heading": "Machine-to-machine call, step by step",
+      "caption": "A partner backend gets a token once, then calls the API many times until the token nears expiry.",
+      "alt": "Client credentials flow with Cognito and API Gateway",
+      "nodes": [
+        { "id": "cl", "kind": "client", "label": "Partner app", "sub": "has id + secret", "x": 70, "y": 150 },
+        { "id": "cog", "kind": "service", "label": "Cognito", "sub": "token endpoint", "x": 250, "y": 60 },
+        { "id": "gw", "kind": "lb", "label": "API Gateway", "sub": "authorizer", "x": 430, "y": 150 },
+        { "id": "fn", "kind": "worker", "label": "Lambda", "sub": "proxy event", "x": 610, "y": 150 },
+        { "id": "db", "kind": "db", "label": "Data store", "x": 790, "y": 150 }
+      ],
+      "edges": [
+        { "id": "e1", "from": "cl", "to": "cog", "label": "id + secret" },
+        { "id": "e2", "from": "cog", "to": "cl", "label": "access token" },
+        { "id": "e3", "from": "cl", "to": "gw", "label": "Bearer token" },
+        { "id": "e4", "from": "gw", "to": "cog", "label": "JWKS keys" },
+        { "id": "e5", "from": "gw", "to": "fn", "label": "if valid" },
+        { "id": "e6", "from": "fn", "to": "db" }
+      ],
+      "steps": [
+        { "title": "Ask for a token", "text": "The partner backend posts `grant_type=client_credentials` and the scopes it wants to the Cognito token endpoint, authenticating with its client id and client secret. No user is involved.", "nodes": ["cl", "cog"], "edges": ["e1"], "flow": ["e1"], "focus": ["cog"] },
+        { "title": "Receive a short-lived access token", "text": "Cognito checks the secret and that the requested scopes are allowed for this app client, then returns a signed JWT access token with an expiry (one hour by default). There is no refresh token in this flow: when it expires, ask again.", "nodes": [], "edges": ["e2"], "flow": ["e2"] },
+        { "title": "Call the API with the token", "text": "Every API call carries `Authorization: Bearer <token>`. The partner reuses the same token for many calls instead of fetching a new one per request.", "nodes": ["gw"], "edges": ["e3"], "flow": ["e3"], "focus": ["gw"] },
+        { "title": "The authorizer validates locally", "text": "A JWT or Cognito authorizer checks the signature against the pool public keys (JWKS, cached), then the issuer, expiry, client id or audience and required scopes. It does not call Cognito for each request.", "nodes": [], "edges": ["e4"], "flow": ["e4"] },
+        { "title": "Forward to the integration", "text": "Only valid, authorized requests reach the backend. With Lambda proxy integration the whole request, including the verified claims, arrives as one event.", "nodes": ["fn", "db"], "edges": ["e5", "e6"], "flow": ["e5", "e6"], "focus": ["fn"] }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "REST API versus HTTP API",
+      "columns": ["Aspect", "REST API (v1)", "HTTP API (v2)"],
+      "rows": [
+        ["Price and latency", "Higher price per request, a little more latency", "Cheaper and faster, fewer features"],
+        ["Authorizers", "IAM, Cognito user pool, Lambda (token or request)", "IAM, JWT (any OIDC issuer, including Cognito), Lambda"],
+        ["API keys and usage plans", "Yes: per-client throttle and quota", "No"],
+        ["Request validation against a schema", "Yes, built in", "No, validate in the backend"],
+        ["Response caching, WAF, resource policy", "Yes (cache, WAF, resource policy)", "Not built in; put CloudFront or WAF in front if needed"],
+        ["Private API inside a VPC", "Yes", "Not as a private endpoint type"],
+        ["Mapping templates (VTL)", "Yes, for non-proxy integrations", "No, parameter mapping only"],
+        ["Lambda event format", "Payload 1.0", "Payload 2.0 (simpler), 1.0 also supported"]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Lambda proxy integration and stages",
+      "body": "With **proxy integration** API Gateway passes the entire request (method, path, headers, query string, body, claims) to Lambda as the event and returns whatever the function returns. The function must return `statusCode`, `headers` and a string `body` (plus `isBase64Encoded` for binary). A malformed return shape is the classic cause of a **502**. With **non-proxy** (custom) integration you write mapping templates to reshape request and response, which is more control and more to maintain.\n\nA **stage** is a named, deployed snapshot such as `dev` or `prod`, with its own URL, throttling, logging and stage variables. On REST APIs you must create a deployment for route changes to go live and can use canary releases on a stage. HTTP APIs can auto-deploy. Integration timeout is roughly 30 seconds, so long work belongs in an async pattern (return 202, process through a queue)."
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Which authorizer",
+      "decision": "Choose how API Gateway decides whether a caller is allowed.",
+      "pick": "JWT or Cognito authorizer",
+      "options": [
+        { "name": "JWT or Cognito authorizer", "pros": "Managed, no code, validates signature, issuer, expiry and scopes. Cheap and fast.", "cons": "Only checks the token. Business rules such as tenant checks still live in your code. Revocation before expiry is not seen." },
+        { "name": "Lambda authorizer", "pros": "Any logic: API keys in a database, custom tokens, tenant lookups, calling a third-party introspection endpoint. Result cached by TTL.", "cons": "You own the code, cold starts and the cache. A policy cached for one route can wrongly deny others." },
+        { "name": "IAM (SigV4) auth", "pros": "No tokens to manage for callers inside AWS. Uses roles and policies.", "cons": "Callers must sign requests with AWS credentials. Awkward for external partners and browsers." },
+        { "name": "mutual TLS", "pros": "Strong client identity from certificates. Good for regulated partners.", "cons": "Certificate issuing, rotation and a truststore to manage. Works on custom domain names." }
+      ],
+      "why": "For machine clients and web apps that already hold an OIDC token, the managed JWT check is the default. Reach for a Lambda authorizer only when the decision needs data the token does not carry."
+    },
+    {
+      "type": "text",
+      "heading": "OAuth 2.0 client credentials with Cognito",
+      "body": "Setup in Cognito: create a **user pool** and a **domain** for it (this exposes the `/oauth2/token` endpoint). Create a **resource server** with an identifier (for example `orders`) and custom scopes (`orders/read`, `orders/write`). Create an **app client** with a generated **client secret**, enable the **client credentials** grant and allow only the scopes that partner needs. One app client per partner lets you rotate or revoke one without touching others.\n\nThe call is an HTTPS POST to the token endpoint with `Authorization: Basic base64(client_id:client_secret)`, form body `grant_type=client_credentials&scope=orders/read`. The response has `access_token`, `expires_in` and `token_type`. There is no ID token and no refresh token. The access token carries `client_id`, `scope`, `iss`, `exp` and `token_use: access`.\n\n**Cache the token** in memory until shortly before it expires and refresh once, not per request. Fetching a token for every call adds latency, runs into token endpoint rate limits and costs money."
+    },
+    {
+      "type": "code",
+      "heading": "Fetching and caching a token",
+      "caption": "A small client that refreshes only when the token is about to expire.",
+      "code": "import time, requests\n\nTOKEN_URL = 'https://<domain>.auth.<region>.amazoncognito.com/oauth2/token'\n_cache = {'token': None, 'exp': 0}\n\ndef get_token(client_id, client_secret, scope):\n    # reuse until 60 seconds before expiry\n    if _cache['token'] and time.time() < _cache['exp'] - 60:\n        return _cache['token']\n    r = requests.post(\n        TOKEN_URL,\n        auth=(client_id, client_secret),\n        data={'grant_type': 'client_credentials', 'scope': scope},\n        timeout=5,\n    )\n    r.raise_for_status()\n    body = r.json()\n    _cache['token'] = body['access_token']\n    _cache['exp'] = time.time() + body['expires_in']\n    return _cache['token']"
+    },
+    {
+      "type": "code",
+      "heading": "Validating a JWT yourself",
+      "caption": "What a JWT authorizer does for you, written out. Needed in a Lambda authorizer or when not using the managed one.",
+      "code": "import jwt  # PyJWT\nfrom jwt import PyJWKClient\n\nREGION, POOL = 'eu-west-1', 'eu-west-1_EXAMPLE'\nISS = f'https://cognito-idp.{REGION}.amazonaws.com/{POOL}'\njwks = PyJWKClient(ISS + '/.well-known/jwks.json')  # caches keys\n\ndef verify(token, expected_client_id, needed_scope):\n    key = jwks.get_signing_key_from_jwt(token).key   # picks key by kid\n    claims = jwt.decode(\n        token, key,\n        algorithms=['RS256'],            # never trust the header alg\n        issuer=ISS,\n        options={'verify_aud': False},   # access tokens have no aud\n    )\n    if claims.get('token_use') != 'access':\n        raise ValueError('wrong token type')\n    if claims.get('client_id') != expected_client_id:\n        raise ValueError('unknown client')\n    if needed_scope not in claims.get('scope', '').split():\n        raise ValueError('missing scope')\n    return claims"
+    },
+    {
+      "type": "table",
+      "heading": "What to check in a JWT",
+      "columns": ["Check", "Why"],
+      "rows": [
+        ["Signature with the key matching `kid`, algorithm fixed to RS256", "Proves the issuer signed it. Never accept `none` or let the token pick the algorithm."],
+        ["`iss` equals your pool URL", "Stops tokens from another pool or provider being accepted."],
+        ["`exp` (and `nbf` if present)", "Rejects expired tokens, with small clock skew allowance."],
+        ["`aud` for ID tokens, `client_id` for Cognito access tokens", "Ties the token to your app client, not any client of the pool."],
+        ["`token_use` equals `access` or `id` as expected", "Stops an ID token being used where an access token belongs."],
+        ["`scope` contains what the route needs", "Authorization: a valid token may still lack the permission."]
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "User pools versus identity pools",
+      "columns": ["Aspect", "User pool", "Identity pool"],
+      "rows": [
+        ["What it is", "A user directory and OIDC token issuer", "A broker that exchanges a token for AWS credentials"],
+        ["Output", "ID, access and refresh JWTs", "Temporary AWS access keys for an IAM role"],
+        ["Use it for", "Sign-in for an app, protecting your own APIs", "Letting a client call AWS services such as S3 directly"],
+        ["Needed for machine-to-machine", "Yes (resource server and app client)", "No"]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Throttling, usage plans, validation and CORS",
+      "body": "**Throttling** uses a token bucket: a steady request rate plus a burst allowance. Limits apply at account and region level (the default is on the order of 10,000 requests per second with a burst of a few thousand, adjustable), per stage or route, and per client through a **usage plan** on REST APIs. Callers over the limit get **429**. A usage plan ties an API key to a rate and a quota. The API key identifies and meters a caller; it is **not** a secure credential on its own, so pair it with an authorizer.\n\n**Request validation** on REST APIs checks the body against a JSON Schema model and required parameters before the backend runs, returning 400 cheaply. On HTTP APIs validate in code.\n\n**CORS**: HTTP APIs have a built-in CORS setting. On REST APIs with proxy integration you answer the OPTIONS preflight and your Lambda must add the `Access-Control-Allow-*` headers to every response. Errors generated by the gateway itself (401, 403, 429) have no CORS headers unless you configure gateway responses, which is why a browser shows a CORS error when the real problem is a 401."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Classic mistakes",
+      "body": "Treating an API key as authentication. Fetching a new Cognito token on every request. Accepting any valid token from the pool without checking `client_id` and scope. Skipping `iss` and `exp` checks in a hand-written authorizer. Returning a cached Lambda authorizer policy that allows only one route, so the next route returns a puzzling 403."
+    },
+    {
+      "type": "calc",
+      "heading": "Why caching tokens matters",
+      "inputs": [
+        { "id": "insts", "label": "Client instances", "value": 50 },
+        { "id": "rps", "label": "Calls per second per instance", "value": 2 },
+        { "id": "ttl", "label": "Token lifetime", "value": 3600, "unit": "s" }
+      ],
+      "outputs": [
+        { "id": "calls", "label": "API calls per hour", "formula": "insts * rps * 3600", "fmt": "num" },
+        { "label": "Token requests per hour, fetch per call", "formula": "calls", "fmt": "num", "note": "Every call also pays a token round trip." },
+        { "label": "Token requests per hour, cached", "formula": "insts * 3600 / ttl", "fmt": "num", "note": "One per instance per token lifetime. A shared cache could cut it further." }
+      ]
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        { "q": "REST API or HTTP API: how do you choose?", "a": "HTTP API when you need a proxy to Lambda or HTTP backends with JWT auth at lower cost and latency. REST API when you need usage plans and API keys, request validation, response caching, WAF or private APIs. Start from the required features, not from habit." },
+        { "q": "What is Lambda proxy integration and what does the function have to return?", "a": "API Gateway sends the whole request as the event and passes the function result back as the HTTP response. The function returns statusCode, headers and a string body. A wrong shape gives a 502 Bad Gateway." },
+        { "q": "How does API Gateway validate a Cognito token without calling Cognito each time?", "a": "The token is a signed JWT. The authorizer downloads the pool public keys from the JWKS URL once, caches them, and verifies the signature and claims locally. Only unknown `kid` values trigger a refetch." },
+        { "q": "Explain the client credentials flow and when you use it.", "a": "A confidential client trades its id and secret directly for an access token, with no user. Use it for service-to-service and partner integrations where the caller is an application. Tokens are short lived and there is no refresh token." },
+        { "q": "How do you model permissions for different partners?", "a": "Define scopes on a Cognito resource server, create one app client per partner, and allow only the scopes that partner needs. The authorizer or route requires a scope, so a token for one partner cannot call another partner's routes." },
+        { "q": "A user pool has ID tokens and access tokens. Which does an API accept?", "a": "Use the access token for API authorization, since it carries scopes and `client_id`. The ID token describes the user for the client app. If you validate by audience, that is the ID token's `aud`; for access tokens check `client_id`." },
+        { "q": "How do you stop one partner from overloading the API?", "a": "Throttle per client with a usage plan and API key on a REST API, plus stage or route limits, and WAF rate rules if needed. Clients get 429 and should back off with jitter. Keep the backend protected with its own concurrency limit as a last line." },
+        { "q": "What if a client secret leaks, or a token must be revoked now?", "a": "Rotate the secret by creating a second app client or secret and retiring the old one; delete the leaked app client to stop new tokens. Existing access tokens remain valid until expiry, so keep lifetimes short, or use a Lambda authorizer that also checks a deny list." },
+        { "q": "A browser gets a CORS error from your API. Where do you look?", "a": "First check the real status: a 401, 403 or 429 produced by the gateway carries no CORS headers, so it looks like a CORS failure. Then check the OPTIONS preflight is allowed unauthenticated, that allowed origin, headers and methods match, and that the Lambda adds CORS headers on REST proxy integrations." },
+        { "q": "Your Lambda authorizer works for one route and returns 403 on others. Why?", "a": "The authorizer result is cached by its identity source for the TTL, and the returned policy named only one method ARN. Return a policy for a wildcard resource of the API, or disable caching, or include the route in the cache key." },
+        { "q": "Compare IAM auth, JWT and mutual TLS for securing a partner integration.", "a": "JWT with client credentials is the portable default and works with any language. IAM SigV4 suits callers in AWS that can assume roles. Mutual TLS adds certificate-based identity for strict partners and can be layered with a token. Whichever you choose, add throttling, logging and secret rotation." }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        { "front": "Which API type has usage plans and API keys?", "back": "REST API (v1). HTTP API does not." },
+        { "front": "What does client credentials return and not return?", "back": "An access token only. No ID token and no refresh token." },
+        { "front": "JWT claims to check on a Cognito access token", "back": "Signature, iss, exp, token_use, client_id and scope." },
+        { "front": "User pool or identity pool issues AWS credentials?", "back": "Identity pool. The user pool issues JWTs." },
+        { "front": "Why does a 401 look like a CORS error in a browser?", "back": "Gateway generated errors lack CORS headers unless gateway responses add them." }
+      ]
+    }
+  ]
+}

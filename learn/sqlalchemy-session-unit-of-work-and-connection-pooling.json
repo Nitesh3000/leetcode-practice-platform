@@ -1,0 +1,174 @@
+{
+  "title": "SQLAlchemy: sessions, unit of work and connection pooling",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 150,
+  "summary": "How the SQLAlchemy Session tracks objects and turns changes into SQL, how loading strategies avoid N+1 queries, and how the connection pool, async sessions and migrations behave in a real service.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about this",
+      "body": "SQLAlchemy is the standard Python database toolkit, and most production bugs with it come from misunderstanding three things: what the **Session** remembers, when SQL is actually sent, and how many database connections a process may open. Expect questions on N+1 queries, flush versus commit, why an object is expired or detached, pool exhaustion under load, and how async changes the rules.\n\nExamples use SQLAlchemy 2.0 style (`select()`, `Mapped`, `mapped_column`)."
+    },
+    {
+      "type": "table",
+      "heading": "Core versus ORM, and the main objects",
+      "columns": ["Piece", "Role"],
+      "rows": [
+        ["**Core**", "SQL expression language and connections: `select()`, `insert()`, `Table`, `text()`. Rows are tuples. No object tracking."],
+        ["**ORM**", "Maps classes to tables and tracks objects through a Session. Built on top of Core."],
+        ["**Engine**", "Created once per database URL. Owns the **connection pool** and the dialect. Process-wide and thread-safe."],
+        ["**Connection**", "One checked-out DBAPI connection with a transaction (Core usage)."],
+        ["**Session**", "A unit of work: an identity map plus pending changes plus a transaction. Short-lived and not thread-safe."],
+        ["**sessionmaker**", "A factory that creates Sessions with shared settings."]
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "What happens inside one Session",
+      "caption": "Objects are tracked, changes are collected, SQL is emitted at flush, and the connection returns to the pool at the end.",
+      "alt": "Session, identity map, unit of work and pool",
+      "nodes": [
+        { "id": "rq", "kind": "client", "label": "Request", "sub": "your code", "x": 70, "y": 150 },
+        { "id": "ses", "kind": "service", "label": "Session", "sub": "one per request", "x": 250, "y": 150 },
+        { "id": "idm", "kind": "cache", "label": "Identity map", "sub": "one object per PK", "x": 430, "y": 60 },
+        { "id": "uow", "kind": "worker", "label": "Unit of work", "sub": "flush", "x": 430, "y": 240 },
+        { "id": "pool", "kind": "lb", "label": "Pool", "sub": "QueuePool", "x": 610, "y": 150 },
+        { "id": "db", "kind": "db", "label": "Database", "x": 790, "y": 150 }
+      ],
+      "edges": [
+        { "id": "e1", "from": "rq", "to": "ses", "label": "get / add" },
+        { "id": "e2", "from": "ses", "to": "idm", "label": "track objects" },
+        { "id": "e3", "from": "ses", "to": "uow", "label": "flush" },
+        { "id": "e4", "from": "uow", "to": "pool", "label": "borrow conn" },
+        { "id": "e5", "from": "pool", "to": "db", "label": "INSERT/UPDATE" }
+      ],
+      "steps": [
+        { "title": "Your code talks to the Session", "text": "A request opens a Session, loads objects and changes attributes. Nothing is sent for plain attribute changes yet, and the Session has not borrowed a connection until the first statement runs.", "nodes": ["rq", "ses"], "edges": ["e1"], "flow": ["e1"] },
+        { "title": "The identity map keeps one object per row", "text": "Each loaded row becomes one object, found by primary key. Loading the same row twice in a Session returns the same Python object, and `session.get()` can answer from the map without SQL.", "nodes": ["idm"], "edges": ["e2"], "flow": ["e2"], "focus": ["idm"] },
+        { "title": "Flush turns changes into SQL", "text": "At flush (explicit, or automatic before a query) the unit of work finds new, changed and deleted objects, orders the statements by table and foreign key dependencies, and prepares them.", "nodes": ["uow"], "edges": ["e3"], "flow": ["e3"], "focus": ["uow"] },
+        { "title": "A connection is borrowed from the pool", "text": "The pool hands out an open connection, which avoids a new TCP and login handshake. The transaction starts on this connection.", "nodes": ["pool"], "edges": ["e4"], "flow": ["e4"] },
+        { "title": "Statements run, then commit or rollback", "text": "SQL runs inside the transaction. `commit()` makes it permanent and returns the connection to the pool; `rollback()` discards it. Flushed rows are not visible to others until commit.", "nodes": ["db"], "edges": ["e5"], "flow": ["e5"] }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Flush versus commit, and expiry",
+      "body": "**flush** sends pending INSERT, UPDATE and DELETE statements to the database inside the current transaction and fills in generated keys, but does not commit. **commit** flushes and then commits. The Session **autoflushes** before running a query so the query sees your pending changes. If a flush fails, the transaction is in a failed state and you must call `rollback()` before using the Session again, otherwise you get a `PendingRollbackError`.\n\nBy default `expire_on_commit=True`: after a commit every loaded object is marked expired, and the next attribute access issues a SELECT to refresh it. That keeps data fresh, but touching an attribute after the Session is closed raises `DetachedInstanceError`, and under async it raises `MissingGreenlet`. A typical API fix is `expire_on_commit=False` combined with returning plain data (schemas) rather than live ORM objects."
+    },
+    {
+      "type": "code",
+      "heading": "Models and a per-request session",
+      "caption": "One Session per request, always closed, committed by the caller of the unit of work.",
+      "code": "from sqlalchemy import ForeignKey, create_engine, select\nfrom sqlalchemy.orm import (DeclarativeBase, Mapped, mapped_column,\n                            relationship, sessionmaker)\n\nclass Base(DeclarativeBase): pass\n\nclass Author(Base):\n    __tablename__ = 'author'\n    id: Mapped[int] = mapped_column(primary_key=True)\n    name: Mapped[str]\n    books: Mapped[list['Book']] = relationship(\n        back_populates='author', cascade='all, delete-orphan')\n\nclass Book(Base):\n    __tablename__ = 'book'\n    id: Mapped[int] = mapped_column(primary_key=True)\n    title: Mapped[str]\n    author_id: Mapped[int] = mapped_column(ForeignKey('author.id'))\n    author: Mapped[Author] = relationship(back_populates='books')\n\nengine = create_engine('postgresql+psycopg://u:p@host/db',\n                       pool_size=5, max_overflow=10, pool_pre_ping=True)\nSessionLocal = sessionmaker(engine, expire_on_commit=False)\n\ndef get_session():            # FastAPI style dependency\n    with SessionLocal() as s:\n        yield s               # closed (and connection returned) on exit\n\ndef rename(session, author_id, name):\n    a = session.get(Author, author_id)   # identity map aware\n    a.name = name\n    session.commit()"
+    },
+    {
+      "type": "table",
+      "heading": "Loading strategies and N+1",
+      "columns": ["Strategy", "SQL issued", "Use for", "Watch out for"],
+      "rows": [
+        ["`lazy='select'` (default)", "One extra SELECT per object on first access", "Rarely touched relationships", "**N+1**: a loop over 100 parents runs 101 queries"],
+        ["`selectinload`", "A second query using `WHERE parent_id IN (...)`", "Collections (one to many, many to many)", "Large IN lists are batched; good default for collections"],
+        ["`joinedload`", "One query with a JOIN", "Many-to-one and one-to-one", "Joining a collection repeats parent columns for each child and needs `.unique()`"],
+        ["`lazy='raise'`", "Raises if lazy loading would occur", "Catching N+1 in tests and async code", "You must load explicitly"]
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Spotting and fixing N+1",
+      "code": "# N+1: one query for authors, then one per author for books\nfor a in session.scalars(select(Author)):\n    print(a.name, len(a.books))\n\n# fixed: two queries total\nfrom sqlalchemy.orm import selectinload\nstmt = select(Author).options(selectinload(Author.books))\nfor a in session.scalars(stmt):\n    print(a.name, len(a.books))\n\n# many-to-one: a single JOIN\nfrom sqlalchemy.orm import joinedload\nbooks = session.scalars(\n    select(Book).options(joinedload(Book.author))).all()"
+    },
+    {
+      "type": "text",
+      "heading": "Relationships and cascades",
+      "body": "A `relationship()` describes how objects link; `back_populates` keeps both sides in sync in memory. **Cascades** decide what a Session operation does to related objects. The defaults are `save-update` and `merge`, so adding a parent adds new children. `delete` removes children when the parent is deleted, and `delete-orphan` deletes a child removed from the parent collection; `\"all, delete-orphan\"` is the usual parent-owns-child setting. These are ORM-level behaviours and load the children to delete them. For large child sets use `passive_deletes=True` together with `ON DELETE CASCADE` on the foreign key so the database does the work. Neither replaces the database constraint."
+    },
+    {
+      "type": "text",
+      "heading": "Connection pool settings",
+      "body": "The default pool for server databases is **QueuePool**. **pool_size** is how many connections are kept open (default 5), **max_overflow** how many extra may be opened temporarily under load (default 10), so one process can hold at most `pool_size + max_overflow`. **pool_timeout** (default 30 s) is how long a caller waits for a free connection before raising `TimeoutError`. **pool_recycle** replaces connections older than N seconds, needed when a server, proxy or load balancer closes idle connections. **pool_pre_ping=True** tests a connection with a lightweight check when it is checked out and transparently replaces a dead one, avoiding errors after a database restart or failover at the cost of a tiny round trip.\n\nConnections are checked out when the Session first needs one and returned at commit, rollback or close. **Forgetting to close Sessions or holding them across slow work** is the usual cause of pool exhaustion. Total demand is `processes x (pool_size + max_overflow)` and must stay below the database `max_connections`; when it cannot, put a pooler such as PgBouncer or RDS Proxy in front and consider `NullPool` in front of an external pooler or in serverless functions. After `fork` (for example preforking servers) do not share the parent's pooled connections: create the engine in each worker or dispose it in the child."
+    },
+    {
+      "type": "calc",
+      "heading": "Connection budget",
+      "inputs": [
+        { "id": "hosts", "label": "App servers", "value": 6 },
+        { "id": "workers", "label": "Worker processes per server", "value": 4 },
+        { "id": "pool", "label": "pool_size", "value": 5 },
+        { "id": "over", "label": "max_overflow", "value": 10 }
+      ],
+      "outputs": [
+        { "id": "peak", "label": "Worst-case connections", "formula": "hosts * workers * (pool + over)", "fmt": "num", "note": "Compare with database max_connections, minus connections for admin, jobs and replicas." },
+        { "label": "Steady-state connections", "formula": "hosts * workers * pool", "fmt": "num" }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Transactions and savepoints",
+      "body": "In 2.0 a Session begins a transaction automatically on first use. Use `with Session(engine) as s, s.begin():` or `with s.begin():` to commit on success and roll back on exception. **`session.begin_nested()`** emits a `SAVEPOINT`, so a failure inside can be rolled back without losing the outer transaction, for example trying an insert that may violate a unique constraint and continuing on `IntegrityError`. Set isolation per engine (`isolation_level=`) or per connection with `execution_options`. Keep transactions short and never hold one open across a network call."
+    },
+    {
+      "type": "code",
+      "heading": "Savepoint and bulk operations",
+      "code": "from sqlalchemy import insert, update\nfrom sqlalchemy.exc import IntegrityError\n\n# try an insert; failure only undoes the savepoint\ntry:\n    with session.begin_nested():\n        session.add(Author(id=1, name='dup'))\nexcept IntegrityError:\n    pass   # outer transaction still alive\n\n# bulk insert: one executemany-style statement, no per-object tracking\nsession.execute(insert(Book), [\n    {'title': 'A', 'author_id': 1},\n    {'title': 'B', 'author_id': 1},\n])\n\n# set-based update without loading objects\nsession.execute(\n    update(Book).where(Book.author_id == 1).values(title='x'))\nsession.commit()\n\n# stream a large result in chunks\nfor row in session.execute(select(Book).execution_options(yield_per=1000)):\n    ...   # constant memory"
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Loading many rows: objects or set-based statements",
+      "decision": "Import or change thousands of rows.",
+      "pick": "Set-based statements in batches",
+      "options": [
+        { "name": "add_all of ORM objects", "pros": "Events, defaults and relationships all work. Simple.", "cons": "Memory and CPU for tracking each object, slower for very large loads." },
+        { "name": "insert() or update() statements in batches", "pros": "Much faster, low memory, one statement per batch.", "cons": "Skips per-object events and identity map, so loaded objects can be stale until refreshed." }
+      ],
+      "why": "Use bulk statements for imports and maintenance, objects for normal domain logic. Commit per batch so one failure does not lose everything."
+    },
+    {
+      "type": "text",
+      "heading": "AsyncSession",
+      "body": "Async uses `create_async_engine` with an async driver (such as `asyncpg` for PostgreSQL), `async_sessionmaker` and `AsyncSession`, and every database call is awaited. Pitfalls: **lazy loading cannot run implicitly** because attribute access cannot await, so it fails with `MissingGreenlet`; load relationships eagerly with `selectinload` or `joinedload`, use `lazy='raise'`, or use `await obj.awaitable_attrs.items`. Use `expire_on_commit=False` for the same reason. **One AsyncSession per task**: sharing one across `asyncio.gather` branches causes interleaved use of one connection. Never call blocking drivers or sync Session methods in the event loop; if you must, use `await session.run_sync(fn)`. Always dispose the engine on shutdown."
+    },
+    {
+      "type": "text",
+      "heading": "Alembic migrations and the Django comparison",
+      "body": "**Alembic** versions your schema as a chain of revision scripts. `alembic revision --autogenerate` compares `Base.metadata` with the live database and drafts a migration; `upgrade head` applies, `downgrade` reverses. Autogenerate is a draft: it misses or mishandles renames (seen as drop plus add), some constraint and type changes, and server defaults, so review every script. Set a naming convention for constraints so names are stable, keep data migrations separate from schema changes, and use batch mode on SQLite.\n\nCompared with the **Django ORM**: Django models are Active Record (the object saves itself, each `save()` autocommits unless in `transaction.atomic`) and there is no Session or identity map, so two queries give two distinct objects. SQLAlchemy is closer to Data Mapper with a unit of work and explicit transaction scope. Django's `select_related` is like `joinedload`, `prefetch_related` like `selectinload`; Django ships its own migrations. SQLAlchemy is more flexible and verbose, Django is faster to start inside the Django stack."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Classic mistakes",
+      "body": "A module-level global Session shared by threads or requests. Not closing Sessions, which leaks connections until the pool times out. Looping over relationships and creating N+1 queries. Touching expired attributes after commit or after the Session closes. Sharing an AsyncSession between concurrent tasks. Sizing the pool per process and forgetting how many processes run. Trusting an autogenerated migration without reading it."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        { "q": "What is the difference between Core and the ORM?", "a": "Core builds and runs SQL and returns rows. The ORM adds mapped classes, a Session, identity map and unit of work on top. You can mix them, for instance running a Core update statement through a Session." },
+        { "q": "What is a Session and what is its lifetime?", "a": "A unit of work that holds loaded objects, pending changes and one transaction at a time. Create one per request or per job, not per process, and close it when done. It is not thread-safe." },
+        { "q": "What does the identity map do?", "a": "Guarantees one Python object per primary key per Session, so repeated loads return the same object and `get()` can skip SQL. It also lets the Session know which objects changed." },
+        { "q": "Flush versus commit?", "a": "Flush sends pending SQL inside the transaction and fills generated ids, but other connections cannot see it. Commit flushes and makes the transaction permanent. Autoflush runs before queries." },
+        { "q": "What is the N+1 problem and how do you fix it?", "a": "Lazy loading issues one query for the parents and one more per parent for a relationship. Fix it with selectinload for collections or joinedload for many-to-one, and catch it with lazy='raise' or a query counter in tests." },
+        { "q": "Why do you get DetachedInstanceError or expired attributes after commit?", "a": "Commit expires all loaded attributes by default, and a closed Session cannot refresh them. Access the data before closing, load it eagerly, set expire_on_commit=False, or return plain schemas." },
+        { "q": "Explain pool_size, max_overflow, pool_pre_ping and pool_recycle.", "a": "pool_size connections stay open, max_overflow extra ones may be opened temporarily, pre_ping checks a connection before use and replaces it if dead, recycle replaces connections older than a given age to avoid idle-timeout drops by the server or a proxy." },
+        { "q": "Requests hang with a QueuePool limit error under load. What do you check?", "a": "Sessions held open across slow calls or never closed, transactions left open on an error path, pool size times process count against max_connections, and long queries. Fix lifetime first, then size the pool or add a pooler." },
+        { "q": "How should a web app scope Sessions?", "a": "One Session per request through a dependency or middleware that always closes it, with commit at the end of a successful unit of work. In threaded code use sessionmaker or scoped_session per thread; in async use one AsyncSession per task." },
+        { "q": "How do savepoints help and how do you use them?", "a": "begin_nested() issues SAVEPOINT so a failing step, such as a unique violation, is undone alone while the outer transaction continues. Useful for get-or-create races and per-row error handling in batches." },
+        { "q": "What breaks when you move to AsyncSession?", "a": "Implicit lazy loading (MissingGreenlet), sharing a session across concurrent tasks, expiry after commit, and any blocking call inside the loop. Use eager loading, one session per task, expire_on_commit=False, and an async driver." },
+        { "q": "How would you insert one million rows efficiently?", "a": "Use set-based insert() with lists of dicts in batches of a few thousand, committing per batch, or the database's bulk loader for the largest loads. Avoid creating a million tracked ORM objects, and drop or defer expensive indexes if appropriate." }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        { "front": "Default pool_size, max_overflow, pool_timeout", "back": "5, 10 and 30 seconds. At most 15 connections per process." },
+        { "front": "What does pool_pre_ping do?", "back": "Tests a connection at checkout and replaces it if it is dead." },
+        { "front": "selectinload or joinedload for a collection?", "back": "selectinload. joinedload suits many-to-one." },
+        { "front": "What does expire_on_commit=True cause?", "back": "Loaded attributes expire at commit and reload on next access." },
+        { "front": "Which call creates a SAVEPOINT?", "back": "session.begin_nested()" },
+        { "front": "Why does autogenerate need review?", "back": "It cannot detect renames and misses some constraint and type changes." }
+      ]
+    }
+  ]
+}
