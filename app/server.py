@@ -13,6 +13,7 @@ from datetime import date, datetime
 from flask import Flask, abort, g, jsonify, request, send_from_directory
 
 import learn
+import notes_guide
 import problems
 import store
 import suggest
@@ -918,6 +919,24 @@ def _trace(slug, data, execute):
                    stdout=res.get("stdout_full", ""), names=res.get("names", []), detail=res.get("detail"),
                    input_text=case_input_text(style, case), ptrs=pointer_map(code), style=style,
                    ops=case.get("ops"), op_args=case.get("args") if style == "design" else None)
+
+
+@app.get("/api/problems/<slug>/guide")
+def api_guide(slug):
+    """Study notes for a solved problem: the user's accepted code, its estimated complexity, other approaches,
+    how to approach it in an interview, and follow-up questions."""
+    meta = problems.load_meta(slug)
+    if (store.get_progress(slug) or {}).get("status") != "solved":
+        return jsonify(error="Solve the problem first and the notes appear here."), 403
+    code = ""
+    for a in store.list_attempts(slug, 50):
+        if a.get("all_passed"):
+            full = store.get_attempt(a["id"])
+            code = (full or {}).get("code") or ""
+            break
+    if not code:
+        code = problems.read_code(slug, meta.get("starter") or "")
+    return jsonify(notes_guide.build(meta, code, meta.get("tags") or [], meta.get("style")))
 
 
 @app.put("/api/problems/<slug>/notes")

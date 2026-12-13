@@ -274,7 +274,10 @@ async function viewProblem(slug) {
         $$("[data-use]").forEach(x => x.onclick = () => { if (confirm("Replace the code in your editor with this solution? Your current code stays in History if you have run it.")) { cm.setValue(sols[+x.dataset.use].code); toast("Loaded"); } });
       });
     } else if (t === "notes") {
-      pane.innerHTML = `<p class="muted">Your own notes for this problem: the trick, what tripped you up, complexity. They also show up when it comes up for review.</p><textarea id="notes" rows="16">${E(P.progress.notes)}</textarea><div class="muted small" id="notesSt"></div>`;
+      const solved = P.progress.status === "solved";
+      pane.innerHTML = `<div id="guide">${solved ? '<div class="muted">Building your notes\u2026</div>' : '<div class="gbox"><b>Detailed notes unlock when you solve it.</b><div class="muted small">After your first accepted run you will find here: how you solved it, its time and space, how it can be optimised, how to approach it in an interview, and follow-up questions.</div></div>'}</div>
+        <h3 class="gh">Additional notes</h3><p class="muted small">Your own words: the trick, what tripped you up, what to remember. They also show up when this problem comes up for review.</p><textarea id="notes" rows="8">${E(P.progress.notes)}</textarea><div class="muted small" id="notesSt"></div>`;
+      if (solved) api("GET", `/api/problems/${slug}/guide`).then(g => { const el = $("#guide"); if (el) el.innerHTML = renderGuide(g); }).catch(e => { const el = $("#guide"); if (el) el.innerHTML = `<div class="err">${E(e.message)}</div>`; });
       let nt; $("#notes").oninput = e => { clearTimeout(nt); $("#notesSt").textContent = "saving…"; nt = setTimeout(guard(async () => { P.progress.notes = e.target.value; await api("PUT", `/api/problems/${slug}/notes`, { notes: e.target.value }); $("#notesSt").textContent = "saved"; }), 600); };
     } else if (t === "hist") {
       pane.innerHTML = P.attempts.length ? `<table class="list"><thead><tr><th>When</th><th>Result</th><th>Session</th><th></th></tr></thead><tbody>${P.attempts.map(a => `<tr><td>${ago(a.ts)}<div class="muted small">${E(a.ts.replace("T", " "))}</div></td><td class="${a.all_passed ? "st-solved" : "muted"}">${a.passed}/${a.total} passed</td><td class="muted">${a.session_s ? dur(a.session_s) : "–"}</td><td><button class="small" data-att="${a.id}">View code</button></td></tr>`).join("")}</tbody></table>` : '<div class="muted">No attempts yet. Run your code to start the history.</div>';
@@ -470,6 +473,17 @@ async function viewProblem(slug) {
 }
 
 /* ------------------------------------------------------------------ review */
+function renderGuide(g) {
+  const y = g.yours || {}, ap = g.approaches || [];
+  const cplx = y.sql ? "" : `<div class="gcx"><div><span class="muted small">Time (estimated from your code)</span><b class="mono">${E(y.time || "?")}</b></div><div><span class="muted small">Extra space (estimated)</span><b class="mono">${E(y.space || "?")}</b></div></div>
+      <ul class="small">${(y.why || []).map(w => `<li>${E(w)}</li>`).join("")}</ul><p class="muted small">This estimate is read from your loops, sorting, recursion and containers. It is a heuristic: check it against the table below and your own reasoning.</p>`;
+  return `<section class="gsec"><h3 class="gh">1. How you solved it</h3><pre class="mono gcode">${E(y.code || "(no accepted code found)")}</pre>${cplx}</section>
+    <section class="gsec"><h3 class="gh">2. Approaches and their cost</h3>${ap.length ? `<table class="list"><thead><tr><th>Approach</th><th>Time</th><th>Space</th></tr></thead><tbody>${ap.map(a => `<tr><td>${E(a.name)}</td><td class="mono">${E(a.time || "?")}</td><td class="mono">${E(a.space || "?")}</td></tr>`).join("")}</tbody></table>` : '<p class="muted">No reference approaches recorded for this problem.</p>'}</section>
+    <section class="gsec"><h3 class="gh">3. How it can be optimised</h3><ul>${(g.optimize || []).map(o => `<li>${E(o)}</li>`).join("")}</ul></section>
+    <section class="gsec"><h3 class="gh">4. How to approach it in an interview</h3><ol>${(g.interview || []).map(o => `<li>${E(o)}</li>`).join("")}</ol></section>
+    <section class="gsec"><h3 class="gh">5. Follow-up questions</h3>${(g.followups || []).map(f => `<details class="gfu"><summary>${E(f.q)}</summary><p>${E(f.a)}</p></details>`).join("")}</section>`;
+}
+
 async function viewReview() {
   const due = await api("GET", "/api/reviews"), all = await api("GET", "/api/problems");
   const upcoming = all.filter(p => p.due && p.due > today() && p.status === "solved").sort((a, b) => a.due.localeCompare(b.due));
