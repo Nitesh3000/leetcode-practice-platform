@@ -1,0 +1,639 @@
+{
+  "title": "AWS IAM, VPC and core services basics",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 240,
+  "summary": "The AWS fundamentals interviewers probe: IAM roles and policy evaluation, VPC subnets and routing, security groups versus NACLs, load balancers, RDS availability, secrets and KMS.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask this",
+      "body": "Cloud answers are judged on whether you can reason about who is allowed to do what (IAM), what can reach what (VPC), and what breaks when something fails (AZs, failover). \"We deployed to AWS\" is a starting point; the follow-ups are \"how does the service get its credentials?\", \"why is the database in a private subnet?\", \"what is the difference between Multi-AZ and a read replica?\" and \"where do you keep the database password?\".\n\nThis lesson gives you the model for each area and the exact differences interviewers probe. Prices and quotas change, so none are quoted; check current documentation before relying on any limit."
+    },
+    {
+      "type": "diagram",
+      "heading": "A standard three-tier VPC layout",
+      "nodes": [
+        {
+          "id": "u",
+          "kind": "client",
+          "label": "Internet users",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "alb",
+          "kind": "lb",
+          "label": "ALB",
+          "sub": "public subnets",
+          "x": 245,
+          "y": 150
+        },
+        {
+          "id": "app",
+          "kind": "service",
+          "label": "App tasks",
+          "sub": "private subnet",
+          "x": 420,
+          "y": 150
+        },
+        {
+          "id": "db",
+          "kind": "db",
+          "label": "RDS database",
+          "sub": "private subnet",
+          "x": 595,
+          "y": 150
+        },
+        {
+          "id": "sec",
+          "kind": "service",
+          "label": "Secrets + KMS",
+          "x": 595,
+          "y": 50
+        },
+        {
+          "id": "nat",
+          "kind": "service",
+          "label": "NAT gateway",
+          "sub": "public subnet",
+          "x": 420,
+          "y": 280
+        },
+        {
+          "id": "ext",
+          "kind": "external",
+          "label": "Outside APIs",
+          "x": 595,
+          "y": 280
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "u",
+          "to": "alb",
+          "label": "HTTPS"
+        },
+        {
+          "id": "e2",
+          "from": "alb",
+          "to": "app",
+          "label": "target group"
+        },
+        {
+          "id": "e3",
+          "from": "app",
+          "to": "db",
+          "label": "port 5432"
+        },
+        {
+          "id": "e4",
+          "from": "app",
+          "to": "sec",
+          "label": "get secret"
+        },
+        {
+          "id": "e5",
+          "from": "app",
+          "to": "nat",
+          "label": "outbound"
+        },
+        {
+          "id": "e6",
+          "from": "nat",
+          "to": "ext",
+          "label": "via IGW"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Only the load balancer is public",
+          "text": "The ALB sits in public subnets: subnets whose route table has a route to an internet gateway. Its security group allows 443 from anywhere.",
+          "nodes": [
+            "u",
+            "alb"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "u",
+            "alb"
+          ]
+        },
+        {
+          "title": "The app runs in private subnets",
+          "text": "App tasks have no public IP. Their security group allows traffic only from the ALB's security group, so nothing else can reach them.",
+          "nodes": [
+            "app"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "app"
+          ]
+        },
+        {
+          "title": "The database accepts only the app",
+          "text": "RDS is in private subnets. Its security group allows port 5432 only from the app's security group. No route to the internet exists at all.",
+          "nodes": [
+            "db"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "db"
+          ]
+        },
+        {
+          "title": "Secrets are fetched, not baked in",
+          "text": "The task role lets the app read one secret. The secret is encrypted with a KMS key, and the role needs permission on both.",
+          "nodes": [
+            "sec"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "sec"
+          ]
+        },
+        {
+          "title": "Outbound calls go through NAT",
+          "text": "A private subnet's route table sends 0.0.0.0/0 to a NAT gateway in a public subnet, which reaches the internet through the internet gateway. Replies return, but nobody on the internet can start a connection inward.",
+          "nodes": [
+            "nat",
+            "ext"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ],
+          "focus": [
+            "nat",
+            "ext"
+          ]
+        }
+      ],
+      "caption": "Typically two or more AZs, with one public and one private subnet per AZ.",
+      "alt": "AWS VPC three tier"
+    },
+    {
+      "type": "table",
+      "heading": "Core building blocks",
+      "columns": [
+        "Piece",
+        "What it is",
+        "Detail interviewers probe"
+      ],
+      "rows": [
+        [
+          "Region and AZ",
+          "A region is a geographic area. An AZ is one or more isolated data centres inside it.",
+          "Spread across at least two AZs for availability. Data does not leave a region unless you copy it."
+        ],
+        [
+          "VPC",
+          "Your private virtual network with a CIDR range.",
+          "Choose ranges that do not overlap with other VPCs or on-premises networks you may peer or connect to."
+        ],
+        [
+          "Subnet",
+          "A slice of the VPC CIDR that lives in one AZ.",
+          "AWS reserves 5 addresses in each subnet. Public vs private depends only on the route table."
+        ],
+        [
+          "Route table",
+          "Rules that say where traffic for a CIDR goes.",
+          "Public: 0.0.0.0/0 to an internet gateway. Private: to a NAT gateway or nothing."
+        ],
+        [
+          "Internet gateway",
+          "Two-way door between the VPC and the internet.",
+          "Resources also need a public IP to use it."
+        ],
+        [
+          "NAT gateway",
+          "Lets private resources start outbound connections.",
+          "Lives in a public subnet; create one per AZ so an AZ failure does not cut off the others."
+        ],
+        [
+          "VPC endpoint",
+          "Private path to an AWS service.",
+          "Gateway endpoints for S3 and DynamoDB; interface endpoints (PrivateLink) for many others. Avoids NAT traffic."
+        ]
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "Subnet sizing",
+      "inputs": [
+        {
+          "id": "vpc",
+          "label": "Addresses in the VPC (a /16)",
+          "value": 65536
+        },
+        {
+          "id": "sub",
+          "label": "Addresses in each subnet (a /24)",
+          "value": 256
+        }
+      ],
+      "outputs": [
+        {
+          "id": "n",
+          "label": "Number of /24 subnets that fit",
+          "formula": "vpc / sub",
+          "fmt": "num",
+          "note": "A /16 holds 256 subnets of /24."
+        },
+        {
+          "label": "Usable addresses per subnet",
+          "formula": "sub - 5",
+          "fmt": "num",
+          "note": "AWS reserves five per subnet."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Security groups versus network ACLs",
+      "columns": [
+        "Aspect",
+        "Security group",
+        "Network ACL"
+      ],
+      "rows": [
+        [
+          "Applies to",
+          "Network interface (instance, task, load balancer)",
+          "Subnet boundary"
+        ],
+        [
+          "State",
+          "Stateful: replies are allowed automatically",
+          "Stateless: allow the return traffic (ephemeral ports) explicitly"
+        ],
+        [
+          "Rules",
+          "Allow only; all rules evaluated",
+          "Allow and deny; numbered, first match wins"
+        ],
+        [
+          "Can reference",
+          "Another security group",
+          "CIDR blocks only"
+        ],
+        [
+          "Default",
+          "Deny inbound, allow outbound",
+          "Default NACL allows all; a new custom NACL denies all"
+        ],
+        [
+          "Use it for",
+          "Normal access control between tiers",
+          "Coarse subnet guard rails, or blocking a specific CIDR"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "IAM: identities, policies and how a decision is made",
+      "body": "**Identities.** A user has long-lived credentials and belongs to one person. A group collects users. A **role** has no permanent credentials: a trusted principal assumes it and receives temporary credentials from STS. Prefer roles for anything that runs in AWS and for people through SSO.\n\n**Policies.** Identity-based policies attach to a user, group or role. Resource-based policies attach to the resource (an S3 bucket, a KMS key, an SQS queue) and name a principal. A role has two separate policies: a **trust policy** (who may assume it) and **permission policies** (what it may do).\n\n**Evaluation.** Every request starts as denied. An explicit Deny anywhere wins over everything. Otherwise there must be an explicit Allow. Guard rails only limit and never grant: service control policies in an organisation, permission boundaries on a role, and session policies. Within one account, an allow in either the identity policy or the resource policy is generally enough; across accounts, both sides must allow."
+    },
+    {
+      "type": "diagram",
+      "heading": "How a workload gets permissions without stored keys",
+      "nodes": [
+        {
+          "id": "t",
+          "kind": "service",
+          "label": "ECS task",
+          "sub": "no keys inside",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "sts",
+          "kind": "external",
+          "label": "STS",
+          "sub": "issues temp creds",
+          "x": 260,
+          "y": 60
+        },
+        {
+          "id": "s3",
+          "kind": "blob",
+          "label": "S3 bucket",
+          "x": 450,
+          "y": 230
+        },
+        {
+          "id": "ev",
+          "kind": "service",
+          "label": "IAM evaluation",
+          "sub": "deny, allow, cap",
+          "x": 680,
+          "y": 230
+        }
+      ],
+      "edges": [
+        {
+          "id": "a",
+          "from": "t",
+          "to": "sts",
+          "label": "AssumeRole"
+        },
+        {
+          "id": "b",
+          "from": "sts",
+          "to": "t",
+          "label": "temp creds"
+        },
+        {
+          "id": "c",
+          "from": "t",
+          "to": "s3",
+          "label": "signed request"
+        },
+        {
+          "id": "d",
+          "from": "s3",
+          "to": "ev",
+          "label": "authorize"
+        }
+      ],
+      "steps": [
+        {
+          "title": "A task starts with a role attached",
+          "text": "The task role is configured on the ECS task definition. The container holds no access keys.",
+          "nodes": [
+            "t"
+          ],
+          "edges": [],
+          "flow": [],
+          "focus": [
+            "t"
+          ]
+        },
+        {
+          "title": "Temporary credentials arrive",
+          "text": "The SDK gets short-lived credentials for the role through the task's credential endpoint, backed by STS. The trust policy decided that this service may assume the role.",
+          "nodes": [
+            "sts"
+          ],
+          "edges": [
+            "a",
+            "b"
+          ],
+          "flow": [
+            "a",
+            "b"
+          ],
+          "focus": [
+            "sts"
+          ]
+        },
+        {
+          "title": "Requests are signed",
+          "text": "The SDK signs each request with the temporary keys.",
+          "nodes": [
+            "s3"
+          ],
+          "edges": [
+            "c"
+          ],
+          "flow": [
+            "c"
+          ],
+          "focus": [
+            "s3"
+          ]
+        },
+        {
+          "title": "Policies are evaluated",
+          "text": "AWS checks for an explicit deny, then for an allow, and applies any boundary or organisation limit. No allow means the request is denied.",
+          "nodes": [
+            "ev"
+          ],
+          "edges": [
+            "d"
+          ],
+          "flow": [
+            "d"
+          ],
+          "focus": [
+            "ev"
+          ]
+        }
+      ],
+      "caption": "The same pattern applies to EC2 instance profiles, Lambda execution roles and EKS service accounts (IRSA).",
+      "alt": "IAM role assumption"
+    },
+    {
+      "type": "code",
+      "heading": "A least-privilege policy and its trust policy",
+      "code": "// Permission policy: read and write one prefix of one bucket\n{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [{\n    \"Effect\": \"Allow\",\n    \"Action\": [\"s3:GetObject\", \"s3:PutObject\"],\n    \"Resource\": \"arn:aws:s3:::example-bucket/uploads/*\"\n  }]\n}\n\n// Trust policy: only ECS tasks may assume this role\n{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [{\n    \"Effect\": \"Allow\",\n    \"Principal\": {\"Service\": \"ecs-tasks.amazonaws.com\"},\n    \"Action\": \"sts:AssumeRole\"\n  }]\n}",
+      "caption": "Least privilege means named actions, named resources and conditions where useful. Start narrow, then use CloudTrail and IAM Access Analyzer to see what is actually used."
+    },
+    {
+      "type": "tradeoff",
+      "heading": "ALB or NLB",
+      "decision": "Both spread traffic across targets in several AZs. They work at different layers.",
+      "options": [
+        {
+          "name": "Application Load Balancer",
+          "pros": "Layer 7: routes by host, path, header or query; TLS termination; WebSockets and gRPC; redirects and fixed responses; integrates with WAF and Cognito.",
+          "cons": "Higher latency than a layer 4 balancer. Addresses change, so clients use its DNS name."
+        },
+        {
+          "name": "Network Load Balancer",
+          "pros": "Layer 4 TCP, UDP and TLS; very high throughput and low latency; a static IP per AZ and Elastic IP support; preserves client source IP.",
+          "cons": "No path or host routing. Fewer request-level features."
+        }
+      ],
+      "pick": "Application Load Balancer",
+      "why": "For ordinary web and API traffic you want path routing and HTTP health checks. Choose NLB for non-HTTP protocols, fixed IPs for allow-lists, or extreme connection rates."
+    },
+    {
+      "type": "table",
+      "heading": "RDS Multi-AZ versus read replicas",
+      "columns": [
+        "Aspect",
+        "Multi-AZ",
+        "Read replica"
+      ],
+      "rows": [
+        [
+          "Purpose",
+          "High availability and durability",
+          "Read scaling, reporting, cross-region copies"
+        ],
+        [
+          "Replication",
+          "Synchronous to a standby in another AZ",
+          "Asynchronous, so replicas can lag"
+        ],
+        [
+          "Serves reads",
+          "No for a standard Multi-AZ instance; the Multi-AZ DB cluster option has readable standbys",
+          "Yes"
+        ],
+        [
+          "Failover",
+          "Automatic; the same DNS endpoint points at the new primary",
+          "Manual promotion to a standalone database"
+        ],
+        [
+          "Cost angle",
+          "You pay for the standby",
+          "You pay for each replica"
+        ]
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Secrets Manager versus SSM Parameter Store, and KMS",
+      "columns": [
+        "Topic",
+        "Answer"
+      ],
+      "rows": [
+        [
+          "Secrets Manager",
+          "Built for secrets: automatic rotation (for example for RDS credentials), versioning, cross-account sharing, priced per secret."
+        ],
+        [
+          "Parameter Store",
+          "Hierarchical config and secrets. Standard parameters have no charge. SecureString encrypts with KMS. No built-in rotation."
+        ],
+        [
+          "Rule of thumb",
+          "Secrets that rotate or need audit: Secrets Manager. Plain config and static values: Parameter Store."
+        ],
+        [
+          "KMS",
+          "Managed keys that never leave the service in plain form. Use envelope encryption: ask KMS for a data key, encrypt data locally, store the encrypted data key next to the data."
+        ],
+        [
+          "Who can use a key",
+          "The key policy is the root of access, optionally combined with IAM policies. A role needs both the secret's permission and kms:Decrypt on its key."
+        ],
+        [
+          "CloudWatch",
+          "Metrics, logs, alarms and dashboards. Use alarms on error rate and latency, log groups with a retention period, and metric filters to turn log lines into metrics. CloudTrail records API calls, which is a different job."
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Classic mistakes",
+      "body": "Putting the database in a public subnet or opening 0.0.0.0/0 on port 22 or 5432. Using `Action: *` and `Resource: *` to \"make it work\". Committing access keys instead of using a role. One NAT gateway for the whole VPC, which loses internet access for every AZ if its AZ fails. Assuming a read replica is a failover target with no data loss: it is asynchronous. Forgetting kms:Decrypt when a secret is encrypted with a customer managed key."
+    },
+    {
+      "type": "qa",
+      "heading": "Interview questions, easiest first",
+      "items": [
+        {
+          "q": "What is the difference between an IAM user, group and role?",
+          "a": "A user is a person or program with long-lived credentials. A group is a set of users sharing policies. A role has no permanent credentials; a trusted principal assumes it and gets temporary ones. Workloads and federated users should use roles."
+        },
+        {
+          "q": "What makes a subnet public?",
+          "a": "A route in its route table sending 0.0.0.0/0 to an internet gateway. Instances in it also need a public or Elastic IP to be reachable. A subnet without that route is private."
+        },
+        {
+          "q": "Security group versus NACL?",
+          "a": "Security groups are stateful, allow-only and attach to network interfaces. NACLs are stateless, support allow and deny with numbered rules, and attach to subnets. Security groups handle most needs; NACLs are an extra layer."
+        },
+        {
+          "q": "How does AWS decide whether a request is allowed?",
+          "a": "Default deny. An explicit Deny in any applicable policy wins. Otherwise some policy must explicitly Allow. SCPs, permission boundaries and session policies restrict the maximum but never add permissions. Cross-account access needs an allow on both sides."
+        },
+        {
+          "q": "How does a container or Lambda get AWS permissions without keys?",
+          "a": "Through a role. ECS has a task role for the application and a separate execution role used by ECS itself to pull images and write logs. EC2 uses an instance profile, Lambda an execution role, EKS uses IRSA or Pod Identity. The SDK fetches temporary credentials automatically."
+        },
+        {
+          "q": "What is the difference between a trust policy and a permission policy?",
+          "a": "The trust policy is the role's resource policy and says who may assume it. The permission policies say what the role can do once assumed. Both must be right; a wrong trust policy shows up as AccessDenied on AssumeRole."
+        },
+        {
+          "q": "ALB or NLB, and when?",
+          "a": "ALB for HTTP and HTTPS with host or path routing and L7 features. NLB for TCP, UDP or TLS passthrough, static IPs, preserved source IP and very high throughput."
+        },
+        {
+          "q": "Multi-AZ versus read replica?",
+          "a": "Multi-AZ is synchronous standby for availability with automatic failover and is not for scaling reads. A read replica is asynchronous, scales reads, may lag, and must be promoted manually. You often use both."
+        },
+        {
+          "q": "Private instances need to call an external API and download packages. How?",
+          "a": "Route 0.0.0.0/0 in the private route tables to a NAT gateway in a public subnet. Use one per AZ for resilience. Use VPC endpoints for AWS services such as S3 to avoid NAT traffic and keep it private."
+        },
+        {
+          "q": "A Lambda in a private subnet times out calling S3. What do you check?",
+          "a": "Route table: there must be a path to S3, either a gateway endpoint or a NAT. Then security group egress, the endpoint policy, the bucket policy and the role's permissions. Timeouts usually mean a network path problem; AccessDenied means policy."
+        },
+        {
+          "q": "Where would you store a database password and how does the app read it?",
+          "a": "In Secrets Manager (rotation) or Parameter Store SecureString, encrypted with KMS. The task role is allowed to read exactly that secret. The app fetches it at start or on a schedule and never writes it to logs or the image."
+        },
+        {
+          "q": "How do you make this layout survive an AZ failure?",
+          "a": "Subnets and app instances in at least two AZs behind the load balancer, which health-checks targets. RDS Multi-AZ, a NAT gateway per AZ, and no single-AZ dependencies. Test it by stopping one AZ's tasks and watching the alarms."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Flashcards",
+      "items": [
+        {
+          "front": "Explicit deny",
+          "back": "Overrides every allow. Without an allow, the default is deny."
+        },
+        {
+          "front": "Stateful versus stateless",
+          "back": "Security group: replies allowed automatically. NACL: return traffic needs its own rule."
+        },
+        {
+          "front": "Task role versus execution role",
+          "back": "Task role: permissions for your code. Execution role: ECS pulling images and writing logs."
+        },
+        {
+          "front": "NAT gateway placement",
+          "back": "In a public subnet, one per AZ, with private route tables pointing at it."
+        },
+        {
+          "front": "Secrets Manager versus Parameter Store",
+          "back": "Secrets Manager rotates secrets and costs per secret; Parameter Store is free at standard tier and has no rotation."
+        },
+        {
+          "front": "Multi-AZ versus read replica",
+          "back": "Synchronous HA with automatic failover versus asynchronous read scaling with manual promotion."
+        }
+      ]
+    }
+  ]
+}

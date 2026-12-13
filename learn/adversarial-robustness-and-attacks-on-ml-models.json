@@ -1,0 +1,588 @@
+{
+  "title": "Adversarial robustness and attacks on ML models",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 670,
+  "summary": "Understand adversarial examples, white-box and black-box attacks, extraction, membership inference and poisoning, the defences that hold up, and how to evaluate robustness claims honestly.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask this",
+      "body": "A model that scores well on a test set can still fail when an input is slightly changed on purpose, when someone queries it systematically, or when its training data was tampered with. Interviewers use this topic to check that you understand **ML as an attack surface**, not only as an accuracy number: what the attacker can access, what they want, and what defences are honest.\n\nIt also connects to practical work: augmenting data for robustness to scaling, rotation and compression, detecting AI-generated media, and judging claims like 'our detector is 99 percent accurate'."
+    },
+    {
+      "type": "diagram",
+      "heading": "How a gradient attack builds an adversarial example",
+      "caption": "FGSM takes one step; PGD repeats it and stays inside a small budget.",
+      "alt": "FGSM and PGD attack flow",
+      "nodes": [
+        {
+          "id": "x",
+          "kind": "blob",
+          "label": "Clean input",
+          "sub": "classified right",
+          "x": 100,
+          "y": 90
+        },
+        {
+          "id": "m",
+          "kind": "ml",
+          "label": "Model",
+          "sub": "white-box access",
+          "x": 285,
+          "y": 90
+        },
+        {
+          "id": "g",
+          "kind": "service",
+          "label": "Loss gradient",
+          "sub": "d loss / d input",
+          "x": 470,
+          "y": 90
+        },
+        {
+          "id": "p",
+          "kind": "worker",
+          "label": "Perturb",
+          "sub": "small signed step",
+          "x": 655,
+          "y": 90
+        },
+        {
+          "id": "adv",
+          "kind": "blob",
+          "label": "Adversarial",
+          "sub": "looks the same",
+          "x": 655,
+          "y": 230
+        },
+        {
+          "id": "out",
+          "kind": "client",
+          "label": "Wrong label",
+          "sub": "high confidence",
+          "x": 470,
+          "y": 230
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "x",
+          "to": "m"
+        },
+        {
+          "id": "e2",
+          "from": "m",
+          "to": "g",
+          "label": "loss"
+        },
+        {
+          "id": "e3",
+          "from": "g",
+          "to": "p",
+          "label": "sign of gradient"
+        },
+        {
+          "id": "e4",
+          "from": "p",
+          "to": "adv",
+          "label": "add to input"
+        },
+        {
+          "id": "e5",
+          "from": "adv",
+          "to": "out",
+          "label": "fed to model"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Start from a correct case",
+          "text": "An image the model classifies correctly. The attacker can compute gradients, which is the white-box setting.",
+          "nodes": [
+            "x",
+            "m"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Ask which pixels hurt most",
+          "text": "Compute the gradient of the loss with respect to the input pixels (not the weights). It points to the direction that raises the loss fastest.",
+          "nodes": [
+            "g"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Take a small step",
+          "text": "FGSM adds epsilon times the sign of that gradient: one step, every pixel moved by at most epsilon. PGD repeats smaller steps and projects back into the epsilon ball after each one, which finds stronger attacks.",
+          "nodes": [
+            "p"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Result",
+          "text": "The change is nearly invisible to a person, but the model now predicts a different class, often with high confidence.",
+          "nodes": [
+            "adv",
+            "out"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "caption": "FGSM and PGD in PyTorch",
+      "code": "import torch, torch.nn.functional as F\n\ndef fgsm(model, x, y, eps):\n    x = x.clone().detach().requires_grad_(True)\n    F.cross_entropy(model(x), y).backward()\n    return (x + eps * x.grad.sign()).clamp(0, 1).detach()\n\ndef pgd(model, x, y, eps, alpha, steps):\n    x_adv = (x + torch.empty_like(x).uniform_(-eps, eps)).clamp(0, 1)\n    for _ in range(steps):\n        x_adv.requires_grad_(True)\n        F.cross_entropy(model(x_adv), y).backward()\n        x_adv = x_adv.detach() + alpha * x_adv.grad.sign()\n        x_adv = torch.min(torch.max(x_adv, x - eps), x + eps).clamp(0, 1)   # project\n    return x_adv.detach()"
+    },
+    {
+      "type": "table",
+      "heading": "Threat models: what can the attacker do?",
+      "columns": [
+        "Setting",
+        "Attacker knows",
+        "Typical attack",
+        "Note"
+      ],
+      "rows": [
+        [
+          "White-box",
+          "Architecture, weights, gradients",
+          "FGSM, PGD",
+          "Worst case; defences must be judged here"
+        ],
+        [
+          "Black-box, score-based",
+          "Only output probabilities from queries",
+          "Estimate gradients by many queries",
+          "Needs many queries; rate limits and monitoring help"
+        ],
+        [
+          "Black-box, decision-based",
+          "Only the final label",
+          "Boundary-walking attacks",
+          "Even fewer outputs, still possible with enough queries"
+        ],
+        [
+          "Transfer attack",
+          "Nothing; builds a surrogate model",
+          "Craft examples on the surrogate; they often fool the target",
+          "Shows hiding the model is not a defence"
+        ],
+        [
+          "Physical world",
+          "Camera and print pipeline",
+          "Patches, stickers, printed images",
+          "Must survive angle, light and scaling"
+        ]
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Where attacks enter the ML lifecycle",
+      "caption": "Different stages have different attacks, so defence is per stage.",
+      "alt": "Attack surface across the ML lifecycle",
+      "nodes": [
+        {
+          "id": "data",
+          "kind": "db",
+          "label": "Training data",
+          "sub": "collected data",
+          "x": 100,
+          "y": 80
+        },
+        {
+          "id": "train",
+          "kind": "ml",
+          "label": "Training",
+          "sub": "fit the model",
+          "x": 285,
+          "y": 80
+        },
+        {
+          "id": "model",
+          "kind": "ml",
+          "label": "Deployed model",
+          "sub": "weights",
+          "x": 470,
+          "y": 80
+        },
+        {
+          "id": "api",
+          "kind": "service",
+          "label": "Prediction API",
+          "sub": "inputs, outputs",
+          "x": 655,
+          "y": 80
+        },
+        {
+          "id": "att",
+          "kind": "external",
+          "label": "Attacker",
+          "sub": "goal varies",
+          "x": 470,
+          "y": 230
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "data",
+          "to": "train"
+        },
+        {
+          "id": "e2",
+          "from": "train",
+          "to": "model"
+        },
+        {
+          "id": "e3",
+          "from": "model",
+          "to": "api"
+        },
+        {
+          "id": "e4",
+          "from": "att",
+          "to": "data",
+          "label": "poison"
+        },
+        {
+          "id": "e5",
+          "from": "att",
+          "to": "api",
+          "label": "evade, extract"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The normal pipeline",
+          "text": "Data trains a model that is served through an API.",
+          "nodes": [
+            "data",
+            "train",
+            "model",
+            "api"
+          ],
+          "edges": [
+            "e1",
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e1",
+            "e2",
+            "e3"
+          ]
+        },
+        {
+          "title": "Poisoning and backdoors",
+          "text": "An attacker who can influence training data adds bad samples. A backdoor teaches the model to behave normally except when a trigger pattern appears.",
+          "nodes": [
+            "att"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Evasion, extraction, membership",
+          "text": "At inference the attacker sends crafted inputs (evasion), collects many input-output pairs to copy the model (extraction), or tests whether a record was in the training set (membership inference).",
+          "nodes": [],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Attacks and defences",
+      "columns": [
+        "Attack",
+        "Goal",
+        "How it works",
+        "Defences"
+      ],
+      "rows": [
+        [
+          "Evasion (adversarial example)",
+          "Cause a wrong prediction at inference",
+          "Small crafted input change",
+          "Adversarial training, input checks, ensembles, certified methods for small budgets"
+        ],
+        [
+          "Data poisoning",
+          "Degrade or steer the model",
+          "Inject or flip labels in training data",
+          "Data provenance, validation, outlier filtering, limit who can write data"
+        ],
+        [
+          "Backdoor (trojan)",
+          "Hidden behaviour on a trigger",
+          "Poisoned samples carry a trigger and target label; also via pretrained models",
+          "Source checks, scanning for triggers, fine-pruning, retraining from trusted data"
+        ],
+        [
+          "Model extraction",
+          "Copy the model",
+          "Train a surrogate on many query answers",
+          "Rate limits, query monitoring, return labels not full probabilities"
+        ],
+        [
+          "Membership inference",
+          "Learn if a record was in training data",
+          "Training records often get lower loss or higher confidence",
+          "Less overfitting, regularisation, differential privacy, coarser outputs"
+        ],
+        [
+          "Model inversion",
+          "Reconstruct training features",
+          "Optimise inputs to match a class",
+          "Limit outputs, differential privacy"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Defence strategies for evasion",
+      "decision": "How do you make a classifier harder to fool?",
+      "options": [
+        {
+          "name": "Adversarial training",
+          "pros": "Best empirical robustness inside the trained budget; simple idea",
+          "cons": "Slow training, lower clean accuracy, robust to the attack type it saw"
+        },
+        {
+          "name": "Input preprocessing or randomisation",
+          "pros": "Cheap to add; blocks naive attacks",
+          "cons": "Often broken by adaptive attacks that include the preprocessing in the gradient"
+        },
+        {
+          "name": "Certified defences (randomized smoothing)",
+          "pros": "Provable guarantee that no change within a radius flips the prediction",
+          "cons": "Guarantee is for a specific norm and radius, smaller for large images, extra inference cost"
+        },
+        {
+          "name": "Detection of adversarial inputs",
+          "pros": "Flag suspicious inputs for review",
+          "cons": "Detectors are themselves attackable; false alarms"
+        }
+      ],
+      "pick": "Adversarial training",
+      "why": "Adversarial training solves a min-max problem: an inner step finds the worst perturbation within the budget, an outer step trains weights to classify it correctly. Combine it with system defences (rate limits, monitoring, human review for high-stakes decisions) and avoid claiming more than the tested budget."
+    },
+    {
+      "type": "table",
+      "heading": "Augmentation for robustness",
+      "columns": [
+        "Augmentation",
+        "Robustness it adds",
+        "Caution"
+      ],
+      "rows": [
+        [
+          "Scaling and cropping",
+          "Object size and framing changes, resized uploads",
+          "Keep labels valid; do not crop the object out"
+        ],
+        [
+          "Rotation and flips",
+          "Camera angle",
+          "Flips can change meaning (text, left and right)"
+        ],
+        [
+          "JPEG compression, resolution loss",
+          "Real uploads are compressed and resized; compression artefacts",
+          "Train and test with the same range of qualities you expect"
+        ],
+        [
+          "Noise and blur",
+          "Sensor noise, motion",
+          "Match realistic levels, not extreme ones"
+        ],
+        [
+          "Colour and lighting jitter",
+          "Different cameras and lighting",
+          "Can hide colour-dependent classes"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Detecting AI-generated content and its limits",
+      "body": "Approaches: a classifier trained on real versus generated samples, statistical signals of the generator, watermarks inserted at generation, and provenance metadata (signed records of how a file was made, such as C2PA content credentials).\n\nLimits: classifiers go out of date when generators change, so test on generators the detector was not trained on. Compression, resizing, cropping and paraphrasing weaken both detectors and watermarks. An adversary can also optimise against the detector. Detectors for text are known to make errors that can harm real people, for example flagging writing by non-native speakers, so a score alone should never decide a penalty. And **base rates dominate**: when most content is genuine, even a good detector flags many genuine items, as the calculation below shows."
+    },
+    {
+      "type": "calc",
+      "heading": "Why a '95 percent accurate' detector can still be wrong most of the time",
+      "inputs": [
+        {
+          "id": "prev",
+          "label": "Share of content that is generated (0 to 1)",
+          "value": 0.02
+        },
+        {
+          "id": "tpr",
+          "label": "True positive rate (0 to 1)",
+          "value": 0.95
+        },
+        {
+          "id": "fpr",
+          "label": "False positive rate (0 to 1)",
+          "value": 0.05
+        }
+      ],
+      "outputs": [
+        {
+          "id": "tp",
+          "label": "Flagged and truly generated (per item)",
+          "formula": "prev*tpr",
+          "fmt": "num"
+        },
+        {
+          "id": "fp",
+          "label": "Flagged but genuine (per item)",
+          "formula": "(1-prev)*fpr",
+          "fmt": "num"
+        },
+        {
+          "id": "prec",
+          "label": "Share of flags that are correct",
+          "formula": "tp/(tp+fp)",
+          "fmt": "num",
+          "note": "About 28 percent with these illustrative inputs: most flags are false alarms."
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "heading": "Red teaming and honest robustness evaluation",
+      "items": [
+        "Define the **threat model** first: attacker knowledge, budget (norm and epsilon), query limit, goal. A claim without it is not testable.",
+        "Test with **adaptive attacks** that know the defence and include any preprocessing in the gradient; report results from strong suites such as AutoAttack for classifiers, plus your own.",
+        "Signs of **gradient masking** (a false sense of security): FGSM beats PGD less than expected, black-box attacks do better than white-box, accuracy does not drop to zero at very large epsilon, more iterations do not help.",
+        "Report **clean accuracy and robust accuracy together**, per epsilon, so the cost of robustness is visible.",
+        "Red team the whole system, not just the model: abuse of the API, data pipeline access, supply chain of pretrained weights, and for generative models prompt injection and jailbreaks.",
+        "Treat robustness as a statement about the tested budget, never as 'the model is secure'. Re-test after every retrain."
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Concluding a model is robust because FGSM, or some non-adaptive attack, barely changes accuracy. Many published defences were later broken by attacks written for them. Another confusion: augmentation with rotation or noise improves robustness to natural variation, not to a worst-case attacker."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What is an adversarial example?",
+          "a": "An input changed by a small, often imperceptible amount that makes the model produce a wrong output with high confidence. Models rely on brittle features in high-dimensional space, so a tiny change can cross a decision boundary."
+        },
+        {
+          "q": "Explain FGSM and PGD.",
+          "a": "FGSM moves every input value by epsilon in the sign of the loss gradient, in one step. PGD does the same iteratively with a small step size and projects back into the epsilon-bounded region after each step, usually giving a much stronger attack."
+        },
+        {
+          "q": "Difference between white-box and black-box attacks?",
+          "a": "White-box attackers know the model and can compute gradients. Black-box attackers see only outputs and must estimate gradients by queries or craft examples on a surrogate and rely on transfer. A black-box setting does not make a model safe."
+        },
+        {
+          "q": "What is adversarial training and what does it cost?",
+          "a": "Train on worst-case perturbed examples generated during training (for example with PGD). It gives the strongest practical robustness within the trained budget, but multiplies training cost, usually lowers clean accuracy, and covers only the attack types and budgets it saw."
+        },
+        {
+          "q": "Why is there a trade-off between robustness and accuracy?",
+          "a": "Robust models must ignore features that are predictive but fragile, and learning to do this needs more capacity and data. Empirically, robust training lowers clean accuracy on standard benchmarks."
+        },
+        {
+          "q": "What is membership inference and how do you reduce it?",
+          "a": "Deciding whether a specific record was in the training set, typically because the model is more confident or has lower loss on training members. Reduce overfitting, use regularisation, limit output detail and use differential privacy (DP-SGD) when the risk is high."
+        },
+        {
+          "q": "How can someone steal a model behind an API?",
+          "a": "They query it with many inputs and train a surrogate on the answers. Mitigate with authentication, rate limits, anomaly detection on query patterns, returning labels instead of full probability vectors, and legal terms; none of these makes it impossible."
+        },
+        {
+          "q": "What is a backdoor attack and how might it enter?",
+          "a": "The model behaves normally except when a trigger pattern is present, then outputs an attacker-chosen class. It enters through poisoned training data or a compromised pretrained model. Mitigate with trusted data and model sources, integrity checks, trigger scanning and testing."
+        },
+        {
+          "q": "What does certified robustness mean?",
+          "a": "A proof that no input within a stated radius of a given input changes the prediction. Randomized smoothing gets this by classifying many noisy copies of the input and taking the majority vote, giving a certified radius in L2 distance. The guarantee is narrow in norm and radius and costs extra inference."
+        },
+        {
+          "q": "A vendor says its model is 99 percent robust. What do you ask?",
+          "a": "Against which threat model: norm, epsilon, attacker knowledge, queries? Which attacks, including adaptive ones? What is clean accuracy? Is it evaluated on data not used for tuning the defence? Without these the number means nothing."
+        },
+        {
+          "q": "How would you build a detector for AI-generated images and what are its risks?",
+          "a": "Train a classifier on real and generated images from many generators, evaluate on unseen generators and after compression and resizing, combine it with watermark and provenance checks, and report precision at realistic base rates. Risks: drift as generators improve, evasion, and false accusations."
+        },
+        {
+          "q": "How does augmentation (scaling, rotation, compression) relate to adversarial robustness?",
+          "a": "Augmentation improves robustness to natural, expected variations and is cheap. It does not defend against an attacker optimising a perturbation. Use it for distribution shift and adversarial training for worst-case threats."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "FGSM",
+          "back": "One step of epsilon times the sign of the input gradient of the loss."
+        },
+        {
+          "front": "PGD",
+          "back": "Iterated FGSM with projection into the epsilon ball; the standard strong attack."
+        },
+        {
+          "front": "Adversarial training",
+          "back": "Train on worst-case perturbed inputs; the min-max formulation."
+        },
+        {
+          "front": "Membership inference",
+          "back": "Detect whether a record was in training data; linked to overfitting."
+        },
+        {
+          "front": "Gradient masking",
+          "back": "A defence that hides gradients and gives false confidence; adaptive attacks reveal it."
+        }
+      ]
+    }
+  ]
+}

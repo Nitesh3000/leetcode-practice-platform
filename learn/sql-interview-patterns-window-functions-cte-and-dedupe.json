@@ -1,0 +1,459 @@
+{
+  "title": "SQL interview patterns: windows, CTEs, dedupe and top-N",
+  "track": "Software engineering",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 230,
+  "summary": "The ten SQL patterns behind most interview questions: window functions, CTEs, top N per group, dedupe, gaps and islands, anti-joins and NULL traps, with worked queries and the follow-ups interviewers ask.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask this",
+      "body": "SQL rounds rarely test syntax trivia. They test whether you can turn a plain-English request (\"top three earners per department\", \"users with a login streak\", \"customers who never ordered\") into a correct query, and whether you know where the classic traps are: ties, NULLs, duplicated join rows, and the order in which a query is evaluated.\n\nMost of these questions are one of about ten patterns. Learn the pattern, say the schema out loud, state how ties and NULLs are handled, then write the query. The examples below use PostgreSQL syntax; where MySQL 8 or other engines differ, it says so.\n\nSchema used in the examples: `employees(id, name, dept_id, salary, manager_id, hired_on)`, `departments(id, name)`, `orders(id, customer_id, amount, created_at, status)`, `customers(id, name, email, created_at)`, `logins(user_id, login_date)`."
+    },
+    {
+      "type": "diagram",
+      "heading": "Logical order of evaluation",
+      "nodes": [
+        {
+          "id": "f",
+          "kind": "db",
+          "label": "FROM / JOIN",
+          "sub": "build the rows",
+          "x": 70,
+          "y": 100
+        },
+        {
+          "id": "w",
+          "kind": "service",
+          "label": "WHERE",
+          "sub": "filter rows",
+          "x": 245,
+          "y": 100
+        },
+        {
+          "id": "g",
+          "kind": "service",
+          "label": "GROUP BY",
+          "sub": "make groups",
+          "x": 420,
+          "y": 100
+        },
+        {
+          "id": "h",
+          "kind": "service",
+          "label": "HAVING",
+          "sub": "filter groups",
+          "x": 595,
+          "y": 100
+        },
+        {
+          "id": "win",
+          "kind": "ml",
+          "label": "Window funcs",
+          "sub": "over the result",
+          "x": 770,
+          "y": 100
+        },
+        {
+          "id": "s",
+          "kind": "service",
+          "label": "SELECT",
+          "sub": "aliases appear",
+          "x": 770,
+          "y": 240
+        },
+        {
+          "id": "o",
+          "kind": "service",
+          "label": "ORDER BY",
+          "sub": "may use aliases",
+          "x": 595,
+          "y": 240
+        },
+        {
+          "id": "l",
+          "kind": "service",
+          "label": "LIMIT",
+          "sub": "cut the rows",
+          "x": 420,
+          "y": 240
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "f",
+          "to": "w"
+        },
+        {
+          "id": "e2",
+          "from": "w",
+          "to": "g"
+        },
+        {
+          "id": "e3",
+          "from": "g",
+          "to": "h"
+        },
+        {
+          "id": "e4",
+          "from": "h",
+          "to": "win"
+        },
+        {
+          "id": "e5",
+          "from": "win",
+          "to": "s"
+        },
+        {
+          "id": "e6",
+          "from": "s",
+          "to": "o"
+        },
+        {
+          "id": "e7",
+          "from": "o",
+          "to": "l"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Rows are built first",
+          "text": "FROM and the JOINs produce the working set. Joins multiply rows when the key is not unique, which is the root of most wrong totals.",
+          "nodes": [
+            "f"
+          ],
+          "edges": [],
+          "flow": [],
+          "focus": [
+            "f"
+          ]
+        },
+        {
+          "title": "WHERE filters single rows",
+          "text": "WHERE runs before grouping, so it cannot use aggregates or window results and cannot see SELECT aliases.",
+          "nodes": [
+            "w"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "w"
+          ]
+        },
+        {
+          "title": "GROUP BY, then HAVING",
+          "text": "Rows collapse into groups, then HAVING filters whole groups. That is why `HAVING COUNT(*) > 1` works and `WHERE COUNT(*) > 1` does not.",
+          "nodes": [
+            "g",
+            "h"
+          ],
+          "edges": [
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e2",
+            "e3"
+          ],
+          "focus": [
+            "g",
+            "h"
+          ]
+        },
+        {
+          "title": "Window functions run on what is left",
+          "text": "They see rows after WHERE, GROUP BY and HAVING, and they do not collapse rows. Because they run this late, you cannot filter on them in WHERE; wrap the query in a CTE or subquery and filter outside.",
+          "nodes": [
+            "win"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "win"
+          ]
+        },
+        {
+          "title": "SELECT, ORDER BY, LIMIT",
+          "text": "Only now are the output columns and aliases computed. ORDER BY can use those aliases. LIMIT cuts the final ordered list.",
+          "nodes": [
+            "s",
+            "o",
+            "l"
+          ],
+          "edges": [
+            "e5",
+            "e6",
+            "e7"
+          ],
+          "flow": [
+            "e5",
+            "e6",
+            "e7"
+          ],
+          "focus": [
+            "s",
+            "o",
+            "l"
+          ]
+        }
+      ],
+      "caption": "Logical order, not physical. The optimizer may reorder work as long as the result is the same.",
+      "alt": "SQL logical execution order"
+    },
+    {
+      "type": "table",
+      "heading": "Ranking and offset functions",
+      "columns": [
+        "Function",
+        "What it returns",
+        "Ties",
+        "Typical use"
+      ],
+      "rows": [
+        [
+          "ROW_NUMBER()",
+          "1, 2, 3, 4 with no repeats",
+          "Broken arbitrarily unless ORDER BY is unique",
+          "Dedupe, exactly N rows per group"
+        ],
+        [
+          "RANK()",
+          "1, 2, 2, 4",
+          "Equal rank, then a gap",
+          "Competition style ranking"
+        ],
+        [
+          "DENSE_RANK()",
+          "1, 2, 2, 3",
+          "Equal rank, no gap",
+          "Nth highest value, top N values"
+        ],
+        [
+          "NTILE(n)",
+          "Bucket number 1..n",
+          "Rows spread as evenly as possible",
+          "Quartiles, percentile buckets"
+        ],
+        [
+          "LAG(x, k, default)",
+          "Value from k rows before in the window order",
+          "Not relevant",
+          "Change versus previous row"
+        ],
+        [
+          "LEAD(x, k, default)",
+          "Value from k rows after",
+          "Not relevant",
+          "Time to next event"
+        ],
+        [
+          "FIRST_VALUE / LAST_VALUE",
+          "First or last value in the frame",
+          "Depends on frame",
+          "Compare to the first or latest row"
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Top N per group and the Nth highest value",
+      "code": "-- Top 3 distinct salary levels per department (ties all kept)\nWITH ranked AS (\n  SELECT e.*,\n         DENSE_RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS rnk\n  FROM employees e\n)\nSELECT dept_id, name, salary\nFROM ranked\nWHERE rnk <= 3;\n\n-- Exactly 3 rows per department (ties broken by id)\nSELECT * FROM (\n  SELECT e.*, ROW_NUMBER() OVER (PARTITION BY dept_id ORDER BY salary DESC, id) AS rn\n  FROM employees e\n) t WHERE rn <= 3;\n\n-- Second highest salary overall; returns NULL when it does not exist\nSELECT MAX(salary) FROM employees\nWHERE salary < (SELECT MAX(salary) FROM employees);",
+      "caption": "The choice between DENSE_RANK and ROW_NUMBER is the answer to the interviewer's tie question. Say which one you chose and why."
+    },
+    {
+      "type": "code",
+      "heading": "Dedupe: find, then delete, keeping the latest row",
+      "code": "-- Which emails are duplicated?\nSELECT email, COUNT(*) FROM customers GROUP BY email HAVING COUNT(*) > 1;\n\n-- Keep the newest row per email, delete the rest\nDELETE FROM customers\nWHERE id IN (\n  SELECT id FROM (\n    SELECT id,\n           ROW_NUMBER() OVER (PARTITION BY lower(email)\n                              ORDER BY created_at DESC, id DESC) AS rn\n    FROM customers\n  ) t\n  WHERE rn > 1\n);\n\n-- PostgreSQL only: newest order per customer in one line\nSELECT DISTINCT ON (customer_id) *\nFROM orders\nORDER BY customer_id, created_at DESC;",
+      "caption": "After cleaning, add a unique index so the duplicates cannot come back. Run the SELECT version first and check the count before any DELETE."
+    },
+    {
+      "type": "code",
+      "heading": "Running totals, frames and lag",
+      "code": "-- Running total per customer. The explicit ROWS frame avoids surprises with ties.\nSELECT id, customer_id, created_at, amount,\n       SUM(amount) OVER (PARTITION BY customer_id\n                         ORDER BY created_at, id\n                         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running\nFROM orders;\n\n-- 7 row moving average\nAVG(amount) OVER (ORDER BY created_at, id ROWS BETWEEN 6 PRECEDING AND CURRENT ROW)\n\n-- Month over month change\nWITH m AS (\n  SELECT date_trunc('month', created_at) AS month, SUM(amount) AS total\n  FROM orders GROUP BY 1\n)\nSELECT month, total,\n       total - LAG(total) OVER (ORDER BY month) AS change,\n       round(100.0 * (total - LAG(total) OVER (ORDER BY month))\n             / NULLIF(LAG(total) OVER (ORDER BY month), 0), 1) AS pct\nFROM m;",
+      "caption": "With ORDER BY and no frame, the default is RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW, which treats rows with equal ORDER BY values as peers and gives them the same running total. ROWS counts physical rows."
+    },
+    {
+      "type": "code",
+      "heading": "Gaps and islands, pivot and the org tree",
+      "code": "-- Longest login streak per user: consecutive dates share the same (date - row_number)\nWITH d AS (SELECT DISTINCT user_id, login_date FROM logins),\ng AS (\n  SELECT user_id, login_date,\n         login_date - (ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date))::int AS grp\n  FROM d\n)\nSELECT user_id, MIN(login_date) AS start_day, MAX(login_date) AS end_day, COUNT(*) AS days\nFROM g GROUP BY user_id, grp\nORDER BY days DESC;\n\n-- Pivot: one column per status (works in every engine)\nSELECT customer_id,\n       SUM(CASE WHEN status = 'paid'      THEN amount ELSE 0 END) AS paid,\n       SUM(CASE WHEN status = 'refunded'  THEN amount ELSE 0 END) AS refunded\nFROM orders GROUP BY customer_id;\n-- PostgreSQL shortcut: SUM(amount) FILTER (WHERE status = 'paid')\n\n-- Recursive CTE: everyone under a manager, with depth\nWITH RECURSIVE tree AS (\n  SELECT id, name, manager_id, 1 AS depth FROM employees WHERE id = 7\n  UNION ALL\n  SELECT e.id, e.name, e.manager_id, t.depth + 1\n  FROM employees e JOIN tree t ON e.manager_id = t.id\n)\nSELECT * FROM tree;\n\n-- Self join: employees paid more than their manager\nSELECT e.name FROM employees e JOIN employees m ON e.manager_id = m.id\nWHERE e.salary > m.salary;",
+      "caption": "Islands: the subtraction trick works because inside one streak the date and the row number grow together, so their difference is constant. Add DISTINCT first or duplicate dates break it."
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Customers with no orders: three ways to write the anti-join",
+      "decision": "The same question can be written three ways. They are not equivalent when NULLs are involved.",
+      "options": [
+        {
+          "name": "NOT EXISTS",
+          "pros": "Correct with NULLs. Planners turn it into an anti join and can stop at the first match.",
+          "cons": "Slightly longer to write."
+        },
+        {
+          "name": "LEFT JOIN ... IS NULL",
+          "pros": "Easy to read. Also a plain anti join in most planners.",
+          "cons": "Easy to filter on the wrong column, or to add a WHERE on the right table that turns it back into an inner join."
+        },
+        {
+          "name": "NOT IN (subquery)",
+          "pros": "Short.",
+          "cons": "If the subquery returns even one NULL, the result is empty, because `x <> NULL` is unknown. Dangerous when the column is nullable."
+        }
+      ],
+      "pick": "NOT EXISTS",
+      "why": "It gives the right answer regardless of NULLs and expresses the intent. Use it as the default."
+    },
+    {
+      "type": "code",
+      "heading": "The anti-join and its NULL trap",
+      "code": "SELECT c.id FROM customers c\nWHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id);\n\nSELECT c.id FROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nWHERE o.id IS NULL;                       -- test a column that is never NULL on a match\n\n-- Trap: if any orders.customer_id is NULL, this returns zero rows\nSELECT id FROM customers WHERE id NOT IN (SELECT customer_id FROM orders);"
+    },
+    {
+      "type": "table",
+      "heading": "NULL semantics worth knowing",
+      "columns": [
+        "Situation",
+        "Behaviour"
+      ],
+      "rows": [
+        [
+          "`x = NULL`",
+          "Never true. Use `IS NULL` or `IS NOT DISTINCT FROM` (PostgreSQL)."
+        ],
+        [
+          "`NULL = NULL` in a WHERE",
+          "Unknown, so the row is dropped."
+        ],
+        [
+          "COUNT(*) vs COUNT(col)",
+          "COUNT(*) counts rows; COUNT(col) skips NULLs."
+        ],
+        [
+          "SUM, AVG, MIN, MAX",
+          "Skip NULLs. SUM of no rows is NULL, not 0; wrap in COALESCE."
+        ],
+        [
+          "GROUP BY and DISTINCT",
+          "Treat all NULLs as one group, even though NULL = NULL is unknown."
+        ],
+        [
+          "UNIQUE constraint",
+          "PostgreSQL and MySQL allow many NULLs in a unique column. PostgreSQL 15 added NULLS NOT DISTINCT to change that."
+        ],
+        [
+          "ORDER BY placement",
+          "PostgreSQL puts NULLs last when ascending, MySQL puts them first. Say NULLS LAST explicitly where supported."
+        ],
+        [
+          "Integer division",
+          "`1 / 2` is 0 in PostgreSQL. Cast one side to numeric. Guard divisors with NULLIF(x, 0)."
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Upsert and CTE materialisation",
+      "code": "-- PostgreSQL\nINSERT INTO inventory (sku, qty) VALUES ('A1', 5)\nON CONFLICT (sku) DO UPDATE SET qty = inventory.qty + EXCLUDED.qty;\n\n-- MySQL\nINSERT INTO inventory (sku, qty) VALUES ('A1', 5)\nON DUPLICATE KEY UPDATE qty = qty + VALUES(qty);\n\n-- SQL standard, also PostgreSQL 15+ and SQL Server\nMERGE INTO inventory i USING incoming n ON i.sku = n.sku\nWHEN MATCHED THEN UPDATE SET qty = i.qty + n.qty\nWHEN NOT MATCHED THEN INSERT (sku, qty) VALUES (n.sku, n.qty);",
+      "caption": "ON CONFLICT needs a unique index or constraint on the conflict target. Without it there is nothing to conflict with and you get duplicates or an error."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistakes",
+      "body": "1) Filtering on a window function in WHERE; wrap it in a CTE. 2) ROW_NUMBER with a non-unique ORDER BY, so results change between runs. 3) Joining first and aggregating second, which multiplies rows: aggregate in a subquery, then join. 4) NOT IN against a nullable column. 5) Using LAST_VALUE without a frame: the default frame ends at the current row, so it returns the current row's value. 6) Writing the query before asking how ties and NULLs should behave."
+    },
+    {
+      "type": "qa",
+      "heading": "Interview questions, easiest first",
+      "items": [
+        {
+          "q": "What is the difference between WHERE and HAVING?",
+          "a": "WHERE filters rows before grouping and cannot use aggregates. HAVING filters groups after aggregation. Put conditions on plain columns in WHERE so fewer rows are grouped."
+        },
+        {
+          "q": "What is the difference between ROW_NUMBER, RANK and DENSE_RANK?",
+          "a": "ROW_NUMBER gives unique numbers. RANK gives ties the same number and skips after them (1, 2, 2, 4). DENSE_RANK gives ties the same number without a gap (1, 2, 2, 3). For the Nth highest salary, use DENSE_RANK."
+        },
+        {
+          "q": "What is the difference between a window function and GROUP BY?",
+          "a": "GROUP BY collapses rows into one per group. A window function computes over a set of related rows but keeps every row, so you can show each row next to its group total or its rank."
+        },
+        {
+          "q": "Write a query for the top 3 earners in each department.",
+          "a": "Rank inside a CTE with a window function partitioned by department and ordered by salary descending, then filter rank <= 3 outside. Ask whether ties should all appear: DENSE_RANK or RANK keeps ties, ROW_NUMBER gives exactly three rows."
+        },
+        {
+          "q": "How do you find and remove duplicate rows?",
+          "a": "Find them with GROUP BY and HAVING COUNT(*) > 1. Remove them by numbering rows with ROW_NUMBER partitioned by the duplicate key, ordered by the row you want to keep, and deleting rows with a number above 1. Then add a unique index. Preview with SELECT first."
+        },
+        {
+          "q": "What does a CTE give you over a subquery? Is it faster?",
+          "a": "Readability, reuse within one statement, and recursion. It is not inherently faster. PostgreSQL 12 and later inline a non-recursive CTE that is referenced once and has no side effects; MATERIALIZED or NOT MATERIALIZED forces the choice. Older versions always materialised it, which could block optimisation."
+        },
+        {
+          "q": "How does a recursive CTE work, and how do you stop it looping forever?",
+          "a": "An anchor query seeds the result; the recursive part joins the previous iteration's rows to the table, and UNION ALL appends them until an iteration returns nothing. Cycles in the data loop forever, so track visited ids in an array, add a depth limit, or use UNION so repeated rows are dropped."
+        },
+        {
+          "q": "Why can NOT IN return no rows when there are clearly missing values?",
+          "a": "If the subquery returns a NULL, `x NOT IN (..., NULL)` evaluates to unknown for every row that is not matched, so nothing passes WHERE. Use NOT EXISTS, or filter NULLs out of the subquery."
+        },
+        {
+          "q": "Find users with a login streak of at least 5 days.",
+          "a": "Take distinct (user, date). Subtract ROW_NUMBER (ordered by date, per user) from the date; days in one streak share the same result. Group by user and that value, count, and keep counts >= 5. Mention that DISTINCT is needed and that timezone defines what a day is."
+        },
+        {
+          "q": "Explain the default window frame and the LAST_VALUE trap.",
+          "a": "With ORDER BY and no frame clause the frame is RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW, and peers (equal ORDER BY values) are included. So a running SUM gives ties the same total, and LAST_VALUE returns the current row's value. State ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING for the last row of the partition."
+        },
+        {
+          "q": "A query with a window function is slow. What do you check?",
+          "a": "Run EXPLAIN ANALYZE and look for a sort on the PARTITION BY and ORDER BY columns. An index on those columns in that order can supply the sorted input. Reduce rows with WHERE before the window runs, avoid several windows with different orderings, and select only needed columns."
+        },
+        {
+          "q": "Pivot rows into columns without a PIVOT keyword.",
+          "a": "Conditional aggregation: SUM(CASE WHEN status = 'paid' THEN amount END) per column, grouped by the row key. PostgreSQL also has FILTER (WHERE ...). The column list must be known in advance; otherwise build the SQL dynamically or pivot in the application."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Flashcards",
+      "items": [
+        {
+          "front": "Logical order of a query",
+          "back": "FROM and JOIN, WHERE, GROUP BY, HAVING, window functions, SELECT, DISTINCT, ORDER BY, LIMIT."
+        },
+        {
+          "front": "Nth highest value, ties counted once",
+          "back": "DENSE_RANK() OVER (ORDER BY col DESC) in a CTE, then WHERE rnk = N."
+        },
+        {
+          "front": "Anti-join that is safe with NULLs",
+          "back": "NOT EXISTS (or LEFT JOIN ... WHERE right.key IS NULL). Avoid NOT IN on nullable columns."
+        },
+        {
+          "front": "Gaps and islands trick",
+          "back": "group key = value - ROW_NUMBER() over the same ordering; constant within a consecutive run."
+        },
+        {
+          "front": "Default frame with ORDER BY",
+          "back": "RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW; ties are peers. Use ROWS for exact row counts."
+        },
+        {
+          "front": "Upsert syntax",
+          "back": "PostgreSQL ON CONFLICT DO UPDATE; MySQL ON DUPLICATE KEY UPDATE; MERGE in the standard."
+        }
+      ]
+    }
+  ]
+}

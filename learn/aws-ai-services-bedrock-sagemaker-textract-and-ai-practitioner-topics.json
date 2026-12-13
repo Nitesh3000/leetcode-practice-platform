@@ -1,0 +1,673 @@
+{
+  "title": "AWS AI services and the AI Practitioner syllabus",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 700,
+  "summary": "Know the AWS AI stack from pre-trained services to Bedrock and SageMaker, how a generative app is built and secured, and how to choose the right layer in exam-style scenarios.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask this",
+      "body": "A resume line such as 'AWS AI services' or 'Bedrock' invites two kinds of question. The first is **which managed service solves which problem**, and when you would build instead of buy. The second is how a generative AI application is assembled and secured on AWS: models, retrieval, guardrails, identity, data handling.\n\nThe AWS Certified AI Practitioner exam (AIF-C01) tests the same ground at a high level. Its domains are fundamentals of AI and ML, fundamentals of generative AI, applications of foundation models, responsible AI, and security, compliance and governance. Learn the vocabulary and, more usefully, the selection logic below."
+    },
+    {
+      "type": "table",
+      "heading": "The AI and ML stack in three layers",
+      "columns": [
+        "Layer",
+        "What you get",
+        "Examples",
+        "You manage"
+      ],
+      "rows": [
+        [
+          "AI services (pre-trained, API call)",
+          "A finished capability behind an API; no ML expertise needed",
+          "Rekognition, Textract, Comprehend, Transcribe, Polly, Translate, Lex, Kendra, Personalize",
+          "Your data, calls and permissions"
+        ],
+        [
+          "Generative AI platform",
+          "Foundation models from several providers through one API, plus retrieval, agents and safety features",
+          "Amazon Bedrock",
+          "Prompts, data sources, guardrails, access"
+        ],
+        [
+          "ML platform (build, train, host)",
+          "Full control of data prep, training, tuning and deployment of your own models",
+          "Amazon SageMaker",
+          "Data, code, model, endpoints, cost tuning"
+        ]
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Service by problem",
+      "columns": [
+        "Need",
+        "Service",
+        "Notes"
+      ],
+      "rows": [
+        [
+          "Detect objects, faces, text, unsafe content in images and video",
+          "Rekognition",
+          "Also face comparison and custom labels"
+        ],
+        [
+          "Extract text, forms and tables from scanned documents",
+          "Textract",
+          "More than plain OCR: returns key-value pairs and table cells"
+        ],
+        [
+          "Entities, sentiment, key phrases, language and PII in text",
+          "Comprehend",
+          "Comprehend Medical covers clinical text"
+        ],
+        [
+          "Speech to text",
+          "Transcribe",
+          "Batch and streaming, speaker labels, custom vocabulary"
+        ],
+        [
+          "Text to speech",
+          "Polly",
+          "Neural voices, SSML for control"
+        ],
+        [
+          "Translate text between languages",
+          "Translate",
+          "Neural machine translation"
+        ],
+        [
+          "Build a voice or text chatbot with intents and slots",
+          "Lex",
+          "Conversational interface; pairs with Lambda for fulfilment"
+        ],
+        [
+          "Search company documents with natural language",
+          "Kendra",
+          "Managed enterprise search; Bedrock Knowledge Bases is the generative route"
+        ],
+        [
+          "Recommendations",
+          "Personalize",
+          "Trains on interaction data you supply"
+        ],
+        [
+          "Use foundation models, RAG, agents, guardrails",
+          "Bedrock",
+          "Serverless API"
+        ],
+        [
+          "Train, tune and deploy your own models",
+          "SageMaker",
+          "Notebooks, training jobs, endpoints, pipelines"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Foundation model concepts",
+      "body": "A **foundation model (FM)** is a large model pre-trained on broad data and adapted to many tasks. A **large language model (LLM)** is an FM for text. Key terms:\n\n**Tokens** are the units a model reads and writes; pricing and limits are counted in them. The **context window** is how many tokens fit in prompt plus answer. **Temperature** and **top-p** control randomness: low values give more repeatable output. **Embeddings** are vectors that capture meaning and power search and RAG. **Hallucination** is fluent output that is not true or not supported by the source.\n\nFoundation models are trained in two broad phases: pre-training on large unlabelled data, then alignment and instruction tuning. Multimodal models accept or produce more than text, such as images. Models differ in size, speed, cost, context length and skill, so choosing one is a trade-off tested on your own task."
+    },
+    {
+      "type": "diagram",
+      "heading": "A generative app on Bedrock",
+      "caption": "A typical question-answering assistant with retrieval and safety checks.",
+      "alt": "Bedrock application architecture",
+      "nodes": [
+        {
+          "id": "user",
+          "kind": "client",
+          "label": "User",
+          "sub": "chat client",
+          "x": 100,
+          "y": 125
+        },
+        {
+          "id": "app",
+          "kind": "service",
+          "label": "App backend",
+          "sub": "Lambda or ECS",
+          "x": 285,
+          "y": 125
+        },
+        {
+          "id": "gr",
+          "kind": "service",
+          "label": "Guardrails",
+          "sub": "filters, PII",
+          "x": 470,
+          "y": 60
+        },
+        {
+          "id": "kb",
+          "kind": "db",
+          "label": "Knowledge Base",
+          "sub": "vector store",
+          "x": 470,
+          "y": 190
+        },
+        {
+          "id": "s3",
+          "kind": "blob",
+          "label": "S3 documents",
+          "sub": "source data",
+          "x": 655,
+          "y": 260
+        },
+        {
+          "id": "fm",
+          "kind": "ml",
+          "label": "Bedrock model",
+          "sub": "FM from a provider",
+          "x": 655,
+          "y": 125
+        },
+        {
+          "id": "ag",
+          "kind": "service",
+          "label": "Agent",
+          "sub": "tools, steps",
+          "x": 285,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "user",
+          "to": "app"
+        },
+        {
+          "id": "e2",
+          "from": "app",
+          "to": "gr",
+          "label": "check input"
+        },
+        {
+          "id": "e3",
+          "from": "app",
+          "to": "kb",
+          "label": "retrieve"
+        },
+        {
+          "id": "e4",
+          "from": "s3",
+          "to": "kb",
+          "label": "sync, embed"
+        },
+        {
+          "id": "e5",
+          "from": "app",
+          "to": "fm",
+          "label": "prompt + context"
+        },
+        {
+          "id": "e6",
+          "from": "fm",
+          "to": "gr",
+          "label": "check output"
+        },
+        {
+          "id": "e7",
+          "from": "app",
+          "to": "ag",
+          "label": "if multi-step"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Ingest knowledge",
+          "text": "A Knowledge Base reads documents from S3, splits them into chunks, embeds them and stores vectors in a supported vector store. You run a sync when sources change.",
+          "nodes": [
+            "s3",
+            "kb"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Receive the question",
+          "text": "The app backend authenticates the caller and receives the message.",
+          "nodes": [
+            "user",
+            "app"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Screen the input",
+          "text": "Guardrails can block denied topics, harmful content, prompt attacks and mask sensitive data before the model sees it.",
+          "nodes": [
+            "gr"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Retrieve context",
+          "text": "The app asks the Knowledge Base for relevant chunks, or lets it retrieve and generate in one call.",
+          "nodes": [
+            "kb"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Generate and check output",
+          "text": "The model answers from the context. The same guardrail can screen the response, including a grounding check against the supplied source.",
+          "nodes": [
+            "fm"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ]
+        },
+        {
+          "title": "Use an agent for multi-step work",
+          "text": "When the task needs actions such as looking up an order, an Agent plans steps and calls your APIs (action groups, often Lambda) and knowledge bases.",
+          "nodes": [
+            "ag"
+          ],
+          "edges": [
+            "e7"
+          ],
+          "flow": [
+            "e7"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Bedrock features",
+      "columns": [
+        "Feature",
+        "What it does",
+        "Interview point"
+      ],
+      "rows": [
+        [
+          "Model access",
+          "One API to models from Amazon and other providers; invoke with InvokeModel or the unified Converse API",
+          "Models are enabled per account and region; access is controlled by IAM"
+        ],
+        [
+          "Knowledge Bases",
+          "Managed RAG: ingest, chunk, embed, store vectors and retrieve",
+          "You choose the embedding model and vector store; still need your own evaluation"
+        ],
+        [
+          "Agents",
+          "Break a request into steps, call APIs through action groups and query knowledge bases",
+          "Gives the model tools; limit permissions to what each tool needs"
+        ],
+        [
+          "Guardrails",
+          "Configurable content filters, denied topics, word filters, sensitive information filters, contextual grounding checks",
+          "A safety layer outside the model, applied to input and output"
+        ],
+        [
+          "Customisation",
+          "Fine-tuning and continued pre-training on your data for supported models",
+          "Heavier than prompting or RAG; use when style or domain behaviour must change"
+        ],
+        [
+          "Model evaluation",
+          "Compare models on your tasks with automatic metrics or human review",
+          "Choose models from evidence"
+        ],
+        [
+          "Pricing modes",
+          "On-demand pay per token, or provisioned throughput for reserved capacity",
+          "Predictable high volume favours provisioned"
+        ]
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Prompting, RAG, fine-tuning: choosing the lever",
+      "columns": [
+        "Approach",
+        "Best for",
+        "Cost and effort",
+        "Weakness"
+      ],
+      "rows": [
+        [
+          "Prompt engineering",
+          "Format, tone, few-shot examples, simple tasks",
+          "Lowest; edit text",
+          "Limited by what the model knows"
+        ],
+        [
+          "RAG",
+          "Private, fresh or large knowledge; citations",
+          "Medium; build and maintain retrieval",
+          "Answer quality depends on retrieval"
+        ],
+        [
+          "Fine-tuning",
+          "Consistent style, specialised task format, domain behaviour",
+          "High; labelled data, training, hosting",
+          "Does not reliably add new facts; goes stale"
+        ],
+        [
+          "Train from scratch",
+          "Rare, very specific needs",
+          "Very high",
+          "Almost never the right answer here"
+        ]
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "The ML lifecycle on SageMaker",
+      "caption": "From raw data to a monitored endpoint.",
+      "alt": "SageMaker ML lifecycle",
+      "nodes": [
+        {
+          "id": "data",
+          "kind": "blob",
+          "label": "S3 data",
+          "sub": "raw, labelled",
+          "x": 100,
+          "y": 125
+        },
+        {
+          "id": "prep",
+          "kind": "worker",
+          "label": "Processing",
+          "sub": "clean, features",
+          "x": 285,
+          "y": 125
+        },
+        {
+          "id": "train",
+          "kind": "ml",
+          "label": "Training job",
+          "sub": "managed compute",
+          "x": 470,
+          "y": 125
+        },
+        {
+          "id": "reg",
+          "kind": "db",
+          "label": "Model Registry",
+          "sub": "versions, approval",
+          "x": 655,
+          "y": 125
+        },
+        {
+          "id": "ep",
+          "kind": "service",
+          "label": "Endpoint",
+          "sub": "real-time or batch",
+          "x": 655,
+          "y": 265
+        },
+        {
+          "id": "mon",
+          "kind": "service",
+          "label": "Model Monitor",
+          "sub": "drift, quality",
+          "x": 470,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "data",
+          "to": "prep"
+        },
+        {
+          "id": "e2",
+          "from": "prep",
+          "to": "train"
+        },
+        {
+          "id": "e3",
+          "from": "train",
+          "to": "reg"
+        },
+        {
+          "id": "e4",
+          "from": "reg",
+          "to": "ep",
+          "label": "deploy"
+        },
+        {
+          "id": "e5",
+          "from": "ep",
+          "to": "mon",
+          "label": "capture"
+        },
+        {
+          "id": "e6",
+          "from": "mon",
+          "to": "data",
+          "label": "new data"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Collect and label data",
+          "text": "Data lands in S3. Ground Truth can manage human labelling. Quality and representativeness of data decide model quality.",
+          "nodes": [
+            "data",
+            "prep"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Train and tune",
+          "text": "A training job runs on managed instances from your container or a built-in algorithm. Hyperparameter tuning and Autopilot (AutoML) automate the search.",
+          "nodes": [
+            "train"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Register and approve",
+          "text": "Store model versions with metrics in the Model Registry; approval gates deployment. Pipelines automate these steps.",
+          "nodes": [
+            "reg"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Deploy",
+          "text": "Real-time endpoints for low latency, serverless endpoints for spiky traffic, asynchronous endpoints for large payloads, batch transform for offline scoring.",
+          "nodes": [
+            "ep"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Monitor and retrain",
+          "text": "Model Monitor compares live data with a baseline to detect drift. Clarify reports bias and explainability. New data feeds the next training run.",
+          "nodes": [
+            "mon"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Managed AI service, Bedrock or SageMaker?",
+      "decision": "Which layer should solve this problem?",
+      "options": [
+        {
+          "name": "Managed AI service",
+          "pros": "Fastest, no ML team, pay per call, trained on broad data",
+          "cons": "Limited customisation; may not fit domain-specific data"
+        },
+        {
+          "name": "Bedrock",
+          "pros": "Flexible language and image tasks via prompts and RAG; no infrastructure to run",
+          "cons": "Per-token cost; you rely on provider models and their limits"
+        },
+        {
+          "name": "SageMaker",
+          "pros": "Full control: custom architectures, private training data, fine-grained tuning and hosting",
+          "cons": "Most work: data pipeline, training, deployment, monitoring, cost management"
+        }
+      ],
+      "pick": "Managed AI service",
+      "why": "Start at the highest layer that meets the requirement and move down only when quality, cost, latency or control demand it. Extracting fields from invoices is Textract, not a custom model."
+    },
+    {
+      "type": "code",
+      "caption": "Calling a model and extracting a document with boto3",
+      "code": "import boto3\n\nbedrock = boto3.client(\"bedrock-runtime\", region_name=\"us-east-1\")\nresp = bedrock.converse(\n    modelId=\"<model-id-enabled-in-your-account>\",\n    messages=[{\"role\": \"user\", \"content\": [{\"text\": \"Summarise the policy in two lines.\"}]}],\n    inferenceConfig={\"maxTokens\": 300, \"temperature\": 0.2},\n)\nprint(resp[\"output\"][\"message\"][\"content\"][0][\"text\"])\n\ntextract = boto3.client(\"textract\")\ndoc = textract.analyze_document(\n    Document={\"S3Object\": {\"Bucket\": \"my-bucket\", \"Name\": \"invoice.png\"}},\n    FeatureTypes=[\"TABLES\", \"FORMS\"],\n)\nlines = [b[\"Text\"] for b in doc[\"Blocks\"] if b[\"BlockType\"] == \"LINE\"]"
+    },
+    {
+      "type": "list",
+      "heading": "Security, privacy and responsible AI",
+      "items": [
+        "**Shared responsibility**: AWS secures the cloud (hardware, managed service infrastructure). You secure what you put in it: data, IAM permissions, network paths, prompts, guardrails and application logic.",
+        "**Identity**: use IAM roles with least privilege; scope which models and knowledge bases a role may invoke.",
+        "**Data protection**: encrypt at rest with KMS and in transit with TLS; use VPC endpoints (PrivateLink) so traffic stays off the public internet; log calls with CloudTrail and CloudWatch.",
+        "**Data use**: AWS states that Bedrock prompts and outputs are not used to train the base models or shared with model providers; confirm current terms for your use.",
+        "**Responsible AI**: fairness, explainability, privacy, robustness, transparency and governance. SageMaker Clarify checks bias and explains predictions; AWS publishes AI Service Cards describing intended use and limits of its services; keep a human in the loop for high-impact decisions.",
+        "**Risks to name**: hallucination, prompt injection, sensitive data leaking in prompts or outputs, bias in training data, over-permissive agents."
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Fine-tuning a model to 'teach it our documents'. Fine-tuning changes behaviour and style, does not reliably store facts, and goes stale when documents change. Use RAG for knowledge, fine-tune for behaviour, and start with prompting before either."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What is the difference between Rekognition, Textract and Comprehend?",
+          "a": "Rekognition analyses images and video, Textract extracts text, forms and tables from document images and PDFs, and Comprehend analyses text that already exists (entities, sentiment, language, PII). A scanned invoice flows Textract then Comprehend if you also need entities."
+        },
+        {
+          "q": "Which service would you use to build a customer support chatbot?",
+          "a": "For an intent-based voice or text bot, Lex. For free-form answers from company documents, Bedrock with a Knowledge Base, optionally an Agent for actions. Transcribe and Polly can add speech in and out."
+        },
+        {
+          "q": "What is Amazon Bedrock?",
+          "a": "A fully managed service offering foundation models from several providers through one API, with features for RAG (Knowledge Bases), tool use (Agents), safety (Guardrails), evaluation and customisation. There are no servers to manage."
+        },
+        {
+          "q": "How does a Bedrock Knowledge Base work?",
+          "a": "It ingests documents from a data source such as S3, chunks them, creates embeddings with a chosen model and stores them in a vector store. At query time it retrieves relevant chunks, and can also build the prompt and call a model. You still evaluate retrieval quality."
+        },
+        {
+          "q": "What do Guardrails do and what do they not do?",
+          "a": "They filter input and output against rules: harmful content categories, denied topics, blocked words, sensitive information such as PII, and contextual grounding checks. They reduce risk but are not a guarantee; combine with least privilege, output validation and testing."
+        },
+        {
+          "q": "When would you choose SageMaker over Bedrock?",
+          "a": "When you need a custom model or training on private data beyond what Bedrock customisation supports, a specific architecture, tight control of hosting and cost, or classical ML such as tabular prediction. For language tasks a prompt plus RAG on Bedrock is usually faster to ship."
+        },
+        {
+          "q": "Prompt engineering, RAG or fine-tuning for a model that does not know our product manuals?",
+          "a": "RAG. The need is knowledge that changes, with citations. Prompting shapes the answer format; fine-tuning could be added later for tone or a fixed output format."
+        },
+        {
+          "q": "Explain the shared responsibility model for a generative AI app.",
+          "a": "AWS is responsible for the security of the infrastructure and managed service. The customer is responsible for IAM, data classification and encryption choices, network configuration, what goes into prompts, guardrail settings, application logging and compliance for their use case."
+        },
+        {
+          "q": "A company must keep traffic private and audit model calls. What do you set up?",
+          "a": "Interface VPC endpoints for Bedrock so calls stay on the AWS network, IAM roles with least privilege, KMS keys for stored data, CloudTrail for API activity and model invocation logging to S3 or CloudWatch."
+        },
+        {
+          "q": "Scenario: process 10,000 scanned loan forms and flag those mentioning a dispute. Which services?",
+          "a": "Textract to extract text and fields from the forms, stored in S3, then Comprehend (custom classification) or a Bedrock prompt to detect the dispute. Add human review for low-confidence cases using the confidence scores the services return."
+        },
+        {
+          "q": "Scenario: model accuracy in production falls over months. What is happening and what do you do?",
+          "a": "Likely data drift or concept drift: live data no longer matches training data. Use SageMaker Model Monitor to compare against a baseline, investigate, and retrain with recent data through a pipeline with an approval step."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Textract vs Rekognition",
+          "back": "Textract: structured text, forms, tables from documents. Rekognition: objects, faces, scenes in images and video."
+        },
+        {
+          "front": "Knowledge Bases",
+          "back": "Managed RAG on Bedrock: ingest, chunk, embed, store, retrieve."
+        },
+        {
+          "front": "Agents vs Guardrails",
+          "back": "Agents plan and call tools; Guardrails filter input and output."
+        },
+        {
+          "front": "RAG vs fine-tuning",
+          "back": "RAG adds knowledge at query time; fine-tuning changes behaviour."
+        },
+        {
+          "front": "Shared responsibility",
+          "back": "AWS secures the cloud; you secure data, access and application."
+        }
+      ]
+    }
+  ]
+}

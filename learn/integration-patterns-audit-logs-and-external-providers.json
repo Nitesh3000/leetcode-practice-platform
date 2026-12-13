@@ -1,0 +1,521 @@
+{
+  "title": "Integrating with external providers: validation, retries and audit trails",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 110,
+  "summary": "How to take requests from many partners and call outside providers safely: per-partner auth, validation, idempotency, async acceptance, retries and dead letters, rate limits, and immutable privacy-safe audit logs.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask this",
+      "body": "When many outside partners send you data, the questions change from \"does it work\" to \"what happens when a partner sends garbage, sends the same request twice, floods you, or disputes what they sent last month?\". Interviewers use this topic to test whether you design for untrusted input, duplicate delivery, third-party outages and traceability.\n\nThe core ideas: authenticate each partner separately, validate against a published contract, make requests idempotent, accept work asynchronously when downstream steps are slow, retry safely and park what cannot be processed, limit each partner so one cannot starve the rest, and record an immutable, privacy-safe audit trail of every request and its outcome."
+    },
+    {
+      "type": "diagram",
+      "heading": "Inbound partner integration path",
+      "nodes": [
+        {
+          "id": "p",
+          "kind": "client",
+          "label": "Partner",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "gw",
+          "kind": "lb",
+          "label": "API edge",
+          "sub": "auth, rate limit",
+          "x": 245,
+          "y": 150
+        },
+        {
+          "id": "in",
+          "kind": "service",
+          "label": "Intake service",
+          "sub": "validate, dedupe",
+          "x": 420,
+          "y": 150
+        },
+        {
+          "id": "q",
+          "kind": "queue",
+          "label": "Work queue",
+          "x": 595,
+          "y": 60
+        },
+        {
+          "id": "w",
+          "kind": "worker",
+          "label": "Worker",
+          "sub": "retries",
+          "x": 595,
+          "y": 150
+        },
+        {
+          "id": "x",
+          "kind": "external",
+          "label": "Address service",
+          "sub": "third party",
+          "x": 770,
+          "y": 150
+        },
+        {
+          "id": "au",
+          "kind": "db",
+          "label": "Audit log",
+          "sub": "append only",
+          "x": 420,
+          "y": 270
+        },
+        {
+          "id": "dl",
+          "kind": "queue",
+          "label": "Dead letters",
+          "sub": "needs a human",
+          "x": 595,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "p",
+          "to": "gw",
+          "label": "request"
+        },
+        {
+          "id": "e2",
+          "from": "gw",
+          "to": "in"
+        },
+        {
+          "id": "e3",
+          "from": "in",
+          "to": "q",
+          "label": "202 Accepted"
+        },
+        {
+          "id": "e4",
+          "from": "q",
+          "to": "w"
+        },
+        {
+          "id": "e5",
+          "from": "w",
+          "to": "x",
+          "label": "validate address"
+        },
+        {
+          "id": "e6",
+          "from": "in",
+          "to": "au",
+          "label": "record"
+        },
+        {
+          "id": "e7",
+          "from": "w",
+          "to": "au",
+          "label": "outcome"
+        },
+        {
+          "id": "e8",
+          "from": "w",
+          "to": "dl",
+          "label": "after N tries"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Authenticate and limit per partner",
+          "text": "The edge identifies the partner from its credential, then applies that partner's own rate limit. One noisy partner gets 429 responses without affecting others.",
+          "nodes": [
+            "p",
+            "gw"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "p",
+            "gw"
+          ]
+        },
+        {
+          "title": "Validate and deduplicate",
+          "text": "The intake service checks the body against the partner's schema and looks up the Idempotency-Key. A repeat returns the stored answer instead of doing the work again.",
+          "nodes": [
+            "in"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "in"
+          ]
+        },
+        {
+          "title": "Accept now, process later",
+          "text": "For slow work the service stores the request, enqueues it and returns 202 with a status URL. The partner is not held open while third parties respond.",
+          "nodes": [
+            "q"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "q"
+          ]
+        },
+        {
+          "title": "Call the provider with retries",
+          "text": "A worker calls the external service with a timeout. On timeout or 5xx it retries with exponential backoff and jitter, guarded by a circuit breaker.",
+          "nodes": [
+            "w",
+            "x"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ],
+          "focus": [
+            "w",
+            "x"
+          ]
+        },
+        {
+          "title": "Record everything",
+          "text": "Intake and worker each append events to the audit log: who, what, when, outcome and correlation id, with personal data redacted or tokenised.",
+          "nodes": [
+            "au"
+          ],
+          "edges": [
+            "e6",
+            "e7"
+          ],
+          "flow": [
+            "e6",
+            "e7"
+          ],
+          "focus": [
+            "au"
+          ]
+        },
+        {
+          "title": "Park what cannot succeed",
+          "text": "After the retry limit, or on a poison message, the item moves to a dead letter queue with its error, where it alerts someone and can be replayed after a fix.",
+          "nodes": [
+            "dl"
+          ],
+          "edges": [
+            "e8"
+          ],
+          "flow": [
+            "e8"
+          ],
+          "focus": [
+            "dl"
+          ]
+        }
+      ],
+      "caption": "Follow one request from partner to audit trail.",
+      "alt": "Partner integration architecture"
+    },
+    {
+      "type": "table",
+      "heading": "Choosing how a partner authenticates",
+      "columns": [
+        "Method",
+        "Strength",
+        "Watch out for"
+      ],
+      "rows": [
+        [
+          "API key per partner",
+          "Simple; easy to revoke one partner.",
+          "Bearer secret: if leaked it works for anyone. Store only a hash, support two active keys for rotation."
+        ],
+        [
+          "OAuth 2.0 client credentials",
+          "Short-lived tokens, scopes, standard tooling.",
+          "Needs a token endpoint and clock-correct expiry handling."
+        ],
+        [
+          "HMAC-signed requests",
+          "Proves the body was not changed; a timestamp in the signature limits replay.",
+          "Both sides must agree exactly on what is signed; allow limited clock skew."
+        ],
+        [
+          "Mutual TLS",
+          "Strong identity at the connection level.",
+          "Certificate issuance, rotation and expiry become an operational job."
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Idempotency key handling",
+      "code": "-- One row per (partner, key). The unique index is the real guard.\nCREATE TABLE idempotency (\n  partner_id    text        NOT NULL,\n  idem_key      text        NOT NULL,\n  request_hash  text        NOT NULL,\n  status        text        NOT NULL,          -- in_progress | done\n  response_code int,\n  response_body jsonb,\n  created_at    timestamptz NOT NULL DEFAULT now(),\n  PRIMARY KEY (partner_id, idem_key)\n);\n\ndef handle(partner, key, body):\n    h = sha256(canonical_json(body))\n    inserted = db.execute(\n        \"INSERT INTO idempotency (partner_id, idem_key, request_hash, status) \"\n        \"VALUES (%s, %s, %s, 'in_progress') ON CONFLICT DO NOTHING\", [partner, key, h]).rowcount\n    if not inserted:\n        row = db.fetch_one(\"SELECT * FROM idempotency WHERE partner_id=%s AND idem_key=%s\", [partner, key])\n        if row.request_hash != h:\n            return 422, {\"code\": \"idempotency_key_reused\"}      # same key, different body\n        if row.status == \"in_progress\":\n            return 409, {\"code\": \"request_in_progress\"}\n        return row.response_code, row.response_body              # replay the original answer\n    code, resp = process(partner, body)\n    db.execute(\"UPDATE idempotency SET status='done', response_code=%s, response_body=%s \"\n               \"WHERE partner_id=%s AND idem_key=%s\", [code, resp, partner, key])\n    return code, resp",
+      "caption": "Insert first, then process: two simultaneous requests with the same key cannot both pass the insert. Expire old keys after a documented period."
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Synchronous response or 202 Accepted",
+      "decision": "Should the partner wait for the full result?",
+      "options": [
+        {
+          "name": "Synchronous",
+          "pros": "One round trip, simple client, immediate result or error.",
+          "cons": "Holds the connection while slow dependencies run, ties your latency to the provider, and a timeout leaves the partner unsure what happened."
+        },
+        {
+          "name": "Asynchronous (202)",
+          "pros": "Fast, steady response; work can be queued, retried and rate smoothed; survives provider outages.",
+          "cons": "Partner must poll a status URL or receive a callback. More moving parts, and you must provide idempotency and status tracking."
+        }
+      ],
+      "pick": "Asynchronous (202)",
+      "why": "Use sync when the work finishes in well under a second with no third-party calls. Otherwise accept, return a status URL, and notify by webhook or let the partner poll."
+    },
+    {
+      "type": "calc",
+      "heading": "Will the queue keep up?",
+      "inputs": [
+        {
+          "id": "arr",
+          "label": "Peak arrival rate",
+          "value": 120,
+          "unit": "requests per second"
+        },
+        {
+          "id": "svc",
+          "label": "Worker capacity",
+          "value": 80,
+          "unit": "requests per second"
+        },
+        {
+          "id": "dur",
+          "label": "Burst length",
+          "value": 600,
+          "unit": "seconds"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "gap",
+          "label": "Backlog growth per second",
+          "formula": "arr - svc",
+          "fmt": "num"
+        },
+        {
+          "id": "bl",
+          "label": "Backlog at end of burst",
+          "formula": "gap * dur",
+          "fmt": "num",
+          "note": "Requests waiting when the burst ends."
+        },
+        {
+          "label": "Seconds to drain after the burst",
+          "formula": "bl / svc",
+          "fmt": "num",
+          "note": "At normal arrival of zero. If normal load is above zero, subtract it from capacity first."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Error contract and status codes",
+      "columns": [
+        "Situation",
+        "Status",
+        "Notes"
+      ],
+      "rows": [
+        [
+          "Malformed JSON or failed schema",
+          "400 or 422",
+          "Return field-level errors with stable codes; never a stack trace."
+        ],
+        [
+          "Missing or bad credential",
+          "401",
+          "Do not reveal whether the partner exists."
+        ],
+        [
+          "Authenticated but not allowed",
+          "403",
+          "For example wrong scope or tenant."
+        ],
+        [
+          "Duplicate with different body, or in progress",
+          "409 or 422",
+          "Documented per idempotency rules."
+        ],
+        [
+          "Over the partner's limit",
+          "429",
+          "Send Retry-After. Say which limit was hit."
+        ],
+        [
+          "Accepted for later processing",
+          "202",
+          "Include a status URL and the correlation id."
+        ],
+        [
+          "Our fault or provider down",
+          "500, 503",
+          "Partner may retry; 503 with Retry-After is clearer."
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "An audit record that is safe to keep",
+      "code": "{\n  \"event_id\": \"01J9ZQ...\",               // unique, time ordered\n  \"occurred_at\": \"2025-03-04T10:15:32.481Z\",\n  \"correlation_id\": \"c-7f3a91\",          // same id across edge, queue, worker, provider call\n  \"partner_id\": \"partner-042\",\n  \"endpoint\": \"POST /v2/shipments\",\n  \"schema_version\": \"2\",\n  \"idempotency_key_hash\": \"sha256:ab12...\",\n  \"payload_hash\": \"sha256:9c0e...\",       // proves what was received without storing it\n  \"payload_ref\": \"vault://encrypted/9c0e\",// raw body kept encrypted, short retention, restricted access\n  \"fields_redacted\": [\"recipient.name\", \"recipient.address\"],\n  \"outcome\": \"accepted\",                  // accepted | rejected | failed | completed | dead_lettered\n  \"error_code\": null,\n  \"http_status\": 202,\n  \"duration_ms\": 38\n}",
+      "caption": "Append only: no update or delete path in the application. Immutability can be enforced with write-once storage or a hash chain, where each record includes the hash of the previous one."
+    },
+    {
+      "type": "text",
+      "heading": "Audit logs, correlation and versioning",
+      "body": "**Audit log versus application log.** An application log helps engineers debug and can be sampled and deleted. An audit log is a record of facts you may have to show to a partner, a customer or a regulator: every request and its outcome, who did it and when. It must be complete, tamper-evident and retained on a fixed schedule.\n\n**PII safe.** Log identifiers and hashes rather than names and addresses; redact or tokenise sensitive fields before writing; keep any raw payload in a separate encrypted store with short retention and strict access; never log credentials or full card numbers. Apply the same rules to error messages that include request data.\n\n**Correlation ids.** Accept the partner's request id if present, otherwise generate one at the edge. Return it in a response header, put it in every log line and queue message, and pass it to the provider calls. One search then shows the whole story.\n\n**Versioning and change.** Additive changes (new optional fields, new endpoints) are non-breaking if consumers tolerate unknown fields. Breaking changes need a new version in the path or a header, a deprecation notice with a date, and usage metrics per partner so you know who still depends on the old one. The Sunset header can announce a retirement date."
+    },
+    {
+      "type": "table",
+      "heading": "Onboarding a new provider or partner",
+      "columns": [
+        "Step",
+        "What you do"
+      ],
+      "rows": [
+        [
+          "Agree the contract",
+          "Publish an OpenAPI or JSON Schema document, error codes, limits and idempotency rules."
+        ],
+        [
+          "Issue sandbox credentials",
+          "A separate environment with fake data and the same behaviour."
+        ],
+        [
+          "Configure per partner",
+          "Credentials, rate limit, schema mapping, callback URL, allowed IPs if used."
+        ],
+        [
+          "Run contract tests",
+          "Partner's sample requests are replayed against your schema; consumer-driven tests such as Pact check both sides' expectations."
+        ],
+        [
+          "Pilot with real traffic",
+          "Low volume, monitored dashboards, quick revoke switch."
+        ],
+        [
+          "Go live and review",
+          "Alerts on error rate and latency per partner; a runbook for their common failures."
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Classic mistakes",
+      "body": "Retrying everything: a 400 will never succeed on retry, and retrying non-idempotent calls creates duplicates. Retrying without backoff and jitter, which turns a provider blip into an outage. A single global rate limit that one partner can exhaust. Logging full request bodies with personal data into a searchable log. Making the whole request fail when an optional enrichment service is down; accept it, mark it unverified and enrich later. No dead letter queue, so poison messages block the queue or vanish."
+    },
+    {
+      "type": "qa",
+      "heading": "Interview questions, easiest first",
+      "items": [
+        {
+          "q": "How do you authenticate many different partners?",
+          "a": "Give each partner its own credential and identity so you can rate limit, audit and revoke them individually. API keys with stored hashes are the simplest; OAuth client credentials, HMAC signatures or mutual TLS give stronger guarantees. Support key rotation with two valid keys at once."
+        },
+        {
+          "q": "How do you validate incoming data?",
+          "a": "Against a published schema (JSON Schema, OpenAPI or a model library) at the edge: types, required fields, ranges, formats, body size limits. Reject early with field-level error codes. Then apply business validation, which may need other data. Decide whether to ignore or reject unknown fields and document it."
+        },
+        {
+          "q": "What is an idempotency key and how do you implement it?",
+          "a": "A client-generated unique id sent with a request so a retry is recognised. Store (partner, key, request hash, response) under a unique constraint, insert before processing, replay the stored response for repeats, and reject the same key with a different body."
+        },
+        {
+          "q": "What happens if the same key arrives twice at the same moment?",
+          "a": "The unique constraint lets only one insert succeed. The other sees the row in progress and returns 409, or waits, depending on the contract. That is why the insert comes before the work."
+        },
+        {
+          "q": "When do you return 202 instead of 200?",
+          "a": "When processing is slow or depends on third parties. Return 202 Accepted with a status URL and correlation id, then let the partner poll or receive a webhook. It decouples their latency from yours."
+        },
+        {
+          "q": "How should retries work?",
+          "a": "Retry only transient failures: timeouts, connection errors, 429 and 5xx. Use exponential backoff with jitter and a maximum number of attempts, respect Retry-After, and make the operation idempotent. Put a circuit breaker around the provider."
+        },
+        {
+          "q": "What is a dead letter queue and what do you do with it?",
+          "a": "A holding queue for messages that failed after the retry limit or that can never be processed. It keeps the original message and error, raises an alert, and supports inspection and replay after the cause is fixed. Without it, a poison message blocks or is lost."
+        },
+        {
+          "q": "How do you stop one partner from overwhelming the system?",
+          "a": "Rate limit per partner with a token bucket keyed by partner id, return 429 with Retry-After, add per-partner concurrency or queue limits, and size capacity for the sum of agreed quotas. Separate queues or priority for important partners avoids head-of-line blocking."
+        },
+        {
+          "q": "What belongs in an audit log and what must stay out?",
+          "a": "In: event id, time, partner, endpoint, version, correlation id, payload hash, outcome and error code, decision made. Out: credentials, tokens, full personal data. Store sensitive payloads encrypted elsewhere with short retention. The log is append only and retained for a defined period."
+        },
+        {
+          "q": "How do you make an audit log tamper-evident?",
+          "a": "No update or delete path for the application's database role, write-once storage (for example object lock), and optionally a hash chain where each entry includes the previous entry's hash, with periodic anchoring of the latest hash elsewhere. Access to the log is itself logged."
+        },
+        {
+          "q": "The address validation provider is slow or down. What do you do?",
+          "a": "Use short timeouts, retries with backoff and a circuit breaker. If the check is not essential to accept the request, accept with status unverified, queue re-validation, and cache earlier normalised results. If it is essential, return 503 with Retry-After rather than a wrong answer. Track provider error rate and latency."
+        },
+        {
+          "q": "How would you debug a partner saying we lost their request?",
+          "a": "Take their correlation or idempotency key, search the audit log for the event, and follow it through edge, queue, worker and provider call. The log shows whether it was rejected, accepted, retried or dead lettered, and the payload hash proves what was received."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Flashcards",
+      "items": [
+        {
+          "front": "Why per-partner identity",
+          "back": "Separate limits, audit, revocation and diagnosis for each partner."
+        },
+        {
+          "front": "Idempotency key rule",
+          "back": "Unique (partner, key); insert first; repeat returns stored response; same key with a new body is an error."
+        },
+        {
+          "front": "Retry rules",
+          "back": "Only transient errors, exponential backoff with jitter, capped attempts, idempotent operations."
+        },
+        {
+          "front": "Dead letter queue",
+          "back": "Where messages go after the retry limit, with the error, for alerting and replay."
+        },
+        {
+          "front": "PII-safe audit entry",
+          "back": "Ids, hashes and outcomes; sensitive bodies encrypted elsewhere with short retention."
+        },
+        {
+          "front": "202 Accepted",
+          "back": "Work is queued; response carries a status URL and correlation id."
+        }
+      ]
+    }
+  ]
+}

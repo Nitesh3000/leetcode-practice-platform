@@ -1,0 +1,797 @@
+{
+  "title": "RAG in production: retrieval metrics, hybrid search and reranking",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 530,
+  "summary": "Measure retrieval and answers separately, combine keyword and vector search with rank fusion, rerank, and run the system with access control, caching, freshness and deletion.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask this",
+      "body": "A RAG demo takes an afternoon. A RAG system that people trust takes measurement. Interviewers use this topic to find out whether you can tell **retrieval problems from generation problems**, pick metrics that match the failure, and run the system: access control, latency, freshness, deletion.\n\nExpect a chain of questions: how do you measure retrieval, what is hybrid search, why rerank, what does your latency budget look like, how do you delete a document, and how do you debug a wrong answer. The answers below follow that chain."
+    },
+    {
+      "type": "diagram",
+      "heading": "A production retrieval path",
+      "caption": "Each stage trades latency for quality; every stage can be measured on its own.",
+      "alt": "Hybrid retrieval with fusion and reranking",
+      "nodes": [
+        {
+          "id": "q",
+          "kind": "client",
+          "label": "User query",
+          "sub": "chat message",
+          "x": 100,
+          "y": 125
+        },
+        {
+          "id": "rw",
+          "kind": "service",
+          "label": "Query rewrite",
+          "sub": "expand, filter",
+          "x": 285,
+          "y": 125
+        },
+        {
+          "id": "bm",
+          "kind": "db",
+          "label": "BM25 index",
+          "sub": "keywords",
+          "x": 470,
+          "y": 70
+        },
+        {
+          "id": "dn",
+          "kind": "db",
+          "label": "Vector index",
+          "sub": "embeddings",
+          "x": 470,
+          "y": 180
+        },
+        {
+          "id": "rrf",
+          "kind": "worker",
+          "label": "RRF fusion",
+          "sub": "merge by rank",
+          "x": 655,
+          "y": 125
+        },
+        {
+          "id": "rr",
+          "kind": "ml",
+          "label": "Reranker",
+          "sub": "cross-encoder",
+          "x": 655,
+          "y": 260
+        },
+        {
+          "id": "llm",
+          "kind": "ml",
+          "label": "LLM",
+          "sub": "answer, cite",
+          "x": 470,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "q",
+          "to": "rw"
+        },
+        {
+          "id": "e2",
+          "from": "rw",
+          "to": "bm",
+          "label": "keyword query"
+        },
+        {
+          "id": "e3",
+          "from": "rw",
+          "to": "dn",
+          "label": "embedded query"
+        },
+        {
+          "id": "e4",
+          "from": "bm",
+          "to": "rrf",
+          "label": "top 50"
+        },
+        {
+          "id": "e5",
+          "from": "dn",
+          "to": "rrf",
+          "label": "top 50"
+        },
+        {
+          "id": "e6",
+          "from": "rrf",
+          "to": "rr",
+          "label": "top 50 fused"
+        },
+        {
+          "id": "e7",
+          "from": "rr",
+          "to": "llm",
+          "label": "best 5"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Rewrite the query",
+          "text": "A chat turn such as 'and for contractors?' is not searchable alone. Rewrite it using history into a standalone query and attach metadata filters (tenant, date range, document type).",
+          "nodes": [
+            "q",
+            "rw"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Search two ways",
+          "text": "BM25 matches exact words, codes and names. The vector index matches meaning. Run both in parallel and take the top 50 from each.",
+          "nodes": [
+            "bm",
+            "dn"
+          ],
+          "edges": [
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e2",
+            "e3"
+          ]
+        },
+        {
+          "title": "Fuse by rank",
+          "text": "Reciprocal rank fusion merges the two lists using ranks only, so BM25 scores and cosine scores never have to be compared.",
+          "nodes": [
+            "rrf"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "title": "Rerank the shortlist",
+          "text": "A cross-encoder reads the query and each candidate together and scores relevance far more precisely than vector distance. Keep the best few.",
+          "nodes": [
+            "rr"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ]
+        },
+        {
+          "title": "Generate with citations",
+          "text": "Put the chosen chunks, each with an id, into the prompt and ask for an answer that cites chunk ids.",
+          "nodes": [
+            "llm"
+          ],
+          "edges": [
+            "e7"
+          ],
+          "flow": [
+            "e7"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Retrieval metrics with a worked example",
+      "body": "Retrieval is judged against a labelled set: for each query, which chunks are relevant. All four metrics below use the ranked list returned for that query.\n\nTake one query with **3 relevant chunks in the corpus**. The system returns five chunks and the relevant ones sit at ranks 1 and 3 (the third relevant chunk was not retrieved).\n\n**recall@5** = relevant found / all relevant = 2/3 = 0.67. It answers 'did the evidence make it into the context at all'.\n\n**precision@5** = relevant found / k = 2/5 = 0.40. It answers 'how much of the context is noise'.\n\n**MRR** (mean reciprocal rank) averages 1/rank of the first relevant hit across queries. This query gives 1/1. A second query whose first hit is at rank 3 gives 1/3. MRR = (1 + 0.33) / 2 = 0.67.\n\n**nDCG@5** rewards putting relevant items early. DCG = 1/log2(1+1) + 1/log2(3+1) = 1 + 0.5 = 1.5. The ideal ordering of the 3 relevant chunks gives 1 + 0.63 + 0.5 = 2.13. nDCG = 1.5 / 2.13 = 0.70. It also handles graded relevance (0, 1, 2) which the others do not.\n\nFor RAG, **recall@k is the ceiling**: the model cannot use a chunk that was never retrieved. Reranking then raises precision and nDCG inside that ceiling."
+    },
+    {
+      "type": "table",
+      "heading": "Answer-level metrics",
+      "columns": [
+        "Metric",
+        "Question it answers",
+        "How it is computed",
+        "Low score means"
+      ],
+      "rows": [
+        [
+          "Faithfulness (groundedness)",
+          "Is every claim supported by the retrieved context?",
+          "Split the answer into claims; a judge checks each against the context; score = supported / total",
+          "The model added facts or ignored the context"
+        ],
+        [
+          "Answer relevance",
+          "Does the answer address the question asked?",
+          "Judge rating, or similarity between the question and questions regenerated from the answer",
+          "Evasive, partial or off-topic answer"
+        ],
+        [
+          "Context precision",
+          "Is the retrieved context mostly relevant, with relevant parts ranked first?",
+          "Judge or labels mark each chunk useful or not; often averaged over ranks",
+          "Noisy context, wasted tokens, distraction"
+        ],
+        [
+          "Context recall",
+          "Did the context contain what a correct answer needs?",
+          "Split the reference answer into claims; fraction found in the context",
+          "Retrieval missed evidence"
+        ],
+        [
+          "Correctness",
+          "Does the answer match a reference answer?",
+          "Judge or exact checks against a golden answer",
+          "Wrong, whichever stage caused it"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Reciprocal rank fusion with numbers",
+      "body": "RRF scores a document as the sum over result lists of 1 / (k + rank), with k commonly 60 (a smoothing constant, not a tuned weight). Only ranks are used.\n\nDocument A: BM25 rank 1, dense rank 3. Score = 1/61 + 1/63 = 0.0164 + 0.0159 = 0.0323.\nDocument B: BM25 rank 2, dense rank 1. Score = 1/62 + 1/61 = 0.0161 + 0.0164 = 0.0325.\nDocument C: BM25 rank 5, absent from dense. Score = 1/65 = 0.0154.\n\nFinal order: B, A, C. B wins because it is high in both lists, even though A was first in one. A document found by only one retriever can still surface, which is exactly why hybrid search recovers exact-match queries that embeddings blur."
+    },
+    {
+      "type": "code",
+      "caption": "Fusion and the three rank metrics in plain Python",
+      "code": "import math\n\ndef rrf(result_lists, k=60):\n    scores = {}\n    for results in result_lists:                 # each is a ranked list of doc ids\n        for rank, doc in enumerate(results, start=1):\n            scores[doc] = scores.get(doc, 0.0) + 1.0 / (k + rank)\n    return sorted(scores, key=scores.get, reverse=True)\n\ndef recall_at_k(ranked, relevant, k):\n    return len(set(ranked[:k]) & relevant) / len(relevant)\n\ndef mrr(ranked_lists, relevant_sets):\n    total = 0.0\n    for ranked, rel in zip(ranked_lists, relevant_sets):\n        total += next((1 / i for i, d in enumerate(ranked, 1) if d in rel), 0.0)\n    return total / len(ranked_lists)\n\ndef ndcg_at_k(ranked, relevant, k):\n    dcg = sum(1 / math.log2(i + 1) for i, d in enumerate(ranked[:k], 1) if d in relevant)\n    ideal = sum(1 / math.log2(i + 1) for i in range(1, min(len(relevant), k) + 1))\n    return dcg / ideal"
+    },
+    {
+      "type": "table",
+      "heading": "Techniques and what they cost",
+      "columns": [
+        "Technique",
+        "What it fixes",
+        "Cost or risk"
+      ],
+      "rows": [
+        [
+          "Cross-encoder reranker",
+          "Vector search ranks roughly; the reranker reads query and chunk together and orders precisely",
+          "One model call per candidate, typically tens to a few hundred ms for 50 to 100 candidates; a bi-encoder is cheaper because chunk vectors are precomputed"
+        ],
+        [
+          "Query rewriting",
+          "Follow-up questions, pronouns, vague wording; can split a compound question into sub-queries",
+          "One extra model call; a bad rewrite loses the user's intent, so log both versions"
+        ],
+        [
+          "HyDE",
+          "Short queries that look unlike documents: the model writes a hypothetical answer and you embed that instead",
+          "Extra call; the invented answer can steer retrieval wrongly on topics the model does not know"
+        ],
+        [
+          "Parent-child chunks",
+          "Small chunks match precisely, but the model needs the surrounding section: index children, return the parent",
+          "Larger prompts; parent must be stored and versioned with the child"
+        ],
+        [
+          "Metadata filtering",
+          "Restrict by tenant, date, language, document type before or during search",
+          "Filters on an approximate index can return fewer than k results if applied after the search"
+        ],
+        [
+          "Caching",
+          "Repeated queries: cache exact normalised queries, embeddings, retrieval results and the stable prompt prefix",
+          "Semantic caches can return a wrong answer for a near-miss question or leak across users; invalidate on index updates"
+        ],
+        [
+          "Citations",
+          "Trust and debugging: give each chunk an id and require the answer to cite ids",
+          "Models can cite wrongly; verify that cited ids were in the context and quote spans match"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Where to enforce access control",
+      "decision": "Which user may see which chunk is decided where?",
+      "options": [
+        {
+          "name": "Filter inside the search (pre-filter)",
+          "pros": "Index returns only allowed chunks; no leak by construction; always k results if enough exist",
+          "cons": "Needs ACL fields on every chunk and filter support in the index; ACL changes require metadata updates"
+        },
+        {
+          "name": "Filter after retrieval (post-filter)",
+          "pros": "Simple; ACL logic stays in your app",
+          "cons": "Can return too few results; restricted text was still processed by the retriever; easy to forget on one path"
+        },
+        {
+          "name": "Separate index per tenant",
+          "pros": "Strong isolation; simple deletion of a tenant",
+          "cons": "Many small indexes cost more and are harder to operate; cross-tenant search is impossible"
+        }
+      ],
+      "pick": "Filter inside the search (pre-filter)",
+      "why": "Authorise at retrieval time using the caller's identity, never by asking the model to hide things. Use a separate index only where isolation is a contractual requirement."
+    },
+    {
+      "type": "calc",
+      "heading": "A latency budget to first token",
+      "inputs": [
+        {
+          "id": "rewrite",
+          "label": "Query rewrite call",
+          "value": 250,
+          "unit": "ms"
+        },
+        {
+          "id": "embed",
+          "label": "Query embedding",
+          "value": 40,
+          "unit": "ms"
+        },
+        {
+          "id": "search",
+          "label": "Hybrid search (parallel)",
+          "value": 60,
+          "unit": "ms"
+        },
+        {
+          "id": "rerank",
+          "label": "Rerank 50 candidates",
+          "value": 150,
+          "unit": "ms"
+        },
+        {
+          "id": "ttft",
+          "label": "LLM time to first token",
+          "value": 600,
+          "unit": "ms"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "pre",
+          "label": "Time before the model starts",
+          "formula": "rewrite+embed+search+rerank",
+          "fmt": "num",
+          "unit": "ms",
+          "note": "These are illustrative values; measure your own."
+        },
+        {
+          "id": "total",
+          "label": "Time to first token",
+          "formula": "pre+ttft",
+          "fmt": "num",
+          "unit": "ms"
+        },
+        {
+          "id": "share",
+          "label": "Retrieval share of total (percent)",
+          "formula": "pre/total*100",
+          "fmt": "num",
+          "unit": "%",
+          "note": "Rewrite and rerank are the big pieces; skip rewrite for first-turn questions to save its cost."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Triage a wrong answer",
+      "caption": "Fix the stage that failed; changing the prompt when retrieval missed does nothing.",
+      "alt": "Failure analysis flow",
+      "nodes": [
+        {
+          "id": "bad",
+          "kind": "client",
+          "label": "Wrong answer",
+          "sub": "user reports",
+          "x": 100,
+          "y": 80
+        },
+        {
+          "id": "idx",
+          "kind": "db",
+          "label": "In the index?",
+          "sub": "chunk exists",
+          "x": 285,
+          "y": 80
+        },
+        {
+          "id": "top",
+          "kind": "service",
+          "label": "In the top k?",
+          "sub": "retrieved",
+          "x": 470,
+          "y": 80
+        },
+        {
+          "id": "ctx",
+          "kind": "service",
+          "label": "In the prompt?",
+          "sub": "kept after rerank",
+          "x": 655,
+          "y": 80
+        },
+        {
+          "id": "f1",
+          "kind": "worker",
+          "label": "Fix ingestion",
+          "sub": "parsing, chunking",
+          "x": 285,
+          "y": 230
+        },
+        {
+          "id": "f2",
+          "kind": "worker",
+          "label": "Fix retrieval",
+          "sub": "hybrid, rerank",
+          "x": 470,
+          "y": 230
+        },
+        {
+          "id": "f3",
+          "kind": "worker",
+          "label": "Fix generation",
+          "sub": "prompt, model",
+          "x": 655,
+          "y": 230
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "bad",
+          "to": "idx"
+        },
+        {
+          "id": "e2",
+          "from": "idx",
+          "to": "top",
+          "label": "yes"
+        },
+        {
+          "id": "e3",
+          "from": "top",
+          "to": "ctx",
+          "label": "yes"
+        },
+        {
+          "id": "e4",
+          "from": "idx",
+          "to": "f1",
+          "label": "no"
+        },
+        {
+          "id": "e5",
+          "from": "top",
+          "to": "f2",
+          "label": "no"
+        },
+        {
+          "id": "e6",
+          "from": "ctx",
+          "to": "f3",
+          "label": "yes but wrong"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Start from a failing case",
+          "text": "Take a question with a known correct source passage. Check each stage in order and stop at the first one that failed.",
+          "nodes": [
+            "bad",
+            "idx"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Missing from the index",
+          "text": "If the source chunk is absent or garbled, the problem is ingestion: parsing, chunk boundaries, a failed sync.",
+          "nodes": [
+            "f1"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Indexed but not retrieved",
+          "text": "If the chunk exists but is not in the top k, it is a retrieval miss: try hybrid search, better chunking, query rewriting, a larger candidate set or a better embedding model.",
+          "nodes": [
+            "top",
+            "f2"
+          ],
+          "edges": [
+            "e2",
+            "e5"
+          ],
+          "flow": [
+            "e2",
+            "e5"
+          ]
+        },
+        {
+          "title": "Retrieved but answer is wrong",
+          "text": "If the evidence was in the prompt, it is a generation error: unfaithful claims, lost in a long prompt, or a conflicting chunk. Fix the prompt, order, context size or model.",
+          "nodes": [
+            "ctx",
+            "f3"
+          ],
+          "edges": [
+            "e3",
+            "e6"
+          ],
+          "flow": [
+            "e3",
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Incremental ingestion on AWS",
+      "caption": "Reprocess only what changed, and make deletes propagate.",
+      "alt": "S3 event driven ingestion pipeline",
+      "nodes": [
+        {
+          "id": "s3",
+          "kind": "blob",
+          "label": "S3 bucket",
+          "sub": "source documents",
+          "x": 100,
+          "y": 80
+        },
+        {
+          "id": "sqs",
+          "kind": "queue",
+          "label": "SQS queue",
+          "sub": "buffer, retry",
+          "x": 285,
+          "y": 80
+        },
+        {
+          "id": "wk",
+          "kind": "worker",
+          "label": "Ingest worker",
+          "sub": "Lambda or ECS",
+          "x": 470,
+          "y": 80
+        },
+        {
+          "id": "emb",
+          "kind": "ml",
+          "label": "Embedding model",
+          "sub": "e.g. Bedrock",
+          "x": 655,
+          "y": 80
+        },
+        {
+          "id": "man",
+          "kind": "db",
+          "label": "Manifest table",
+          "sub": "doc id, hash",
+          "x": 470,
+          "y": 230
+        },
+        {
+          "id": "idx",
+          "kind": "db",
+          "label": "Search index",
+          "sub": "vectors and text",
+          "x": 655,
+          "y": 230
+        },
+        {
+          "id": "dlq",
+          "kind": "queue",
+          "label": "Dead letters",
+          "sub": "failed items",
+          "x": 285,
+          "y": 230
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "s3",
+          "to": "sqs",
+          "label": "object events"
+        },
+        {
+          "id": "e2",
+          "from": "sqs",
+          "to": "wk"
+        },
+        {
+          "id": "e3",
+          "from": "wk",
+          "to": "man",
+          "label": "hash check"
+        },
+        {
+          "id": "e4",
+          "from": "wk",
+          "to": "emb",
+          "label": "changed chunks"
+        },
+        {
+          "id": "e5",
+          "from": "emb",
+          "to": "idx",
+          "label": "upsert"
+        },
+        {
+          "id": "e6",
+          "from": "sqs",
+          "to": "dlq",
+          "label": "after retries"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Capture changes",
+          "text": "S3 event notifications send object created and removed events to a queue. The queue absorbs bursts and retries failures.",
+          "nodes": [
+            "s3",
+            "sqs"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Skip what has not changed",
+          "text": "The worker computes a content hash and compares it with the manifest. Identical hash means no work, which makes duplicate events harmless.",
+          "nodes": [
+            "wk",
+            "man"
+          ],
+          "edges": [
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e2",
+            "e3"
+          ]
+        },
+        {
+          "title": "Embed and upsert",
+          "text": "Re-chunk only changed documents, embed new chunks and upsert them under stable ids. Delete chunks that no longer exist in the new version.",
+          "nodes": [
+            "emb",
+            "idx"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "title": "Handle failures",
+          "text": "Messages that keep failing move to a dead letter queue for inspection instead of blocking the pipeline.",
+          "nodes": [
+            "dlq"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ]
+        },
+        {
+          "title": "Propagate deletes",
+          "text": "A removal event deletes all chunks with that document id from the index and the manifest, and invalidates cached answers that cited it.",
+          "nodes": [
+            "idx"
+          ],
+          "edges": []
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Reporting one end-to-end 'accuracy' number. When it drops you cannot tell whether retrieval or generation broke. Always report recall@k and context metrics separately from faithfulness and correctness, on a labelled set that you re-run on every change to chunking, embeddings, prompts or the model."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What is the difference between recall@k and precision@k, and which matters more for RAG?",
+          "a": "Recall@k is the share of relevant chunks that appear in the top k; precision@k is the share of the top k that are relevant. Recall@k caps what the model can answer, so optimise it first with a generous candidate set, then raise precision with a reranker and a tight final k."
+        },
+        {
+          "q": "Why use MRR or nDCG instead of just recall?",
+          "a": "Recall ignores order. MRR tracks how early the first useful chunk appears, which matters when the context is cut short. nDCG scores the whole ordering and supports graded relevance. Both reward placing evidence near the top, which matters because models attend unevenly to long prompts."
+        },
+        {
+          "q": "Explain hybrid search and why you would add it to a dense retriever.",
+          "a": "Dense retrieval finds paraphrases but blurs rare tokens such as product codes, error numbers and names. BM25 is exact on words but misses synonyms. Running both and fusing the ranks covers both failure types, usually improving recall on mixed workloads."
+        },
+        {
+          "q": "Why reciprocal rank fusion rather than adding the scores?",
+          "a": "BM25 scores and cosine similarities have different scales and distributions, so summing them needs normalisation that drifts with the query. RRF uses only ranks, has one constant (k, often 60) and works without tuning."
+        },
+        {
+          "q": "What does a cross-encoder reranker do and why not use it for the whole corpus?",
+          "a": "It feeds query and candidate together through a transformer and outputs a relevance score, so it sees their interaction. Doing that per document is too slow for millions of chunks, so use cheap retrieval for the top 50 to 100 and rerank only those."
+        },
+        {
+          "q": "When do query rewriting and HyDE help, and when do they hurt?",
+          "a": "Rewriting helps follow-up turns and vague queries; HyDE helps when short questions look nothing like the documents. Both add a model call and can drift from the user's intent or, for HyDE, embed an invented answer on topics the model does not know. Evaluate them against the baseline on your own queries."
+        },
+        {
+          "q": "How do you measure faithfulness, and what are the limits?",
+          "a": "Extract claims from the answer and check each against the retrieved context with a judge model or an entailment model. Limits: the judge makes errors, long contexts are hard to verify, and a faithful answer can still be wrong if retrieval returned the wrong evidence. Calibrate the judge on human-labelled examples."
+        },
+        {
+          "q": "Design the latency budget for a RAG endpoint with a two second goal.",
+          "a": "Sum the stages: rewrite, embedding, search, rerank, then model time to first token and generation. Run BM25 and vector search in parallel, skip rewriting on single-turn queries, cache embeddings and frequent queries, limit rerank candidates, stream the answer so perceived latency is time to first token, and measure p95 per stage."
+        },
+        {
+          "q": "How do you handle updates and deletions so a removed document never appears in an answer?",
+          "a": "Track a content hash and document id per source. On change, re-embed only changed chunks and upsert by stable chunk id. On delete, remove every chunk by document id, then purge caches and any stored parent chunks; check that the vector index physically applies tombstones, and keep backups and logs in the retention policy. For an embedding model change, build a new index and switch an alias."
+        },
+        {
+          "q": "Users report wrong answers. Walk through your debugging.",
+          "a": "Reproduce with the question and the known source. Check ingestion: is the passage indexed and parsed well? Check retrieval: is it in the top k, and where after reranking? If it was in the prompt, inspect generation: unfaithful claims, conflicting chunks, truncation. Then fix that stage and add the case to the labelled set."
+        },
+        {
+          "q": "A semantic cache is proposed to cut cost. What are the risks?",
+          "a": "Near-duplicate questions can have different correct answers (for example a different region or date), so a loose similarity threshold returns wrong answers. Cached answers can also cross tenant boundaries and go stale after a document update. Scope the key by tenant and permissions, use a high threshold, set short expiry and invalidate on index changes."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "recall@k",
+          "back": "Share of all relevant chunks found in the top k; the ceiling for answer quality."
+        },
+        {
+          "front": "RRF score",
+          "back": "Sum of 1 / (k + rank) over the lists, k often 60; uses ranks only."
+        },
+        {
+          "front": "Retrieval miss vs generation error",
+          "back": "Evidence absent from the prompt versus present but misused; fix different stages."
+        },
+        {
+          "front": "Parent-child chunks",
+          "back": "Match on small chunks, return the larger parent section for context."
+        },
+        {
+          "front": "Faithfulness",
+          "back": "Fraction of answer claims supported by the retrieved context."
+        }
+      ]
+    }
+  ]
+}

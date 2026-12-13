@@ -1,0 +1,100 @@
+{
+  "title": "Computer networks: IP, subnetting, routing and congestion control",
+  "track": "CS fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 60,
+  "summary": "The networking an interviewer expects you to calculate and explain: layers, CIDR subnetting, NAT, ARP and DHCP, routing algorithms and BGP, the TCP handshake, sliding window, congestion control, MTU, and the tools to debug it.",
+  "blocks": [
+    {"type": "text", "heading": "Why interviewers ask this", "body": "Networking questions test whether you can reason from first principles about something every service depends on. They come in three shapes: a calculation (how many hosts in a /20, what is the broadcast address), a mechanism (what does a host do before it can send its first packet, why does TCP slow down), and a debugging scenario (the connection hangs, large requests fail but small ones work). The common opener is: what happens when you type a URL into a browser? A good answer walks the layers: DHCP gave the host an address, DNS resolved the name, ARP found the gateway, the router forwarded the packet hop by hop, TCP set up the connection, then TLS and HTTP ran on top."},
+    {"type": "table", "heading": "OSI versus TCP/IP layers", "columns": ["OSI layer", "TCP/IP layer", "Unit", "Examples"], "rows": [
+      ["7 Application, 6 Presentation, 5 Session", "Application", "Message", "HTTP, DNS, TLS, SMTP, SSH"],
+      ["4 Transport", "Transport", "Segment (TCP) or datagram (UDP)", "TCP, UDP, ports"],
+      ["3 Network", "Internet", "Packet", "IP, ICMP, routers"],
+      ["2 Data link", "Link", "Frame", "Ethernet, Wi-Fi, MAC addresses, switches, ARP"],
+      ["1 Physical", "Link", "Bits", "Cables, radio, signalling"]
+    ]},
+    {"type": "table", "heading": "IPv4 and CIDR: worked calculations", "caption": "A /n network has 32-n host bits: 2^(32-n) addresses, minus 2 usable (network and broadcast addresses) except on point-to-point /31 and /32.", "columns": ["Task", "Working", "Answer"], "rows": [
+      ["192.168.10.0/26: mask, size, range", "Mask is 26 ones: 255.255.255.192. Host bits 6, so 64 addresses, block size 64 in the last octet", "Network .0, broadcast .63, usable .1 to .62 (62 hosts)"],
+      ["172.16.37.200/20: network and broadcast", "Mask 255.255.240.0, block size 16 in the third octet. 37 is in the block starting at 32 (32 to 47)", "Network 172.16.32.0, broadcast 172.16.47.255, 4094 usable hosts"],
+      ["Split 10.0.0.0/24 into 4 equal subnets", "Need 2 extra bits, so /26 each (64 addresses)", "10.0.0.0/26, 10.0.0.64/26, 10.0.0.128/26, 10.0.0.192/26"],
+      ["Smallest prefix for 500 hosts", "Need at least 502 addresses, so 9 host bits (512)", "/23"],
+      ["Are 10.1.4.9 and 10.1.7.20 in the same /22?", "A /22 has block size 4 in the third octet: 4 to 7 is one block", "Yes, network 10.1.4.0/22"],
+      ["Aggregate 192.168.0.0/24 and 192.168.1.0/24", "Contiguous, and the first starts on an even boundary", "192.168.0.0/23 (route summarisation)"]
+    ]},
+    {"type": "diagram", "heading": "Before the first packet leaves a laptop", "caption": "Address, neighbour, translation, routing, connection. Press Play.", "alt": "Laptop to server path with DHCP, ARP, NAT and routing", "nodes": [
+      {"id": "dhcp", "kind": "service", "label": "DHCP server", "sub": "hands out leases", "x": 300, "y": 60},
+      {"id": "host", "kind": "client", "label": "Laptop", "sub": "192.168.1.20", "x": 70, "y": 200},
+      {"id": "gw", "kind": "lb", "label": "Gateway, NAT", "sub": "192.168.1.1", "x": 300, "y": 200},
+      {"id": "core", "kind": "service", "label": "Core routers", "sub": "BGP and OSPF", "x": 540, "y": 200},
+      {"id": "srv", "kind": "service", "label": "Web server", "sub": "203.0.113.10:443", "x": 770, "y": 200}
+    ], "edges": [
+      {"id": "e1", "from": "dhcp", "to": "host", "label": "lease, gateway, DNS"},
+      {"id": "e2", "from": "host", "to": "gw", "label": "ARP, then frame"},
+      {"id": "e3", "from": "gw", "to": "core", "label": "NAT'd packet"},
+      {"id": "e4", "from": "core", "to": "srv", "label": "hop-by-hop"},
+      {"id": "e5", "from": "srv", "to": "core", "label": "SYN-ACK back"}
+    ], "steps": [
+      {"title": "DHCP gives the host its identity", "text": "A new host broadcasts Discover, the server answers Offer, the host sends Request, the server confirms with Ack (DORA, over UDP ports 67 and 68). The lease carries an IP address, mask, default gateway, DNS servers and a lease time.", "nodes": ["dhcp", "host"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "ARP finds the gateway's MAC address", "text": "The destination is outside the local subnet, so the host sends to the default gateway. It broadcasts 'who has 192.168.1.1?' and caches the MAC in the reply. Frames on the LAN use MAC addresses; IP addresses stay the same end to end.", "nodes": ["gw"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "NAT rewrites the source", "text": "The gateway replaces the private source address and port with its own public address and a chosen port, and records the mapping so replies can be translated back (port address translation).", "nodes": ["core"], "edges": ["e3"], "flow": ["e3"], "focus": ["gw"]},
+      {"title": "Routers forward hop by hop", "text": "Each router looks up the destination in its routing table, using the longest matching prefix, decrements the TTL, and passes the packet to the next hop. Routing protocols fill those tables.", "nodes": ["srv"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "The server answers the TCP handshake", "text": "The first packet was a SYN. The server replies SYN-ACK along the reverse path, the NAT maps it back to the laptop, and the laptop sends ACK. Then TLS and HTTP begin.", "nodes": [], "edges": ["e5"], "flow": ["e5"]}
+    ]},
+    {"type": "table", "heading": "NAT, ARP and DHCP in one place", "columns": ["Protocol", "Job", "Key facts", "Common question"], "rows": [
+      ["**NAT / PAT**", "Share one public IPv4 address among many private hosts", "Private ranges: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16. Gateway keeps a table of (private ip, port) to (public ip, port). Breaks end-to-end addressing, so inbound connections need port forwarding or hole punching", "Why does IPv6 not need it? Enough addresses for every host"],
+      ["**ARP**", "Map an IPv4 address to a MAC address on the same LAN segment", "Broadcast request, unicast reply, cached for a short time. Never crosses a router. Unauthenticated, so ARP spoofing is possible", "Why ARP for the gateway and not the remote server? Frames only travel one hop"],
+      ["**DHCP**", "Hand out address configuration automatically", "DORA exchange, leases that must be renewed (at half the lease time). Link-local 169.254.0.0/16 appears when no server answers", "What does the host use before it has an IP? 0.0.0.0 as source, broadcast as destination"]
+    ]},
+    {"type": "tradeoff", "heading": "Distance vector or link state routing", "decision": "How do routers learn the best path inside one network?", "pick": "Link state", "options": [
+      {"name": "Distance vector (RIP)", "pros": "Simple. Each router tells its neighbours its whole table (Bellman-Ford). Little memory.", "cons": "Slow convergence and the count-to-infinity problem when a link fails; mitigated by split horizon, poison reverse and a hop limit (RIP caps at 15). Hop count ignores bandwidth."},
+      {"name": "Link state (OSPF, IS-IS)", "pros": "Every router floods link-state advertisements, builds the same map and runs Dijkstra. Fast, loop-free convergence and real link costs.", "cons": "More memory and CPU, flooding traffic, and areas needed to scale. More complex to configure."},
+      {"name": "Path vector (BGP)", "pros": "Used between autonomous systems. Each route carries the list of ASes it passed through, which prevents loops and lets each network apply its own policy.", "cons": "Policy rather than shortest path decides, so routes can be suboptimal, convergence is slow, and a bad announcement can hijack or leak traffic."}
+    ], "why": "Inside one organisation link state is the norm because convergence is fast and metrics reflect link speed. Between organisations BGP is the only choice: it runs over TCP port 179, picks routes by policy (local preference, then AS-path length and other attributes), and the internet is a set of tens of thousands of autonomous systems connected by it."},
+    {"type": "text", "heading": "TCP: handshake, sliding window, retransmission", "body": "**Three-way handshake.** The client sends SYN with an initial sequence number, the server answers SYN-ACK with its own, the client sends ACK. Sequence numbers start at unpredictable values so that stray or forged segments are rejected. Closing uses FIN and ACK in each direction; the side that closes first sits in TIME_WAIT for twice the maximum segment lifetime so late packets cannot corrupt a new connection on the same ports.\n\n**Sliding window.** TCP is a byte stream. The sender may have several segments unacknowledged, up to a window. Acknowledgements are cumulative (the next byte expected). The window lets the pipe stay full instead of waiting for an acknowledgement after every segment. The usable window is the smaller of the receiver's advertised window (**flow control**) and the congestion window (**congestion control**).\n\n**Loss recovery.** A timeout retransmits after a retransmission timer estimated from smoothed RTT. Three duplicate acknowledgements trigger **fast retransmit**: the sender resends the missing segment without waiting for the timer. Selective acknowledgements (SACK) let the receiver say exactly which ranges arrived."},
+    {"type": "table", "heading": "Flow control versus congestion control", "columns": ["Aspect", "Flow control", "Congestion control"], "rows": [
+      ["Protects", "The receiver's buffer", "The network between sender and receiver"],
+      ["Signal", "Receive window advertised in every ACK", "Inferred from loss, delay or ECN marks"],
+      ["Variable", "rwnd", "cwnd (congestion window), ssthresh"],
+      ["Slow start", "Not involved", "cwnd starts small (about 10 segments on modern stacks) and roughly doubles each round trip until ssthresh or loss"],
+      ["Congestion avoidance", "Not involved", "Additive increase: about one segment per round trip. On loss, multiplicative decrease. Together this is AIMD, which converges to a fair share between flows"],
+      ["On 3 duplicate ACKs", "-", "Fast retransmit then fast recovery: ssthresh = cwnd/2, cwnd continues from there (Reno)"],
+      ["On timeout", "-", "ssthresh = cwnd/2, cwnd drops to 1 segment, slow start again"],
+      ["Variants", "-", "Linux defaults to CUBIC (window grows as a cubic function of time since loss). BBR models bandwidth and round-trip time instead of reacting to loss"]
+    ]},
+    {"type": "calc", "heading": "Bandwidth-delay product and window limit", "caption": "To fill a link the window must cover bandwidth times round-trip time. Without window scaling TCP's advertised window is capped at 65535 bytes, which limits throughput on long links.", "inputs": [
+      {"id": "bw", "label": "Link bandwidth", "value": 100000000, "unit": "bits/s"},
+      {"id": "rtt", "label": "Round-trip time", "value": 0.04, "unit": "s"},
+      {"id": "win", "label": "Window without scaling", "value": 65535, "unit": "bytes"}
+    ], "outputs": [
+      {"id": "bdp", "label": "Bandwidth-delay product", "formula": "bw * rtt / 8", "fmt": "bytes", "note": "Bytes that must be in flight to keep the link full"},
+      {"id": "cap", "label": "Throughput cap with a 64 KB window", "formula": "win * 8 / rtt", "fmt": "num", "unit": "bits/s", "note": "About 13 Mbit/s on a 100 Mbit/s link, which is why window scaling exists"},
+      {"id": "util", "label": "Link utilisation at that cap", "formula": "win * 8 / rtt / bw", "fmt": "num", "note": "Fraction of the link used"}
+    ]},
+    {"type": "text", "heading": "MTU, MSS and fragmentation", "body": "The **MTU** is the largest IP packet a link carries; Ethernet is 1500 bytes. TCP's **MSS** is the payload per segment: 1500 minus 20 bytes of IPv4 header minus 20 of TCP header = 1460. If a packet is larger than a link's MTU, IPv4 routers may fragment it unless the Don't Fragment bit is set; IPv6 routers never fragment, only the source does. Fragments are reassembled at the destination, and losing one loses the whole packet, so fragmentation is avoided.\n\n**Path MTU discovery** sets DF and relies on routers returning ICMP 'fragmentation needed' (IPv6: 'packet too big') so the sender lowers its size. If a firewall drops those ICMP messages, you get a **black hole**: small requests work and large ones hang. The fix is to allow the ICMP type, or clamp the MSS on the tunnel or VPN interface. Tunnels, VPNs and overlay networks reduce the effective MTU, which is the usual real-world cause."},
+    {"type": "code", "heading": "Tools you should be able to name and read", "caption": "Which layer each tool tests.", "code": "ping -c 4 example.com          # ICMP echo: is the host reachable, what is the RTT, any loss\ntraceroute example.com         # sends probes with TTL 1,2,3..; each router answers 'time exceeded'\ndig example.com A +short       # DNS lookup; dig @8.8.8.8 example.com bypasses the local resolver\ncurl -v https://example.com    # shows DNS, TCP connect, TLS handshake and the HTTP exchange\ncurl -w '%{time_connect} %{time_appconnect} %{time_total}\\n' -o /dev/null -s https://example.com\nip route                       # the routing table; ip neigh shows the ARP cache\nss -tan                        # TCP sockets and their states (ESTABLISHED, TIME_WAIT)\ntcpdump -i eth0 'tcp port 443 and host 203.0.113.10'   # capture packets to see SYN, retransmissions, resets\n\n# Subnet maths in Python\npython3 -c \"import ipaddress as i; n=i.ip_network('172.16.37.200/20', strict=False); print(n, n.broadcast_address, n.num_addresses)\""},
+    {"type": "callout", "tone": "warn", "title": "The classic mistakes", "body": "Treating a /24 as having 256 usable hosts (it is 254). Confusing flow control (receiver protection) with congestion control (network protection). Saying NAT is a security feature rather than an address-sharing mechanism. Forgetting that ARP and MAC addresses only matter on the local segment, and that the destination MAC is the gateway's, not the remote server's. Blaming the application for a 'large requests hang' symptom without checking MTU and blocked ICMP."},
+    {"type": "qa", "heading": "Interview questions", "items": [
+      {"q": "What is the difference between the OSI model and TCP/IP?", "a": "OSI has seven layers as a reference model; TCP/IP has four (link, internet, transport, application) and describes what is actually deployed. OSI's session and presentation layers fold into TCP/IP's application layer."},
+      {"q": "How many usable hosts are in a /26, and what are the network and broadcast addresses for 192.168.10.77/26?", "a": "32-26 = 6 host bits, so 64 addresses and 62 usable. Block size 64: 77 lies in 64 to 127, so network 192.168.10.64 and broadcast 192.168.10.127."},
+      {"q": "What is CIDR and why was it introduced?", "a": "Classless inter-domain routing writes a network as address plus prefix length, so allocations need not be the old class A, B or C sizes. It cut address waste and let routers aggregate many routes into one summary, which keeps routing tables small."},
+      {"q": "What does NAT do and what problems does it cause?", "a": "It lets many private hosts share one public IPv4 address by rewriting source address and port and tracking the mapping. It breaks inbound connections and peer-to-peer without port forwarding or hole punching, complicates protocols that embed addresses, and adds state to the gateway."},
+      {"q": "What are ARP and DHCP, and at which layer do they operate?", "a": "ARP resolves an IPv4 address to a MAC address on the local link (link layer, broadcast request). DHCP assigns an address, mask, gateway and DNS server using a four-message exchange over UDP: Discover, Offer, Request, Ack."},
+      {"q": "Distance vector versus link state routing: how do they differ and what is count to infinity?", "a": "Distance vector routers share their whole table with neighbours and learn only distances; link state routers flood the topology and each runs Dijkstra. In distance vector, when a link fails, routers can keep advertising stale routes to each other and increase the metric slowly towards infinity. Split horizon, poison reverse and a maximum hop count limit it."},
+      {"q": "What is BGP and how is it different from OSPF?", "a": "BGP is the path-vector protocol between autonomous systems, run over TCP. It selects routes by policy and carries the AS path to prevent loops. OSPF is an interior link-state protocol that minimises cost inside one AS. BGP's trust model is weak: a wrong announcement can redirect traffic, which RPKI route validation helps reduce."},
+      {"q": "Walk through the TCP three-way handshake. Why three, not two?", "a": "SYN with client's initial sequence number, SYN-ACK acknowledging it and carrying the server's number, ACK from the client. Both sides must prove the other's sequence number was received, which needs three messages. Two would let an old duplicate SYN create a half-open connection on the server."},
+      {"q": "Explain flow control and congestion control and how they interact.", "a": "Flow control stops a fast sender from overrunning the receiver: the receiver advertises a window. Congestion control stops senders from overrunning the network: the sender keeps a congestion window grown by slow start and additive increase and cut multiplicatively on loss. The sender may have min(rwnd, cwnd) bytes outstanding."},
+      {"q": "Describe slow start, congestion avoidance and fast retransmit.", "a": "Slow start grows cwnd exponentially, about doubling per round trip, until ssthresh. Congestion avoidance then adds about one segment per round trip. Three duplicate ACKs signal one loss with later segments still arriving, so the sender retransmits at once and halves cwnd (fast recovery). A timeout signals heavy loss: ssthresh is halved and cwnd restarts at one segment."},
+      {"q": "Why does AIMD give fairness?", "a": "Additive increase raises both flows' rates equally, and multiplicative decrease cuts the larger flow by more in absolute terms. Repeating this moves the pair toward equal shares of the bottleneck."},
+      {"q": "Small requests succeed but large responses hang. How do you debug it?", "a": "Suspect an MTU problem: a tunnel or VPN lowered the path MTU and ICMP 'fragmentation needed' is being filtered, so path MTU discovery fails. Test with ping and the don't-fragment flag at different sizes, compare tcpdump on both ends for retransmitted large segments, then allow the ICMP type or clamp MSS."}
+    ]},
+    {"type": "flashcards", "heading": "Flashcards", "items": [
+      {"front": "Hosts in a /n IPv4 subnet", "back": "2^(32-n) minus 2 (network and broadcast). /24 gives 254, /26 gives 62, /20 gives 4094."},
+      {"front": "DHCP in four messages", "back": "Discover, Offer, Request, Ack over UDP 67 and 68. Gives address, mask, gateway, DNS and a lease."},
+      {"front": "TCP congestion window phases", "back": "Slow start (doubling per RTT), congestion avoidance (about +1 segment per RTT), halve on loss; timeout resets to 1 segment."},
+      {"front": "MSS on Ethernet", "back": "1500 MTU minus 20 IP minus 20 TCP = 1460 bytes."},
+      {"front": "Link state versus distance vector", "back": "Link state floods topology and runs Dijkstra (OSPF); distance vector shares tables with neighbours (RIP) and can count to infinity."},
+      {"front": "traceroute mechanism", "back": "Probes with increasing TTL; each router that drops one at zero returns ICMP time exceeded, revealing the path."}
+    ]}
+  ]
+}

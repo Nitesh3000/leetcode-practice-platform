@@ -1,0 +1,380 @@
+{
+  "title": "Reverse proxies: Caddy, nginx and TLS termination",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 250,
+  "summary": "What a reverse proxy does between the browser and your app: TLS and automatic certificates, routing, load balancing, long-lived connections, headers, and how to debug 502 and 504.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask this",
+      "body": "Almost every deployed web app sits behind a reverse proxy, so interviewers use it to check that you understand what happens between the browser and your code: who holds the TLS certificate, how requests are routed, how the app learns the real client address, and why a long-lived connection such as a WebSocket or server-sent events stream can break only in production.\n\nA **forward proxy** acts for clients: it sits in front of users and fetches things on their behalf (corporate filtering, anonymity). A **reverse proxy** acts for servers: clients talk to it as if it were the site, and it forwards to one or more backends. The same program, such as nginx, can do either; the difference is whose side it stands on.\n\nWhat a reverse proxy typically does: TLS termination, routing, load balancing, health checks, compression, caching, rate limiting, adding security headers, and hiding the backend topology."
+    },
+    {
+      "type": "diagram",
+      "heading": "One proxy in front of several backends",
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "client",
+          "label": "Browser",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "p",
+          "kind": "lb",
+          "label": "Caddy / nginx",
+          "sub": "TLS ends here",
+          "x": 245,
+          "y": 150
+        },
+        {
+          "id": "a1",
+          "kind": "service",
+          "label": "App A",
+          "sub": "/api",
+          "x": 445,
+          "y": 70
+        },
+        {
+          "id": "a2",
+          "kind": "service",
+          "label": "App B",
+          "sub": "/api",
+          "x": 445,
+          "y": 230
+        },
+        {
+          "id": "ws",
+          "kind": "service",
+          "label": "Stream service",
+          "sub": "/events, /ws",
+          "x": 670,
+          "y": 150
+        },
+        {
+          "id": "ca",
+          "kind": "external",
+          "label": "ACME CA",
+          "sub": "Let's Encrypt",
+          "x": 245,
+          "y": 290
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "c",
+          "to": "p",
+          "label": "HTTPS"
+        },
+        {
+          "id": "e2",
+          "from": "p",
+          "to": "ca",
+          "label": "get cert"
+        },
+        {
+          "id": "e3",
+          "from": "p",
+          "to": "a1",
+          "label": "HTTP"
+        },
+        {
+          "id": "e4",
+          "from": "p",
+          "to": "a2",
+          "label": "HTTP"
+        },
+        {
+          "id": "e5",
+          "from": "p",
+          "to": "ws",
+          "label": "upgrade"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The client connects over TLS",
+          "text": "The browser sends the server name (SNI) in the handshake. The proxy picks the matching certificate and ends the encrypted session. From here on it sees plain HTTP.",
+          "nodes": [
+            "c",
+            "p"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "c",
+            "p"
+          ]
+        },
+        {
+          "title": "Certificates come from ACME",
+          "text": "Caddy requests and renews certificates on its own from an ACME certificate authority, proving it controls the domain. With nginx you run a separate client such as certbot.",
+          "nodes": [
+            "ca"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "ca"
+          ]
+        },
+        {
+          "title": "Route by host and path",
+          "text": "Rules choose the backend: `/api` goes to the app pool, `/events` goes to the streaming service. The proxy adds `X-Forwarded-For`, `X-Forwarded-Proto` and `Host` so the app knows who really called.",
+          "nodes": [
+            "a1"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "a1"
+          ]
+        },
+        {
+          "title": "Balance and health check",
+          "text": "A second copy joins the pool. The proxy spreads requests and stops sending to a copy that fails its health check or keeps erroring.",
+          "nodes": [
+            "a2"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "a2"
+          ]
+        },
+        {
+          "title": "Long-lived connections need care",
+          "text": "A WebSocket or an event stream stays open. The proxy must pass the Upgrade headers, must not buffer the response, and must have read timeouts longer than the quietest period of the stream.",
+          "nodes": [
+            "ws"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ],
+          "focus": [
+            "ws"
+          ]
+        }
+      ],
+      "caption": "Press Play to follow one request.",
+      "alt": "Reverse proxy architecture"
+    },
+    {
+      "type": "table",
+      "heading": "TLS termination, passthrough and re-encryption",
+      "columns": [
+        "Mode",
+        "How it works",
+        "Use when"
+      ],
+      "rows": [
+        [
+          "Termination",
+          "Proxy decrypts; backend traffic is plain HTTP on a private network.",
+          "The default. Lets the proxy inspect, route and compress."
+        ],
+        [
+          "Re-encryption",
+          "Proxy decrypts, then opens a new TLS connection to the backend.",
+          "Compliance needs encryption inside the network, or backends are on untrusted links."
+        ],
+        [
+          "Passthrough",
+          "Proxy forwards raw TCP by SNI and never sees plaintext.",
+          "End-to-end TLS, client certificates handled by the app. No HTTP routing possible."
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Caddyfile: automatic HTTPS, routing, streaming",
+      "code": "example.com {\n    encode zstd gzip\n\n    header {\n        Strict-Transport-Security \"max-age=31536000\"\n        X-Content-Type-Options nosniff\n    }\n\n    handle /events* {\n        reverse_proxy stream:9000 {\n            flush_interval -1          # send bytes immediately, do not buffer\n        }\n    }\n\n    handle {\n        reverse_proxy app1:8000 app2:8000 {\n            lb_policy least_conn\n            health_uri /healthz\n            health_interval 10s\n        }\n    }\n}",
+      "caption": "Caddy obtains and renews the certificate for example.com by itself and redirects HTTP to HTTPS. WebSocket upgrades are proxied without extra configuration. X-Forwarded-For is set automatically."
+    },
+    {
+      "type": "code",
+      "heading": "nginx: the same job, with the lines people forget",
+      "code": "upstream app { server app1:8000 max_fails=3 fail_timeout=10s; server app2:8000; }\n\nmap $http_upgrade $connection_upgrade { default upgrade; '' close; }\n\nserver {\n    listen 443 ssl;\n    http2 on;                                   # nginx 1.25.1+; older: listen 443 ssl http2\n    server_name example.com;\n    ssl_certificate     /etc/letsencrypt/live/example.com/fullchain.pem;\n    ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;\n\n    location /api/ {\n        proxy_pass http://app;\n        proxy_set_header Host              $host;\n        proxy_set_header X-Real-IP         $remote_addr;\n        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n        proxy_read_timeout 60s;\n    }\n\n    location /ws/ {\n        proxy_pass http://app;\n        proxy_http_version 1.1;\n        proxy_set_header Upgrade    $http_upgrade;\n        proxy_set_header Connection $connection_upgrade;\n        proxy_read_timeout 3600s;               # idle limit for the socket\n    }\n\n    location /events/ {\n        proxy_pass http://app;\n        proxy_http_version 1.1;\n        proxy_set_header Connection '';\n        proxy_buffering off;                    # or send header X-Accel-Buffering: no\n        proxy_read_timeout 3600s;\n    }\n}",
+      "caption": "By default nginx talks HTTP/1.1 only after you ask for it, rewrites Host to the upstream name, and buffers responses. Each of those breaks something until it is changed. Passive health checks (max_fails) are built in; active health checks are an NGINX Plus feature."
+    },
+    {
+      "type": "code",
+      "heading": "docker compose: Caddy in front of an app",
+      "code": "services:\n  caddy:\n    image: caddy:2\n    ports: [\"80:80\", \"443:443\", \"443:443/udp\"]   # udp for HTTP/3\n    volumes:\n      - ./Caddyfile:/etc/caddy/Caddyfile:ro\n      - caddy_data:/data                           # certificates live here\n      - caddy_config:/config\n  app:\n    build: .\n    expose: [\"8000\"]                               # reachable by service name, not published\nvolumes:\n  caddy_data:\n  caddy_config:",
+      "caption": "Ports 80 and 443 must reach Caddy from the internet for the ACME challenge. Without the caddy_data volume, every container recreation requests new certificates and can hit the certificate authority's rate limits."
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Caddy, nginx or Traefik",
+      "decision": "All three terminate TLS and route to backends. They differ in how you configure them.",
+      "options": [
+        {
+          "name": "Caddy",
+          "pros": "Automatic HTTPS and renewal with almost no config, HTTP/3 on by default, short readable Caddyfile, built-in active health checks.",
+          "cons": "Smaller ecosystem and fewer tuning guides than nginx. Less common in large existing estates."
+        },
+        {
+          "name": "nginx",
+          "pros": "Very widely used and documented, excellent static file serving and caching, fine-grained control, proven at high load.",
+          "cons": "TLS certificates need a separate tool, config is verbose, and several defaults must be overridden for WebSockets and streaming."
+        },
+        {
+          "name": "Traefik",
+          "pros": "Discovers services from Docker labels or Kubernetes ingress resources and reconfigures without reloads; built-in ACME.",
+          "cons": "Dynamic configuration is harder to read and debug. Less suited to heavy static content or fine tuning."
+        }
+      ],
+      "pick": "Caddy",
+      "why": "For a small or medium deployment with a few services, Caddy removes the most operational work. Pick nginx when the team already runs it, or needs its caching and tuning. Pick Traefik or an ingress controller when services come and go dynamically."
+    },
+    {
+      "type": "table",
+      "heading": "Debugging 502, 503 and 504",
+      "columns": [
+        "Status",
+        "Meaning at the proxy",
+        "First checks"
+      ],
+      "rows": [
+        [
+          "502 Bad Gateway",
+          "The proxy got no valid response: connection refused, reset, or malformed reply.",
+          "Is the app running and listening on that port and interface (not just 127.0.0.1 inside another container)? Right service name? App crashed or out of memory?"
+        ],
+        [
+          "503 Service Unavailable",
+          "No healthy upstream, or the proxy is shedding load.",
+          "Health check path and status, upstream list, all backends marked down, rate limits."
+        ],
+        [
+          "504 Gateway Timeout",
+          "The upstream accepted but did not answer in time.",
+          "Slow query or request, read timeout too low for the work, upstream thread pool exhausted."
+        ],
+        [
+          "413 Request Entity Too Large",
+          "The body exceeded the proxy limit (nginx default is 1 MB).",
+          "client_max_body_size, or request_body max_size in Caddy."
+        ],
+        [
+          "Works by IP, fails by name",
+          "Certificate or host routing mismatch.",
+          "SNI, server_name or site address, DNS pointing at the proxy, certificate covers the name."
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Classic mistakes",
+      "body": "Trusting `X-Forwarded-For` from the open internet: a client can send its own value, so the app must only honour it from known proxy addresses and should take the right-most untrusted hop. Forgetting `X-Forwarded-Proto`, so the app thinks the request was HTTP and builds redirect loops or http:// links. Leaving buffering on for server-sent events, so the stream arrives in one lump. Not persisting Caddy's data directory. Proxying to `localhost` from inside a container, which is the container itself."
+    },
+    {
+      "type": "qa",
+      "heading": "Interview questions, easiest first",
+      "items": [
+        {
+          "q": "Forward proxy versus reverse proxy?",
+          "a": "A forward proxy stands in front of clients and makes requests for them. A reverse proxy stands in front of servers; clients believe it is the site, and it forwards to backends. Reverse proxies handle TLS, routing, balancing and caching."
+        },
+        {
+          "q": "What is TLS termination and why do it at the proxy?",
+          "a": "The proxy completes the TLS handshake and decrypts, then sends plain HTTP to the backends. It centralises certificates and lets the proxy route on HTTP details. The trade-off is that the internal hop is unencrypted unless you re-encrypt."
+        },
+        {
+          "q": "How do automatic certificates work?",
+          "a": "ACME is the protocol. The client proves it controls the domain through a challenge: HTTP-01 on port 80, TLS-ALPN-01 on 443, or DNS-01 by creating a TXT record. The CA issues a short-lived certificate which is renewed before it expires. Wildcards need DNS-01."
+        },
+        {
+          "q": "How does the app know the client's real IP and scheme?",
+          "a": "The proxy adds X-Forwarded-For, X-Forwarded-Proto and Host (or the standard Forwarded header). The app must be told which proxies to trust, for example Django's SECURE_PROXY_SSL_HEADER or uvicorn's --forwarded-allow-ips. Otherwise it sees the proxy's address."
+        },
+        {
+          "q": "How do you route to different services?",
+          "a": "By host name (api.example.com versus app.example.com) or by path prefix, and by headers. Decide whether to strip the prefix before forwarding, because the backend may expect routes without it."
+        },
+        {
+          "q": "How does a proxy do load balancing and health checks?",
+          "a": "It picks a backend by round robin, least connections, hashing or random. Passive checks mark a backend down after failed requests; active checks poll a health URL. Caddy has both; nginx open source has passive checks only. Health endpoints should check the app's own readiness, not every dependency."
+        },
+        {
+          "q": "Why does my WebSocket connect locally but fail or drop behind nginx?",
+          "a": "nginx needs proxy_http_version 1.1 and the Upgrade and Connection headers forwarded, otherwise the handshake fails. Even then, proxy_read_timeout (60 s default) closes idle sockets, so send heartbeats or raise the timeout. Caddy handles the upgrade automatically."
+        },
+        {
+          "q": "Server-sent events arrive all at once. Why?",
+          "a": "Response buffering. Turn off proxy_buffering in nginx or send `X-Accel-Buffering: no`; in Caddy use `flush_interval -1`. Also make sure compression does not buffer the stream and that no CDN in front is buffering."
+        },
+        {
+          "q": "What timeouts matter?",
+          "a": "Client-side: header and body read timeouts against slow clients. Upstream: connect timeout, and read timeout (time between bytes, not total). The proxy's timeout, the app server's timeout and any load balancer's idle timeout should be ordered consistently, or you get 504s that are really mismatches."
+        },
+        {
+          "q": "Users get a 502 right after a deploy. What happened?",
+          "a": "The proxy still sent requests to a backend that was stopping or not yet listening. Fix with readiness checks, graceful shutdown that drains requests, retries on connection failure for idempotent requests, and starting the new version before stopping the old."
+        },
+        {
+          "q": "What does HTTP/2 give you at the edge, and do backends need it?",
+          "a": "Multiplexing many requests over one connection, header compression and fewer handshakes for browsers. Backends are usually fine on HTTP/1.1 on a fast private network. HTTP/3 runs over QUIC on UDP 443, so that port must be open."
+        },
+        {
+          "q": "Which security headers would you add at the proxy?",
+          "a": "Strict-Transport-Security, X-Content-Type-Options: nosniff, a Content-Security-Policy, a Referrer-Policy and frame protection (frame-ancestors in CSP or X-Frame-Options). Enable HSTS only once HTTPS works for every subdomain, since browsers remember it."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Flashcards",
+      "items": [
+        {
+          "front": "Reverse proxy in one line",
+          "back": "A server-side front door: terminates TLS, routes, balances, and hides the backends."
+        },
+        {
+          "front": "Three headers a proxy must set",
+          "back": "Host, X-Forwarded-For, X-Forwarded-Proto (or the Forwarded header)."
+        },
+        {
+          "front": "502 versus 504",
+          "back": "502: bad or no response from upstream. 504: upstream too slow."
+        },
+        {
+          "front": "nginx WebSocket recipe",
+          "back": "proxy_http_version 1.1, Upgrade and Connection headers, and a long proxy_read_timeout."
+        },
+        {
+          "front": "Caddy certificate storage",
+          "back": "The /data directory; persist it in a volume or certificates are reissued."
+        },
+        {
+          "front": "Wildcard certificate challenge",
+          "back": "DNS-01 only."
+        }
+      ]
+    }
+  ]
+}

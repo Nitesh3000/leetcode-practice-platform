@@ -1,0 +1,600 @@
+{
+  "title": "Fuzzy matching and entity resolution for noisy text",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 600,
+  "summary": "Choose the right string similarity for the error type, normalise noisy speech output, snap a transcript to a known ID set with thresholds and clarification, and scale with indexes.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask this",
+      "body": "Real text is noisy: typos, speech recognition errors, different spellings, duplicated customer records. Exact matching fails on all of it. Interviewers use this topic to see whether you can pick the right **similarity measure for the error type**, make it fast enough for millions of records, and set thresholds with a plan for ambiguous cases.\n\nThe typical scenario: a speech recogniser hears an ID or a name, and you must map it to one entry in a known list, or admit you are not sure and ask."
+    },
+    {
+      "type": "table",
+      "heading": "Similarity measures and when to use them",
+      "columns": [
+        "Measure",
+        "Idea",
+        "Good for",
+        "Weak at"
+      ],
+      "rows": [
+        [
+          "Levenshtein distance",
+          "Fewest single-character insertions, deletions, substitutions",
+          "Typos, short strings, IDs",
+          "Swapped words; length-biased on long text"
+        ],
+        [
+          "Damerau-Levenshtein",
+          "Also counts swapping two adjacent characters as one edit",
+          "Keyboard transpositions ('teh' for 'the')",
+          "Still character level"
+        ],
+        [
+          "Jaro-Winkler",
+          "Similarity from matching characters and transpositions, boosted for a shared prefix",
+          "Person names, short strings",
+          "Long strings; prefix boost can mislead on IDs"
+        ],
+        [
+          "Jaccard on n-grams",
+          "Overlap of character n-gram sets: intersection over union",
+          "Fast fuzzy match, set comparison, indexing",
+          "Ignores order and frequency"
+        ],
+        [
+          "TF-IDF cosine",
+          "Weighted n-gram or word vectors; rare pieces count more",
+          "Longer text, company names with common words like 'Inc'",
+          "Needs a corpus to compute weights"
+        ],
+        [
+          "Phonetic codes (Soundex, Metaphone)",
+          "Reduce a word to a sound-based key",
+          "Names and words that sound alike but are spelled differently, ASR output",
+          "Coarse: many false matches; designed around English"
+        ],
+        [
+          "Token-based (token sort, token set)",
+          "Compare words regardless of order",
+          "'Smith John' vs 'John Smith'",
+          "Short single words"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Worked examples",
+      "body": "**Levenshtein**: kitten to sitting needs 3 edits: substitute k with s, substitute e with i, insert g. Distance 3. A similarity score is 1 - 3/max(6,7) = 0.57.\n\n**Damerau**: 'ca' to 'ac' is 2 edits under Levenshtein (two substitutions) but 1 under Damerau because one adjacent transposition counts as a single edit. (The common restricted form is called optimal string alignment.)\n\n**Jaro-Winkler**: MARTHA and MARHTA. All 6 characters match, 2 are out of order, giving 1 transposition. Jaro = (6/6 + 6/6 + (6-1)/6) / 3 = 0.944. The first 3 characters agree, so Winkler adds 3 x 0.1 x (1 - 0.944) = 0.017, giving 0.961.\n\n**Jaccard on bigrams**: night has {ni, ig, gh, ht}; nacht has {na, ac, ch, ht}. They share 1 of 7 distinct bigrams, so 1/7 = 0.14. Different words, low score, as it should be.\n\n**Soundex**: Robert and Rupert both encode to R163, so they match phonetically although they differ in spelling."
+    },
+    {
+      "type": "code",
+      "caption": "Edit distance and its normalised similarity",
+      "code": "def levenshtein(a, b):\n    prev = list(range(len(b) + 1))\n    for i, ca in enumerate(a, 1):\n        cur = [i]\n        for j, cb in enumerate(b, 1):\n            cur.append(min(prev[j] + 1,                  # delete\n                           cur[j - 1] + 1,               # insert\n                           prev[j - 1] + (ca != cb)))    # substitute\n        prev = cur\n    return prev[-1]\n\ndef similarity(a, b):\n    return 1 - levenshtein(a, b) / max(len(a), len(b), 1)\n\nassert levenshtein(\"kitten\", \"sitting\") == 3          # O(len(a) * len(b)) time"
+    },
+    {
+      "type": "table",
+      "heading": "Typical speech recognition errors and the fix",
+      "columns": [
+        "Error type",
+        "Example",
+        "Handling"
+      ],
+      "rows": [
+        [
+          "Homophones",
+          "'to', 'two'; 'ate', 'eight'; 'for', 'four'",
+          "Normalise spoken tokens to digits or letters before matching; use phonetic keys"
+        ],
+        [
+          "Spoken digits",
+          "'one two three', 'oh' for zero, 'double five', 'triple seven'",
+          "Rules: map number words to digits, expand 'double' and 'triple', treat 'oh' and 'zero' alike"
+        ],
+        [
+          "Spoken letters",
+          "'bee' for B, 'em' for M, 'a b c'",
+          "Map letter names to letters; use a phonetic alphabet table (alpha, bravo) when callers use it"
+        ],
+        [
+          "Confusable sounds",
+          "B/D/P/T, M/N, F/S",
+          "Substitution costs lower for confusable pairs in edit distance"
+        ],
+        [
+          "Compound numbers",
+          "'one twenty three' for 123, 'twenty three' for 23",
+          "Generate several candidate digit strings and score each"
+        ],
+        [
+          "Dropped or split words",
+          "'ab c 123' for 'abc123'",
+          "Remove spaces, compare compact forms"
+        ]
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Snapping a noisy transcript to a known ID",
+      "caption": "Candidates first, expensive scoring second, a decision with three outcomes.",
+      "alt": "ID snapping pipeline",
+      "nodes": [
+        {
+          "id": "asr",
+          "kind": "ml",
+          "label": "ASR text",
+          "sub": "'abc one two e'",
+          "x": 100,
+          "y": 90
+        },
+        {
+          "id": "norm",
+          "kind": "worker",
+          "label": "Normalise",
+          "sub": "digits, spacing",
+          "x": 285,
+          "y": 90
+        },
+        {
+          "id": "cand",
+          "kind": "service",
+          "label": "Candidates",
+          "sub": "n-gram lookup",
+          "x": 470,
+          "y": 90
+        },
+        {
+          "id": "score",
+          "kind": "service",
+          "label": "Score",
+          "sub": "edit + phonetic",
+          "x": 655,
+          "y": 90
+        },
+        {
+          "id": "ids",
+          "kind": "db",
+          "label": "Known IDs",
+          "sub": "the valid set",
+          "x": 285,
+          "y": 230
+        },
+        {
+          "id": "ask",
+          "kind": "client",
+          "label": "Ask user",
+          "sub": "confirm choice",
+          "x": 470,
+          "y": 230
+        },
+        {
+          "id": "dec",
+          "kind": "service",
+          "label": "Decide",
+          "sub": "threshold, margin",
+          "x": 655,
+          "y": 230
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "asr",
+          "to": "norm"
+        },
+        {
+          "id": "e2",
+          "from": "norm",
+          "to": "cand",
+          "label": "clean string"
+        },
+        {
+          "id": "e3",
+          "from": "ids",
+          "to": "cand",
+          "label": "index"
+        },
+        {
+          "id": "e4",
+          "from": "cand",
+          "to": "score",
+          "label": "top 20"
+        },
+        {
+          "id": "e5",
+          "from": "score",
+          "to": "dec",
+          "label": "ranked"
+        },
+        {
+          "id": "e6",
+          "from": "dec",
+          "to": "ask",
+          "label": "if unsure"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Normalise the transcript",
+          "text": "Lower-case, remove spaces and punctuation, convert spoken numbers and letter names to characters: 'abc one two e' becomes 'abc12e'.",
+          "nodes": [
+            "asr",
+            "norm"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Find candidates cheaply",
+          "text": "Do not score every ID. An n-gram index over the valid IDs returns the few dozen that share enough pieces with the input.",
+          "nodes": [
+            "cand",
+            "ids"
+          ],
+          "edges": [
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e2",
+            "e3"
+          ]
+        },
+        {
+          "title": "Score the candidates",
+          "text": "Combine edit distance (with lower cost for confusable characters) and a phonetic match. Keep the ranked list with scores.",
+          "nodes": [
+            "score"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Decide with a margin",
+          "text": "Accept only if the best score is high and clearly ahead of the second best. Otherwise do not guess.",
+          "nodes": [
+            "dec"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        },
+        {
+          "title": "Ask when ambiguous",
+          "text": "Offer the top two or three ('Did you mean ABC123 or ABD123?') or request a repeat. A clarification costs seconds; a wrong match can cost an incident.",
+          "nodes": [
+            "ask"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "caption": "Candidate scoring with rapidfuzz and a decision rule",
+      "code": "from rapidfuzz import process\nfrom rapidfuzz.distance import Levenshtein\n\ndef snap(heard, known_ids, accept=0.90, margin=0.08, floor=0.60):\n    # normalised similarity in 0..1 (rapidfuzz distance module)\n    hits = process.extract(heard, known_ids, scorer=Levenshtein.normalized_similarity,\n                           limit=3, score_cutoff=floor)\n    if not hits:\n        return (\"reject\", [])\n    best, second = hits[0][1], (hits[1][1] if len(hits) > 1 else 0.0)\n    if best >= accept and best - second >= margin:\n        return (\"accept\", [hits[0][0]])\n    return (\"ask\", [h[0] for h in hits])     # ambiguous: show the options\n\nprint(snap(\"abc12e\", [\"ABC123\".lower(), \"abd123\", \"xyz999\"]))"
+    },
+    {
+      "type": "code",
+      "caption": "pg_trgm in PostgreSQL: a trigram index for fuzzy lookup",
+      "code": "CREATE EXTENSION IF NOT EXISTS pg_trgm;\nCREATE INDEX ids_code_trgm ON ids USING gin (code gin_trgm_ops);\n\n-- % uses pg_trgm.similarity_threshold (default 0.3)\nSELECT code, similarity(code, 'abc12e') AS sim\nFROM ids\nWHERE code % 'abc12e'\nORDER BY sim DESC\nLIMIT 5;"
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Indexing for fuzzy lookup",
+      "decision": "How do you avoid comparing the input with every known string?",
+      "options": [
+        {
+          "name": "n-gram inverted index",
+          "pros": "Candidate recall is high; works with any scorer you apply afterwards; easy to build in a database (pg_trgm) or search engine",
+          "cons": "Index size grows with n-grams; very short strings have few grams"
+        },
+        {
+          "name": "BK-tree",
+          "pros": "Exact answers for 'all strings within edit distance d'; uses the triangle inequality to prune",
+          "cons": "Only for a true metric; slows quickly when d is large; in-memory"
+        },
+        {
+          "name": "Brute force with a fast library",
+          "pros": "Simplest; rapidfuzz scores many thousands of short strings per millisecond range in C++",
+          "cons": "Linear in list size; stops working at millions of entries per request"
+        },
+        {
+          "name": "Blocking keys",
+          "pros": "Compare only records sharing a key such as first letters or phonetic code",
+          "cons": "Misses matches when the error hits the key itself"
+        }
+      ],
+      "pick": "n-gram inverted index",
+      "why": "Use a cheap index to get candidates, then an exact scorer. For a few thousand IDs brute force is fine; measure before adding infrastructure."
+    },
+    {
+      "type": "calc",
+      "heading": "Threshold choice: precision and recall of accepted matches",
+      "inputs": [
+        {
+          "id": "tp",
+          "label": "Correct matches accepted",
+          "value": 90
+        },
+        {
+          "id": "fp",
+          "label": "Wrong matches accepted",
+          "value": 10
+        },
+        {
+          "id": "fn",
+          "label": "Correct matches wrongly rejected",
+          "value": 30
+        }
+      ],
+      "outputs": [
+        {
+          "id": "prec",
+          "label": "Precision",
+          "formula": "tp/(tp+fp)",
+          "fmt": "num",
+          "note": "Of what you accepted, how much was right. Raise the threshold to increase it."
+        },
+        {
+          "id": "rec",
+          "label": "Recall",
+          "formula": "tp/(tp+fn)",
+          "fmt": "num",
+          "note": "Of the true matches, how many you found. Lower the threshold to increase it."
+        },
+        {
+          "id": "f1",
+          "label": "F1",
+          "formula": "2*prec*rec/(prec+rec)",
+          "fmt": "num",
+          "note": "Choose by cost: wrong merges versus missed matches."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Entity resolution and deduplication",
+      "caption": "Dedupe the customer table, not just one lookup.",
+      "alt": "Entity resolution pipeline",
+      "nodes": [
+        {
+          "id": "rec",
+          "kind": "blob",
+          "label": "Records",
+          "sub": "name, email, phone",
+          "x": 100,
+          "y": 90
+        },
+        {
+          "id": "blk",
+          "kind": "worker",
+          "label": "Blocking",
+          "sub": "group candidates",
+          "x": 285,
+          "y": 90
+        },
+        {
+          "id": "cmp",
+          "kind": "service",
+          "label": "Pairwise scores",
+          "sub": "per field",
+          "x": 470,
+          "y": 90
+        },
+        {
+          "id": "cls",
+          "kind": "ml",
+          "label": "Classifier",
+          "sub": "rules or model",
+          "x": 655,
+          "y": 90
+        },
+        {
+          "id": "clu",
+          "kind": "worker",
+          "label": "Cluster",
+          "sub": "connected groups",
+          "x": 655,
+          "y": 230
+        },
+        {
+          "id": "gold",
+          "kind": "db",
+          "label": "Golden record",
+          "sub": "merged entity",
+          "x": 470,
+          "y": 230
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "rec",
+          "to": "blk"
+        },
+        {
+          "id": "e2",
+          "from": "blk",
+          "to": "cmp"
+        },
+        {
+          "id": "e3",
+          "from": "cmp",
+          "to": "cls",
+          "label": "features"
+        },
+        {
+          "id": "e4",
+          "from": "cls",
+          "to": "clu",
+          "label": "match pairs"
+        },
+        {
+          "id": "e5",
+          "from": "clu",
+          "to": "gold"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Block to avoid all pairs",
+          "text": "Comparing every pair of n records is n squared. Blocking groups records by a cheap key (postcode, phonetic surname, first 3 letters) and compares only inside groups.",
+          "nodes": [
+            "rec",
+            "blk"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Compare field by field",
+          "text": "Score name, address, email and phone separately with measures that fit each field.",
+          "nodes": [
+            "cmp"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Classify pairs",
+          "text": "Combine field scores with rules or a trained model into match, non-match or possible match for human review.",
+          "nodes": [
+            "cls"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Cluster and merge",
+          "text": "Match pairs form groups (transitive closure). Take care: A matches B and B matches C does not guarantee A matches C. Pick a golden record per group.",
+          "nodes": [
+            "clu",
+            "gold"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Picking one global threshold and guessing. A threshold of 0.85 is meaningless without a labelled sample of real errors. Build a set of true and false pairs from your data, plot precision and recall against the threshold, and decide using the cost of a wrong accept versus an extra question. IDs that differ by one character are often both valid, so similarity alone cannot settle them."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What is edit distance and what is its complexity?",
+          "a": "The minimum number of single-character insertions, deletions and substitutions to turn one string into another. The dynamic programming solution takes O(m x n) time and can use O(min(m, n)) memory when only the distance is needed."
+        },
+        {
+          "q": "How does Damerau-Levenshtein differ from Levenshtein?",
+          "a": "It adds adjacent transposition as one edit, which models common typing mistakes. 'ca' to 'ac' costs 2 under Levenshtein and 1 under Damerau."
+        },
+        {
+          "q": "When is Jaro-Winkler better than Levenshtein?",
+          "a": "On short strings such as personal names, where matching characters, transpositions and a shared prefix signal the same name. It is a poor fit for identifiers where the prefix carries no extra meaning."
+        },
+        {
+          "q": "How would you match company names like 'Acme Corp' and 'ACME Corporation Ltd'?",
+          "a": "Normalise case, punctuation and legal suffixes, then use a token-based or TF-IDF cosine measure so common words weigh little and rare words weigh much. Add an n-gram index for candidates."
+        },
+        {
+          "q": "What is Soundex and why is it poor for ASR errors?",
+          "a": "A code keeping the first letter and mapping consonants to digits, so similar-sounding English names share a code. It is coarse, built for English names and ignores what the recogniser actually mishears, so use it as one signal rather than the decision."
+        },
+        {
+          "q": "How do you convert spoken input like 'double five oh seven' to digits?",
+          "a": "Tokenise, map number words to digits, expand 'double' and 'triple', treat 'oh' as zero, and handle compound forms like 'twenty three' by generating alternatives. Keep several candidates and let matching against valid IDs choose."
+        },
+        {
+          "q": "How do you search a million strings for the nearest to a query?",
+          "a": "Use an n-gram inverted index (for example pg_trgm) to fetch candidates sharing enough trigrams, then rank by edit distance or Jaro-Winkler. A BK-tree is an option for strict edit-distance radius queries on a smaller set."
+        },
+        {
+          "q": "How does a BK-tree work?",
+          "a": "Each node stores a string; children are keyed by their edit distance to the parent. To find strings within distance r of a query, compute distance d to the node and only visit children whose key is between d - r and d + r, which the triangle inequality guarantees is enough."
+        },
+        {
+          "q": "The best match scores 0.88 and the next scores 0.87. What should the system do?",
+          "a": "Not accept. A tiny margin means the input is ambiguous. Return the top choices and ask the user to confirm, or request another utterance. Require both a minimum score and a minimum gap."
+        },
+        {
+          "q": "How do you choose and tune thresholds?",
+          "a": "Collect labelled true and false pairs from real traffic, compute precision and recall at many thresholds, and pick the point matching the cost of errors. Use a three-way outcome (accept, ask, reject) rather than one cut-off, and re-check as data changes."
+        },
+        {
+          "q": "What is blocking in deduplication and what can go wrong?",
+          "a": "Grouping records by a cheap key so that only records in the same block are compared, which avoids n squared comparisons. If the typo is in the key, true duplicates land in different blocks and are missed, so use several blocking keys."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Levenshtein",
+          "back": "Minimum insertions, deletions and substitutions; O(m x n) by dynamic programming."
+        },
+        {
+          "front": "Jaro-Winkler",
+          "back": "Character-match similarity with transpositions and a prefix boost; suited to names."
+        },
+        {
+          "front": "Accept, ask or reject",
+          "back": "Accept on high score with a clear margin; ask on a near tie; reject below a floor."
+        },
+        {
+          "front": "BK-tree",
+          "back": "Metric tree on edit distance; prunes with the triangle inequality."
+        },
+        {
+          "front": "Blocking",
+          "back": "Compare only records that share a cheap key, avoiding all-pairs comparison."
+        }
+      ]
+    }
+  ]
+}

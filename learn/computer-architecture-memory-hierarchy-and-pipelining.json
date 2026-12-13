@@ -1,0 +1,102 @@
+{
+  "title": "Computer architecture: memory hierarchy, caches and pipelining",
+  "track": "CS fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 50,
+  "summary": "How the hardware under your code behaves: number representation, floating point surprises, pipelining and hazards, branch prediction, cache design with AMAT calculations, locality, false sharing, endianness, interrupts and DMA.",
+  "blocks": [
+    {"type": "text", "heading": "Why interviewers ask this", "body": "Hardware explains behaviour that looks like magic from software: why 0.1 + 0.2 is not 0.3, why walking a matrix by rows is several times faster than by columns, why a sorted array makes a loop faster, why two threads writing to different variables slow each other down. Interviewers use these to see whether you can connect a symptom to a mechanism, and GATE-style questions ask for the arithmetic: AMAT, cache geometry, pipeline cycles.\n\nThe organising fact is that the CPU is far faster than main memory, so hardware hides the gap with caches (assuming locality) and with pipelines and speculation (assuming predictable control flow). Most questions are about where those assumptions break."},
+    {"type": "table", "heading": "Number representation", "columns": ["Topic", "Rule", "Worked example"], "rows": [
+      ["**Two's complement**", "Negate by inverting bits and adding 1. n bits represent -2^(n-1) to 2^(n-1)-1. One zero, and addition works the same for signed and unsigned", "8-bit: 5 = 00000101, so -5 = 11111011. Range -128 to 127. 127 + 1 overflows to -128"],
+      ["**Sign extension**", "Copy the sign bit when widening", "8-bit 11111011 (-5) becomes 16-bit 1111111111111011 (-5)"],
+      ["**IEEE 754 double**", "1 sign bit, 11 exponent bits (bias 1023), 52 fraction bits, with an implied leading 1. Single precision: 1, 8 (bias 127), 23", "About 15 to 16 significant decimal digits. Machine epsilon 2^-52, about 2.2e-16. Integers are exact only up to 2^53"],
+      ["**Special values**", "Exponent all ones: infinity (fraction 0) or NaN (fraction non-zero). Exponent zero: zero and subnormal numbers", "NaN is not equal to anything, itself included"],
+      ["**Why 0.1 + 0.2 != 0.3**", "0.1 and 0.2 have no finite binary expansion (like 1/3 in decimal), so each is stored rounded; the sum rounds again", "Python shows 0.30000000000000004"]
+    ]},
+    {"type": "code", "heading": "Floating point in practice", "caption": "Compare with a tolerance, use decimal arithmetic for money, and remember addition is not associative.", "code": "import math\nfrom decimal import Decimal\n\nprint(0.1 + 0.2)                      # 0.30000000000000004\nprint(0.1 + 0.2 == 0.3)               # False\nprint(math.isclose(0.1 + 0.2, 0.3))   # True (relative tolerance 1e-9 by default)\nprint(Decimal('0.1') + Decimal('0.2'))  # 0.3 exactly; build Decimals from strings, not floats\nprint(float(2**53 + 1) == float(2**53))  # True: a double cannot represent 2**53 + 1\nprint((1e16 + 1) - 1e16)              # 0.0: the 1 is lost\nprint(float('nan') == float('nan'))   # False\n\n# Money: store integer cents, or Decimal. Never accumulate currency in binary floats."},
+    {"type": "table", "heading": "Instruction cycle, pipelining and hazards", "caption": "A classic five-stage pipeline: fetch, decode, execute, memory, write-back. With k stages and n instructions and no stalls, the pipeline takes k + n - 1 cycles instead of k * n. For k = 5 and n = 100 that is 104 cycles against 500, a speedup of about 4.8, tending to k.", "columns": ["Hazard", "Cause", "Fix"], "rows": [
+      ["**Structural**", "Two instructions need the same hardware in the same cycle (one memory port)", "Duplicate the resource, for example separate instruction and data caches"],
+      ["**Data (RAW)**", "An instruction needs a result that an earlier one has not written yet. WAR and WAW arise only when instructions are reordered", "Forwarding (bypass) from the execute stage to the next instruction; a stall when forwarding cannot help, such as a load followed immediately by its use (load-use hazard, one bubble); register renaming in out-of-order cores"],
+      ["**Control**", "A branch is not resolved until several stages later, so the fetched instructions might be wrong", "Branch prediction and speculative execution; on a misprediction the pipeline is flushed, costing roughly the pipeline depth in cycles"]
+    ]},
+    {"type": "diagram", "heading": "The memory hierarchy", "caption": "Each level is bigger, slower and cheaper per byte than the one before. Latencies are rough orders of magnitude. Press Play.", "alt": "Memory hierarchy from CPU to disk", "nodes": [
+      {"id": "cpu", "kind": "service", "label": "CPU core", "sub": "registers", "x": 70, "y": 70},
+      {"id": "l1", "kind": "cache", "label": "L1 cache", "sub": "32 KB, ~1 ns", "x": 300, "y": 70},
+      {"id": "l2", "kind": "cache", "label": "L2 cache", "sub": "~256 KB-2 MB", "x": 530, "y": 70},
+      {"id": "l3", "kind": "cache", "label": "L3 cache", "sub": "shared, MBs", "x": 770, "y": 70},
+      {"id": "ram", "kind": "db", "label": "Main memory", "sub": "GBs, ~100 ns", "x": 770, "y": 250},
+      {"id": "ssd", "kind": "blob", "label": "SSD or disk", "sub": "100 us to ms", "x": 530, "y": 250}
+    ], "edges": [
+      {"id": "e1", "from": "cpu", "to": "l1", "label": "hit: 1 ns"},
+      {"id": "e2", "from": "l1", "to": "l2", "label": "L1 miss"},
+      {"id": "e3", "from": "l2", "to": "l3", "label": "L2 miss"},
+      {"id": "e4", "from": "l3", "to": "ram", "label": "L3 miss"},
+      {"id": "e5", "from": "ram", "to": "ssd", "label": "page fault"}
+    ], "steps": [
+      {"title": "The fast path: an L1 hit", "text": "Most loads hit the small L1 cache beside the core and complete in a few cycles. Everything below exists to make that happen as often as possible.", "nodes": ["cpu", "l1"], "edges": ["e1"], "flow": ["e1"]},
+      {"title": "L1 miss: ask L2", "text": "A miss moves a whole cache line (typically 64 bytes) from the next level, not a single word, betting on spatial locality. L2 is larger and a few times slower.", "nodes": ["l2"], "edges": ["e2"], "flow": ["e2"]},
+      {"title": "L2 miss: the shared L3", "text": "L3 is shared between cores, which also makes it a meeting point for coherence traffic. Tens of cycles away.", "nodes": ["l3"], "edges": ["e3"], "flow": ["e3"]},
+      {"title": "L3 miss: main memory", "text": "DRAM is roughly a hundred times slower than L1. A program that misses all caches on every access, such as a pointer chase through a large linked list, runs at memory speed, not CPU speed.", "nodes": ["ram"], "edges": ["e4"], "flow": ["e4"]},
+      {"title": "Not in memory: a page fault", "text": "If virtual memory has the page on storage, the operating system loads it, which costs microseconds to milliseconds, orders of magnitude more than any cache miss. See virtual memory and paging for TLB and paging detail.", "nodes": ["ssd"], "edges": ["e5"], "flow": ["e5"]}
+    ]},
+    {"type": "table", "heading": "Cache design", "columns": ["Concept", "Detail", "Worked example or consequence"], "rows": [
+      ["**Mapping**", "Direct mapped: each block has exactly one slot. Fully associative: any slot. n-way set associative: a block maps to one set and may sit in any of its n ways", "Direct mapped is fast but suffers conflict misses; fully associative is flexible but costly to search; set associative (4 to 16 ways) is the usual compromise"],
+      ["**Address split**", "offset = log2(line size) bits; index = log2(number of sets) bits; tag = the remaining bits", "32 KB, 64-byte lines, 8-way, 32-bit address: 512 lines, 64 sets, offset 6 bits, index 6 bits, tag 20 bits"],
+      ["**Three Cs of misses**", "Compulsory (first touch), capacity (working set larger than the cache), conflict (too many blocks mapping to one set). A fourth, coherence, appears in multicore", "More associativity cuts conflict misses; bigger cache cuts capacity misses; prefetching hides compulsory ones"],
+      ["**Replacement**", "LRU or an approximation, FIFO, random", "Real hardware uses pseudo-LRU because true LRU costs too many bits"],
+      ["**Write policy**", "Write-through sends every store to the next level; write-back marks the line dirty and writes it on eviction. Write-allocate fetches the line on a write miss", "Write-back plus write-allocate is common for caches closest to the CPU because it saves bandwidth; write-through is simpler and keeps memory current"],
+      ["**Locality**", "Temporal: recently used data is used again. Spatial: nearby data is used soon", "Loops over arrays have both; random access over a huge table has neither"]
+    ]},
+    {"type": "calc", "heading": "AMAT and cache geometry", "caption": "Average memory access time = hit time + miss rate * miss penalty. For two levels, the L1 miss penalty is itself the L2 access time plus the L2 local miss rate times the memory time.", "inputs": [
+      {"id": "hit1", "label": "L1 hit time", "value": 1, "unit": "ns"},
+      {"id": "mr1", "label": "L1 miss rate", "value": 0.1},
+      {"id": "hit2", "label": "L2 hit time", "value": 4, "unit": "ns"},
+      {"id": "mr2", "label": "L2 local miss rate", "value": 0.2},
+      {"id": "mem", "label": "Memory access time", "value": 100, "unit": "ns"},
+      {"id": "csize", "label": "Cache size", "value": 32768, "unit": "bytes"},
+      {"id": "line", "label": "Line size", "value": 64, "unit": "bytes"},
+      {"id": "ways", "label": "Associativity", "value": 8}
+    ], "outputs": [
+      {"id": "amat1", "label": "AMAT with L1 only", "formula": "hit1 + mr1 * mem", "fmt": "num", "unit": "ns", "note": "1 + 0.1 * 100 = 11 ns"},
+      {"id": "amat2", "label": "AMAT with L1 and L2", "formula": "hit1 + mr1 * (hit2 + mr2 * mem)", "fmt": "num", "unit": "ns", "note": "1 + 0.1 * (4 + 0.2 * 100) = 3.4 ns. The L2 cut the average by about 3x"},
+      {"id": "lines", "label": "Number of lines", "formula": "csize / line", "fmt": "num"},
+      {"id": "sets", "label": "Number of sets", "formula": "csize / line / ways", "fmt": "num", "note": "64 sets means 6 index bits"}
+    ]},
+    {"type": "code", "heading": "Locality and false sharing you can measure", "caption": "Same work, different memory order. NumPy arrays are row-major (C order) by default: the last index changes fastest in memory.", "code": "import numpy as np, time\n\na = np.zeros((4000, 4000))\n\nt = time.perf_counter(); a.sum(axis=1); print('row sums   ', time.perf_counter() - t)\nt = time.perf_counter(); a.sum(axis=0); print('column sums', time.perf_counter() - t)\n# Both are vectorised; the effect is stronger in explicit loops: a[i][j] over j in the inner\n# loop reads consecutive bytes and uses each 64-byte line fully; the other order jumps\n# 32000 bytes per step and wastes most of every line it loads.\n\n# False sharing (concept): two threads update counters that sit in the same 64-byte line.\n# Each write invalidates the other core's copy of the line, so they ping-pong the line\n# between caches even though they never touch the same variable.\n# Fix: pad or align each hot counter to its own cache line, or keep per-thread state local."},
+    {"type": "table", "heading": "Latency numbers worth knowing", "caption": "Rule-of-thumb orders of magnitude on current server hardware. Exact values vary by generation; the ratios are what matter.", "columns": ["Operation", "Rough latency", "Relative to L1"], "rows": [
+      ["L1 cache hit", "~1 ns", "1x"],
+      ["Branch misprediction", "~5 to 15 ns", "10x"],
+      ["L2 cache hit", "~3 to 5 ns", "4x"],
+      ["Main memory access", "~100 ns", "100x"],
+      ["SSD random read", "~100 microseconds", "100,000x"],
+      ["Round trip inside one data centre", "~0.5 ms", "500,000x"],
+      ["Spinning disk seek", "~5 to 10 ms", "5,000,000x or more"],
+      ["Round trip across continents", "~100 to 150 ms", "100,000,000x"]
+    ]},
+    {"type": "text", "heading": "Branch prediction, endianness, interrupts, DMA, coherence", "body": "**Branch prediction.** The front end guesses the outcome of each branch so the pipeline stays full. The simplest scheme is a 1-bit predictor (repeat the last outcome); a 2-bit saturating counter needs two wrong guesses in a row to flip, so a loop-closing branch mispredicts once per loop rather than twice. Modern predictors use global branch history and are right over 95% of the time on typical code. A loop with a data-dependent branch over random data is the pathological case: sorting the array first makes the branch predictable and the same loop runs noticeably faster. A misprediction flushes the pipeline.\n\n**Endianness** is byte order for multi-byte values. Little endian stores the least significant byte at the lowest address (x86 and, by default, ARM systems); big endian stores the most significant byte first. Network protocols use big endian ('network byte order'), so code converts with htons and htonl or `struct.pack('>I', x)`. It matters when reading binary files, parsing packets and casting between types.\n\n**Interrupts and DMA.** A device raises an interrupt to get the CPU's attention; the CPU saves state, looks up the handler in the interrupt vector table, runs the interrupt service routine and returns. Polling is the alternative and is better under constant high load. **Direct memory access** lets a device controller copy blocks between memory and the device while the CPU does other work, and interrupts it once at the end. It frees the CPU from moving every byte.\n\n**Multicore coherence.** Each core caches lines privately, so hardware keeps copies consistent with a protocol such as MESI: each line is Modified, Exclusive, Shared or Invalid, and a write invalidates other cores' copies. Coherence guarantees agreement on a single location; the order in which different locations appear to change is governed by the memory model, which is why concurrent code needs atomics or locks, not just volatile reads."},
+    {"type": "callout", "tone": "warn", "title": "The classic mistakes", "body": "Comparing floats with equality, and storing money in them. Computing AMAT by adding miss rates instead of nesting the L2 term inside the L1 penalty, or mixing local and global miss rates. Assuming a bigger cache always helps when the real problem is stride or false sharing. Forgetting that a cache line, not a word, is the unit of transfer. Treating Big-O as the whole story when two O(n) loops differ by a large factor because of access pattern."},
+    {"type": "qa", "heading": "Interview questions", "items": [
+      {"q": "How is -5 stored in 8-bit two's complement, and why is it used?", "a": "Invert 00000101 to 11111010 and add 1: 11111011. It gives one representation of zero, a range of -128 to 127, and the same adder works for signed and unsigned values, so hardware stays simple."},
+      {"q": "Why does 0.1 + 0.2 not equal 0.3?", "a": "Binary floating point stores a finite binary fraction. 0.1 and 0.2 have infinite binary expansions, so each is rounded to the nearest double. The sum of the rounded values rounds again to a value one unit in the last place away from the double nearest 0.3. Compare within a tolerance or use decimal types."},
+      {"q": "Describe IEEE 754 double precision.", "a": "64 bits: 1 sign, 11 exponent with bias 1023, 52 fraction bits plus an implied leading one, so about 53 bits of precision or 15 to 16 decimal digits. Exponent all ones encodes infinity and NaN; exponent zero gives zero and subnormals."},
+      {"q": "What are the stages of the instruction cycle and what is pipelining?", "a": "Fetch, decode, execute, memory access, write-back. Pipelining overlaps those stages for different instructions so one finishes each cycle once the pipeline is full. Ideal speedup tends to the number of stages, reduced by hazards."},
+      {"q": "Explain the pipeline hazards and how each is handled.", "a": "Structural: resource conflict, fixed by duplicating hardware. Data: an instruction needs a result not yet written, fixed by forwarding and stalls for the load-use case. Control: a branch outcome is unknown when later instructions are fetched, handled by prediction and flushing on a mistake."},
+      {"q": "How does a 2-bit branch predictor work and why is it better than 1-bit?", "a": "It keeps a saturating counter with four states (strongly and weakly taken, strongly and weakly not taken) and predicts from the upper half. One surprising outcome moves it only one step, so a loop's single exit does not flip the prediction for the next run of the loop."},
+      {"q": "Direct-mapped versus set-associative versus fully associative cache?", "a": "Direct mapped is fastest and cheapest but conflict-prone because each block has one slot. Fully associative has no conflict misses but must compare every tag. Set associative restricts a block to one set of n slots, which gets most of the benefit at modest cost."},
+      {"q": "Compute AMAT: hit time 1 ns, miss rate 5%, miss penalty 100 ns. Now add an L2.", "a": "Single level: 1 + 0.05 * 100 = 6 ns. If an L2 with 4 ns hit time and 20% local miss rate sits in front of the 100 ns memory, the L1 penalty becomes 4 + 0.2 * 100 = 24 ns, so AMAT = 1 + 0.05 * 24 = 2.2 ns."},
+      {"q": "Why is iterating a 2D array row by row faster than column by column in C or NumPy?", "a": "Arrays are stored row-major, so row traversal reads consecutive addresses and uses every byte of each 64-byte line and lets the prefetcher work. Column traversal strides by a whole row, touching a new line each step and often thrashing the cache or TLB."},
+      {"q": "What is false sharing and how do you fix it?", "a": "Independent variables written by different cores sit in the same cache line, so coherence invalidates the line back and forth and the threads slow each other. Fix by padding or aligning per-thread data to the line size, or by aggregating into thread-local state and combining at the end."},
+      {"q": "What is endianness and when does it bite?", "a": "Byte order of multi-byte values in memory. It matters whenever bytes cross a boundary: network packets (big endian), binary file formats, and interoperating with other architectures. Parse with explicit formats such as struct's '>' or '<' prefixes."},
+      {"q": "Interrupts versus polling, and what does DMA add?", "a": "Interrupts let a device signal the CPU when ready, so the CPU does useful work in between; polling wastes cycles on a quiet device but avoids interrupt overhead on a busy one. DMA lets the device move data to or from memory without the CPU copying each word, with one interrupt when the transfer completes."}
+    ]},
+    {"type": "flashcards", "heading": "Flashcards", "items": [
+      {"front": "Two's complement negation", "back": "Invert all bits and add one. n bits cover -2^(n-1) to 2^(n-1)-1."},
+      {"front": "AMAT", "back": "Hit time + miss rate * miss penalty; with two levels nest the L2 time and its local miss rate inside the L1 penalty."},
+      {"front": "Pipeline cycles for n instructions, k stages", "back": "k + n - 1, against k * n without pipelining. Hazards add stalls."},
+      {"front": "Three Cs of cache misses", "back": "Compulsory, capacity, conflict. Multicore adds coherence misses."},
+      {"front": "Address split for a cache", "back": "Offset is log2(line size) bits, index is log2(sets) bits, the rest is the tag."},
+      {"front": "False sharing", "back": "Different variables in one cache line written by different cores. Pad to separate lines."}
+    ]}
+  ]
+}

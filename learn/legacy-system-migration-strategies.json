@@ -1,0 +1,497 @@
+{
+  "title": "Migrating from a legacy platform: strategies and risks",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 120,
+  "summary": "How to replace a legacy system safely: big bang versus strangler versus parallel run, re-runnable data migration and reconciliation, why dual writes fail, cutover and rollback, and how to measure success.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask this",
+      "body": "Replacing an old system is the most common large project a working engineer meets, and the most common way to fail one. Interviewers ask how you would move users and data from a legacy platform because the answer shows judgement: do you know that the risk is in the data and in behaviour nobody wrote down, not in the new code?\n\nA good answer has four parts: a strategy that lets you move in small, reversible steps; a data plan that can be re-run safely and proven correct; a cutover with a tested rollback; and measurable success criteria. Keep the first minutes on questions: how many users and records, how much downtime is acceptable, what the legacy system does that is undocumented, and who owns it."
+    },
+    {
+      "type": "diagram",
+      "heading": "Strangler fig with a data sync",
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "client",
+          "label": "Clients",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "f",
+          "kind": "lb",
+          "label": "Routing facade",
+          "sub": "flag per slice",
+          "x": 245,
+          "y": 150
+        },
+        {
+          "id": "old",
+          "kind": "service",
+          "label": "Legacy system",
+          "x": 445,
+          "y": 70
+        },
+        {
+          "id": "new",
+          "kind": "service",
+          "label": "New service",
+          "x": 445,
+          "y": 230
+        },
+        {
+          "id": "odb",
+          "kind": "db",
+          "label": "Legacy DB",
+          "sub": "source of truth",
+          "x": 670,
+          "y": 70
+        },
+        {
+          "id": "rec",
+          "kind": "worker",
+          "label": "Sync + verify",
+          "sub": "backfill, compare",
+          "x": 670,
+          "y": 150
+        },
+        {
+          "id": "ndb",
+          "kind": "db",
+          "label": "New DB",
+          "x": 670,
+          "y": 230
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "c",
+          "to": "f"
+        },
+        {
+          "id": "e2",
+          "from": "f",
+          "to": "old",
+          "label": "most traffic"
+        },
+        {
+          "id": "e3",
+          "from": "old",
+          "to": "odb"
+        },
+        {
+          "id": "e4",
+          "from": "rec",
+          "to": "odb",
+          "label": "read"
+        },
+        {
+          "id": "e5",
+          "from": "rec",
+          "to": "ndb",
+          "label": "idempotent write"
+        },
+        {
+          "id": "e6",
+          "from": "f",
+          "to": "new",
+          "label": "one slice"
+        },
+        {
+          "id": "e7",
+          "from": "new",
+          "to": "ndb"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Put a facade in front",
+          "text": "Clients now call a routing layer instead of the legacy system. Nothing changes for them yet, but you can now move traffic piece by piece.",
+          "nodes": [
+            "c",
+            "f",
+            "old",
+            "odb"
+          ],
+          "edges": [
+            "e1",
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e1",
+            "e2",
+            "e3"
+          ],
+          "focus": [
+            "c",
+            "f",
+            "old",
+            "odb"
+          ]
+        },
+        {
+          "title": "Copy the data without stopping anything",
+          "text": "A backfill job reads the legacy database in batches and writes to the new one. Writes are upserts keyed by the legacy id, so the job can be stopped and re-run.",
+          "nodes": [
+            "rec",
+            "ndb"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ],
+          "focus": [
+            "rec",
+            "ndb"
+          ]
+        },
+        {
+          "title": "Prove the copy is right",
+          "text": "The same job compares counts, sums and sampled rows between the two stores and reports differences. Moving on without this is guessing.",
+          "nodes": [
+            "rec"
+          ],
+          "edges": [],
+          "flow": [],
+          "focus": [
+            "rec",
+            "odb",
+            "ndb"
+          ]
+        },
+        {
+          "title": "Move one slice of traffic",
+          "text": "A small, low-risk group (one tenant, one region, internal staff) is routed to the new service. The rest stay on legacy. If metrics degrade, flip the flag back.",
+          "nodes": [
+            "new"
+          ],
+          "edges": [
+            "e6",
+            "e7"
+          ],
+          "flow": [
+            "e6",
+            "e7"
+          ],
+          "focus": [
+            "new"
+          ]
+        },
+        {
+          "title": "Repeat, then retire",
+          "text": "Widen the slices as confidence grows. When the last slice is moved and quiet for an agreed period, switch off the legacy path and archive its data.",
+          "nodes": [
+            "f"
+          ],
+          "edges": [],
+          "flow": [],
+          "focus": [
+            "f",
+            "new",
+            "old"
+          ]
+        }
+      ],
+      "caption": "The legacy system keeps serving until the last slice has moved.",
+      "alt": "Strangler pattern migration"
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Migration strategy",
+      "decision": "How much changes at once, and how do you get back if it goes wrong?",
+      "options": [
+        {
+          "name": "Big bang",
+          "pros": "One cutover date. No period of running two systems. Simple to reason about.",
+          "cons": "All risk lands in one night. Rollback after new writes is hard. Any missed requirement is found by users."
+        },
+        {
+          "name": "Strangler fig (incremental)",
+          "pros": "Small reversible steps, real traffic validates each one, value is delivered early.",
+          "cons": "Two systems run for months. Needs a routing layer and data that is consistent across both."
+        },
+        {
+          "name": "Parallel run",
+          "pros": "Both systems process the same inputs and outputs are compared before anyone depends on the new one.",
+          "cons": "Doubles load and cost. Side effects (emails, payments) must be suppressed in one system. Needs a way to compare results."
+        }
+      ],
+      "pick": "Strangler fig (incremental)",
+      "why": "Choose incremental by default, add a parallel run for high-stakes calculations such as money, and keep big bang for small systems with a clear downtime window."
+    },
+    {
+      "type": "table",
+      "heading": "Phases of a migration",
+      "columns": [
+        "Phase",
+        "What happens",
+        "Exit check"
+      ],
+      "rows": [
+        [
+          "Discover",
+          "Inventory features, data, integrations, batch jobs, reports, users. Read the code and the database, not only the documents.",
+          "A list of behaviours with owners, including undocumented ones."
+        ],
+        [
+          "Map",
+          "Define source-to-target schema mapping, transformations and rejected-record rules.",
+          "Mapping signed off by someone who knows the data."
+        ],
+        [
+          "Backfill",
+          "Bulk copy historic data in batches with checkpoints.",
+          "Reconciliation shows no unexplained difference."
+        ],
+        [
+          "Sync",
+          "Keep new data flowing until cutover, using change data capture or an outbox, not dual writes.",
+          "Lag stays under an agreed bound."
+        ],
+        [
+          "Shadow and pilot",
+          "Mirror traffic, compare outputs, then route a small real slice.",
+          "Parity rate and error rate meet targets."
+        ],
+        [
+          "Cutover",
+          "Move the remaining traffic and freeze legacy writes.",
+          "Rehearsed runbook completed in the window."
+        ],
+        [
+          "Retire",
+          "Switch off legacy after a quiet period, archive data.",
+          "Nobody still calls it; backups verified."
+        ]
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "How long will the backfill take?",
+      "inputs": [
+        {
+          "id": "rows",
+          "label": "Rows to copy",
+          "value": 200000000,
+          "unit": "rows"
+        },
+        {
+          "id": "rate",
+          "label": "Sustained copy rate",
+          "value": 4000,
+          "unit": "rows per second"
+        },
+        {
+          "id": "batch",
+          "label": "Rows per batch",
+          "value": 5000,
+          "unit": "rows"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "secs",
+          "label": "Total seconds",
+          "formula": "rows / rate",
+          "fmt": "num"
+        },
+        {
+          "label": "Total hours",
+          "formula": "secs / 3600",
+          "fmt": "num",
+          "note": "Plan for a rate well below the database's peak so production is not slowed."
+        },
+        {
+          "label": "Number of batches",
+          "formula": "rows / batch",
+          "fmt": "num",
+          "note": "Each batch commits and records a checkpoint, so a failure loses at most one batch."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Idempotent backfill and reconciliation",
+      "code": "# Re-runnable: safe to run twice, safe to resume\nlast_id = load_checkpoint(\"customers\")           # 0 on first run\nwhile True:\n    rows = legacy.query(\n        \"SELECT * FROM customers WHERE id > %s ORDER BY id LIMIT 5000\", [last_id])\n    if not rows:\n        break\n    with new_db.transaction():\n        for r in rows:\n            row = transform(r)                    # may raise Reject(reason)\n            new_db.execute(\n                \"\"\"INSERT INTO customers (legacy_id, name, email, status)\n                   VALUES (%(legacy_id)s, %(name)s, %(email)s, %(status)s)\n                   ON CONFLICT (legacy_id) DO UPDATE\n                   SET name = EXCLUDED.name, email = EXCLUDED.email, status = EXCLUDED.status\"\"\",\n                row)\n        save_checkpoint(\"customers\", rows[-1][\"id\"])\n    last_id = rows[-1][\"id\"]\n\n-- Reconciliation: compare cheap aggregates first, then drill into mismatches\nSELECT count(*), sum(balance_cents), count(DISTINCT email) FROM customers;   -- run on both sides\n-- Then per key range: hash of the row contents, to find which ranges differ",
+      "caption": "The unique legacy_id column is what makes re-runs safe. Rejected rows go to an error table with a reason, never silently dropped."
+    },
+    {
+      "type": "text",
+      "heading": "Dual writes, hidden rules and API compatibility",
+      "body": "**Dual writes** (the application writes to both databases) are tempting and dangerous. There is no transaction across the two systems, so a crash or a timeout between the writes leaves them different, and nobody notices until a report disagrees. Prefer one source of truth at a time and propagate changes from it with change data capture (reading the database log) or a transactional outbox. If you must dual write, treat one side as authoritative, make writes idempotent, and run reconciliation continuously.\n\n**Hidden business rules** live in stored procedures, triggers, nightly jobs, spreadsheets, report queries, default values and the heads of support staff. Find them by reading the database as well as the code, listing every scheduled job, replaying real production traffic against the new system (**shadow traffic**), and writing characterisation tests that record what the old system actually does, including its quirks such as rounding and time zones. Then decide per quirk: keep it, or fix it deliberately.\n\n**API compatibility.** Keep the old contract for existing consumers: same paths, fields, status codes, error shapes, ordering and pagination. Use an anti-corruption layer that translates between old and new models so the new design is not shaped by the old one. Use contract tests, expand then contract changes to schemas, and a deprecation plan for the old interface."
+    },
+    {
+      "type": "table",
+      "heading": "Cutover and rollback plan",
+      "columns": [
+        "Element",
+        "Content"
+      ],
+      "rows": [
+        [
+          "Rehearsal",
+          "Run the whole cutover on a production-sized copy. Time every step."
+        ],
+        [
+          "Freeze",
+          "Short, announced pause for writes on the legacy system, or a read-only mode."
+        ],
+        [
+          "Final sync",
+          "Drain the change stream and run reconciliation one last time."
+        ],
+        [
+          "Go / no-go",
+          "Agreed criteria and named decision maker, decided before the night, not during it."
+        ],
+        [
+          "Rollback trigger",
+          "Specific numbers: error rate, latency, mismatch count, time limit."
+        ],
+        [
+          "Rollback path",
+          "Route traffic back. Data written to the new system since cutover must be synced back, or rollback is only safe before the first new write. Plan for that."
+        ],
+        [
+          "After cutover",
+          "Keep the legacy system read-only and available for a defined period."
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Treating migration as a code project instead of a data and behaviour project. Typical failures: no reconciliation, so wrong data is found by customers; a one-way cutover with no way back; dual writes without a source of truth; a backfill that cannot be resumed; missing the nightly job that nobody remembered; and declaring success by launch date rather than by measured parity."
+    },
+    {
+      "type": "table",
+      "heading": "Success metrics",
+      "columns": [
+        "Metric",
+        "Why"
+      ],
+      "rows": [
+        [
+          "Reconciliation difference count (target zero unexplained)",
+          "Direct measure of data correctness."
+        ],
+        [
+          "Shadow parity rate (matching responses / compared responses)",
+          "Shows behavioural equivalence before users depend on it."
+        ],
+        [
+          "Error rate and p95 or p99 latency, old versus new",
+          "New system must be at least as good."
+        ],
+        [
+          "Percent of traffic and of tenants migrated",
+          "Progress and risk exposure."
+        ],
+        [
+          "Replication or sync lag",
+          "How stale the new store is."
+        ],
+        [
+          "Support tickets and rollbacks",
+          "Human signal that automated metrics miss."
+        ]
+      ]
+    },
+    {
+      "type": "qa",
+      "heading": "Interview questions, easiest first",
+      "items": [
+        {
+          "q": "Big bang or incremental migration?",
+          "a": "Incremental by default: each step is small and reversible and real traffic validates it. Big bang concentrates all risk in one night and makes rollback hard once new writes exist. It is acceptable for small systems with a safe downtime window."
+        },
+        {
+          "q": "What is the strangler fig pattern?",
+          "a": "Put a routing layer in front of the legacy system and move functionality behind it one slice at a time to the new system, until the legacy system handles nothing and can be removed."
+        },
+        {
+          "q": "What is a parallel run and when is it worth the cost?",
+          "a": "Both systems process the same inputs and results are compared, with only the old one's results used. Worth it for correctness-critical output such as pricing or billing. Costs double load and requires suppressing side effects in the shadow side."
+        },
+        {
+          "q": "How do you migrate data while the system stays live?",
+          "a": "Backfill historic data in batches, then keep up with changes through change data capture or an outbox until cutover. Reconcile continuously. Take a short write freeze only for the final sync."
+        },
+        {
+          "q": "What makes a data migration job safe to re-run?",
+          "a": "Idempotent writes keyed by a stable source id (upsert), deterministic transforms, checkpoints after each committed batch, and an error table for rejected rows. Running it twice gives the same result as running it once."
+        },
+        {
+          "q": "How do you prove the data is correct?",
+          "a": "Reconciliation: compare row counts, sums of key numeric fields and distinct counts, then row-level hashes by key range to locate differences. Sample records and verify by hand. Report rejected rows with reasons. Define the acceptable difference before starting."
+        },
+        {
+          "q": "Why are dual writes dangerous?",
+          "a": "There is no atomic transaction across two systems. A failure between the writes leaves them inconsistent, ordering can differ, and retries can duplicate. Use a single source of truth and propagate with CDC or an outbox instead."
+        },
+        {
+          "q": "How do you find business rules nobody documented?",
+          "a": "Read stored procedures, triggers, scheduled jobs and report queries; interview support and finance staff; mine the logs; shadow production traffic and diff outputs; write characterisation tests of the old behaviour. Treat every unexplained difference as a possible hidden rule."
+        },
+        {
+          "q": "How does shadow traffic testing work?",
+          "a": "Copy live requests to the new system, discard its responses for users, compare them with the legacy responses and log differences. Writes in the shadow path must go to a sandbox or be stubbed. Normalise fields that legitimately differ, such as timestamps and generated ids."
+        },
+        {
+          "q": "How do you keep the API compatible for existing clients?",
+          "a": "Preserve paths, fields, status codes, error shapes and ordering, verified by contract tests recorded from the legacy system. Put an anti-corruption layer between old contract and new model. Add new fields only; deprecate with notice and usage metrics."
+        },
+        {
+          "q": "Design the rollback plan.",
+          "a": "Define numeric triggers in advance. Keep the routing flag so traffic can return in minutes. For data, either keep syncing new writes back to the legacy store or limit rollback to before the first new write and shorten that window. Rehearse the rollback as well as the cutover."
+        },
+        {
+          "q": "You find 0.3 percent of records fail validation in the new schema. What do you do?",
+          "a": "Do not drop them. Classify the causes (bad data, missing rule, mapping bug), fix mapping bugs, clean or default data with business approval, and keep a reject table with reasons. Decide with the owners whether the rest can proceed and how the exceptions are handled."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Flashcards",
+      "items": [
+        {
+          "front": "Strangler fig",
+          "back": "Route slices of traffic through a facade to the new system until legacy serves nothing."
+        },
+        {
+          "front": "Idempotent backfill",
+          "back": "Upsert by source id plus checkpoints, so re-running is safe."
+        },
+        {
+          "front": "Why not dual writes",
+          "back": "No cross-system atomicity, so failures leave silent divergence. Use CDC or an outbox."
+        },
+        {
+          "front": "Shadow traffic",
+          "back": "Mirror real requests to the new system, compare outputs, ignore its side effects."
+        },
+        {
+          "front": "Rollback after cutover",
+          "back": "Needs a path for new writes back to legacy, or a window before the first new write."
+        },
+        {
+          "front": "Done means",
+          "back": "Measured parity and quiet legacy, not a launch date."
+        }
+      ]
+    }
+  ]
+}
