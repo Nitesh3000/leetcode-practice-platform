@@ -1,0 +1,434 @@
+{
+  "title": "Django REST Framework internals",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 60,
+  "summary": "How a DRF request flows through parsing, authentication, permissions, serializers and the ORM, and the questions interviewers ask about each step: N+1 queries, pagination, throttling and export endpoints.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about Django REST Framework",
+      "body": "DRF is the most common way to build JSON APIs on Django, so a resume line that names it invites questions on how a request moves through the framework, where validation happens, and why list endpoints get slow. Expect both vocabulary questions (serializer, viewset, permission class) and scenario questions (an export endpoint times out, a list endpoint makes 400 queries).\n\nThe strongest answers name the exact hook: which method runs, in which order, and what it costs in queries. If you can say 'the permission check runs in `initial()` before the handler, and object permissions only run when `get_object()` is called', you sound like someone who has debugged it."
+    },
+    {
+      "type": "diagram",
+      "heading": "Life of a DRF request",
+      "caption": "Press Play to follow one request through the framework.",
+      "alt": "DRF request lifecycle",
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "client",
+          "label": "Client",
+          "x": 70,
+          "y": 160
+        },
+        {
+          "id": "v",
+          "kind": "service",
+          "label": "View or ViewSet",
+          "sub": "APIView.dispatch",
+          "x": 250,
+          "y": 160
+        },
+        {
+          "id": "p",
+          "kind": "service",
+          "label": "Auth and perms",
+          "sub": "throttles",
+          "x": 250,
+          "y": 270
+        },
+        {
+          "id": "s",
+          "kind": "service",
+          "label": "Serializer",
+          "sub": "validate, output",
+          "x": 430,
+          "y": 160
+        },
+        {
+          "id": "db",
+          "kind": "db",
+          "label": "Database",
+          "sub": "ORM queryset",
+          "x": 610,
+          "y": 160
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "c",
+          "to": "v",
+          "label": "HTTP request"
+        },
+        {
+          "id": "e2",
+          "from": "v",
+          "to": "p",
+          "label": "initial()"
+        },
+        {
+          "id": "e3",
+          "from": "v",
+          "to": "s",
+          "label": "handler"
+        },
+        {
+          "id": "e4",
+          "from": "s",
+          "to": "db",
+          "label": "ORM"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The router picks a view",
+          "text": "The URL router maps the path and method to a view. For a ViewSet the router maps `GET` on the list URL to `list`, `POST` to `create`, and so on. DRF wraps Django's request in a `Request` that has already chosen a parser from the `Content-Type` header.",
+          "nodes": [
+            "c",
+            "v"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "v"
+          ]
+        },
+        {
+          "title": "Authentication, permissions, throttling",
+          "text": "Before the handler runs, `initial()` performs content negotiation and versioning, then runs authentication classes, permission classes and throttles, in that order. Any failure raises an exception and the handler never runs. An unauthenticated request gets 401 or 403 depending on whether the first authentication class provides a `WWW-Authenticate` header.",
+          "nodes": [
+            "p"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "p"
+          ]
+        },
+        {
+          "title": "The handler uses a serializer",
+          "text": "On input, `serializer.is_valid()` converts and validates the payload field by field, then runs `validate()` for cross-field rules. On output, `to_representation()` turns model instances into primitive types. Filtering, searching, ordering and pagination are applied to the queryset around this step.",
+          "nodes": [
+            "s"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "s"
+          ]
+        },
+        {
+          "title": "The queryset hits the database",
+          "text": "The ORM query is lazy. It runs when the paginator slices it or the serializer iterates it. A `SerializerMethodField` or nested serializer that touches a related object per row is where N+1 queries appear. The renderer then encodes the result, JSON by default.",
+          "nodes": [
+            "db"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "db"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Which building block to use",
+      "columns": [
+        "Level",
+        "Class",
+        "Use when"
+      ],
+      "rows": [
+        [
+          "Lowest",
+          "`APIView`",
+          "One endpoint with custom logic, you write `get` and `post` yourself."
+        ],
+        [
+          "Mixins",
+          "`GenericAPIView` plus `ListModelMixin` and friends",
+          "You want the standard behaviour for some actions but not all."
+        ],
+        [
+          "Concrete",
+          "`ListCreateAPIView`, `RetrieveUpdateDestroyAPIView`",
+          "One resource, standard CRUD, one URL pair."
+        ],
+        [
+          "ViewSet",
+          "`ModelViewSet`, `ReadOnlyModelViewSet`",
+          "Full CRUD on a model; a router generates the URLs."
+        ],
+        [
+          "Custom action",
+          "`@action(detail=True)` on a ViewSet",
+          "Extra endpoint such as `/orders/5/cancel/` that belongs to the resource."
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "A serializer with validation and a safe computed field",
+      "code": "class OrderSerializer(serializers.ModelSerializer):\n    customer_name = serializers.CharField(source=\"customer.name\", read_only=True)\n    line_count = serializers.SerializerMethodField()\n\n    class Meta:\n        model = Order\n        fields = [\"id\", \"customer\", \"customer_name\", \"status\", \"total\", \"line_count\"]\n        read_only_fields = [\"status\"]\n\n    def get_line_count(self, obj):\n        # uses the annotation added in the view, so no query per row\n        return obj.line_count\n\n    def validate_total(self, value):          # field level\n        if value < 0:\n            raise serializers.ValidationError(\"Total cannot be negative.\")\n        return value\n\n    def validate(self, attrs):                # object level, sees all fields\n        if attrs[\"customer\"].is_blocked:\n            raise serializers.ValidationError(\"Customer is blocked.\")\n        return attrs\n\n\nclass OrderViewSet(viewsets.ModelViewSet):\n    serializer_class = OrderSerializer\n    def get_queryset(self):\n        return (Order.objects.select_related(\"customer\")\n                .annotate(line_count=Count(\"lines\"))\n                .order_by(\"-created_at\"))",
+      "caption": "The view supplies `select_related` and an annotation so the serializer never queries per row."
+    },
+    {
+      "type": "table",
+      "heading": "Serializer questions in one table",
+      "columns": [
+        "Question",
+        "Answer"
+      ],
+      "rows": [
+        [
+          "`Serializer` vs `ModelSerializer`",
+          "`ModelSerializer` builds fields and default `create` and `update` from the model. A plain `Serializer` is for non-model data or when you want full control."
+        ],
+        [
+          "Nested writes",
+          "Nested serializers are read-write only if you override `create` or `update`. DRF raises an assertion for writable nested fields by default, because it cannot guess how to save them."
+        ],
+        [
+          "`to_representation` vs `to_internal_value`",
+          "Output direction and input direction. Override the first to reshape output, the second to parse unusual input."
+        ],
+        [
+          "`SerializerMethodField`",
+          "Read-only and computed per row. Cheap if the data is already on the object, an N+1 source if it queries."
+        ],
+        [
+          "Read vs write shape",
+          "Use separate serializers when input and output differ, for example `PrimaryKeyRelatedField` for write and a nested object for read. Return one from `get_serializer_class()` based on `self.action`."
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Object-level permission and an authenticated viewset",
+      "code": "class IsOwnerOrReadOnly(permissions.BasePermission):\n    def has_permission(self, request, view):       # runs for every request\n        return request.user.is_authenticated\n\n    def has_object_permission(self, request, view, obj):   # runs only via get_object()\n        if request.method in permissions.SAFE_METHODS:\n            return True\n        return obj.owner_id == request.user.id\n\n\nclass NoteViewSet(viewsets.ModelViewSet):\n    permission_classes = [IsOwnerOrReadOnly]\n    def get_queryset(self):\n        # also scope the queryset: permission classes do not filter lists\n        return Note.objects.filter(owner__organisation=self.request.user.organisation)",
+      "caption": "`has_object_permission` is never called on list endpoints. Scoping the queryset is what protects lists."
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Pagination style for a large table",
+      "decision": "A list endpoint over millions of rows must not return everything, and the paging method decides how it behaves deep into the data.",
+      "options": [
+        {
+          "name": "Page number",
+          "pros": "Simple, supports jumping to page N, gives a total count.",
+          "cons": "Uses `OFFSET`, so page 5000 makes the database walk past all earlier rows. The count query is extra work. Rows shift between pages when data changes."
+        },
+        {
+          "name": "Limit and offset",
+          "pros": "Flexible, client chooses the window.",
+          "cons": "Same `OFFSET` cost and the same drift as page number."
+        },
+        {
+          "name": "Cursor",
+          "pros": "Seeks with `WHERE created < last_seen ORDER BY created`, so cost stays flat on page 1 or page 50000. Stable when rows are inserted.",
+          "cons": "No page jumping, no total count. Needs a unique, indexed, unchanging ordering field."
+        }
+      ],
+      "pick": "Cursor",
+      "why": "For feeds, exports and any table that keeps growing, cursor pagination is the right default. Offset styles are fine for small admin lists where users jump to a page."
+    },
+    {
+      "type": "calc",
+      "heading": "Why offset pagination slows down on export",
+      "inputs": [
+        {
+          "id": "rows",
+          "label": "Rows to export",
+          "value": 1000000
+        },
+        {
+          "id": "page",
+          "label": "Page size",
+          "value": 1000
+        }
+      ],
+      "outputs": [
+        {
+          "id": "pages",
+          "label": "Requests needed",
+          "formula": "rows / page",
+          "fmt": "num"
+        },
+        {
+          "id": "off",
+          "label": "Rows the database walks with offset paging",
+          "formula": "rows * (pages + 1) / 2",
+          "fmt": "num",
+          "note": "Each page skips every earlier row first. Cost grows with the square of the table size."
+        },
+        {
+          "id": "cur",
+          "label": "Rows read with cursor paging",
+          "formula": "rows",
+          "fmt": "num",
+          "note": "One seek per page, so each row is read about once."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Authentication, throttling, versioning, filtering",
+      "columns": [
+        "Topic",
+        "What DRF offers",
+        "Points to know"
+      ],
+      "rows": [
+        [
+          "Authentication",
+          "`SessionAuthentication`, `TokenAuthentication`, `BasicAuthentication`, third-party JWT",
+          "`request.user` and `request.auth` are set here. Session auth enforces CSRF, token auth does not need to."
+        ],
+        [
+          "Throttling",
+          "`AnonRateThrottle`, `UserRateThrottle`, `ScopedRateThrottle`",
+          "Counters live in the Django cache. A per-process local-memory cache undercounts behind several workers, so use a shared cache such as Redis."
+        ],
+        [
+          "Versioning",
+          "`URLPathVersioning`, `AcceptHeaderVersioning`, `NamespaceVersioning`, `QueryParameterVersioning`, `HostNameVersioning`",
+          "Version is available as `request.version`. Pick one style and keep old versions until clients migrate."
+        ],
+        [
+          "Filtering",
+          "`DjangoFilterBackend` (django-filter), `SearchFilter`, `OrderingFilter`",
+          "Whitelist `ordering_fields` and `filterset_fields`. Unrestricted ordering lets clients sort by unindexed columns."
+        ],
+        [
+          "Parsers and renderers",
+          "`JSONParser`, `MultiPartParser`, `JSONRenderer`, `BrowsableAPIRenderer`",
+          "Negotiated from `Content-Type` and `Accept`. Disable the browsable API in production if you do not want it."
+        ],
+        [
+          "Exceptions",
+          "`EXCEPTION_HANDLER` setting",
+          "Write one handler that returns the same error shape for validation, permission and server errors."
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Cursor pagination and a streamed CSV export",
+      "code": "class EventCursor(pagination.CursorPagination):\n    page_size = 500\n    ordering = \"-id\"          # unique, indexed, never changes\n\nclass EventViewSet(viewsets.ReadOnlyModelViewSet):\n    pagination_class = EventCursor\n    queryset = Event.objects.all()\n    serializer_class = EventSerializer\n\n    @action(detail=False)\n    def export(self, request):\n        qs = self.filter_queryset(self.get_queryset()).values_list(\"id\", \"kind\", \"created_at\")\n        def rows():\n            yield \"id,kind,created_at\\n\"\n            for r in qs.iterator(chunk_size=2000):     # server-side cursor, flat memory\n                yield \",\".join(map(str, r)) + \"\\n\"\n        resp = StreamingHttpResponse(rows(), content_type=\"text/csv\")\n        resp[\"Content-Disposition\"] = 'attachment; filename=\"events.csv\"'\n        return resp",
+      "caption": "Fine for a few hundred thousand rows. Beyond that, build the file in a background job and return a link."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Serializing a list while each row touches a related object. Ten pages of 100 rows with a nested serializer can mean 1000 queries. Fix it in the view with `select_related` for foreign keys and `prefetch_related` for reverse or many-to-many, and check with `assertNumQueries` or Django Debug Toolbar. A second classic: relying on `has_object_permission` to protect list endpoints."
+    },
+    {
+      "type": "code",
+      "heading": "Testing with APIClient",
+      "code": "class OrderApiTests(APITestCase):\n    def setUp(self):\n        self.user = User.objects.create_user(\"a\", password=\"x\")\n        self.client.force_authenticate(self.user)\n\n    def test_list_is_scoped_and_cheap(self):\n        OrderFactory.create_batch(20, customer__organisation=self.user.organisation)\n        OrderFactory.create_batch(5)                  # other organisation\n        with self.assertNumQueries(2):                # one for count or page, one for rows\n            resp = self.client.get(\"/api/orders/\")\n        self.assertEqual(resp.status_code, 200)\n        self.assertEqual(len(resp.json()[\"results\"]), 20)\n\n    def test_anonymous_gets_401(self):\n        self.client.force_authenticate(None)\n        self.assertEqual(self.client.get(\"/api/orders/\").status_code, 401)",
+      "caption": "Test status codes, the error shape, scoping, and query counts. `force_authenticate` skips credentials but still runs permissions."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What is the difference between `APIView`, `GenericAPIView` and a `ViewSet`?",
+          "a": "`APIView` gives you the request lifecycle and you write the handlers. `GenericAPIView` adds `queryset`, `serializer_class`, filtering and pagination hooks. A `ViewSet` groups several actions in one class and lets a router build the URLs from them."
+        },
+        {
+          "q": "What is the difference between `Serializer` and `ModelSerializer`?",
+          "a": "`ModelSerializer` generates fields, validators (such as unique) and default `create` and `update` from a model. A plain `Serializer` declares everything by hand and suits non-model payloads or when the API shape differs a lot from the table."
+        },
+        {
+          "q": "In which order do authentication, permissions and throttling run?",
+          "a": "In `initial()`: authentication first (sets `request.user`), then permission checks, then throttles. Object-level permissions run later, when the handler calls `get_object()`."
+        },
+        {
+          "q": "Where do you put validation?",
+          "a": "Single field rules in `validate_<field>` or field validators, cross-field rules in `validate()`, uniqueness at the database with a constraint as well, because two concurrent requests can both pass a serializer check."
+        },
+        {
+          "q": "A list endpoint is slow and the logs show hundreds of queries. What do you do?",
+          "a": "Count queries (Debug Toolbar or `assertNumQueries`), find the per-row access, and fix it in the queryset: `select_related` for forward foreign keys, `prefetch_related` for reverse and many-to-many (optionally with `Prefetch` and a filtered queryset), annotations for counts. Then pin the query count in a test."
+        },
+        {
+          "q": "Why is cursor pagination better for big or changing tables?",
+          "a": "Offset paging reads and discards every earlier row, so deep pages get slower, and inserted rows shift items between pages. Cursor paging remembers the last seen position of an indexed ordering field and seeks from it, so cost per page stays flat and items are not repeated or skipped. The price is no random page access and no total."
+        },
+        {
+          "q": "How do you protect object-level access and list endpoints together?",
+          "a": "Override `get_queryset()` to restrict rows to what the user may see, which covers lists and makes foreign ids return 404. Add `has_object_permission` for rules that depend on the method or object state. Test with a second user's id."
+        },
+        {
+          "q": "How would you design an export endpoint for a million rows?",
+          "a": "Do not build it inside the request. Accept the request, create an export job, return 202 with a job id, generate the file in a worker by iterating with `.iterator()` and writing in chunks to object storage, then let the client poll and download a signed link. For smaller exports, a `StreamingHttpResponse` with a chunked iterator keeps memory flat. Apply the same filters and permissions as the list endpoint."
+        },
+        {
+          "q": "How do you keep error responses consistent?",
+          "a": "Set `EXCEPTION_HANDLER` to a function that calls the default handler, then wraps the result in one shape such as code, message and field errors, and logs unexpected exceptions with a request id. Validation errors, 401, 403, 404 and 500 then look the same to clients."
+        },
+        {
+          "q": "How do throttles behave with several workers or servers?",
+          "a": "Throttle state is stored in the Django cache. With the default local-memory cache each process counts separately, so limits are looser than configured. Use a shared cache such as Redis. Throttles are also best effort, so enforce hard limits at the gateway too."
+        },
+        {
+          "q": "How do you version an API without breaking clients?",
+          "a": "Choose a scheme (URL path is the easiest to see and route), read `request.version`, and select serializers per version. Only add fields within a version, never remove or rename, and keep old versions until traffic shows clients have moved."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Order of checks before a handler runs",
+          "back": "Authentication, permissions, throttles (inside `initial()`)."
+        },
+        {
+          "front": "When does `has_object_permission` run?",
+          "back": "Only when the view calls `get_object()` or `check_object_permissions`, never on list."
+        },
+        {
+          "front": "Fix for N+1 in a serializer",
+          "back": "`select_related` or `prefetch_related` in `get_queryset`, or annotate."
+        },
+        {
+          "front": "Why cursor over offset?",
+          "back": "Flat cost per page and stable under inserts, but no page jump or total."
+        },
+        {
+          "front": "Where does throttle state live?",
+          "back": "In the Django cache, so use a shared one in production."
+        },
+        {
+          "front": "What does `SerializerMethodField` cost?",
+          "back": "A call per row, read-only; it is an N+1 risk if it queries."
+        }
+      ]
+    }
+  ]
+}

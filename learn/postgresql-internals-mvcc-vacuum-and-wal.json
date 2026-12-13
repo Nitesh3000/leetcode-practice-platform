@@ -1,0 +1,595 @@
+{
+  "title": "PostgreSQL internals: MVCC, vacuum and WAL",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 110,
+  "summary": "How PostgreSQL stores row versions, decides who sees what, cleans up after itself and survives a crash. The three mechanisms behind most production problems.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about PostgreSQL internals",
+      "body": "Anyone can write `SELECT` and `UPDATE`. The questions that separate levels are about behaviour under load: why did the table double in size after a bulk update, why is a long idle transaction dangerous, why does a crash lose nothing that was committed, why does a replica sometimes cancel a query. Every one of those answers comes from three mechanisms: **MVCC** (multiple row versions), **vacuum** (cleaning the old versions) and the **write-ahead log** (making commits durable).\n\nExpect the interviewer to start with \"what is MVCC\" and then walk you down: what is stored on disk, what a snapshot is, what an isolation level actually changes, who removes dead rows, and what happens if nobody does."
+    },
+    {
+      "type": "text",
+      "heading": "Process model and how a row is stored",
+      "body": "PostgreSQL uses one operating system **process per client connection** (a backend), forked by the `postmaster`. Backends share memory: `shared_buffers` (the page cache PostgreSQL manages itself, on top of the OS cache), the WAL buffers and the lock tables. Helper processes run alongside: the **checkpointer**, the **background writer**, the **WAL writer**, the **autovacuum launcher** and its workers, and **walsender** processes for replicas. A process per connection is why connections are expensive and why a pooler matters.\n\nA table is a **heap**: a file of **8 kB pages**. Each page holds a small array of line pointers and the tuples (row versions) themselves. A row is addressed by its `ctid`, the pair (page number, line pointer number). Each tuple has a header with `xmin` (the transaction id that created it) and `xmax` (the transaction id that deleted or locked it, or 0). **An `UPDATE` never changes a tuple in place.** It marks the old tuple's `xmax` and inserts a brand new tuple. A `DELETE` only sets `xmax`. Large values (over about 2 kB) are moved out of line to a TOAST table."
+    },
+    {
+      "type": "diagram",
+      "heading": "MVCC: one row, two versions, no blocking",
+      "caption": "Press Play, or click the numbered dots to jump around.",
+      "alt": "MVCC row versions",
+      "nodes": [
+        {
+          "id": "r",
+          "kind": "client",
+          "label": "Reader",
+          "sub": "snapshot taken",
+          "x": 80,
+          "y": 60
+        },
+        {
+          "id": "w",
+          "kind": "client",
+          "label": "Writer txn 100",
+          "sub": "UPDATE row",
+          "x": 80,
+          "y": 240
+        },
+        {
+          "id": "v1",
+          "kind": "db",
+          "label": "Tuple v1",
+          "sub": "xmin 50, xmax 100",
+          "x": 330,
+          "y": 60
+        },
+        {
+          "id": "v2",
+          "kind": "db",
+          "label": "Tuple v2",
+          "sub": "xmin 100",
+          "x": 330,
+          "y": 240
+        },
+        {
+          "id": "vac",
+          "kind": "worker",
+          "label": "Autovacuum",
+          "sub": "cleans dead tuples",
+          "x": 600,
+          "y": 150
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "r",
+          "to": "v1",
+          "label": "reads"
+        },
+        {
+          "id": "e2",
+          "from": "w",
+          "to": "v1",
+          "label": "sets xmax"
+        },
+        {
+          "id": "e3",
+          "from": "w",
+          "to": "v2",
+          "label": "inserts"
+        },
+        {
+          "id": "e4",
+          "from": "vac",
+          "to": "v1",
+          "label": "reclaims"
+        },
+        {
+          "id": "e5",
+          "from": "vac",
+          "to": "v2",
+          "label": "keeps live"
+        }
+      ],
+      "steps": [
+        {
+          "title": "A reader starts",
+          "text": "The reader takes a snapshot: which transactions had committed at that moment. Tuple v1 was created by transaction 50, which is committed and inside the snapshot, and nobody has deleted it, so the reader sees v1.",
+          "nodes": [
+            "r",
+            "v1"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "A writer updates the row",
+          "text": "Transaction 100 runs `UPDATE`. It does not edit v1. It stamps `xmax = 100` on v1 and inserts a new tuple v2 with `xmin = 100`. No lock on the row stops the reader.",
+          "nodes": [
+            "w",
+            "v2"
+          ],
+          "edges": [
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e2",
+            "e3"
+          ],
+          "focus": [
+            "w",
+            "v1",
+            "v2"
+          ]
+        },
+        {
+          "title": "The reader keeps seeing v1",
+          "text": "Transaction 100 has not committed, or committed after the reader's snapshot. Either way the reader's snapshot treats the change as not yet happened and still returns v1. Readers never block writers and writers never block readers.",
+          "nodes": [],
+          "edges": [],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "r",
+            "v1"
+          ]
+        },
+        {
+          "title": "New snapshots see v2",
+          "text": "After transaction 100 commits, any snapshot taken later treats `xmax = 100` on v1 as a real delete and `xmin = 100` on v2 as a real insert, so they see v2 only. v1 is now a dead tuple that no new snapshot can see.",
+          "nodes": [],
+          "edges": [],
+          "focus": [
+            "v2"
+          ]
+        },
+        {
+          "title": "Vacuum reclaims the space",
+          "text": "Once no running transaction could still need v1, autovacuum marks its space reusable and leaves v2 alone. If an old transaction is still open, v1 must stay, and that is how bloat starts.",
+          "nodes": [
+            "vac"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ],
+          "focus": [
+            "vac"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "See the hidden columns yourself",
+      "code": "-- xmin, xmax and ctid exist on every table but are not shown by SELECT *\nCREATE TABLE acct (id int PRIMARY KEY, bal int);\nINSERT INTO acct VALUES (1, 100);\nSELECT ctid, xmin, xmax, * FROM acct;   -- (0,1)  xmin = N, xmax = 0\n\nUPDATE acct SET bal = 90 WHERE id = 1;\nSELECT ctid, xmin, xmax, * FROM acct;   -- (0,2)  a NEW tuple, new xmin\n\n-- Dead tuples and when vacuum last ran\nSELECT relname, n_live_tup, n_dead_tup, last_autovacuum\nFROM pg_stat_user_tables WHERE relname = 'acct';\n\n-- Who is holding the oldest snapshot (vacuum cannot remove anything newer)\nSELECT pid, state, xact_start, backend_xmin, left(query, 60)\nFROM pg_stat_activity\nWHERE backend_xmin IS NOT NULL\nORDER BY age(backend_xmin) DESC;",
+      "caption": "The ctid changes on every update because the row version moved."
+    },
+    {
+      "type": "table",
+      "heading": "Isolation levels in PostgreSQL",
+      "columns": [
+        "Level",
+        "Snapshot taken",
+        "What it prevents",
+        "What can still happen"
+      ],
+      "rows": [
+        [
+          "**Read committed** (default)",
+          "At the start of each statement",
+          "Dirty reads",
+          "Non-repeatable reads, phantoms, lost updates unless you lock or use atomic updates"
+        ],
+        [
+          "**Repeatable read**",
+          "At the first statement of the transaction",
+          "Dirty reads, non-repeatable reads and phantoms (it is snapshot isolation)",
+          "Write skew. A concurrent update of a row you also update fails with a serialization error (SQLSTATE 40001) and you must retry"
+        ],
+        [
+          "**Serializable**",
+          "Same as repeatable read, plus dependency tracking (SSI)",
+          "All anomalies, including write skew",
+          "Transactions may be aborted with 40001 even when they look harmless. The application must retry"
+        ],
+        [
+          "Read uncommitted",
+          "Treated as read committed",
+          "Dirty reads never happen in PostgreSQL",
+          "Same as read committed"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake: the long idle transaction",
+      "body": "A session that runs `BEGIN`, does one query and then waits (an application bug, a forgotten psql window, a pool that does not roll back) keeps its snapshot alive. Vacuum cannot remove any row version that snapshot might still need, so dead tuples pile up across the whole database, tables and indexes grow, and queries get slower. The same damage comes from abandoned replication slots, forgotten prepared transactions and long queries on a standby with `hot_standby_feedback`. Fix it with `idle_in_transaction_session_timeout`, short transactions and monitoring `pg_stat_activity` and `pg_replication_slots`."
+    },
+    {
+      "type": "text",
+      "heading": "Vacuum, HOT updates and wraparound",
+      "body": "**What vacuum does.** It removes dead tuples and makes their space reusable (recorded in the free space map), updates the visibility map (which lets index-only scans skip the heap), and **freezes** very old tuples. A plain `VACUUM` normally does not shrink the file; it only truncates empty pages at the end. `VACUUM FULL` rewrites the table and returns space to the OS but takes an `ACCESS EXCLUSIVE` lock for the whole rewrite. Tools such as pg_repack avoid the long lock. Autovacuum starts for a table when dead tuples exceed `autovacuum_vacuum_threshold` (50) plus `autovacuum_vacuum_scale_factor` (0.2) times the row count. On a very large table 20 percent is too late, so set a smaller scale factor per table with `ALTER TABLE ... SET (autovacuum_vacuum_scale_factor = 0.01)`. Vacuum is throttled by a cost limit so it does not starve queries; on busy systems the throttle is often what has to be raised.\n\n**Bloat** is the space held by dead tuples and unused page space. It slows sequential scans, wastes cache and makes indexes larger.\n\n**HOT (heap-only tuple) updates.** An update normally has to add an entry to every index because the new tuple has a new ctid. If the update changes no indexed column **and** the new version fits on the same page, PostgreSQL skips the index entries and chains the new tuple from the old one. That is far cheaper and the chain can be pruned during ordinary page access without a full vacuum. Leave free room with a lower `fillfactor` (for example 85) on hot update tables, and avoid indexing columns that change often.\n\n**Transaction id wraparound.** Transaction ids are 32-bit numbers compared in a circle, so any row has roughly 2 billion ids in its past and 2 billion in its future. A row that stays unfrozen too long would suddenly look as if it were created in the future and vanish. Vacuum prevents that by **freezing** old tuples. An anti-wraparound autovacuum is forced when a table reaches `autovacuum_freeze_max_age` (default 200 million). If freezing still falls behind, PostgreSQL warns and finally refuses to assign new transaction ids until a vacuum is done. Monitor `age(datfrozenxid)` per database and `age(relfrozenxid)` per table."
+    },
+    {
+      "type": "calc",
+      "heading": "How fast do you approach forced freezing?",
+      "inputs": [
+        {
+          "id": "tps",
+          "label": "Transactions that use an id per second",
+          "value": 1000,
+          "unit": "txn/s"
+        },
+        {
+          "id": "freeze",
+          "label": "autovacuum_freeze_max_age (default)",
+          "value": 200000000
+        },
+        {
+          "id": "hard",
+          "label": "Approximate hard limit (about 2^31)",
+          "value": 2100000000
+        }
+      ],
+      "outputs": [
+        {
+          "id": "secs",
+          "label": "Seconds until a table reaches the forced vacuum age (if never vacuumed)",
+          "formula": "freeze / tps",
+          "fmt": "num",
+          "note": "Only transactions that write consume an id; read-only ones do not."
+        },
+        {
+          "label": "Days until forced vacuum",
+          "formula": "secs / 86400",
+          "fmt": "num",
+          "unit": "days"
+        },
+        {
+          "label": "Days until the hard limit if nothing is ever frozen",
+          "formula": "hard / tps / 86400",
+          "fmt": "num",
+          "note": "Rule of thumb: busy systems must make sure vacuum finishes long before this.",
+          "unit": "days"
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Write-ahead log: why a commit survives a crash",
+      "caption": "Press Play, or click the numbered dots to jump around.",
+      "alt": "WAL write path",
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "client",
+          "label": "Application",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "be",
+          "kind": "service",
+          "label": "Backend",
+          "sub": "one per connection",
+          "x": 260,
+          "y": 150
+        },
+        {
+          "id": "sb",
+          "kind": "cache",
+          "label": "Shared buffers",
+          "sub": "dirty page",
+          "x": 460,
+          "y": 60
+        },
+        {
+          "id": "wal",
+          "kind": "db",
+          "label": "WAL segment",
+          "sub": "sequential log",
+          "x": 460,
+          "y": 240
+        },
+        {
+          "id": "ck",
+          "kind": "worker",
+          "label": "Checkpointer",
+          "x": 650,
+          "y": 60
+        },
+        {
+          "id": "df",
+          "kind": "db",
+          "label": "Data files",
+          "sub": "heap and indexes",
+          "x": 650,
+          "y": 240
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "app",
+          "to": "be",
+          "label": "COMMIT"
+        },
+        {
+          "id": "e2",
+          "from": "be",
+          "to": "sb",
+          "label": "change page"
+        },
+        {
+          "id": "e3",
+          "from": "be",
+          "to": "wal",
+          "label": "log + fsync"
+        },
+        {
+          "id": "e4",
+          "from": "ck",
+          "to": "sb",
+          "label": "find dirty"
+        },
+        {
+          "id": "e5",
+          "from": "ck",
+          "to": "df",
+          "label": "write pages"
+        },
+        {
+          "id": "e6",
+          "from": "wal",
+          "to": "df",
+          "label": "replay on crash"
+        }
+      ],
+      "steps": [
+        {
+          "title": "A transaction changes data",
+          "text": "The backend modifies the page in shared buffers. The page is now dirty, which means memory is newer than the file on disk. Nothing is written to the data files yet.",
+          "nodes": [
+            "app",
+            "be",
+            "sb"
+          ],
+          "edges": [
+            "e1",
+            "e2"
+          ],
+          "flow": [
+            "e1",
+            "e2"
+          ]
+        },
+        {
+          "title": "The change is logged first",
+          "text": "Before the commit returns, the backend writes a WAL record describing the change and flushes the log to disk (`fsync`). This is **write-ahead**: the log reaches durable storage before the data page may. One sequential append is much cheaper than random page writes.",
+          "nodes": [
+            "wal"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "wal"
+          ]
+        },
+        {
+          "title": "The client gets its answer",
+          "text": "With the default `synchronous_commit = on`, the COMMIT is acknowledged only after the WAL record for the commit is flushed. From this moment a crash cannot lose the transaction.",
+          "nodes": [],
+          "edges": [],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "app",
+            "wal"
+          ]
+        },
+        {
+          "title": "Checkpoints write pages later",
+          "text": "The checkpointer periodically writes dirty pages to the data files and records a checkpoint in the WAL. Checkpoints run every `checkpoint_timeout` (default 5 minutes) or when `max_wal_size` is about to be exceeded.",
+          "nodes": [
+            "ck",
+            "df"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "title": "Crash recovery replays the log",
+          "text": "After a crash the server starts from the redo point of the last checkpoint and replays WAL forward to bring the data files up to date. There is no undo phase, because rows from aborted transactions are simply invisible old versions.",
+          "nodes": [],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ],
+          "focus": [
+            "wal",
+            "df"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Durability knobs, full-page writes and the WAL for other jobs",
+      "body": "`fsync` must stay on in production: turning it off can corrupt the whole cluster on a crash. `synchronous_commit = off` is different and acceptable for some data: it returns before the log flush, so a crash can lose the last fraction of a second of commits (bounded by a few times `wal_writer_delay`), but it cannot corrupt data. It can be set per transaction, so use it for low-value data such as logs or counters, never globally for money. A synchronous standby (`synchronous_standby_names`) with `remote_apply` makes a commit visible on that replica before the reply, at the cost of network latency and a stall if that standby dies.\n\n`full_page_writes` (on by default) writes the whole 8 kB page image to WAL the first time a page is changed after a checkpoint. It protects against a **torn page**: a crash in the middle of an 8 kB write when the disk writes in smaller units. That is why a checkpoint is followed by a burst of larger WAL, and why spreading checkpoints (`checkpoint_completion_target`) and increasing `max_wal_size` smooths I/O.\n\nThe same log feeds replication and archiving. `wal_level` is `replica` by default (enough for physical replicas and archiving) and must be `logical` for logical decoding."
+    },
+    {
+      "type": "table",
+      "heading": "Replication in PostgreSQL",
+      "columns": [
+        "Kind",
+        "What is shipped",
+        "Good for",
+        "Limits"
+      ],
+      "rows": [
+        [
+          "**Streaming (physical)**",
+          "WAL bytes of the whole cluster, replayed on a standby",
+          "High availability, read replicas, identical copy",
+          "Same major version and platform; standby is read-only; all databases are copied"
+        ],
+        [
+          "**Logical**",
+          "Row changes per table decoded from WAL (publication and subscription)",
+          "Selective tables, zero-downtime major upgrades, feeding other systems",
+          "DDL and sequences are not replicated; tables need a primary key or replica identity"
+        ],
+        [
+          "**Replication slots**",
+          "Server remembers how far a consumer has read",
+          "Prevent needed WAL from being removed",
+          "An abandoned slot makes WAL pile up until the disk is full"
+        ]
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Locks in one table",
+      "columns": [
+        "Lock",
+        "Taken by",
+        "Conflicts with"
+      ],
+      "rows": [
+        [
+          "`ACCESS SHARE`",
+          "Plain `SELECT`",
+          "Only `ACCESS EXCLUSIVE`"
+        ],
+        [
+          "`ROW EXCLUSIVE`",
+          "`INSERT`, `UPDATE`, `DELETE`",
+          "`SHARE` and stronger. Two writers on different rows do not block each other"
+        ],
+        [
+          "Row locks (`FOR UPDATE` and variants)",
+          "`UPDATE`, `DELETE`, `SELECT FOR UPDATE`",
+          "Another writer of the same row waits for the first transaction to end"
+        ],
+        [
+          "`ACCESS EXCLUSIVE`",
+          "`DROP TABLE`, most `ALTER TABLE`, `VACUUM FULL`, `TRUNCATE`",
+          "Everything, including plain reads"
+        ]
+      ]
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What is MVCC and why does PostgreSQL use it?",
+          "a": "Multi-version concurrency control keeps several versions of a row so each transaction reads a consistent snapshot without taking read locks. Readers do not block writers and writers do not block readers. The price is dead versions that vacuum must clean up."
+        },
+        {
+          "q": "What are xmin and xmax?",
+          "a": "`xmin` is the id of the transaction that created a tuple and `xmax` is the id of the one that deleted it or locked it. A tuple is visible to a snapshot if its creator is committed and visible to that snapshot and its deleter is not."
+        },
+        {
+          "q": "What is different between read committed and repeatable read?",
+          "a": "Read committed takes a new snapshot for each statement, so two reads in one transaction can differ. Repeatable read keeps one snapshot for the whole transaction. In PostgreSQL repeatable read also prevents phantoms, and an update to a row changed by a concurrent committed transaction fails with a serialization error that the application must retry."
+        },
+        {
+          "q": "How does serializable work in PostgreSQL, and what must the application do?",
+          "a": "It uses serializable snapshot isolation. It runs on snapshots and tracks read-write dependencies with predicate (SIREAD) locks that do not block. If it finds a dangerous cycle of dependencies it aborts one transaction with SQLSTATE 40001. The application must retry the whole transaction."
+        },
+        {
+          "q": "Why did my table grow after updating every row?",
+          "a": "Each update wrote a new tuple and left the old one dead, so the table briefly holds about twice the rows. Vacuum makes the space reusable but usually does not shrink the file. Batch large updates, use a lower fillfactor for hot tables, and run vacuum between batches."
+        },
+        {
+          "q": "Autovacuum seems to run but the table keeps bloating. Why?",
+          "a": "Something holds back the oldest snapshot: a long or idle-in-transaction session, a stale replication slot, a prepared transaction, or standby feedback. Vacuum can only remove versions older than every snapshot. Check `backend_xmin` in `pg_stat_activity`, `pg_replication_slots` and `pg_prepared_xacts`. A second cause is that autovacuum is throttled or starts too late on a huge table, so lower its scale factor and raise its cost limit."
+        },
+        {
+          "q": "What is a HOT update and when does it not apply?",
+          "a": "An update that changes no indexed column and finds room on the same page, so no index entries are written. It does not apply if an indexed column changes or the page is full. Lower fillfactor and fewer indexes make it more likely. Check `n_tup_hot_upd` in `pg_stat_user_tables`."
+        },
+        {
+          "q": "What is transaction id wraparound and how do you avoid it?",
+          "a": "Ids are 32-bit and compared circularly, so about 2 billion are in the past. Vacuum freezes old tuples so they stay visible forever. Avoid it by letting autovacuum finish, monitoring `age(relfrozenxid)`, and removing whatever blocks vacuum. If the limit is reached the server stops assigning ids until a vacuum is done."
+        },
+        {
+          "q": "What does a checkpoint do and what happens if checkpoints are too frequent?",
+          "a": "It flushes all dirty pages to the data files and writes a checkpoint record so recovery can start from there. Too frequent checkpoints cause I/O spikes and more full-page writes. Raise `max_wal_size` and `checkpoint_timeout` and keep `checkpoint_completion_target` high so writes are spread out. The cost is a longer crash recovery."
+        },
+        {
+          "q": "The server crashed. Walk me through recovery and what is lost.",
+          "a": "On start it reads the control file, finds the last checkpoint's redo point and replays WAL from there. Every transaction whose commit record was flushed is restored. Transactions that never committed need no undo, because their tuples stay invisible. Only commits made with `synchronous_commit = off` and not yet flushed can be lost."
+        },
+        {
+          "q": "A query on a standby is cancelled with a recovery conflict. Why?",
+          "a": "The standby must replay WAL that removes row versions the query still needs. After `max_standby_streaming_delay` replay wins and the query is cancelled. Options: allow longer delay, set `hot_standby_feedback` (which then delays vacuum on the primary), or run long reports on a dedicated replica."
+        },
+        {
+          "q": "Physical versus logical replication, when would you choose each?",
+          "a": "Physical for failover and read scaling of an entire cluster, because it is simple and exact. Logical when you need only some tables, a different major version (a rolling upgrade), or a feed into another system. Logical does not carry DDL, sequences or large objects, so schema changes must be applied on both sides."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Does UPDATE change a row in place?",
+          "back": "No. It sets xmax on the old tuple and inserts a new tuple."
+        },
+        {
+          "front": "Why is a long-open transaction harmful?",
+          "back": "Its old snapshot stops vacuum from removing any newer dead tuples, so bloat grows."
+        },
+        {
+          "front": "What is the write-ahead rule?",
+          "back": "The log record must be flushed to disk before the changed data page is written."
+        },
+        {
+          "front": "Default isolation level in PostgreSQL?",
+          "back": "Read committed, with a fresh snapshot per statement."
+        },
+        {
+          "front": "Which isolation levels can raise 40001?",
+          "back": "Repeatable read and serializable. The application must retry."
+        },
+        {
+          "front": "What do you monitor for wraparound?",
+          "back": "`age(datfrozenxid)` per database and `age(relfrozenxid)` per table."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,570 @@
+{
+  "title": "RBAC, ABAC and tenant isolation in APIs",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 80,
+  "summary": "How to model roles and permissions, scope every query to the caller's tenant and level, stop IDOR, cache and audit permissions, and test an authorisation matrix.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about access control",
+      "body": "Broken access control is the top item on the OWASP Top 10 list, and in a multi-tenant product it is the most expensive bug class: one missing filter shows one customer another customer's data. A resume line such as 'role-based access with multi-level isolation' invites questions on how you model roles, where you enforce checks, how you stop IDOR, and how you test it.\n\nThe core answers: authenticate, then authorise every request on the server; scope every query by the caller's tenant before any object is fetched; check the object, not only the route; log decisions; and test with a matrix of roles and tenants, including negative cases."
+    },
+    {
+      "type": "diagram",
+      "heading": "Where each check happens",
+      "caption": "Press Play to follow one request through authorisation.",
+      "alt": "Authorisation request path",
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "client",
+          "label": "Client",
+          "sub": "request + token",
+          "x": 70,
+          "y": 160
+        },
+        {
+          "id": "an",
+          "kind": "service",
+          "label": "Authenticate",
+          "sub": "who is calling",
+          "x": 250,
+          "y": 160
+        },
+        {
+          "id": "pol",
+          "kind": "service",
+          "label": "Policy check",
+          "sub": "role + attributes",
+          "x": 430,
+          "y": 160
+        },
+        {
+          "id": "pc",
+          "kind": "cache",
+          "label": "Perm cache",
+          "sub": "per user, version",
+          "x": 430,
+          "y": 60
+        },
+        {
+          "id": "db",
+          "kind": "db",
+          "label": "Scoped query",
+          "sub": "tenant filter",
+          "x": 610,
+          "y": 160
+        },
+        {
+          "id": "au",
+          "kind": "queue",
+          "label": "Audit log",
+          "sub": "allow and deny",
+          "x": 430,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "c",
+          "to": "an"
+        },
+        {
+          "id": "e2",
+          "from": "an",
+          "to": "pol",
+          "label": "user + tenant"
+        },
+        {
+          "id": "e3",
+          "from": "pol",
+          "to": "pc",
+          "label": "load grants"
+        },
+        {
+          "id": "e4",
+          "from": "pol",
+          "to": "db",
+          "label": "if allowed"
+        },
+        {
+          "id": "e5",
+          "from": "pol",
+          "to": "au",
+          "label": "every decision"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Authenticate first",
+          "text": "The token or session identifies the user and the tenant they belong to. The tenant comes from the verified identity, never from a request field the client can edit.",
+          "nodes": [
+            "c",
+            "an"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "an"
+          ]
+        },
+        {
+          "title": "Decide with role and attributes",
+          "text": "The policy check asks whether this role may perform this action on this kind of resource, and whether attributes hold (same tenant, owner, status, time). This is RBAC with ABAC conditions on top.",
+          "nodes": [
+            "pol"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "pol"
+          ]
+        },
+        {
+          "title": "Load grants from a cache",
+          "text": "Resolving a user's effective permissions can touch several tables, so the result is cached per user. The cache key includes a version that changes when roles change, so a revoked permission does not linger.",
+          "nodes": [
+            "pc"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "pc"
+          ]
+        },
+        {
+          "title": "Query only inside the scope",
+          "text": "Allowed requests run a query that already contains the tenant and scope filter. An id from another tenant matches nothing and returns 404, which also avoids revealing that it exists.",
+          "nodes": [
+            "db"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "db"
+          ]
+        },
+        {
+          "title": "Record the decision",
+          "text": "Both allows and denies go to an append-only audit log with user, tenant, action, resource and outcome. This answers 'who accessed this record' during an investigation.",
+          "nodes": [
+            "au"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ],
+          "focus": [
+            "au"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "RBAC, ABAC, ACL and relationship-based models",
+      "columns": [
+        "Model",
+        "Decision based on",
+        "Strength",
+        "Weakness"
+      ],
+      "rows": [
+        [
+          "**RBAC**",
+          "User's roles, each role has permissions",
+          "Easy to explain and audit, matches job titles",
+          "Role explosion when rules need context"
+        ],
+        [
+          "**ABAC**",
+          "Attributes of user, resource, action, environment",
+          "Fine-grained, one policy covers many cases (department equals owner's department, working hours)",
+          "Harder to reason about and test, needs a policy engine or discipline"
+        ],
+        [
+          "**ACL**",
+          "A list on each object naming who may do what",
+          "Per-object sharing like document sharing",
+          "Storage per object, hard to review globally"
+        ],
+        [
+          "**ReBAC**",
+          "Relationships in a graph (member of group, parent folder)",
+          "Natural for sharing and hierarchies",
+          "Needs a relationship store and traversal"
+        ]
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Hierarchical scopes",
+      "caption": "Each level sees itself and what is below it.",
+      "alt": "Provider, segment, customer, employee scopes",
+      "nodes": [
+        {
+          "id": "p",
+          "kind": "service",
+          "label": "Provider",
+          "sub": "platform operator",
+          "x": 70,
+          "y": 160
+        },
+        {
+          "id": "s",
+          "kind": "service",
+          "label": "Segment",
+          "sub": "group of customers",
+          "x": 250,
+          "y": 160
+        },
+        {
+          "id": "cu",
+          "kind": "service",
+          "label": "Customer",
+          "sub": "one organisation",
+          "x": 430,
+          "y": 160
+        },
+        {
+          "id": "em",
+          "kind": "service",
+          "label": "Employee",
+          "sub": "individual user",
+          "x": 610,
+          "y": 160
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "p",
+          "to": "s",
+          "label": "contains"
+        },
+        {
+          "id": "e2",
+          "from": "s",
+          "to": "cu",
+          "label": "contains"
+        },
+        {
+          "id": "e3",
+          "from": "cu",
+          "to": "em",
+          "label": "contains"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Provider scope",
+          "text": "The platform operator administers everything: segments, pricing, support. Even this role should be limited and audited, because a provider admin can see every tenant.",
+          "nodes": [
+            "p"
+          ],
+          "edges": [],
+          "focus": [
+            "p"
+          ]
+        },
+        {
+          "title": "Segment scope",
+          "text": "A segment (a region, a reseller, a product line) groups customers. A segment admin sees only customers whose `segment_id` is theirs, never other segments.",
+          "nodes": [
+            "s"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "s"
+          ]
+        },
+        {
+          "title": "Customer scope",
+          "text": "A customer admin manages their own organisation: users, settings and all of its data. The tenant filter is the customer id.",
+          "nodes": [
+            "cu"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "cu"
+          ]
+        },
+        {
+          "title": "Employee scope",
+          "text": "An employee sees their own records, or what the customer admin has granted. A grant at a level applies to that node and everything below it, never upward or sideways.",
+          "nodes": [
+            "em"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "em"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Scope every query by default",
+      "code": "class ScopedQuerySet(models.QuerySet):\n    def for_user(self, user):\n        s = user.scope                              # resolved from verified identity\n        if s.level == \"provider\":\n            return self\n        if s.level == \"segment\":\n            return self.filter(customer__segment_id=s.segment_id)\n        if s.level == \"customer\":\n            return self.filter(customer_id=s.customer_id)\n        return self.filter(customer_id=s.customer_id, owner_id=user.id)   # employee\n\nclass JobViewSet(viewsets.ModelViewSet):\n    def get_queryset(self):\n        return Job.objects.for_user(self.request.user)\n\n# GET /jobs/123 for an id outside the scope: get_object() raises 404, not 403.",
+      "caption": "Putting the scope in `get_queryset` protects list, detail, update and delete with one change."
+    },
+    {
+      "type": "code",
+      "heading": "Permission model and a cached lookup",
+      "code": "# tables: role(id, name), permission(id, code), role_permission, user_role(user_id, role_id, scope)\ndef effective_permissions(user):\n    key = f\"perms:{user.id}:v{user.permission_version}\"\n    perms = cache.get(key)\n    if perms is None:\n        perms = set(Permission.objects.filter(role__userrole__user=user)\n                    .values_list(\"code\", flat=True))\n        cache.set(key, perms, 300)\n    return perms\n\ndef grant_role(user, role):\n    UserRole.objects.create(user=user, role=role)\n    User.objects.filter(pk=user.pk).update(permission_version=F(\"permission_version\") + 1)\n    # bumping the version makes every old cache entry unreachable at once",
+      "caption": "Versioned keys give instant invalidation without hunting for keys to delete. Keep the TTL short as a second safety net."
+    },
+    {
+      "type": "code",
+      "heading": "Row-level security in PostgreSQL as a second wall",
+      "code": "ALTER TABLE jobs ENABLE ROW LEVEL SECURITY;\nALTER TABLE jobs FORCE ROW LEVEL SECURITY;          -- apply to the table owner too\nCREATE POLICY tenant_isolation ON jobs\n  USING (customer_id = current_setting('app.customer_id')::bigint)\n  WITH CHECK (customer_id = current_setting('app.customer_id')::bigint);\n\n-- per request, inside the transaction:\nSET LOCAL app.customer_id = '42';",
+      "caption": "The application role must not be a superuser or have `BYPASSRLS`, or the policy is ignored."
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Where to enforce isolation",
+      "decision": "A bug in one layer should not be enough to leak data, so decide which layers carry the rule.",
+      "options": [
+        {
+          "name": "Application only",
+          "pros": "Simple, testable, flexible rules, works on any database.",
+          "cons": "A single forgotten filter or raw query leaks data."
+        },
+        {
+          "name": "Database row-level security",
+          "pros": "Enforced even for buggy or raw queries, one rule per table.",
+          "cons": "Needs a per-transaction setting, harder to debug, small query overhead, careful with pooled connections."
+        },
+        {
+          "name": "Both",
+          "pros": "Defence in depth: the app gives good errors, the database is the safety net.",
+          "cons": "More setup and two places to keep in step."
+        }
+      ],
+      "pick": "Both",
+      "why": "Use scoped querysets for correctness and messages, and row-level security (or separate schemas) for the tables where a leak would be serious."
+    },
+    {
+      "type": "table",
+      "heading": "Authorisation vulnerabilities to name",
+      "columns": [
+        "Issue",
+        "Example",
+        "Defence"
+      ],
+      "rows": [
+        [
+          "IDOR",
+          "`GET /invoices/981` returns another tenant's invoice because only the id is checked",
+          "Fetch through the scoped queryset, never by bare id; return 404 for out-of-scope ids"
+        ],
+        [
+          "Missing function-level check",
+          "An admin-only route is hidden in the UI but callable",
+          "Authorise on the server for every route and method"
+        ],
+        [
+          "Mass assignment",
+          "Client sends `role=admin` or `tenant_id` in a body and the serializer saves it",
+          "Whitelist writable fields, set tenant and owner from the identity"
+        ],
+        [
+          "Trusting client scope",
+          "Tenant id read from a header or body",
+          "Derive from token or session only"
+        ],
+        [
+          "Stale permissions",
+          "A removed role still works for hours because of cache",
+          "Versioned keys, short TTL, revoke tokens on role change"
+        ],
+        [
+          "Confused deputy",
+          "A background job acts with system rights on behalf of a user",
+          "Pass the user scope into the job and apply it"
+        ]
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "Size of an authorisation test matrix",
+      "inputs": [
+        {
+          "id": "roles",
+          "label": "Roles",
+          "value": 6
+        },
+        {
+          "id": "res",
+          "label": "Resource types",
+          "value": 12
+        },
+        {
+          "id": "act",
+          "label": "Actions per resource",
+          "value": 5
+        },
+        {
+          "id": "cases",
+          "label": "Scope cases (own tenant, other tenant)",
+          "value": 2
+        }
+      ],
+      "outputs": [
+        {
+          "id": "cells",
+          "label": "Role, resource, action combinations",
+          "formula": "roles * res * act",
+          "fmt": "num",
+          "note": "Generate this table in code instead of writing each test by hand."
+        },
+        {
+          "id": "tests",
+          "label": "Test cases including scope",
+          "formula": "cells * cases",
+          "fmt": "num",
+          "note": "Every cell has an expected allow or deny, stored as data."
+        },
+        {
+          "id": "neg",
+          "label": "Cases expected to deny (rule of thumb: most of them)",
+          "formula": "tests * 0.7",
+          "fmt": "num",
+          "note": "Deny cases catch leaks, and most cells should be deny."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Authorisation matrix as a parametrised test",
+      "code": "MATRIX = [  # role, method, path_template, expected\n    (\"employee\", \"GET\",    \"/jobs/{own}\",    200),\n    (\"employee\", \"GET\",    \"/jobs/{other_tenant}\", 404),\n    (\"employee\", \"DELETE\", \"/jobs/{own}\",    403),\n    (\"customer_admin\", \"DELETE\", \"/jobs/{own}\", 204),\n    (\"segment_admin\",  \"GET\", \"/jobs/{other_segment}\", 404),\n]\n@pytest.mark.parametrize(\"role,method,path,expected\", MATRIX)\ndef test_matrix(role, method, path, expected, world):\n    client = world.client_for(role)\n    resp = client.generic(method, path.format(**world.ids))\n    assert resp.status_code == expected",
+      "caption": "Run the same matrix against every new endpoint in CI so a new route cannot ship without an access rule."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Checking that the user is logged in and then fetching `Model.objects.get(pk=id)`. That is authentication, not authorisation, and it is the textbook IDOR. The fix is structural: obtain objects only through a queryset that is already limited to the caller's scope, so a wrong id cannot even be loaded."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What is the difference between authentication and authorisation?",
+          "a": "Authentication proves who the caller is. Authorisation decides what that caller may do. Passing the first says nothing about the second, and every request needs both."
+        },
+        {
+          "q": "RBAC or ABAC, which would you choose?",
+          "a": "RBAC for the base because it is simple and auditable. Add attribute conditions where roles alone explode, such as 'can edit if the record belongs to your customer and is not locked'. Pure ABAC is rare unless you have a policy engine and the discipline to test it."
+        },
+        {
+          "q": "How would you design the role and permission tables?",
+          "a": "Users, roles, permissions (stable codes like `job.delete`), a role to permission link, and a user to role link that also carries a scope (provider, segment, customer). Code checks permission codes, not role names, so roles can change without code changes."
+        },
+        {
+          "q": "What is IDOR and how do you prevent it?",
+          "a": "Insecure direct object reference: the server accepts an object id and returns it without checking the caller may see it. Prevent it by loading objects only through a scoped queryset, checking object-level permissions, and returning 404 for out-of-scope ids. Random ids help only against guessing, they are not access control."
+        },
+        {
+          "q": "403 or 404 for another tenant's object?",
+          "a": "404 is preferred for resources outside the caller's scope, because 403 confirms the object exists. Use 403 when the object is visible but the action is not allowed."
+        },
+        {
+          "q": "How do you handle hierarchical scopes such as provider, segment, customer, employee?",
+          "a": "Store the scope on each role assignment, and make each record carry the keys needed to test it (customer id and segment id, or a path). A grant applies to its node and descendants. Resolve scope from the verified identity and apply it as a queryset filter, so each level is one more filter."
+        },
+        {
+          "q": "How do you cache permissions and invalidate them?",
+          "a": "Cache the effective permission set per user under a key that includes a version number stored on the user or role. Changing a role increments the version, so old entries are never read again. Keep a short TTL, and for tokens that embed permissions keep them short-lived or check a revocation list."
+        },
+        {
+          "q": "What is row-level security and what are its limits?",
+          "a": "A PostgreSQL feature where policies attach a predicate to a table and the database adds it to every query for that role. It protects against missed filters, but superusers, `BYPASSRLS` roles and (without `FORCE`) table owners skip it, and it needs a per-request setting, which interacts with connection pooling."
+        },
+        {
+          "q": "How do you audit access?",
+          "a": "Log every authorisation decision and every read of sensitive records with user, tenant, action, resource id, result and request id, to an append-only store. Avoid logging the sensitive values themselves. Alert on repeated denials and on cross-scope attempts."
+        },
+        {
+          "q": "How would you test authorisation?",
+          "a": "Build a matrix of roles, actions and scope cases as data and run it against every endpoint, including negative cases (other tenant, other segment, lower role). Add a test that lists all routes and fails if one lacks an explicit permission declaration."
+        },
+        {
+          "q": "What is least privilege in practice?",
+          "a": "Give each role only the permissions its tasks need, make the default deny, make provider-level access rare, time-limited and audited, and give service accounts narrow scopes rather than admin tokens."
+        },
+        {
+          "q": "A support person must view a customer's data. How?",
+          "a": "Use an explicit, time-limited impersonation or 'break glass' grant that records who, why and for how long, shows a banner to the support user, and writes every action to the audit log. Do not share the customer's credentials."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Authentication vs authorisation",
+          "back": "Who you are vs what you may do."
+        },
+        {
+          "front": "Best fix for IDOR",
+          "back": "Fetch objects only through a queryset scoped to the caller."
+        },
+        {
+          "front": "Why 404 for out-of-scope ids?",
+          "back": "403 would confirm the object exists."
+        },
+        {
+          "front": "How do you invalidate cached permissions fast?",
+          "back": "Put a version in the key and bump it on change."
+        },
+        {
+          "front": "What can bypass PostgreSQL RLS?",
+          "back": "Superusers, `BYPASSRLS` roles and table owners unless `FORCE` is set."
+        },
+        {
+          "front": "Where does the tenant id come from?",
+          "back": "The verified identity, never client input."
+        }
+      ]
+    }
+  ]
+}

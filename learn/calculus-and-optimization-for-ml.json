@@ -1,0 +1,375 @@
+{
+  "title": "Calculus and optimisation for machine learning",
+  "track": "CS fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 20,
+  "summary": "Derivatives, the chain rule behind backpropagation, gradient descent step-size analysis, convexity, Lagrange multipliers, KKT and stable numerics, with the standard derivations done step by step.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about calculus and optimisation",
+      "body": "Training a model means minimising a loss, and minimising a loss means following derivatives. Interviewers use calculus to check that backpropagation is not magic to you, and optimisation to check that you can reason about why training diverges, stalls or lands somewhere bad. You are rarely asked for an integral by hand. You are often asked to derive a gradient (sigmoid, softmax with cross-entropy), to explain what the learning rate does on a simple quadratic, or to say why a loss surface with saddle points is still trainable.\n\nThe structure of a good answer: state the quantity, differentiate with the chain rule one link at a time, then say what the result means (for example, that the gradient of softmax cross-entropy is just prediction minus target)."
+    },
+    {
+      "type": "text",
+      "heading": "Derivatives, gradients, Jacobians, Hessians and Taylor",
+      "body": "The **derivative** `f'(x)` is the slope of the best linear approximation at `x`. For `f(x1, ..., xn)` the **gradient** `grad f` collects the partial derivatives; it points in the direction of steepest increase and is perpendicular to the level curves. Moving against it lowers `f` fastest, to first order.\n\nFor a vector function `f: R^n -> R^m` the **Jacobian** is the `m x n` matrix of all partial derivatives `df_i/dx_j`. For a scalar function the **Hessian** `H` is the `n x n` matrix of second partials; it is the Jacobian of the gradient, and it is symmetric when the second derivatives are continuous. Its eigenvalues are the curvatures along its eigenvector directions.\n\nThe **Taylor expansion** is what makes optimisation algorithms work: `f(x + d) = f(x) + grad f . d + 1/2 d^T H d + ...`. Keeping only the first two terms gives gradient descent (a linear model, so you need a step size). Keeping three and minimising the quadratic gives **Newton's method**, `d = -H^-1 grad f`, which converges in very few steps near a minimum but costs `O(n^3)` per step and `O(n^2)` memory, so large models use first-order methods or quasi-Newton approximations such as L-BFGS."
+    },
+    {
+      "type": "diagram",
+      "heading": "Chain rule is backpropagation",
+      "caption": "Press Play, or click the numbered dots to jump around.",
+      "alt": "Chain rule is backpropagation",
+      "nodes": [
+        {
+          "id": "x",
+          "kind": "client",
+          "label": "Input x",
+          "sub": "and target y",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "z",
+          "kind": "service",
+          "label": "z = w x + b",
+          "sub": "linear step",
+          "x": 250,
+          "y": 150
+        },
+        {
+          "id": "a",
+          "kind": "service",
+          "label": "a = sigmoid(z)",
+          "sub": "non-linearity",
+          "x": 430,
+          "y": 150
+        },
+        {
+          "id": "l",
+          "kind": "db",
+          "label": "Loss L",
+          "sub": "L(a, y)",
+          "x": 610,
+          "y": 150
+        },
+        {
+          "id": "g",
+          "kind": "ml",
+          "label": "Gradient dL/dw",
+          "sub": "product of parts",
+          "x": 250,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "x",
+          "to": "z"
+        },
+        {
+          "id": "e2",
+          "from": "z",
+          "to": "a"
+        },
+        {
+          "id": "e3",
+          "from": "a",
+          "to": "l"
+        },
+        {
+          "id": "e4",
+          "from": "l",
+          "to": "a",
+          "label": "dL/da"
+        },
+        {
+          "id": "e5",
+          "from": "a",
+          "to": "z",
+          "label": "x da/dz"
+        },
+        {
+          "id": "e6",
+          "from": "z",
+          "to": "g",
+          "label": "x dz/dw"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Forward pass: compute and remember",
+          "text": "Each node computes its output from its input and keeps the values it will need later. Here `z = w x + b`, then `a = sigmoid(z)`, then the loss `L`.",
+          "nodes": [
+            "x",
+            "z",
+            "a",
+            "l"
+          ],
+          "edges": [
+            "e1",
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e1",
+            "e2",
+            "e3"
+          ]
+        },
+        {
+          "title": "Local derivatives are simple",
+          "text": "Each node knows only its own derivative: `dL/da` at the loss, `da/dz = a (1 - a)` at the sigmoid, `dz/dw = x` at the linear step. None of them needs to know about the others.",
+          "nodes": [
+            "l"
+          ],
+          "edges": []
+        },
+        {
+          "title": "Backward pass: multiply along the path",
+          "text": "Starting at the loss, multiply the local derivatives while walking back: `dL/dw = dL/da * da/dz * dz/dw`. That is the chain rule, and doing it once from the output backwards reuses every shared factor.",
+          "nodes": [
+            "g"
+          ],
+          "edges": [
+            "e4",
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e4",
+            "e5",
+            "e6"
+          ]
+        },
+        {
+          "title": "Why it is cheap",
+          "text": "One backward pass gives the gradient for every parameter at a cost of roughly one to three forward passes. In vector terms each step is a vector-Jacobian product, so the full Jacobian is never built.",
+          "nodes": [
+            "g"
+          ],
+          "edges": []
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Common derivatives, step by step",
+      "body": "**Sigmoid.** `s(z) = 1 / (1 + e^-z)`. Then `s'(z) = e^-z / (1 + e^-z)^2 = s(z) (1 - s(z))`. The maximum slope is 0.25 at `z = 0`, and it approaches 0 for large `|z|`, which is the saturation that causes vanishing gradients.\n\n**Softmax.** `p_i = e^(z_i) / sum_k e^(z_k)`. Differentiating gives `dp_i/dz_j = p_i (delta_ij - p_j)`, where `delta_ij` is 1 if `i = j` and 0 otherwise.\n\n**Cross-entropy with softmax.** For a one-hot target `y`, `L = - sum_i y_i log p_i`. Then `dL/dz_j = sum_i (-y_i / p_i) * p_i (delta_ij - p_j) = -y_j + p_j sum_i y_i = p_j - y_j`, because the targets sum to 1. The gradient with respect to the logits is simply **prediction minus target**.\n\n**Binary cross-entropy with sigmoid.** `L = -[y log a + (1 - y) log(1 - a)]` with `a = s(z)`. `dL/da = -y/a + (1 - y)/(1 - a)`, and multiplying by `da/dz = a (1 - a)` leaves `dL/dz = a - y`. The same clean result, and the reason these pairs are used together: the saturating sigmoid derivative cancels, so a confidently wrong prediction still gets a strong gradient. With mean squared error and a sigmoid the factor `a (1 - a)` stays and learning stalls when the unit is saturated.\n\n**Linear regression.** `L = 1/(2n) |X w - y|^2` has gradient `X^T (X w - y) / n`."
+    },
+    {
+      "type": "code",
+      "heading": "Gradient check and stable log-sum-exp",
+      "code": "import numpy as np\n\ndef logsumexp(z):\n    m = np.max(z)                       # subtract the max so exp never overflows\n    return m + np.log(np.sum(np.exp(z - m)))\n\ndef softmax_ce(z, y_index):\n    return -(z[y_index] - logsumexp(z))   # -log softmax(z)[y]\n\nz = np.array([2.0, -1.0, 0.5]); y = 0\np = np.exp(z - logsumexp(z))\nanalytic = p.copy(); analytic[y] -= 1       # p - onehot(y)\n\neps = 1e-6                                  # centred difference, error about eps^2\nnumeric = np.array([(softmax_ce(z + eps*e, y) - softmax_ce(z - eps*e, y)) / (2*eps)\n                    for e in np.eye(3)])\nprint(np.max(np.abs(analytic - numeric)))   # should be tiny, around 1e-9",
+      "caption": "Always gradient-check a hand-derived gradient on a few random inputs."
+    },
+    {
+      "type": "widget",
+      "heading": "Try it: step size and momentum",
+      "name": "gradient-descent",
+      "caption": "Raise the learning rate until the path bounces across the valley, then until it diverges. Momentum smooths the zig-zag."
+    },
+    {
+      "type": "text",
+      "heading": "Gradient descent and step-size analysis",
+      "body": "The update is `x <- x - eta * grad f(x)`. Take the simplest bowl, `f(x) = 1/2 a x^2` with curvature `a > 0`. Then `x_next = (1 - eta a) x`, so after `t` steps `x_t = (1 - eta a)^t x_0`. It converges when `|1 - eta a| < 1`, that is `0 < eta < 2/a`. It converges fastest at `eta = 1/a` (one step lands on the minimum). Between `1/a` and `2/a` the iterate oscillates in sign while shrinking. Beyond `2/a` it grows: divergence.\n\nIn many dimensions each eigen-direction of the Hessian behaves like this with its own curvature. The largest curvature `L` limits the step size (`eta < 2/L`, and `eta = 1/L` is the standard safe choice for an `L`-smooth function), while the smallest curvature `mu` controls how slowly the flat directions are crossed. The ratio `kappa = L / mu` is the **condition number**. For a strongly convex quadratic with the best constant step the error shrinks by a factor `(kappa - 1) / (kappa + 1)` per step, so a high condition number means a long zig-zag along a narrow valley. Remedies: feature scaling, momentum, adaptive methods (Adam), preconditioning, second-order information.\n\nFor non-convex networks practitioners add a decaying or warm-up schedule, because a step size that is safe in a flat region can be unstable in a sharp one."
+    },
+    {
+      "type": "calc",
+      "heading": "Gradient descent on a bowl with curvature a",
+      "inputs": [
+        {
+          "id": "a",
+          "label": "Curvature a of f(x) = a x^2 / 2",
+          "value": 4
+        },
+        {
+          "id": "eta",
+          "label": "Learning rate",
+          "value": 0.2
+        },
+        {
+          "id": "x0",
+          "label": "Starting point",
+          "value": 10
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Contraction factor per step (1 - eta a)",
+          "formula": "1 - eta * a",
+          "fmt": "num",
+          "id": "r",
+          "note": "Absolute value below 1 means convergence. Here it is 0.2."
+        },
+        {
+          "label": "x after 1 step",
+          "formula": "x0 * r",
+          "fmt": "num",
+          "id": "x1"
+        },
+        {
+          "label": "x after 2 steps",
+          "formula": "x1 * r",
+          "fmt": "num",
+          "id": "x2"
+        },
+        {
+          "label": "x after 3 steps",
+          "formula": "x2 * r",
+          "fmt": "num",
+          "note": "Try eta = 0.6: the factor is -1.4 and the iterate explodes."
+        },
+        {
+          "label": "Largest stable learning rate (2 / a)",
+          "formula": "2 / a",
+          "fmt": "num",
+          "note": "Above this, gradient descent diverges on this problem."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Convex versus non-convex",
+      "columns": [
+        "Question",
+        "Convex problem",
+        "Non-convex problem (deep nets)"
+      ],
+      "rows": [
+        [
+          "Local minima",
+          "Every local minimum is global",
+          "Many local minima, usually of similar loss in large networks (rule of thumb)"
+        ],
+        [
+          "Stationary points (gradient zero)",
+          "A minimum, or a flat plateau of minima",
+          "Minima, maxima and **saddle points** (Hessian with both signs)"
+        ],
+        [
+          "How to tell a saddle from a minimum",
+          "Not needed",
+          "Hessian eigenvalues: all positive means minimum, mixed signs means saddle"
+        ],
+        [
+          "Guarantee for gradient descent",
+          "Converges to the global optimum with a suitable step",
+          "Converges to a stationary point at best; the point reached depends on initialisation and noise"
+        ],
+        [
+          "Examples",
+          "Linear and logistic regression, SVM, lasso, ridge",
+          "Neural networks, k-means objective, mixture models"
+        ],
+        [
+          "In practice",
+          "Solve once, reproducible",
+          "Noise from mini-batches, momentum and restarts helps escape saddles and flat regions"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Constrained optimisation, Lagrange multipliers and KKT",
+      "body": "To minimise `f(x)` subject to an equality constraint `g(x) = 0`, form the **Lagrangian** `Lag = f(x) - lambda g(x)` and set all its partial derivatives to zero. Geometrically, at the optimum the gradient of `f` is parallel to the gradient of `g`: you cannot move along the constraint surface and improve `f`.\n\nWorked example: minimise `x^2 + y^2` subject to `x + y = 1`. Set `2x = lambda` and `2y = lambda`, so `x = y`. The constraint gives `x = y = 1/2`, with minimum value `1/2` and `lambda = 1`. This is the point on the line closest to the origin.\n\nFor inequality constraints `h(x) <= 0` the **KKT conditions** add: the constraint holds (primal feasibility), the multiplier is non-negative (dual feasibility), and **complementary slackness** `mu * h(x) = 0`, meaning either the constraint is active (`h = 0`) or its multiplier is zero. For convex problems satisfying a mild regularity condition (such as Slater's condition) KKT is necessary and sufficient. This is how the SVM dual is derived: only points on the margin get a non-zero multiplier, and they are the support vectors. Regularisation connects here too: minimising loss with a penalty `lambda |w|^2` is equivalent to minimising loss subject to `|w|^2 <= c` for a matching `c`."
+    },
+    {
+      "type": "text",
+      "heading": "Integration, expectation and log-sum-exp",
+      "body": "An expectation is an integral (or a sum): `E[f(X)] = integral of f(x) p(x) dx`. Integrals in machine learning are mostly expectations, and since they are usually intractable we estimate them by sampling: the Monte Carlo average of `N` samples has error shrinking like `sigma / sqrt(N)`, whatever the dimension. Expectation is linear, `E[aX + bY] = aE[X] + bE[Y]`, even for dependent variables. To differentiate an expectation with respect to the parameters of the distribution, use the **log-derivative trick** `grad E[f(x)] = E[f(x) grad log p(x)]` (the basis of policy gradients), or the **reparameterisation trick** (write `x = mu + sigma * eps` with `eps` standard normal so the gradient flows through `mu` and `sigma`, as in variational autoencoders).\n\n**Log-sum-exp.** `log sum_i e^(z_i)` overflows for large `z` (and underflows for very negative `z`). Subtract the maximum `m`: `LSE(z) = m + log sum_i e^(z_i - m)`. Now the largest term is `e^0 = 1`, so the sum is at least 1 and nothing overflows. Softmax is unchanged by adding a constant to every logit, and log-softmax is `z - LSE(z)`. Frameworks fuse softmax and cross-entropy for this reason: never compute `log(softmax(z))` as two separate steps."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistakes",
+      "body": "Saying that gradient descent always finds the global minimum (only for convex problems). Forgetting that the gradient is a vector in parameter space and the Jacobian is a matrix, then mixing up shapes. Using a learning rate chosen on one scale of features after the features were rescaled. Computing softmax then log separately and getting `nan`. Treating a zero gradient as proof of a minimum: it could be a saddle or a maximum."
+    },
+    {
+      "type": "qa",
+      "heading": "Questions to expect, from basic to deep",
+      "items": [
+        {
+          "q": "What is the gradient and what does it tell you?",
+          "a": "The vector of partial derivatives. It points in the direction of steepest increase of `f` and is perpendicular to level sets. Its length is the slope in that direction. Gradient descent steps the opposite way."
+        },
+        {
+          "q": "Explain the chain rule and how backpropagation uses it.",
+          "a": "For `y = f(g(x))`, `dy/dx = f'(g(x)) g'(x)`. Backprop applies it through the computation graph: it caches the forward values, then multiplies local derivatives from the loss back to each parameter, reusing shared sub-products. Cost is a small constant times a forward pass."
+        },
+        {
+          "q": "Derive the derivative of the sigmoid.",
+          "a": "`s = 1/(1+e^-z)`. `ds/dz = e^-z/(1+e^-z)^2 = s (1 - s)`. Maximum 0.25 at 0, tends to 0 in the tails, which is why deep sigmoid networks have vanishing gradients."
+        },
+        {
+          "q": "Derive the gradient of softmax cross-entropy with respect to the logits.",
+          "a": "`dL/dz_j = p_j - y_j`. Use `dp_i/dz_j = p_i(delta_ij - p_j)` and the fact that the one-hot target sums to 1. The gradient is prediction minus target."
+        },
+        {
+          "q": "What is the difference between the Jacobian and the Hessian?",
+          "a": "The Jacobian is the matrix of first partial derivatives of a vector function. The Hessian is the matrix of second partial derivatives of a scalar function, equal to the Jacobian of the gradient. It describes curvature."
+        },
+        {
+          "q": "What happens to gradient descent as the learning rate changes?",
+          "a": "Too small is slow. Around `1/L` it is fast and stable. Between `1/L` and `2/L` it oscillates but converges. Above `2/L` it diverges, where `L` is the largest curvature. On a quadratic `x_t = (1 - eta a)^t x_0` shows all of this."
+        },
+        {
+          "q": "What is a saddle point and why do deep networks have so many?",
+          "a": "A point with zero gradient where the Hessian has both positive and negative eigenvalues. In high dimensions a random stationary point is far more likely to have at least one downhill direction than to be a minimum. Mini-batch noise and momentum help leave them; plateaus near saddles are what slow training."
+        },
+        {
+          "q": "Why does a high condition number slow gradient descent, and what helps?",
+          "a": "Curvature differs a lot between directions, so the step size is limited by the steepest one while the flattest one moves slowly, giving zig-zagging. Normalising features, momentum, Adam or other preconditioning, and second-order methods help."
+        },
+        {
+          "q": "Explain Lagrange multipliers with an example.",
+          "a": "Minimise `f` subject to `g = 0` by setting the gradient of `f - lambda g` to zero: at the optimum the gradients of `f` and `g` are parallel. Example: minimise `x^2 + y^2` on `x + y = 1` gives `x = y = 1/2`. The multiplier measures how much the optimum changes if the constraint is relaxed."
+        },
+        {
+          "q": "What are the KKT conditions?",
+          "a": "For inequality constraints: stationarity of the Lagrangian, primal feasibility, non-negative multipliers, and complementary slackness (a multiplier is zero unless its constraint is tight). For convex problems with a regularity condition they are necessary and sufficient. The SVM's support vectors are exactly the points with non-zero multipliers."
+        },
+        {
+          "q": "How do you compute log-sum-exp stably, and why does it matter?",
+          "a": "Subtract the maximum before exponentiating and add it back after the log. It prevents overflow and underflow, so softmax and cross-entropy do not return `inf` or `nan`."
+        },
+        {
+          "q": "Why use Newton's method rarely for deep learning, and what is the alternative?",
+          "a": "It needs the Hessian (`n^2` memory) and a solve (`n^3` time), impossible for millions of parameters, and the Hessian can be indefinite for non-convex losses. Practice uses first-order methods with momentum or adaptive rates, and L-BFGS for smaller problems."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Gradient of softmax cross-entropy w.r.t. logits",
+          "back": "`p - y` (prediction minus one-hot target)."
+        },
+        {
+          "front": "Derivative of the sigmoid",
+          "back": "`s (1 - s)`, at most 0.25."
+        },
+        {
+          "front": "Stable step size for gradient descent on an `L`-smooth function",
+          "back": "`eta <= 1/L`; on a quadratic it diverges above `2/L`."
+        },
+        {
+          "front": "Convex function and local minima",
+          "back": "Every local minimum is a global minimum."
+        },
+        {
+          "front": "Stable log-sum-exp",
+          "back": "`m + log sum exp(z_i - m)` with `m = max z`."
+        },
+        {
+          "front": "Complementary slackness",
+          "back": "Multiplier times constraint value is zero: inactive constraints have zero multiplier."
+        }
+      ]
+    }
+  ]
+}

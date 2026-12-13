@@ -1,0 +1,639 @@
+{
+  "title": "ASR and TTS models: CTC, transducers, WER and vocoders",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 350,
+  "summary": "How speech recognition and speech synthesis models work: audio features, CTC, transducers and attention decoders, streaming, biasing, WER and its limits, and the TTS pipeline from text to waveform.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why this is asked, and the audio front end",
+      "body": "Speech recognition (ASR) and speech synthesis (TTS) are the two model families at the edges of any voice product. Interviewers ask about them to check that you know **what the model actually sees** and **why it fails**: a recogniser hears a spectrogram, not words, so 'four' and 'for' are the same sound and only context separates them. Expect questions on CTC, streaming versus offline decoding, how WER is computed and where it misleads, how to teach the model domain words, and how a TTS system turns text into a waveform.\n\nModels do not take raw samples. Audio is cut into short overlapping **frames** (a 25 ms window moved every 10 ms is the usual choice), each frame is converted to a spectrum with a Fourier transform, and the energies are pooled into **mel filterbanks**, bands spaced like human hearing (fine at low pitch, coarse at high). Taking the log gives a **log-mel spectrogram**, a picture with time on one axis and frequency on the other. Typical models use 80 mel bins, and some newer ones use 128."
+    },
+    {
+      "type": "diagram",
+      "heading": "From audio to text",
+      "caption": "Press Play. The encoder turns frames into a sequence of vectors, the decoder turns them into tokens, and context can steer the result.",
+      "alt": "Speech recognition pipeline from audio to transcript",
+      "nodes": [
+        {
+          "id": "aud",
+          "kind": "client",
+          "label": "Audio",
+          "sub": "16 kHz samples",
+          "x": 70,
+          "y": 100
+        },
+        {
+          "id": "mel",
+          "kind": "service",
+          "label": "Log-mel frames",
+          "sub": "10 ms hop",
+          "x": 245,
+          "y": 100
+        },
+        {
+          "id": "enc",
+          "kind": "ml",
+          "label": "Encoder",
+          "sub": "conformer",
+          "x": 420,
+          "y": 100
+        },
+        {
+          "id": "dec",
+          "kind": "ml",
+          "label": "Decoder",
+          "sub": "CTC, RNN-T or AED",
+          "x": 595,
+          "y": 100
+        },
+        {
+          "id": "txt",
+          "kind": "client",
+          "label": "Transcript",
+          "sub": "text",
+          "x": 770,
+          "y": 100
+        },
+        {
+          "id": "chunk",
+          "kind": "service",
+          "label": "Chunked context",
+          "sub": "streaming",
+          "x": 420,
+          "y": 250
+        },
+        {
+          "id": "bias",
+          "kind": "external",
+          "label": "LM and hotwords",
+          "sub": "bias decoding",
+          "x": 595,
+          "y": 250
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "aud",
+          "to": "mel",
+          "label": "frames"
+        },
+        {
+          "id": "e2",
+          "from": "mel",
+          "to": "enc",
+          "label": "features"
+        },
+        {
+          "id": "e3",
+          "from": "enc",
+          "to": "dec",
+          "label": "vectors"
+        },
+        {
+          "id": "e4",
+          "from": "dec",
+          "to": "txt",
+          "label": "tokens"
+        },
+        {
+          "id": "e5",
+          "from": "chunk",
+          "to": "enc",
+          "label": "limits context"
+        },
+        {
+          "id": "e6",
+          "from": "bias",
+          "to": "dec",
+          "label": "boosts words"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Audio becomes frames",
+          "text": "Samples are cut into 25 ms windows every 10 ms and turned into log-mel features. One second of audio is about 100 frames.",
+          "nodes": [
+            "aud",
+            "mel"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "The encoder builds context",
+          "text": "A stack of convolution and attention layers (a conformer is a common choice) turns the frames into a shorter sequence of vectors. It also downsamples in time, so each output covers tens of milliseconds.",
+          "nodes": [
+            "enc"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "The decoder emits tokens",
+          "text": "CTC, a transducer or an attention decoder turns encoder vectors into characters or subword tokens, then into the transcript.",
+          "nodes": [
+            "dec",
+            "txt"
+          ],
+          "edges": [
+            "e3",
+            "e4"
+          ],
+          "flow": [
+            "e3",
+            "e4"
+          ]
+        },
+        {
+          "title": "Streaming limits what the encoder sees",
+          "text": "For live use the encoder attends over a chunk plus a little past and future context instead of the whole file. Less context means lower delay and slightly more errors.",
+          "nodes": [
+            "chunk"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ],
+          "focus": [
+            "chunk"
+          ]
+        },
+        {
+          "title": "Language model and hotwords steer decoding",
+          "text": "A language model rescoring step and a list of boosted words make likely phrases and domain terms more probable than their sound-alikes.",
+          "nodes": [
+            "bias"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ],
+          "focus": [
+            "bias"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "Frames and downsampling",
+      "inputs": [
+        {
+          "id": "sr",
+          "label": "Sample rate",
+          "value": 16000,
+          "unit": "Hz"
+        },
+        {
+          "id": "win",
+          "label": "Window length",
+          "value": 25,
+          "unit": "ms"
+        },
+        {
+          "id": "hop",
+          "label": "Hop between windows",
+          "value": 10,
+          "unit": "ms"
+        },
+        {
+          "id": "audio",
+          "label": "Clip length",
+          "value": 10,
+          "unit": "s"
+        },
+        {
+          "id": "sub",
+          "label": "Encoder downsampling factor",
+          "value": 8
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Samples per window",
+          "formula": "sr * win / 1000",
+          "fmt": "num"
+        },
+        {
+          "label": "Samples per hop",
+          "formula": "sr * hop / 1000",
+          "fmt": "num"
+        },
+        {
+          "id": "frames",
+          "label": "Feature frames in the clip",
+          "formula": "audio * 1000 / hop",
+          "fmt": "num"
+        },
+        {
+          "id": "encf",
+          "label": "Encoder output frames",
+          "formula": "frames / sub",
+          "fmt": "num",
+          "note": "Self-attention cost grows with the square of this number, which is why encoders downsample early. Typical values, not a fixed rule."
+        },
+        {
+          "label": "Audio covered by one encoder frame",
+          "formula": "hop * sub",
+          "fmt": "num",
+          "unit": "ms"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Acoustic model families",
+      "columns": [
+        "Family",
+        "How it emits text",
+        "Streaming",
+        "Notes"
+      ],
+      "rows": [
+        [
+          "**CTC** (for example wav2vec 2.0 fine-tuned with a CTC head)",
+          "One label per encoder frame, including a blank. Repeats and blanks are collapsed.",
+          "Natural, if the encoder is causal or chunked",
+          "Fast and simple to decode. Assumes frames are independent given the audio, so it benefits from an external language model."
+        ],
+        [
+          "**Transducer** (RNN-T)",
+          "An encoder, a prediction network over the text so far, and a joint network. Emits a token or a blank at each step.",
+          "Natural, designed for it",
+          "Models the text history itself, so it needs less external LM help. Training is more memory-hungry."
+        ],
+        [
+          "**Attention encoder-decoder** (Whisper is the well-known example)",
+          "A decoder generates tokens one by one while attending to the whole encoder output.",
+          "Not natively. Needs windows or chunk tricks",
+          "Strong accuracy and multilingual use, and can emit punctuation. Can hallucinate text on silence or noise."
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "CTC in detail",
+      "body": "CTC (connectionist temporal classification) solves the problem that there are many more audio frames than letters and nobody labelled which frame belongs to which letter. The model outputs a probability over the alphabet plus a special **blank** for each frame. A path is turned into text by **collapsing repeated labels and then deleting blanks**.\n\nExample frames: `h h _ e _ l l _ l o o`. Collapse repeats: `h _ e _ l _ l o`. Delete blanks: `hello`. The blank between the two `l` frames is what allows a real double letter; without it the repeat would collapse to one `l`. Training maximises the total probability of **all paths** that collapse to the right text (summed efficiently with dynamic programming), so no alignment is needed.\n\nDecoding is **greedy** (take the best label per frame, then collapse) or **beam search**, which can add a language model score. The limit of CTC is its conditional independence assumption: each frame's label does not depend on the previous outputs, so the model can write 'recognise speech' as 'wreck a nice beach' unless a language model or later rescoring fixes it."
+    },
+    {
+      "type": "text",
+      "heading": "Streaming versus offline",
+      "body": "An **offline** model reads the whole utterance before answering. Every frame can use full left and right context, which gives the best accuracy. A **streaming** model must emit text while audio is still arriving. The usual approach is **chunked attention**: process a chunk of, say, a few hundred milliseconds, attend to a limited amount of past context, and wait for a small **lookahead** of future frames. Delay is roughly chunk length plus lookahead plus compute time, so you tune chunk size for the accuracy-versus-latency balance you want.\n\nStreaming recognisers return **partial hypotheses** that can change and a **final** result after endpointing. Show partials to users, but do not act on them. Whisper-style models were trained on 30 second windows and are not natively streaming, so streaming wrappers re-run them over a growing or sliding window, which costs extra compute and can repeat or revise words."
+    },
+    {
+      "type": "text",
+      "heading": "Domain words, numbers, noise and biasing",
+      "body": "Generic models are weak on **IDs, names, codes and numbers**, which are exactly what business voice systems need. Ways to improve them, from cheapest up: **hotwords or contextual biasing** (a list of expected words whose scores get a boost during beam search), a **prompt** for models that accept one, **language-model rescoring** of the n-best list with a domain LM (shallow fusion adds the LM score inside beam search; rescoring re-ranks the final candidates), post-processing against a known list with fuzzy matching, and finally **fine-tuning** on domain audio.\n\nNumbers have two forms. Spoken: 'one two three four' or 'double seven' or 'oh' for zero. Written: `1234`, `77`, `0`. The mapping from spoken form to written form is **inverse text normalisation** and is a separate step with its own mistakes ('two' versus 'to', 'four' versus 'for'). For identifiers, asking the user to speak digit by digit, then reading the result back, is far more reliable than recognising a long number said as words.\n\n**Noise robustness** comes from training data: add background noise, reverberation and codec artefacts, and apply SpecAugment (masking blocks of time and frequency in the spectrogram). Phone audio at 8 kHz loses high-frequency detail, so test on matching audio. Report accuracy per noise level, not one average."
+    },
+    {
+      "type": "calc",
+      "heading": "Word error rate, worked example",
+      "inputs": [
+        {
+          "id": "s",
+          "label": "Substitutions",
+          "value": 2
+        },
+        {
+          "id": "d",
+          "label": "Deletions",
+          "value": 1
+        },
+        {
+          "id": "i",
+          "label": "Insertions",
+          "value": 0
+        },
+        {
+          "id": "n",
+          "label": "Words in the reference",
+          "value": 8
+        }
+      ],
+      "outputs": [
+        {
+          "label": "WER",
+          "formula": "(s + d + i) / n * 100",
+          "fmt": "num",
+          "unit": "%",
+          "note": "Reference: send two hundred dollars to account four seven. Hypothesis: send to hundred dollars account for seven. Two to to and four to for are substitutions, the word to is deleted. WER is the word-level edit distance divided by the reference length. It can exceed 100% when there are many insertions."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "The TTS pipeline",
+      "caption": "Press Play. Modern systems keep this order, though some collapse several stages into one model.",
+      "alt": "Text to speech pipeline from text to audio",
+      "nodes": [
+        {
+          "id": "t",
+          "kind": "client",
+          "label": "Text",
+          "x": 70,
+          "y": 90
+        },
+        {
+          "id": "norm",
+          "kind": "service",
+          "label": "Normaliser",
+          "sub": "numbers, dates",
+          "x": 245,
+          "y": 90
+        },
+        {
+          "id": "g2p",
+          "kind": "service",
+          "label": "G2P",
+          "sub": "pronunciation",
+          "x": 420,
+          "y": 90
+        },
+        {
+          "id": "am",
+          "kind": "ml",
+          "label": "Acoustic model",
+          "sub": "phonemes to mel",
+          "x": 595,
+          "y": 90
+        },
+        {
+          "id": "voc",
+          "kind": "ml",
+          "label": "Vocoder",
+          "sub": "mel to waveform",
+          "x": 595,
+          "y": 240
+        },
+        {
+          "id": "wav",
+          "kind": "client",
+          "label": "Audio",
+          "sub": "samples",
+          "x": 770,
+          "y": 240
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "t",
+          "to": "norm"
+        },
+        {
+          "id": "e2",
+          "from": "norm",
+          "to": "g2p",
+          "label": "spoken words"
+        },
+        {
+          "id": "e3",
+          "from": "g2p",
+          "to": "am",
+          "label": "phonemes"
+        },
+        {
+          "id": "e4",
+          "from": "am",
+          "to": "voc",
+          "label": "mel frames"
+        },
+        {
+          "id": "e5",
+          "from": "voc",
+          "to": "wav"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Normalise the text",
+          "text": "Written forms become spoken words: '$12.50' becomes 'twelve dollars fifty cents', '3/4' depends on context, 'Dr.' may be doctor or drive.",
+          "nodes": [
+            "t",
+            "norm"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Find the pronunciation",
+          "text": "Grapheme-to-phoneme conversion uses a pronunciation dictionary and a trained model for unknown words, because spelling does not give sound ('read' has two).",
+          "nodes": [
+            "g2p"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Predict the acoustics",
+          "text": "The acoustic model predicts a mel spectrogram, including duration, pitch and energy for each phoneme. This is where rhythm and intonation are decided.",
+          "nodes": [
+            "am"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Vocode to a waveform",
+          "text": "A vocoder turns the mel spectrogram into audio samples. Neural vocoders such as HiFi-GAN are fast and sound natural, earlier autoregressive ones such as WaveNet were slow.",
+          "nodes": [
+            "voc",
+            "wav"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "TTS approaches and how to judge them",
+      "columns": [
+        "Approach",
+        "How it works",
+        "Strength",
+        "Weakness"
+      ],
+      "rows": [
+        [
+          "Concatenative (unit selection)",
+          "Stitch pre-recorded speech units from a large database",
+          "Very natural for covered content",
+          "Audible joins, large database, one voice and style, little flexibility"
+        ],
+        [
+          "Autoregressive neural (Tacotron 2 style)",
+          "Sequence model predicts mel frames one at a time, then a vocoder",
+          "Natural prosody",
+          "Slow, can skip or repeat words when attention fails"
+        ],
+        [
+          "Non-autoregressive neural (FastSpeech style)",
+          "Predicts durations, then generates all frames in parallel",
+          "Fast, stable, controllable speed",
+          "Needs duration targets, can sound a little flatter"
+        ],
+        [
+          "End-to-end (VITS style)",
+          "One model from text to waveform",
+          "Simple stack, good quality",
+          "Harder to control and debug individual stages"
+        ],
+        [
+          "**Evaluation**",
+          "**MOS** (mean opinion score): listeners rate naturalness from 1 to 5. Also test intelligibility by running ASR on the output and measuring WER, and speaker similarity for cloned voices.",
+          "Human ratings capture what people hear",
+          "Expensive, noisy, only comparable within one test setup. Latency is measured separately as time to first audio and real-time factor (synthesis time divided by audio length)."
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Local open-source models or cloud APIs",
+      "decision": "Where should recognition and synthesis run?",
+      "pick": "Hybrid",
+      "options": [
+        {
+          "name": "Cloud API",
+          "pros": "No model operations, strong accuracy, many languages, quick to start, scales with demand.",
+          "cons": "Per-minute cost, network round trip, data leaves your system, vendor changes and outages, limited tuning."
+        },
+        {
+          "name": "Self-hosted open-source",
+          "pros": "Data stays inside, fixed cost at volume, full control to fine-tune and bias, no network hop.",
+          "cons": "You run and monitor the models, need capacity planning, and quality for some languages or voices may trail the best cloud models."
+        },
+        {
+          "name": "Hybrid",
+          "pros": "Local model for the common path or private data, cloud for hard audio or as a fallback.",
+          "cons": "Two systems to evaluate and keep consistent, and a routing rule to maintain."
+        }
+      ],
+      "why": "Decide by data sensitivity, volume, latency and the team's capacity to operate models. Whatever you pick, keep it behind an interface so you can switch."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Classic mistake",
+      "body": "Quoting one WER from a clean benchmark and expecting it in production. WER also depends on text normalisation: if the reference says '2' and the model writes 'two', that counts as an error unless both sides are normalised the same way. And a low WER can hide the errors that matter, such as one wrong digit in an account number. Measure on your own audio, normalise consistently, and track entity or exact-match accuracy for the fields you act on."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What does an ASR model take as input?",
+          "a": "A log-mel spectrogram: audio cut into 25 ms windows every 10 ms, converted to frequency energies pooled into mel bands and log-compressed. The encoder works on these frames, not on words."
+        },
+        {
+          "q": "What is CTC and why does it need a blank token?",
+          "a": "CTC lets a model output one label per frame without frame-level labels. The blank means 'no new character here'. Repeated labels are collapsed, then blanks are removed, so the blank is what separates genuine double letters like the two l in hello and lets the model emit nothing between sounds."
+        },
+        {
+          "q": "How does a transducer differ from CTC?",
+          "a": "A transducer adds a prediction network over the text emitted so far and a joint network, so each output depends on previous tokens. CTC assumes outputs are independent given the audio. Transducers need less external LM help and are well suited to streaming."
+        },
+        {
+          "q": "Why can Whisper-style models hallucinate?",
+          "a": "They are attention decoders trained to produce fluent text, so on silence, music or noise they may generate plausible words that were never spoken. Mitigate with a VAD in front, thresholds on no-speech probability, and not feeding silence to the model."
+        },
+        {
+          "q": "Offline versus streaming ASR: what is the trade-off?",
+          "a": "Offline sees all the context so it is more accurate. Streaming limits attention to a chunk with small lookahead to emit text with low delay, at some accuracy cost. Delay is about chunk length plus lookahead plus compute."
+        },
+        {
+          "q": "How is WER computed?",
+          "a": "Align the hypothesis with the reference by minimum edit distance, count substitutions, deletions and insertions, and divide by the number of reference words. Normalise case, punctuation and number format first."
+        },
+        {
+          "q": "What are the limits of WER?",
+          "a": "It treats all words equally, so dropping 'not' costs the same as dropping 'the'. It ignores meaning and depends on normalisation. It can exceed 100%. For IDs and numbers use exact match per field or character error rate, and look at entity errors."
+        },
+        {
+          "q": "How would you improve recognition of product names and IDs?",
+          "a": "Start with hotwords or contextual biasing, then a domain language model for rescoring, then snap the output to a known list with fuzzy matching and ask the user when it is ambiguous. If errors persist, fine-tune on domain audio with similar noise."
+        },
+        {
+          "q": "Why are numbers and spelled-out digits hard?",
+          "a": "Many digit words sound like other words (two and to, four and for), speakers say 'oh' or 'double seven', and the system must convert spoken to written form. Ask for digits one at a time and confirm by reading back, and apply a consistent inverse normalisation step."
+        },
+        {
+          "q": "Walk through a text-to-speech pipeline.",
+          "a": "Normalise text into spoken words, convert words to phonemes with a dictionary plus model, predict a mel spectrogram with an acoustic model (which sets duration, pitch and rhythm), then a vocoder converts mel frames into a waveform."
+        },
+        {
+          "q": "What is a vocoder and why did it matter?",
+          "a": "A vocoder turns a spectrogram into audio samples. Autoregressive vocoders such as WaveNet were natural but slow. Neural GAN vocoders such as HiFi-GAN generate in parallel, so real-time synthesis on modest hardware became practical."
+        },
+        {
+          "q": "How do you evaluate TTS?",
+          "a": "Mean opinion score from human listeners for naturalness, plus ASR-based WER for intelligibility, speaker similarity for cloned voices, and latency measured as time to first audio and real-time factor. MOS is only comparable within the same listening test."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "How does CTC turn frame labels into text?",
+          "back": "Collapse repeated labels, then delete blanks."
+        },
+        {
+          "front": "WER formula?",
+          "back": "(substitutions + deletions + insertions) divided by reference word count."
+        },
+        {
+          "front": "Why are 'four' and 'for' confused?",
+          "back": "The audio is the same sound, so only language context can choose between them."
+        },
+        {
+          "front": "Stages of a TTS system?",
+          "back": "Text normalisation, grapheme to phoneme, acoustic model (mel), vocoder."
+        },
+        {
+          "front": "What does MOS measure?",
+          "back": "Listener-rated naturalness on a 1 to 5 scale."
+        },
+        {
+          "front": "Main lever for streaming latency?",
+          "back": "Chunk size plus lookahead of the encoder."
+        }
+      ]
+    }
+  ]
+}

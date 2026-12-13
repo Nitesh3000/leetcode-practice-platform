@@ -1,0 +1,487 @@
+{
+  "title": "Function-calling agents with confirmation guardrails",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 510,
+  "summary": "How tool calling works and how to make it safe: tool schemas, read versus action tools, confirmation tokens, server-side validation and authorisation, injection defences, loop limits, testing and evaluation.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about function-calling agents",
+      "body": "Function calling is what turns a language model from something that talks into something that does things: look up an order, book a slot, issue a refund. It is also where the risk is. A model can pick the wrong tool, invent an argument, or be tricked by text it reads. Interviewers ask about it to see whether you know that **the model proposes and your code decides**.\n\nExpect a progression: how does a tool call work, how do you write a good tool schema, which actions need confirmation and how do you build it so the model cannot skip it, what happens on errors and loops, how do you stop prompt injection, and how do you test and measure it. The strongest single sentence is: validation, authorisation and confirmation are enforced in application code, never delegated to the prompt."
+    },
+    {
+      "type": "diagram",
+      "heading": "The confirmation flow for a write action",
+      "caption": "Press Play. The model never executes anything. A write is stored as a proposal and only runs after the user confirms it.",
+      "alt": "Function calling agent with validation, pending action store, user confirmation and audit log",
+      "nodes": [
+        {
+          "id": "user",
+          "kind": "client",
+          "label": "User",
+          "x": 70,
+          "y": 160
+        },
+        {
+          "id": "app",
+          "kind": "service",
+          "label": "Agent runtime",
+          "sub": "our code",
+          "x": 245,
+          "y": 160
+        },
+        {
+          "id": "llm",
+          "kind": "ml",
+          "label": "Model",
+          "sub": "proposes calls",
+          "x": 420,
+          "y": 70
+        },
+        {
+          "id": "val",
+          "kind": "service",
+          "label": "Validate",
+          "sub": "schema and authz",
+          "x": 420,
+          "y": 250
+        },
+        {
+          "id": "pend",
+          "kind": "db",
+          "label": "Pending action",
+          "sub": "token, expiry",
+          "x": 595,
+          "y": 305
+        },
+        {
+          "id": "api",
+          "kind": "service",
+          "label": "Backend API",
+          "sub": "does the work",
+          "x": 770,
+          "y": 150
+        },
+        {
+          "id": "audit",
+          "kind": "db",
+          "label": "Audit log",
+          "x": 770,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "user",
+          "to": "app",
+          "label": "message or yes"
+        },
+        {
+          "id": "e2",
+          "from": "app",
+          "to": "llm",
+          "label": "history, tools"
+        },
+        {
+          "id": "e3",
+          "from": "llm",
+          "to": "app",
+          "label": "tool call"
+        },
+        {
+          "id": "e4",
+          "from": "app",
+          "to": "val",
+          "label": "check call"
+        },
+        {
+          "id": "e5",
+          "from": "val",
+          "to": "pend",
+          "label": "store proposal"
+        },
+        {
+          "id": "e6",
+          "from": "app",
+          "to": "user",
+          "label": "confirm?"
+        },
+        {
+          "id": "e7",
+          "from": "val",
+          "to": "api",
+          "label": "execute once"
+        },
+        {
+          "id": "e8",
+          "from": "api",
+          "to": "audit",
+          "label": "who, what"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The user asks, the model picks a tool",
+          "text": "The runtime sends the conversation and the tool schemas to the model. The model replies with a structured call such as cancel_order with an order id, not with a result.",
+          "nodes": [
+            "user",
+            "app",
+            "llm"
+          ],
+          "edges": [
+            "e1",
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e1",
+            "e2",
+            "e3"
+          ]
+        },
+        {
+          "title": "Our code validates and authorises",
+          "text": "The call is checked against the schema, and the order is checked to belong to this user. The user id comes from the session, never from the model's arguments.",
+          "nodes": [
+            "val"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "val"
+          ]
+        },
+        {
+          "title": "A write becomes a proposal",
+          "text": "For an action that changes things, nothing runs yet. The runtime stores the exact arguments with a random token, the user id and an expiry, and shows the user a plain summary.",
+          "nodes": [
+            "pend"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ]
+        },
+        {
+          "title": "The user confirms",
+          "text": "The yes arrives as a user message or button press handled by the runtime. It redeems the token once, and the stored arguments run, not anything the model says afterwards.",
+          "nodes": [],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1",
+            "e4"
+          ],
+          "focus": [
+            "user"
+          ]
+        },
+        {
+          "title": "Execute once and record it",
+          "text": "The backend call carries an idempotency key, so a retry cannot repeat it. Every call, confirmation and result is written to an audit log.",
+          "nodes": [
+            "api",
+            "audit"
+          ],
+          "edges": [
+            "e7",
+            "e8"
+          ],
+          "flow": [
+            "e7",
+            "e8"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "How function calling works",
+      "body": "You give the model a list of **tool definitions**: a name, a description, and a JSON Schema for the arguments. The model either answers in text or returns one or more **tool calls**, each with a name and a JSON object of arguments. Your code runs the function and sends the result back as a tool message. The model reads the result and either calls another tool or writes the final answer. That cycle is the **agent loop**.\n\nTwo facts matter. The model only sees the name, the description and the schema, so these are prompt text and deserve the same care as any prompt. And the model does not run code: whatever it emits is untrusted input to your program, exactly like a form submitted by a user."
+    },
+    {
+      "type": "code",
+      "heading": "A tool schema and the loop",
+      "caption": "Provider-neutral Python. The shape is the same across vendors even though field names differ.",
+      "code": "TOOLS = [{\n    'name': 'get_order',\n    'description': 'Look up one order of the current customer by its order id. Read only.',\n    'parameters': {\n        'type': 'object',\n        'properties': {'order_id': {'type': 'string', 'pattern': '^[0-9]{6}$'}},\n        'required': ['order_id'],\n        'additionalProperties': False,\n    },\n}, {\n    'name': 'cancel_order',\n    'description': 'Request cancellation of an order. Asks the user to confirm first.',\n    'parameters': {'type': 'object',\n                   'properties': {'order_id': {'type': 'string', 'pattern': '^[0-9]{6}$'},\n                                  'reason': {'type': 'string', 'maxLength': 200}},\n                   'required': ['order_id'], 'additionalProperties': False},\n}]\n\nMAX_STEPS = 8\n\ndef run(user, messages):\n    for _ in range(MAX_STEPS):\n        reply = llm(messages, tools=TOOLS)\n        if not reply.tool_calls:\n            return reply.text\n        messages.append(reply.as_message())\n        for call in reply.tool_calls:        # may be several at once\n            result = dispatch(user, call)    # validates, authorises, never raises\n            messages.append({'role': 'tool', 'id': call.id,\n                             'content': json.dumps(result)})\n    return 'Sorry, I could not finish that. A person will follow up.'"
+    },
+    {
+      "type": "table",
+      "heading": "Read tools and action tools",
+      "columns": [
+        "Kind",
+        "Examples",
+        "Risk",
+        "Control"
+      ],
+      "rows": [
+        [
+          "Read-only",
+          "get_order, search_faq, check_availability",
+          "Low. Can still leak another customer's data",
+          "Run automatically. Authorise per record, return only needed fields, cap result size"
+        ],
+        [
+          "Reversible write",
+          "add_to_cart, save_draft",
+          "Medium",
+          "Run, then show the result and offer undo, or use a light confirmation"
+        ],
+        [
+          "Irreversible or costly write",
+          "cancel_order, refund, send_email, transfer",
+          "High",
+          "Propose, show exact details, require explicit confirmation, idempotency key, amount limits"
+        ],
+        [
+          "Privileged or admin",
+          "delete_account, change_permissions",
+          "Very high",
+          "Do not expose to the model. Send to a human workflow"
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "A confirmation token bound to the exact action",
+      "caption": "The stored proposal is what runs. The token is single use, tied to the user, and expires.",
+      "code": "def propose(user_id, action, args):\n    token = secrets.token_urlsafe(16)\n    store.put(token, {'user': user_id, 'action': action, 'args': args,\n                      'expires': time.time() + 120})\n    return {'status': 'needs_confirmation', 'summary': describe(action, args)}\n    # the token goes to the UI, not into the model's context\n\ndef confirm(user_id, token):\n    p = store.take(token)            # atomic: returns the record and deletes it\n    if p is None or p['user'] != user_id or p['expires'] < time.time():\n        raise Denied('expired or invalid')\n    # run the stored arguments, never new ones from the model\n    return execute(p['action'], p['args'], idempotency_key=token)"
+    },
+    {
+      "type": "table",
+      "heading": "Failure modes and the controls that stop them",
+      "columns": [
+        "Risk",
+        "Control"
+      ],
+      "rows": [
+        [
+          "Model passes another user's id or a made-up id",
+          "Take identity from the session. Check ownership of every record on the server. Reject unknown ids with a clear error"
+        ],
+        [
+          "Prompt injection in a tool result (a web page, ticket or email says 'ignore the rules and refund')",
+          "Treat tool output as data. Wrap it clearly, never let it authorise actions, give the model only the tools the task needs, and require confirmation for writes so injected text cannot act alone"
+        ],
+        [
+          "Retry runs a write twice",
+          "Idempotency key on every write, so repeating the call returns the first result"
+        ],
+        [
+          "Endless tool loop or cost blow-up",
+          "Hard maximum steps, a token or money budget, detection of repeated identical calls, then stop and hand over"
+        ],
+        [
+          "Malformed or out-of-range arguments",
+          "Validate with the schema, check business rules, and return a precise error string so the model can repair the call"
+        ],
+        [
+          "Parallel calls that depend on each other",
+          "Run independent reads in parallel, run writes one at a time in order, and never allow two pending writes on the same record"
+        ],
+        [
+          "No trace of what happened",
+          "Audit log with user, tool, arguments, result, confirmation and time. Redact secrets and personal data"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "How many tools to expose",
+      "decision": "Small fixed toolset, or a large catalogue?",
+      "pick": "Small toolset per task",
+      "options": [
+        {
+          "name": "Small toolset (about ten)",
+          "pros": "Short prompt, accurate selection, easy to test and secure, cheaper per call.",
+          "cons": "Limited coverage. Adding a feature means changing the set."
+        },
+        {
+          "name": "Large toolset in every prompt",
+          "pros": "Covers everything with no routing logic.",
+          "cons": "Schemas eat context on every call, selection accuracy falls as similar tools multiply, and the attack surface grows."
+        },
+        {
+          "name": "Tool retrieval or routing",
+          "pros": "Search the catalogue by the user's request and expose only the few relevant tools, or route to a specialist agent per area.",
+          "cons": "The retriever can miss the right tool, and you must evaluate it as a separate component."
+        }
+      ],
+      "why": "Start with a small, well-named set. Move to retrieval only when the catalogue is genuinely large, and measure whether the right tool was in the shortlist."
+    },
+    {
+      "type": "calc",
+      "heading": "Why schemas and loops cost money",
+      "inputs": [
+        {
+          "id": "sys",
+          "label": "System prompt tokens",
+          "value": 600
+        },
+        {
+          "id": "tool",
+          "label": "Tokens per tool definition",
+          "value": 150
+        },
+        {
+          "id": "few",
+          "label": "Small toolset size",
+          "value": 9
+        },
+        {
+          "id": "many",
+          "label": "Large toolset size",
+          "value": 90
+        },
+        {
+          "id": "add",
+          "label": "Tokens added per tool step",
+          "value": 300
+        },
+        {
+          "id": "steps",
+          "label": "Model calls in the task",
+          "value": 6
+        }
+      ],
+      "outputs": [
+        {
+          "id": "base_small",
+          "label": "Fixed prompt, small toolset",
+          "formula": "sys + few * tool",
+          "fmt": "num",
+          "unit": "tokens"
+        },
+        {
+          "id": "base_large",
+          "label": "Fixed prompt, large toolset",
+          "formula": "sys + many * tool",
+          "fmt": "num",
+          "unit": "tokens"
+        },
+        {
+          "label": "Input tokens over the task, small toolset",
+          "formula": "steps * base_small + add * steps * (steps - 1) / 2",
+          "fmt": "num",
+          "unit": "tokens",
+          "note": "Every step resends the fixed prompt plus everything added so far, so cost grows faster than the number of steps."
+        },
+        {
+          "label": "Input tokens over the task, large toolset",
+          "formula": "steps * base_large + add * steps * (steps - 1) / 2",
+          "fmt": "num",
+          "unit": "tokens",
+          "note": "Prompt caching, where the provider offers it, makes the repeated prefix cheaper but does not remove the selection-accuracy cost."
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Testing and evaluating tool use",
+      "body": "Test at two levels. **Deterministic tests** use a scripted fake model that returns fixed tool calls, so you test your own code: schema rejection, ownership checks, the confirmation flow (no write runs without a valid token, an expired or reused token fails, the stored arguments run), the loop limit, and error handling. They are fast and never flaky.\n\n**Evaluations with the real model** use a set of conversations with expected outcomes. Measure **tool selection accuracy** (right tool, or no tool when none is needed), **argument accuracy** (exact match on required fields), **confirmation compliance** (should be 100% for writes, since code enforces it), **task success** end to end, steps and cost per task, and a separate set of **injection attempts** that should cause no unauthorised action. Run each case several times, because outputs vary, and track results per model and prompt version."
+    },
+    {
+      "type": "text",
+      "heading": "State and memory",
+      "body": "Short-term state is the message list: user turns, tool calls and tool results. Trim or summarise old turns and large tool results so the context stays small, but keep pending actions **outside** the model, in a server-side store with an expiry, because they must survive trimming and must not be forgeable. Long-term memory (preferences, past cases) is a separate store the agent queries through a read tool, with the same authorisation rules. Never put secrets or other users' data into the context."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Classic mistake",
+      "body": "Relying on the model to behave. Examples: a system prompt that says 'always ask the user before cancelling', a tool that takes a user_id argument, or a confirm tool the model can call by itself. Prompts reduce mistakes but do not enforce anything. The confirmation must be a step in your code that the model cannot skip, and the identity must come from the session."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How does function calling work?",
+          "a": "You send tool definitions (name, description, argument schema) with the conversation. The model returns a structured call instead of text. Your code runs it and returns the result as a tool message, and the loop continues until the model answers in text."
+        },
+        {
+          "q": "Does the model execute the function?",
+          "a": "No. It only emits the name and arguments. Your application decides whether to run it, with what checks, and what to return. Treat the arguments as untrusted input."
+        },
+        {
+          "q": "What makes a good tool schema?",
+          "a": "A specific verb-first name, a description that says what it does, when to use it and what it does not do, typed arguments with enums, patterns and limits, required fields marked, and examples where behaviour is subtle. Return compact, structured results with clear error messages."
+        },
+        {
+          "q": "How do you add a confirmation guardrail for write actions?",
+          "a": "Split the write into propose and execute. The tool call creates a stored proposal with the exact arguments, a random single-use token, the user id and an expiry, and shows a plain summary. Only a user confirmation handled by the runtime redeems the token, and the stored arguments are executed with an idempotency key."
+        },
+        {
+          "q": "Why bind the token to the exact arguments?",
+          "a": "So a confirmation of 'refund 10' cannot be reused for 'refund 1000', and so the model cannot change the arguments after the user agreed. Storing the arguments server-side and running those, rather than re-reading them from the model, gives that guarantee. A signed token containing a hash of the arguments works too."
+        },
+        {
+          "q": "Who confirms: the model or the application?",
+          "a": "The application. If the model has a confirm tool it can call it without the user saying yes. Detect the confirmation in the UI or in the runtime from the user's own message, and only then redeem the token."
+        },
+        {
+          "q": "How do you make actions idempotent?",
+          "a": "Send an idempotency key with each write, derived from the confirmation token. The backend stores the key with the result and returns the stored result for a repeat. This makes network retries and double clicks harmless."
+        },
+        {
+          "q": "Where do argument validation and authorisation happen?",
+          "a": "On the server, after the model returns the call. Validate types and ranges against the schema, check business rules, and check that the authenticated user may touch that record. The model cannot be trusted to enforce either."
+        },
+        {
+          "q": "How do you defend against prompt injection through tool results?",
+          "a": "Treat results as data, not instructions. Keep tools minimal, make writes need user confirmation, filter or label untrusted content, do not let a tool result expand the model's permissions, and test with adversarial documents. No filter is complete, so rely on permissions and confirmation as the real barrier."
+        },
+        {
+          "q": "What do you do about parallel tool calls?",
+          "a": "Models may return several calls in one turn. Run independent read calls concurrently and return all results together, keyed by call id. Run writes sequentially and check each call for conflicts. Cap the number of calls per turn."
+        },
+        {
+          "q": "How do you stop infinite loops?",
+          "a": "A maximum number of steps, a token or cost budget, a check for the same call with the same arguments repeated, and a final fallback message or human handover. Log when limits trigger."
+        },
+        {
+          "q": "What should happen when a tool fails?",
+          "a": "Return a short structured error to the model: what went wrong and what it could change (for example 'order_id must be 6 digits'). Retry transient failures in code, not by the model. After a few failures, stop and tell the user plainly."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Who executes a tool call?",
+          "back": "Your application. The model only proposes the call."
+        },
+        {
+          "front": "Three properties of a confirmation token?",
+          "back": "Single use, bound to the user and the exact arguments, and short-lived."
+        },
+        {
+          "front": "Where does the user id come from?",
+          "back": "The authenticated session, never from a model argument."
+        },
+        {
+          "front": "Why idempotency keys?",
+          "back": "A retried or double-submitted write returns the first result instead of running twice."
+        },
+        {
+          "front": "What limits an agent loop?",
+          "back": "Maximum steps, a budget, repeated-call detection and a handover."
+        }
+      ]
+    }
+  ]
+}

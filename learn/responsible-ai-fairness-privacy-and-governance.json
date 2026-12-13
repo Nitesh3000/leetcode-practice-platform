@@ -1,0 +1,448 @@
+{
+  "title": "Responsible AI: fairness, privacy, safety and governance",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 570,
+  "summary": "Bias sources, fairness metrics and their tension, privacy techniques, safety controls for LLM features, documentation, regulation in general terms, and a shipping checklist.",
+  "blocks": [
+    {
+      "type": "text",
+      "body": "Responsible AI questions test judgement more than recall. Interviewers want to see that you can name concrete risks (biased outcomes, leaked personal data, confident wrong answers, misuse), choose controls that match the risk, and say how you would know the controls work after launch.\n\nA good pattern for any answer: name the harm, name who is affected, give one preventive control and one detective control, and say who owns the decision. Avoid claiming any system is \"unbiased\" or \"safe\"; say what you measured and what remains.",
+      "heading": "Why interviewers ask about it"
+    },
+    {
+      "type": "diagram",
+      "heading": "Safety controls around an LLM feature",
+      "caption": "Press Play, or click the numbered dots to jump around.",
+      "alt": "Responsible AI pipeline",
+      "nodes": [
+        {
+          "id": "u",
+          "kind": "client",
+          "label": "User",
+          "x": 70,
+          "y": 180
+        },
+        {
+          "id": "ing",
+          "kind": "service",
+          "label": "Input checks",
+          "x": 250,
+          "y": 180,
+          "sub": "PII, injection"
+        },
+        {
+          "id": "llm",
+          "kind": "ml",
+          "label": "Model",
+          "x": 430,
+          "y": 180,
+          "sub": "prompt, RAG"
+        },
+        {
+          "id": "out",
+          "kind": "service",
+          "label": "Output checks",
+          "x": 610,
+          "y": 180,
+          "sub": "safety, grounding"
+        },
+        {
+          "id": "rev",
+          "kind": "client",
+          "label": "Human review",
+          "x": 610,
+          "y": 60,
+          "sub": "high risk cases"
+        },
+        {
+          "id": "log",
+          "kind": "db",
+          "label": "Audit log",
+          "x": 430,
+          "y": 300,
+          "sub": "redacted records"
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "u",
+          "to": "ing"
+        },
+        {
+          "id": "e2",
+          "from": "ing",
+          "to": "llm",
+          "label": "clean prompt"
+        },
+        {
+          "id": "e3",
+          "from": "llm",
+          "to": "out",
+          "label": "draft"
+        },
+        {
+          "id": "e4",
+          "from": "out",
+          "to": "rev",
+          "label": "escalate"
+        },
+        {
+          "id": "e5",
+          "from": "ing",
+          "to": "log"
+        },
+        {
+          "id": "e6",
+          "from": "out",
+          "to": "log"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Check what goes in",
+          "text": "Before the model sees a request, remove or mask personal data that is not needed, reject abusive or off-topic input, and flag attempts to override instructions.",
+          "nodes": [
+            "u",
+            "ing"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "ing"
+          ]
+        },
+        {
+          "title": "Constrain the model",
+          "text": "The prompt states scope and refusal rules, and retrieval limits the model to approved sources. Keep the model's access to tools and data to the minimum.",
+          "nodes": [
+            "llm"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "llm"
+          ]
+        },
+        {
+          "title": "Check what comes out",
+          "text": "Screen the draft for harmful content, leaked personal data and unsupported claims. Low confidence or sensitive topics are held back instead of sent.",
+          "nodes": [
+            "out"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "out"
+          ]
+        },
+        {
+          "title": "A person decides the hard cases",
+          "text": "Decisions that affect people, such as credit, hiring or health, or any flagged output, go to a trained reviewer who can overrule the model.",
+          "nodes": [
+            "rev"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "rev"
+          ]
+        },
+        {
+          "title": "Keep a record",
+          "text": "Store inputs, outputs and decisions with redaction and a retention limit, so incidents can be investigated and the system audited.",
+          "nodes": [
+            "log"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ],
+          "focus": [
+            "log"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Where bias comes from",
+      "columns": [
+        "Source",
+        "Example",
+        "Control"
+      ],
+      "rows": [
+        [
+          "Historical bias",
+          "Past hiring decisions favoured one group, and the model learns the pattern",
+          "Question whether the target label is fair at all, not only the model"
+        ],
+        [
+          "Sampling bias",
+          "Training data under-represents some users or regions",
+          "Check group sizes, collect more data, re-weight, evaluate per group"
+        ],
+        [
+          "Label bias",
+          "Annotators disagree or carry assumptions, or labels come from a flawed process",
+          "Clear guidelines, multiple annotators, agreement checks, audit samples"
+        ],
+        [
+          "Measurement bias",
+          "A proxy such as arrests stands in for crime, or a sensor works worse for some users",
+          "Pick targets that measure the real outcome; test data collection"
+        ],
+        [
+          "Proxy features",
+          "Postcode or school name correlates with a protected attribute",
+          "Remove or test features, and measure outcomes by group, not only inputs"
+        ],
+        [
+          "Feedback loops",
+          "Model output shapes future training data",
+          "Hold out unbiased samples and monitor over time"
+        ],
+        [
+          "Deployment mismatch",
+          "Model used on a population or task it was not tested for",
+          "Define intended use and test on that population"
+        ]
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Fairness metrics",
+      "columns": [
+        "Metric",
+        "Requires equal across groups",
+        "Plain meaning"
+      ],
+      "rows": [
+        [
+          "Demographic parity",
+          "Rate of positive predictions",
+          "The model selects each group at the same rate"
+        ],
+        [
+          "Equal opportunity",
+          "True positive rate",
+          "Among people who truly qualify, each group is found equally often"
+        ],
+        [
+          "Equalised odds",
+          "True positive and false positive rates",
+          "Equal opportunity plus equal wrongly-flagged rates"
+        ],
+        [
+          "Predictive parity",
+          "Precision",
+          "A positive prediction means the same chance of being right in each group"
+        ],
+        [
+          "Calibration",
+          "Predicted probability matches observed rate",
+          "A score of 0.7 means about 70% in every group"
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Computing group metrics",
+      "code": "import numpy as np\n\ndef group_rates(y_true, y_pred, group):\n    out = {}\n    for g in np.unique(group):\n        m = group == g\n        pos = y_true[m] == 1\n        out[g] = {\n            \"selection_rate\": y_pred[m].mean(),                       # demographic parity\n            \"tpr\": y_pred[m][pos].mean() if pos.any() else float(\"nan\"),   # equal opportunity\n            \"fpr\": y_pred[m][~pos].mean() if (~pos).any() else float(\"nan\"),\n        }\n    return out\n\nrates = group_rates(y_true, y_pred, group)\nsel = [r[\"selection_rate\"] for r in rates.values()]\nprint(\"parity ratio:\", min(sel) / max(sel))      # often compared with 0.8 as a screening rule\nprint(\"TPR gap:\", max(r[\"tpr\"] for r in rates.values()) - min(r[\"tpr\"] for r in rates.values()))",
+      "caption": "Compute these on a held-out set with real group labels, with confidence intervals for small groups. A rule of thumb from US employment practice compares selection rates and flags a ratio below 0.8, as a screening signal and not a legal verdict."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Believing that deleting the sensitive column makes a model fair. Other features act as proxies, so bias stays, and now you cannot measure it. Keep the attribute available for evaluation (where law and consent allow) even if the model does not use it. Also, you cannot satisfy every fairness metric at once: when base rates differ between groups, calibration and equal error rates cannot both hold except for a perfect predictor. Choose the metric by the harm: missed qualified people points to equal opportunity, wrongful flags point to false positive rates."
+    },
+    {
+      "type": "table",
+      "heading": "Privacy terms",
+      "columns": [
+        "Term",
+        "Meaning",
+        "Limit"
+      ],
+      "rows": [
+        [
+          "PII",
+          "Information that identifies a person directly or in combination (name, email, phone, ID numbers, precise location)",
+          "Combinations of harmless fields can identify someone"
+        ],
+        [
+          "Pseudonymisation",
+          "Replace identifiers with tokens, keep the mapping separately",
+          "Still personal data under GDPR since it can be reversed with the key"
+        ],
+        [
+          "Anonymisation",
+          "Remove identification so it cannot reasonably be reversed",
+          "Hard to prove; rare combinations and joins with other data can re-identify"
+        ],
+        [
+          "k-anonymity",
+          "Each record is indistinguishable from at least k-1 others on chosen fields",
+          "Does not protect against attribute disclosure in a uniform group"
+        ],
+        [
+          "Differential privacy",
+          "Add calibrated noise so results barely change whether or not any one person is included; epsilon sets the privacy budget",
+          "Lower epsilon means more privacy and less accuracy"
+        ],
+        [
+          "Data minimisation and retention",
+          "Collect only what is needed, delete on a schedule",
+          "Logs and prompts count as stored data"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "body": "**Explainability** is the ability to give a reason for an output. For models on tabular data use feature importance, SHAP or LIME style attributions, and simple surrogate models. For LLMs, show the sources retrieved and ask for citations, since the model's own explanation of itself is not reliable evidence of how it decided. Explanations help reviewers and affected people, and help find proxies.\n\n**Documentation** is part of the control. A **model card** states intended use, out-of-scope use, training data summary, evaluation results per group, known limits and contact for issues. A **data sheet** does the same for datasets. These make audits and handovers possible.",
+      "heading": "Explainability and documentation"
+    },
+    {
+      "type": "list",
+      "heading": "Safety, misuse and hallucination risk",
+      "items": [
+        "**Hallucination:** ground answers in retrieved sources, allow \"I do not know\", require citations, check numbers and names against the source, and show uncertainty to users.",
+        "**Prompt injection:** treat all retrieved or user text as untrusted, never let it change system rules, and limit tool permissions so a hijacked prompt can do little.",
+        "**Harmful content:** classify inputs and outputs, block by policy, and tune thresholds on real examples.",
+        "**Misuse:** rate limit, authenticate, log abuse patterns, and refuse out-of-scope tasks.",
+        "**Over-reliance:** make the model's role clear in the interface; keep a person responsible for consequential decisions.",
+        "**Human in the loop:** use it where errors are costly or irreversible, and measure whether reviewers actually catch errors, since they can drift into rubber stamping."
+      ]
+    },
+    {
+      "type": "text",
+      "body": "Regulation differs by country and changes, so describe it in general terms and advise checking with legal counsel. Common threads: privacy laws such as the EU GDPR (lawful basis, minimisation, rights to access and deletion, limits on solely automated decisions with significant effects); the EU AI Act, which takes a risk-based approach with stricter duties for high-risk uses and transparency duties for some systems such as chatbots; sector rules in finance, health and employment; and voluntary frameworks such as the NIST AI Risk Management Framework and ISO standards for AI management.\n\nWhat you can do without being a lawyer: know where each piece of data came from, record the purpose, keep documentation current, and be able to explain and reverse decisions.",
+      "heading": "Regulation in careful general terms"
+    },
+    {
+      "type": "text",
+      "body": "**Red teaming** means deliberately attacking your own system before release and regularly after: jailbreak and injection attempts, requests for harmful or private content, edge-case inputs, and tests for unfair outcomes across groups. Record failures, fix, and add them to a regression suite.\n\n**Monitoring and audit** continue after launch: track refusal rate, flagged-output rate, user reports, drift in inputs, quality scores on a fixed sample, and fairness metrics on live outcomes. Set owners and thresholds, keep an incident process, and review periodically. Log with care, since logs themselves hold sensitive text.",
+      "heading": "Red teaming, monitoring and audit"
+    },
+    {
+      "type": "list",
+      "heading": "Checklist before shipping an LLM feature",
+      "items": [
+        "Intended use, users and out-of-scope uses written down, with an owner.",
+        "Risk level decided: who could be harmed, and how badly if the answer is wrong.",
+        "Data reviewed: sources, consent, personal data minimised, retention set.",
+        "Grounding in approved sources and a refusal path for unknown answers.",
+        "Input and output filters, prompt injection tests, least privilege for tools.",
+        "Evaluation on a fixed test set including hard cases and per-group results.",
+        "Human review for high-impact decisions, and a way for users to appeal or report.",
+        "Disclosure that users are talking to an AI where that matters.",
+        "Logging with redaction, monitoring, alerts and an incident plan.",
+        "Model card or equivalent documentation, and a rollback plan."
+      ]
+    },
+    {
+      "type": "qa",
+      "heading": "Questions you should expect",
+      "items": [
+        {
+          "q": "What is algorithmic bias and where does it come from?",
+          "a": "Systematically worse outcomes for some groups. It comes from data (historical, sampling, labelling and measurement bias), from proxy features, from feedback loops, and from using a model outside the setting it was tested for."
+        },
+        {
+          "q": "Explain demographic parity and equal opportunity.",
+          "a": "Demographic parity asks for equal positive prediction rates across groups. Equal opportunity asks for equal true positive rates, so qualified people in each group are found equally often."
+        },
+        {
+          "q": "Why can you not satisfy all fairness metrics at once?",
+          "a": "When the underlying rates differ between groups and the classifier is imperfect, calibration and equal false positive and false negative rates cannot all hold. You pick the metric that matches the harm and the legal context and state the trade-off."
+        },
+        {
+          "q": "Does removing a protected attribute make a model fair?",
+          "a": "No. Correlated features act as proxies, and removal prevents you from measuring disparity. Keep the attribute for auditing and test outcomes by group."
+        },
+        {
+          "q": "What is the difference between anonymisation and pseudonymisation?",
+          "a": "Pseudonymisation swaps identifiers for tokens and the mapping can restore them, so it is still personal data. Anonymisation is irreversible in practice, which is hard to guarantee."
+        },
+        {
+          "q": "What is differential privacy?",
+          "a": "A guarantee that the output of an analysis changes little whether or not any one person's data is included, achieved by adding calibrated noise. The privacy budget epsilon trades privacy against accuracy."
+        },
+        {
+          "q": "How do you handle personal data in prompts and logs?",
+          "a": "Minimise what is sent, redact or mask identifiers before the model and before logging, use providers and settings that do not train on your data, encrypt, set retention limits and access controls, and delete on request where required."
+        },
+        {
+          "q": "How do you manage hallucination risk in production?",
+          "a": "Ground on retrieved sources, allow the model to abstain, require citations, verify key facts automatically, lower temperature, evaluate on a test set, monitor user corrections, and add human review where errors are costly."
+        },
+        {
+          "q": "What goes in a model card?",
+          "a": "Intended and out-of-scope use, training and evaluation data, metrics overall and by group, known limitations and risks, update history and contact."
+        },
+        {
+          "q": "A loan model has equal accuracy across groups but unequal approval rates. Is it fair?",
+          "a": "Equal accuracy is not enough. Check approval rates, true positive rates and false positive rates by group, examine the features for proxies, and review whether the target label reflects past unfair decisions. Then decide which disparity is acceptable with legal and business owners."
+        },
+        {
+          "q": "How would you red team a customer support chatbot?",
+          "a": "List harms (private data leaks, abusive replies, false policy claims, injection through pasted text), write attack prompts for each, run them across prompt variations, record failures with severity, fix with prompt, filter and tool permission changes, and keep the cases as a regression suite."
+        },
+        {
+          "q": "When is human in the loop not enough?",
+          "a": "When reviewers are overloaded, see only the model's recommendation, or are rewarded for speed, they approve almost everything. Measure reviewer disagreement and error catch rate, rotate sampling, and give reviewers evidence, not just the answer."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Which fairness metric compares true positive rates?",
+          "back": "Equal opportunity."
+        },
+        {
+          "front": "Is pseudonymised data still personal data?",
+          "back": "Yes under GDPR, because the mapping can reverse it."
+        },
+        {
+          "front": "Why keep sensitive attributes for evaluation?",
+          "back": "To measure outcomes by group; removing them hides bias without removing it."
+        },
+        {
+          "front": "What does epsilon control in differential privacy?",
+          "back": "The privacy budget: smaller means more noise and stronger privacy."
+        },
+        {
+          "front": "What should a model card state?",
+          "back": "Intended use, data, per-group results, limits and a contact."
+        }
+      ]
+    }
+  ]
+}

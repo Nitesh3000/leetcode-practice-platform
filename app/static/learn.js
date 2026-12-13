@@ -134,7 +134,7 @@ async function viewLesson(slug) {
         <div class="seg" role="group" aria-label="Your progress">${Object.entries(STATUS).map(([k, v]) => `<button data-st="${k}" class="${L.progress.status === k ? "on" : ""}">${v}</button>`).join("")}</div></header>
       <div class="lbody"><div class="lcontent">${L.blocks.map((b, i) => `<section class="lb lb-${b.type}" data-i="${i}">${BLOCK[b.type](b)}</section>`).join("")}
         <section class="lb lb-notes"><h2 id="h-your-notes">Your notes</h2><textarea id="lnotes" rows="5" placeholder="Anything you want to remember">${E(L.progress.notes || "")}</textarea><div class="muted small" id="lsave">Saved on this device's account</div></section></div>
-        <nav class="toc" aria-label="On this page">${heads.concat([{ heading: "Your notes" }]).map(b => `<a href="#/learn/${slug}" data-h="h-${slugify(b.heading)}">${E(b.heading)}</a>`).join("")}</nav></div>
+        <aside class="toc" aria-label="On this page">${heads.concat([{ heading: "Your notes" }]).map(b => `<a href="#/learn/${slug}" data-h="h-${slugify(b.heading)}">${E(b.heading)}</a>`).join("")}</aside></div>
     </article>`;
   const secs = $$(".lb");
   L.blocks.forEach((b, i) => {

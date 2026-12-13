@@ -1,0 +1,388 @@
+{
+  "title": "Jenkins pipelines and CI/CD in practice",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 150,
+  "summary": "Controller, agents and Jenkinsfiles, plus how a real Python service is built, tested, packaged, deployed, promoted and rolled back. Covers credentials, flaky builds, securing Jenkins and how it compares with hosted CI.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about Jenkins and CI/CD",
+      "body": "Jenkins is the CI server many teams still run, so the resume line 'built CI/CD pipelines in Jenkins' invites questions on three levels. First, the tool: controller, agents, Jenkinsfile, credentials. Second, the pipeline you would build for a real service: lint, test, build an image, push, deploy, promote, roll back. Third, the operational questions: why is the build flaky, how do you stop secrets leaking into logs, what happens when the controller dies, how is it different from GitHub Actions.\n\nKeep returning to the principle behind CI/CD: every change is built and tested the same way, automatically, and the artifact that passed the tests is the one that is deployed."
+    },
+    {
+      "type": "diagram",
+      "heading": "How a Jenkins build runs",
+      "alt": "How a Jenkins build runs",
+      "nodes": [
+        {
+          "id": "git",
+          "kind": "external",
+          "label": "Git host",
+          "sub": "GitHub, GitLab",
+          "x": 270,
+          "y": 60
+        },
+        {
+          "id": "ctl",
+          "kind": "service",
+          "label": "Controller",
+          "sub": "schedules, UI",
+          "x": 270,
+          "y": 150
+        },
+        {
+          "id": "ag",
+          "kind": "worker",
+          "label": "Agent",
+          "sub": "runs the steps",
+          "x": 470,
+          "y": 150
+        },
+        {
+          "id": "reg",
+          "kind": "blob",
+          "label": "Registry",
+          "sub": "images",
+          "x": 670,
+          "y": 60
+        },
+        {
+          "id": "env",
+          "kind": "service",
+          "label": "Deploy target",
+          "sub": "staging, prod",
+          "x": 670,
+          "y": 260
+        },
+        {
+          "id": "cred",
+          "kind": "db",
+          "label": "Credentials",
+          "sub": "encrypted store",
+          "x": 270,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "git",
+          "to": "ctl",
+          "label": "webhook"
+        },
+        {
+          "id": "e2",
+          "from": "ctl",
+          "to": "ag",
+          "label": "assign build"
+        },
+        {
+          "id": "e3",
+          "from": "ag",
+          "to": "git",
+          "label": "checkout"
+        },
+        {
+          "id": "e4",
+          "from": "ag",
+          "to": "reg",
+          "label": "push image"
+        },
+        {
+          "id": "e5",
+          "from": "ag",
+          "to": "env",
+          "label": "deploy"
+        },
+        {
+          "id": "e6",
+          "from": "ctl",
+          "to": "cred",
+          "label": "inject"
+        }
+      ],
+      "steps": [
+        {
+          "title": "A push triggers the build",
+          "text": "The Git host calls a webhook on the controller (or the controller polls, which is slower and heavier). A multibranch job has already discovered the branch by scanning the repository for a `Jenkinsfile`.",
+          "nodes": [
+            "git",
+            "ctl"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "The controller schedules, an agent executes",
+          "text": "The controller holds configuration, history and the queue. It hands the build to an agent with a free executor and matching label. Builds should not run on the controller itself.",
+          "nodes": [
+            "ag"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "The agent fetches the code",
+          "text": "The agent checks out the exact commit that triggered the build, then runs the stages from the `Jenkinsfile`: install, lint, test.",
+          "nodes": [],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Secrets are injected only when needed",
+          "text": "Registry and cloud credentials live in the controller's encrypted store. A `withCredentials` block hands them to the steps as masked variables for that block only.",
+          "nodes": [
+            "cred"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ],
+          "focus": [
+            "cred"
+          ]
+        },
+        {
+          "title": "Publish the artifact",
+          "text": "After tests pass the agent builds an image tagged with the commit hash and pushes it to the registry. The same image goes to every environment.",
+          "nodes": [
+            "reg"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Deploy",
+          "text": "The agent (or a deploy tool it calls) updates staging, runs smoke tests, then after approval updates production with the same image tag.",
+          "nodes": [
+            "env"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "A declarative Jenkinsfile for a Python service",
+      "code": "pipeline {\n  agent none\n  options {\n    timeout(time: 30, unit: 'MINUTES')\n    disableConcurrentBuilds()\n    buildDiscarder(logRotator(numToKeepStr: '30'))\n  }\n  environment {\n    IMAGE = \"registry.example.com/shop/api\"\n    TAG   = \"${env.GIT_COMMIT.take(8)}\"\n  }\n  stages {\n    stage('Check') {\n      agent { docker { image 'python:3.12-slim' } }\n      parallel {\n        stage('Lint') { steps { sh 'pip install ruff && ruff check .' } }\n        stage('Unit tests') {\n          steps {\n            sh 'pip install -r requirements.txt pytest && pytest --junitxml=report.xml'\n          }\n          post { always { junit 'report.xml' } }\n        }\n      }\n    }\n    stage('Build and push') {\n      when { branch 'main' }\n      agent { label 'docker' }\n      steps {\n        withCredentials([usernamePassword(credentialsId: 'registry',\n                         usernameVariable: 'U', passwordVariable: 'P')]) {\n          sh '''\n            echo \"$P\" | docker login registry.example.com -u \"$U\" --password-stdin\n            docker build -t $IMAGE:$TAG .\n            docker push $IMAGE:$TAG\n          '''\n        }\n      }\n    }\n    stage('Deploy staging') {\n      when { branch 'main' }\n      agent { label 'docker' }\n      steps { sh './deploy.sh staging $IMAGE:$TAG && ./smoke.sh staging' }\n    }\n    stage('Deploy production') {\n      when { branch 'main' }\n      steps { input message: 'Deploy to production?', submitter: 'release-managers' }\n      // then a stage with an agent that runs ./deploy.sh prod $IMAGE:$TAG\n    }\n  }\n  post {\n    failure { echo 'notify the team' }\n    cleanup { cleanWs() }\n  }\n}",
+      "caption": "Secrets are passed through `withCredentials` and piped to `docker login` on stdin, never interpolated into a Groovy string. Tests and lint run in parallel. Only `main` builds and deploys. The approval step runs without holding an agent."
+    },
+    {
+      "type": "table",
+      "heading": "Declarative versus scripted pipeline",
+      "columns": [
+        "Aspect",
+        "Declarative",
+        "Scripted"
+      ],
+      "rows": [
+        [
+          "Syntax",
+          "`pipeline { stages { stage { steps } } }`, a fixed structure",
+          "Groovy code in `node { ... }`, full programming freedom"
+        ],
+        [
+          "Readability",
+          "Easy to read and validate, lint available",
+          "Flexible but easy to turn into unreadable code"
+        ],
+        [
+          "Features",
+          "`when`, `post`, `options`, `parallel`, `environment` built in",
+          "You write loops, try/catch and conditions yourself"
+        ],
+        [
+          "Use it when",
+          "Nearly always, the default choice",
+          "Complex dynamic logic, often moved into a shared library"
+        ]
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Pieces an interviewer expects you to name",
+      "columns": [
+        "Piece",
+        "What it does"
+      ],
+      "rows": [
+        [
+          "Controller",
+          "Runs the web UI, stores configuration and history, schedules builds. Keep it light and without executors for builds."
+        ],
+        [
+          "Agent (node)",
+          "Machine, container or Kubernetes pod that runs the steps. Connects to the controller over SSH or an inbound connection. Selected by label."
+        ],
+        [
+          "Executor",
+          "A build slot on a node. Two executors means two builds at once."
+        ],
+        [
+          "Multibranch pipeline",
+          "Scans a repository and creates a job per branch and pull request that has a Jenkinsfile."
+        ],
+        [
+          "Shared library",
+          "Groovy code in a separate repository (`vars/` and `src/`) loaded with `@Library('name') _`, so many repositories reuse the same build steps."
+        ],
+        [
+          "Stash and archive",
+          "`stash` and `unstash` pass files between stages on different agents. `archiveArtifacts` keeps build outputs. `junit` publishes test results."
+        ],
+        [
+          "Credentials",
+          "Encrypted entries of type secret text, username and password, SSH key or file, referenced by ID, never by value."
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Build, test, deploy flow and environment promotion",
+      "body": "A sound flow for a Python service: install dependencies (with a cache), lint, unit tests with a coverage gate, build an image once, scan it, push it tagged with the commit, deploy to a test environment, run integration and smoke tests, then promote to production.\n\n**Build once, promote the same artifact.** Rebuilding for production means production runs something that was never tested. Environment differences come from configuration (variables, secrets, a config repository), not from a different build.\n\n**Gates** between environments can be automatic (smoke tests pass, error rate stays flat) or manual (an `input` approval for production).\n\n**Rollback** means deploying the previous known-good image tag: keep old tags, make the deploy step take a tag as a parameter, and rehearse it. For schema changes use backward-compatible migrations so the old version still works after the migration. See the deployment strategies lesson for blue-green and canary."
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Jenkins, GitHub Actions or GitLab CI?",
+      "decision": "All three run a pipeline defined in a file in the repository on every change.",
+      "options": [
+        {
+          "name": "Jenkins",
+          "pros": "Very flexible, huge plugin ecosystem, runs anywhere including on premises, full control of agents and network.",
+          "cons": "You operate it: upgrades, plugin compatibility, scaling agents, security. Plugins are a maintenance and vulnerability burden."
+        },
+        {
+          "name": "GitHub Actions",
+          "pros": "Hosted, tight integration with pull requests, large marketplace of actions, little to run.",
+          "cons": "Tied to GitHub, hosted minutes cost money, self-hosted runners need care, less control over the runtime."
+        },
+        {
+          "name": "GitLab CI",
+          "pros": "Built into GitLab with registry, environments and security scanning in one place, simple YAML.",
+          "cons": "Tied to GitLab, runners still need operating."
+        }
+      ],
+      "why": "There is no universal winner. Choose the one closest to your source host and your compliance needs. Jenkins earns its operating cost when you need on-premises builds, unusual integrations or fine control, and costs you when a hosted CI would do."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistakes",
+      "body": "Running builds on the controller. Putting a password in a string that Groovy interpolates, so it lands in the log. Deploying with the `latest` tag so nobody knows what is in production. Rebuilding the image per environment. Giving every job admin credentials. Ignoring a flaky test until nobody trusts a red build. Editing jobs in the UI so the pipeline cannot be reproduced from the repository."
+    },
+    {
+      "type": "text",
+      "heading": "Flaky builds and securing Jenkins",
+      "body": "**Flaky builds.** Measure first: which tests or stages fail intermittently, on which agents. Typical causes are shared state between tests, time and ordering assumptions, network calls to real services, resource starvation on crowded agents, and unpinned dependencies. Fix the cause: isolate test data, mock the network, use ephemeral clean agents (containers), pin versions. Quarantine a known flaky test into a separate non-blocking job with a ticket, and avoid blanket automatic retries that hide real failures.\n\n**Securing Jenkins.** Require authentication and use role-based authorisation with least privilege. Keep the controller and plugins updated and remove unused plugins. Run no builds on the controller. Use the credentials store, scope credentials to folders, rotate them, and prefer short-lived cloud credentials (an assumed role) over long-lived keys. Do not let untrusted pull requests run pipeline code that can reach secrets. Keep script approval and the sandbox on for Groovy. Put Jenkins behind TLS, back up its home directory, and define its configuration as code (Jenkins Configuration as Code) so it can be rebuilt."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What is the difference between the Jenkins controller and an agent?",
+          "a": "The controller manages configuration, scheduling, the UI and build history. Agents are the machines or containers that execute the steps. Keeping builds off the controller protects it from heavy or untrusted workloads."
+        },
+        {
+          "q": "Declarative or scripted pipeline, and why?",
+          "a": "Declarative by default: it is structured, easier to read and validated up front, with built-in `when`, `post`, `options` and `parallel`. Drop into a `script` block or a shared library only for logic the structure cannot express."
+        },
+        {
+          "q": "What goes into the `post` section?",
+          "a": "Actions after the stages finish, conditioned on result: `always` (publish test reports, clean workspace), `success`, `failure` (notify), `unstable`, `cleanup`. It runs even when a stage fails."
+        },
+        {
+          "q": "How does a pipeline start when I push code?",
+          "a": "A webhook from the Git host to the controller triggers a build of the matching branch job. Polling the repository is the fallback but adds delay and load. Multibranch pipelines create the job for new branches automatically."
+        },
+        {
+          "q": "How do you handle credentials in a Jenkinsfile?",
+          "a": "Store them in the Jenkins credentials store and reference them by ID with `withCredentials` or `credentials()` in `environment`. Pass them to commands through environment variables or stdin. Never put them in the repository, and avoid Groovy string interpolation of secrets because it can reveal them in logs and process lists."
+        },
+        {
+          "q": "Jenkins masks secrets in the log. Is that enough?",
+          "a": "No. Masking matches the exact value in output, so a transformed or encoded copy (base64, a split value) is not masked. Limit who can read logs and what a build can echo, and use short-lived credentials."
+        },
+        {
+          "q": "How do you speed up a slow pipeline?",
+          "a": "Run independent stages in parallel, cache dependencies and Docker layers, use a smaller base image, run fast checks (lint, unit tests) first so failures come early, avoid rebuilding unchanged parts, scale agents so builds do not queue, and split a slow test suite across agents."
+        },
+        {
+          "q": "How do you roll back a bad release?",
+          "a": "Redeploy the previous image tag through the same pipeline or deploy job, which is why artifacts are immutable and tagged by commit. For database changes, use expand and contract migrations so the old code still works. Automate the rollback trigger on a failed health check where you can."
+        },
+        {
+          "q": "What are shared libraries for?",
+          "a": "To avoid copy and pasting pipeline code across repositories. A library defines steps such as `buildAndPush(image)` in `vars/` that every Jenkinsfile calls. Version it with tags so a library change does not break every pipeline at once."
+        },
+        {
+          "q": "A build passes locally but fails on Jenkins. Where do you look?",
+          "a": "Differences in environment: tool and dependency versions, environment variables, file permissions, case-sensitive paths, missing network access, the user running the build, leftover workspace files. Reproduce inside the same container image the pipeline uses, and clean the workspace to rule out stale state."
+        },
+        {
+          "q": "How do you build for several environments without separate builds?",
+          "a": "Build one image per commit. Deploy it with environment-specific configuration injected at deploy time (config maps, parameter store, variables), and promote the same tag through test, staging and production."
+        },
+        {
+          "q": "How do you keep the Jenkins controller from being a single point of failure?",
+          "a": "Keep configuration as code in Git, back up the Jenkins home, store the pipeline definitions in the repositories, and use ephemeral agents. If the controller is lost you rebuild it from code and backups. Some teams use a standby controller, but the main protection is that nothing important exists only in the UI."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Why build the image once?",
+          "back": "So production runs exactly the artifact that was tested."
+        },
+        {
+          "front": "Where should builds run?",
+          "back": "On agents, never on the controller."
+        },
+        {
+          "front": "What does `post { always { ... } }` do?",
+          "back": "Runs after the stages whatever the result, for reports and cleanup."
+        },
+        {
+          "front": "How do you pass a secret to a step safely?",
+          "back": "withCredentials, then use it through an environment variable or stdin."
+        },
+        {
+          "front": "What does a multibranch pipeline do?",
+          "back": "Creates a job per branch and pull request that has a Jenkinsfile."
+        },
+        {
+          "front": "What is a rollback in an image-based flow?",
+          "back": "Redeploying the previous known-good image tag."
+        }
+      ]
+    }
+  ]
+}

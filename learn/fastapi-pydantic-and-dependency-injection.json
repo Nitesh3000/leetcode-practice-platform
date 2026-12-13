@@ -1,0 +1,383 @@
+{
+  "title": "FastAPI, Pydantic and dependency injection",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 40,
+  "summary": "Build and defend a FastAPI service: routing, Pydantic validation, Depends with yield for sessions and auth, def versus async def, background tasks, lifespan, testing and how it compares with DRF.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about FastAPI",
+      "body": "FastAPI is built from three ideas, and interviewers probe each: **type hints drive everything** (parsing, validation, documentation), **Pydantic models** describe data, and **dependency injection** with `Depends` supplies shared things such as a database session or the current user.\n\nThe deep questions are about what runs where: when is a function run on the event loop and when in a threadpool, when does the code after `yield` in a dependency run, why a background task is not a job queue, and how you test without a real database. Be ready to write a small endpoint with validation, a dependency and a response model on a whiteboard."
+    },
+    {
+      "type": "diagram",
+      "heading": "Life of a request in FastAPI",
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "client",
+          "label": "Client",
+          "x": 70,
+          "y": 185
+        },
+        {
+          "id": "mw",
+          "kind": "service",
+          "label": "Middleware",
+          "x": 250,
+          "y": 185,
+          "sub": "CORS, logging"
+        },
+        {
+          "id": "rt",
+          "kind": "service",
+          "label": "Router",
+          "x": 430,
+          "y": 100,
+          "sub": "match path+method"
+        },
+        {
+          "id": "vl",
+          "kind": "service",
+          "label": "Pydantic",
+          "x": 610,
+          "y": 100,
+          "sub": "validate input"
+        },
+        {
+          "id": "dp",
+          "kind": "service",
+          "label": "Dependencies",
+          "x": 430,
+          "y": 185,
+          "sub": "Depends(...)"
+        },
+        {
+          "id": "h",
+          "kind": "service",
+          "label": "Endpoint",
+          "x": 610,
+          "y": 270,
+          "sub": "your function"
+        },
+        {
+          "id": "db",
+          "kind": "db",
+          "label": "DB session",
+          "x": 790,
+          "y": 185,
+          "sub": "per request"
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "c",
+          "to": "mw"
+        },
+        {
+          "id": "e2",
+          "from": "mw",
+          "to": "rt"
+        },
+        {
+          "id": "e3",
+          "from": "rt",
+          "to": "vl",
+          "label": "parse + check"
+        },
+        {
+          "id": "e4",
+          "from": "rt",
+          "to": "dp",
+          "label": "resolve"
+        },
+        {
+          "id": "e5",
+          "from": "dp",
+          "to": "db",
+          "label": "open"
+        },
+        {
+          "id": "e6",
+          "from": "dp",
+          "to": "h",
+          "label": "inject"
+        },
+        {
+          "id": "e7",
+          "from": "vl",
+          "to": "h",
+          "label": "typed args"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Middleware wraps the whole app",
+          "text": "Every request passes through the middleware stack first, and the response passes back through it. Use it for cross-cutting work such as timing, CORS headers and request IDs.",
+          "nodes": [
+            "c",
+            "mw"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "mw"
+          ]
+        },
+        {
+          "title": "The router picks a path operation",
+          "text": "Path and method select the function. Path parameters are parsed from the URL.",
+          "nodes": [
+            "rt"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "rt"
+          ]
+        },
+        {
+          "title": "Input is validated against the type hints",
+          "text": "Query, header and body values are converted and checked by Pydantic. A failure stops here with a 422 response listing every error, before your code runs.",
+          "nodes": [
+            "vl"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "vl"
+          ]
+        },
+        {
+          "title": "Dependencies are resolved",
+          "text": "Each `Depends` callable runs first, possibly depending on others: authentication, a database session, pagination parameters. Results are cached per request.",
+          "nodes": [
+            "dp",
+            "db"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ],
+          "focus": [
+            "dp"
+          ]
+        },
+        {
+          "title": "Your function gets plain typed values",
+          "text": "The endpoint receives validated arguments and injected objects. Its return value is filtered through `response_model` and serialised to JSON.",
+          "nodes": [
+            "h"
+          ],
+          "edges": [
+            "e6",
+            "e7"
+          ],
+          "flow": [
+            "e6",
+            "e7"
+          ],
+          "focus": [
+            "h"
+          ]
+        }
+      ],
+      "caption": "Validation and dependencies happen before your endpoint body runs.",
+      "alt": "FastAPI request flow"
+    },
+    {
+      "type": "code",
+      "heading": "Routing, parameters and response models",
+      "code": "from typing import Annotated\nfrom fastapi import FastAPI, Query, HTTPException, status\nfrom pydantic import BaseModel, Field\n\napp = FastAPI()\n\nclass ItemIn(BaseModel):\n    name: str = Field(min_length=1, max_length=50)\n    price: float = Field(gt=0)\n\nclass ItemOut(BaseModel):          # a separate model hides internal fields\n    id: int\n    name: str\n    price: float\n\n@app.get(\"/items/{item_id}\", response_model=ItemOut)       # path parameter\ndef read_item(item_id: int, verbose: bool = False):         # query parameter\n    item = FAKE_DB.get(item_id)\n    if item is None:\n        raise HTTPException(status_code=404, detail=\"item not found\")\n    return item                                              # filtered by ItemOut\n\n@app.get(\"/items\", response_model=list[ItemOut])\ndef list_items(limit: Annotated[int, Query(ge=1, le=100)] = 20, offset: int = 0):\n    return list(FAKE_DB.values())[offset: offset + limit]\n\n@app.post(\"/items\", response_model=ItemOut, status_code=status.HTTP_201_CREATED)\ndef create_item(body: ItemIn):                              # JSON request body\n    ...",
+      "caption": "FastAPI decides where each parameter comes from: path if it is in the route, body if it is a Pydantic model, otherwise query."
+    },
+    {
+      "type": "code",
+      "heading": "Pydantic v2 ideas",
+      "code": "from pydantic import BaseModel, ConfigDict, field_validator, model_validator, EmailStr\n\nclass User(BaseModel):\n    model_config = ConfigDict(from_attributes=True, str_strip_whitespace=True)\n\n    email: EmailStr                 # needs the email-validator package\n    age: int\n    password: str\n\n    @field_validator(\"age\")\n    @classmethod\n    def adult(cls, v):\n        if v < 18:\n            raise ValueError(\"must be 18 or older\")\n        return v\n\n    @model_validator(mode=\"after\")\n    def no_email_in_password(self):\n        if self.email.split(\"@\")[0] in self.password:\n            raise ValueError(\"password too guessable\")\n        return self\n\nu = User.model_validate({\"email\": \"a@b.com\", \"age\": \"30\", \"password\": \"x\"})  # \"30\" becomes 30\nprint(u.model_dump())               # dict; v1 used .dict()\norm_user = User.model_validate(db_row)   # works on attribute objects with from_attributes",
+      "caption": "Pydantic validates and coerces in a default 'lax' mode. v2 moved the core to Rust and renamed v1 methods (`.dict()` to `model_dump`, `orm_mode` to `from_attributes`)."
+    },
+    {
+      "type": "code",
+      "heading": "Dependency injection with yield",
+      "code": "from typing import Annotated\nfrom fastapi import Depends, HTTPException, status\nfrom fastapi.security import OAuth2PasswordBearer\n\noauth2 = OAuth2PasswordBearer(tokenUrl=\"token\")\n\ndef get_db():\n    db = SessionLocal()\n    try:\n        yield db                    # injected into the endpoint\n    finally:\n        db.close()                  # cleanup after the endpoint finishes\n\ndef current_user(token: Annotated[str, Depends(oauth2)],\n                 db: Annotated[\"Session\", Depends(get_db)]):\n    user = decode_and_load(token, db)\n    if user is None:\n        raise HTTPException(status.HTTP_401_UNAUTHORIZED, \"bad token\",\n                            headers={\"WWW-Authenticate\": \"Bearer\"})\n    return user\n\ndef require_admin(user: Annotated[\"User\", Depends(current_user)]):\n    if not user.is_admin:\n        raise HTTPException(status.HTTP_403_FORBIDDEN)\n    return user\n\n@app.get(\"/admin/stats\")\ndef stats(admin: Annotated[\"User\", Depends(require_admin)]):\n    ...",
+      "caption": "Dependencies form a graph. get_db is called once per request even if several dependencies ask for it, because results are cached per request."
+    },
+    {
+      "type": "table",
+      "heading": "def versus async def endpoints",
+      "columns": [
+        "You write",
+        "Where it runs",
+        "Rule"
+      ],
+      "rows": [
+        [
+          "`def` endpoint",
+          "In a worker thread from a threadpool, so the event loop stays free",
+          "Use with blocking libraries (sync ORM, requests). The threadpool is limited, 40 threads by default"
+        ],
+        [
+          "`async def` endpoint",
+          "Directly on the event loop",
+          "Only `await` async libraries. A blocking call freezes every request in that process"
+        ],
+        [
+          "`def` dependency",
+          "Threadpool",
+          "Same rule as endpoints"
+        ],
+        [
+          "`async def` dependency",
+          "Event loop",
+          "Cheap to call, but avoid blocking inside"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Writing `async def` endpoints that call blocking code: a synchronous database driver, `requests.get`, or `time.sleep`. It looks modern and performs worse than a plain `def` endpoint, because the plain one would at least run in a thread. Rule: use `async def` only when everything awaited inside is truly async, otherwise use `def`. The second trap is treating `BackgroundTasks` as a job queue: tasks run in the same process after the response is sent and are lost if the process dies, so use a real queue for anything important."
+    },
+    {
+      "type": "code",
+      "heading": "Lifespan, middleware, errors, background tasks",
+      "code": "import time\nfrom contextlib import asynccontextmanager\nfrom fastapi import FastAPI, Request, BackgroundTasks\nfrom fastapi.responses import JSONResponse\n\n@asynccontextmanager\nasync def lifespan(app: FastAPI):\n    app.state.pool = await create_pool()      # startup\n    yield\n    await app.state.pool.close()              # shutdown\n\napp = FastAPI(lifespan=lifespan)              # replaces the older on_event hooks\n\n@app.middleware(\"http\")\nasync def timing(request: Request, call_next):\n    start = time.perf_counter()\n    response = await call_next(request)\n    response.headers[\"X-Time\"] = f\"{time.perf_counter() - start:.4f}\"\n    return response\n\nclass DomainError(Exception):\n    def __init__(self, msg): self.msg = msg\n\n@app.exception_handler(DomainError)\nasync def domain_error(request: Request, exc: DomainError):\n    return JSONResponse(status_code=409, content={\"detail\": exc.msg})\n\n@app.post(\"/signup\")\ndef signup(background: BackgroundTasks):\n    background.add_task(send_welcome_email, \"a@b.com\")   # runs after the response\n    return {\"ok\": True}",
+      "caption": "Validation failures return 422 with a detail list. Override the handler for RequestValidationError to change its shape."
+    },
+    {
+      "type": "code",
+      "heading": "Uploads, streaming and tests",
+      "code": "from fastapi import UploadFile, File\nfrom fastapi.responses import StreamingResponse\nfrom fastapi.testclient import TestClient\n\n@app.post(\"/upload\")\nasync def upload(file: UploadFile = File(...)):      # needs python-multipart\n    first = await file.read(1024)                    # do not read huge files whole\n    return {\"name\": file.filename, \"head\": len(first)}\n\n@app.get(\"/export\")\ndef export():\n    def rows():\n        for i in range(1_000_000):\n            yield f\"{i}\\n\"                           # sent as it is produced\n    return StreamingResponse(rows(), media_type=\"text/plain\")\n\ndef override_db():\n    yield FakeSession()\n\napp.dependency_overrides[get_db] = override_db      # swap dependencies in tests\n\ndef test_read_item():\n    with TestClient(app) as client:                 # `with` runs lifespan events\n        r = client.get(\"/items/1\")\n        assert r.status_code == 200\n        assert r.json()[\"id\"] == 1",
+      "caption": "TestClient drives the app in-process without a network. dependency_overrides is the standard way to inject fakes."
+    },
+    {
+      "type": "tradeoff",
+      "heading": "FastAPI or Django REST Framework?",
+      "decision": "You are starting a JSON API.",
+      "options": [
+        {
+          "name": "FastAPI",
+          "pros": "Type-hint driven validation and docs, async support, very little boilerplate, fast to build services.",
+          "cons": "No built-in ORM, admin, auth or migrations. You choose and wire SQLAlchemy, Alembic and so on."
+        },
+        {
+          "name": "Django REST Framework",
+          "pros": "Batteries included: ORM, migrations, admin, auth, permissions, mature ecosystem.",
+          "cons": "More ceremony (serializers, viewsets, routers). Async support is partial and the ORM is sync-first."
+        },
+        {
+          "name": "Flask plus extensions",
+          "pros": "Minimal and flexible.",
+          "cons": "Validation and docs depend on extensions. You assemble everything yourself."
+        }
+      ],
+      "pick": "FastAPI",
+      "why": "Pick FastAPI for API-only services and typed contracts. Pick Django and DRF when you need the admin, an ORM-centred data model and a large set of built-in features. Both are fine; justify by the project."
+    },
+    {
+      "type": "qa",
+      "heading": "Questions interviewers ask",
+      "items": [
+        {
+          "q": "How does FastAPI know whether a parameter is path, query or body?",
+          "a": "By declaration. A name that appears in the route path is a path parameter. A Pydantic model is read from the JSON body. Other simple types are query parameters. `Query`, `Header`, `Cookie`, `Body` and `Form` override the default."
+        },
+        {
+          "q": "What happens on invalid input?",
+          "a": "Validation fails before the endpoint runs and FastAPI returns 422 Unprocessable Entity with a JSON list of errors, each with a location, message and type."
+        },
+        {
+          "q": "Why separate input and output models?",
+          "a": "The output model (`response_model`) filters the returned object, so internal fields such as password hashes never leak, and it documents the response. Input models also differ: no `id` on create."
+        },
+        {
+          "q": "What is `Depends` and why use it?",
+          "a": "A declaration that a parameter is produced by calling another function. It gives reusable authentication, database sessions and pagination, builds a dependency graph, and lets tests override dependencies."
+        },
+        {
+          "q": "Explain `def` versus `async def` endpoints.",
+          "a": "`def` runs in a threadpool, so blocking code is safe. `async def` runs on the event loop, so only awaitable code belongs there. Mixing blocking calls into `async def` stalls all requests."
+        },
+        {
+          "q": "When does the code after `yield` in a dependency run, and what can go wrong?",
+          "a": "It runs after the endpoint has finished, to release resources. Do not assume the resource is still open in a background task; pass plain data instead or open a new session inside the task. Exact timing relative to sending the response changed between FastAPI versions, so do not depend on it."
+        },
+        {
+          "q": "How does FastAPI generate documentation?",
+          "a": "It builds an OpenAPI schema from routes, type hints, Pydantic models and docstrings, served at `/openapi.json` with Swagger UI at `/docs` and ReDoc at `/redoc`. Clients can be generated from the schema."
+        },
+        {
+          "q": "How do you handle authentication?",
+          "a": "With a dependency such as `OAuth2PasswordBearer` that extracts the token, a second dependency that verifies it and loads the user, and a third that checks roles. Add them per route or on a router with `dependencies=[...]`."
+        },
+        {
+          "q": "What are the limits of BackgroundTasks?",
+          "a": "They run in the same process after the response. There is no retry, no persistence and no visibility. Use them for quick, non-critical work such as sending an email notification, and use Celery, RQ or a queue for durable jobs."
+        },
+        {
+          "q": "How do you share a connection pool across requests?",
+          "a": "Create it in the lifespan handler and store it on `app.state`, then expose it through a dependency. Creating a pool per request defeats pooling."
+        },
+        {
+          "q": "Pydantic v2 versus v1: what changed that you would mention?",
+          "a": "A Rust core for speed, `model_validate` and `model_dump` instead of `parse_obj` and `dict`, `field_validator` and `model_validator` instead of `validator` and `root_validator`, and `from_attributes` instead of `orm_mode`."
+        },
+        {
+          "q": "An endpoint is slow only under load, with low CPU. What do you check?",
+          "a": "Blocking calls inside `async def`, threadpool exhaustion for `def` endpoints, a too-small database pool (requests waiting for a connection), and slow downstream calls without timeouts."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What status does invalid input give?",
+          "back": "422 with a list of errors."
+        },
+        {
+          "front": "Which endpoint type runs in a threadpool?",
+          "back": "A plain `def`."
+        },
+        {
+          "front": "How do tests swap a database?",
+          "back": "`app.dependency_overrides[get_db] = fake`."
+        },
+        {
+          "front": "Why a separate response_model?",
+          "back": "To filter output and avoid leaking fields."
+        },
+        {
+          "front": "What replaces on_event startup and shutdown?",
+          "back": "A lifespan async context manager."
+        },
+        {
+          "front": "Is BackgroundTasks a queue?",
+          "back": "No: same process, no retries, lost on crash."
+        }
+      ]
+    }
+  ]
+}

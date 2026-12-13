@@ -1,0 +1,571 @@
+{
+  "title": "Multi-tenancy: schema per tenant, shared schema, database per tenant",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 70,
+  "summary": "The three ways to separate customers in one product, how django-tenants resolves a tenant and sets the PostgreSQL schema, and the operational problems that appear at scale: migrations, pooling, reporting and leaks.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about multi-tenancy",
+      "body": "A SaaS product serves many customer organisations from one codebase. The interview question is always the same underneath: how strongly are tenants separated, what does that cost, and what happens on the day it goes wrong (a data leak, a noisy neighbour, a migration that must touch every tenant). Resume lines such as 'schema-per-tenant with django-tenants' invite deep follow-ups on `search_path`, migrations at scale and connection pooling.\n\nGive a decision, not a survey: name the three models, say which you would pick for a given tenant count, size and compliance need, and explain how you would prove isolation with tests."
+    },
+    {
+      "type": "diagram",
+      "heading": "The three isolation models",
+      "caption": "Press Play to compare how each model separates tenants.",
+      "alt": "Three multi-tenancy isolation models",
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "service",
+          "label": "Application",
+          "x": 70,
+          "y": 160
+        },
+        {
+          "id": "a",
+          "kind": "db",
+          "label": "Shared tables",
+          "sub": "tenant_id column",
+          "x": 300,
+          "y": 70
+        },
+        {
+          "id": "b",
+          "kind": "db",
+          "label": "One DB, schemas",
+          "sub": "schema per tenant",
+          "x": 300,
+          "y": 160
+        },
+        {
+          "id": "c",
+          "kind": "db",
+          "label": "DB per tenant",
+          "sub": "own database",
+          "x": 300,
+          "y": 250
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "app",
+          "to": "a",
+          "label": "WHERE tenant_id"
+        },
+        {
+          "id": "e2",
+          "from": "app",
+          "to": "b",
+          "label": "search_path"
+        },
+        {
+          "id": "e3",
+          "from": "app",
+          "to": "c",
+          "label": "connection per tenant"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Shared tables, shared schema",
+          "text": "Every table has a `tenant_id` column and every query must filter on it. Cheapest to run and easiest to migrate (one schema), but one forgotten filter leaks data. Row-level security in PostgreSQL can enforce the filter in the database.",
+          "nodes": [
+            "app",
+            "a"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "a"
+          ]
+        },
+        {
+          "title": "One database, one schema per tenant",
+          "text": "Each tenant gets its own PostgreSQL schema with its own copy of the tables. The application selects the tenant by setting `search_path`, so unqualified table names resolve to that tenant's tables. Isolation is strong at the SQL level, and cost is moderate.",
+          "nodes": [
+            "b"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "b"
+          ]
+        },
+        {
+          "title": "Database per tenant",
+          "text": "Each tenant has its own database, possibly on its own server. Strongest isolation, simplest per-tenant backup, restore and move, and independent performance. It costs the most: more connections, more servers and a fleet to migrate.",
+          "nodes": [
+            "c"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "c"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Isolation models compared",
+      "columns": [
+        "Aspect",
+        "Shared tables",
+        "Schema per tenant",
+        "Database per tenant"
+      ],
+      "rows": [
+        [
+          "Leak risk",
+          "Highest: any query missing the filter",
+          "Low: wrong `search_path` is the risk",
+          "Lowest: wrong connection is the risk"
+        ],
+        [
+          "Cost per tenant",
+          "Very low",
+          "Low to moderate",
+          "Highest"
+        ],
+        [
+          "Tenant count it handles",
+          "Millions",
+          "Hundreds to low thousands (rule of thumb)",
+          "Tens to hundreds"
+        ],
+        [
+          "Migration",
+          "One run",
+          "One run per schema",
+          "One run per database"
+        ],
+        [
+          "Restore one tenant",
+          "Hard: rows mixed with others",
+          "Moderate: dump and restore one schema",
+          "Easy: restore that database"
+        ],
+        [
+          "Noisy neighbour",
+          "Shared everything",
+          "Shared server, shared cache",
+          "Can isolate on separate servers"
+        ],
+        [
+          "Cross-tenant reporting",
+          "Easy",
+          "Awkward",
+          "Needs a warehouse"
+        ]
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Resolving the tenant and setting the schema",
+      "caption": "The schema is chosen once per request, before any view code runs.",
+      "alt": "django-tenants request flow",
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "client",
+          "label": "Browser",
+          "sub": "acme.app.com",
+          "x": 70,
+          "y": 160
+        },
+        {
+          "id": "mw",
+          "kind": "service",
+          "label": "Middleware",
+          "sub": "reads the host",
+          "x": 250,
+          "y": 160
+        },
+        {
+          "id": "pub",
+          "kind": "db",
+          "label": "Public schema",
+          "sub": "tenants, domains",
+          "x": 430,
+          "y": 70
+        },
+        {
+          "id": "conn",
+          "kind": "service",
+          "label": "DB connection",
+          "sub": "SET search_path",
+          "x": 430,
+          "y": 250
+        },
+        {
+          "id": "t1",
+          "kind": "db",
+          "label": "Schema acme",
+          "sub": "tenant tables",
+          "x": 610,
+          "y": 120
+        },
+        {
+          "id": "t2",
+          "kind": "db",
+          "label": "Schema other",
+          "sub": "tenant tables",
+          "x": 610,
+          "y": 250
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "c",
+          "to": "mw",
+          "label": "Host header"
+        },
+        {
+          "id": "e2",
+          "from": "mw",
+          "to": "pub",
+          "label": "find tenant"
+        },
+        {
+          "id": "e3",
+          "from": "mw",
+          "to": "conn",
+          "label": "tenant found"
+        },
+        {
+          "id": "e4",
+          "from": "conn",
+          "to": "t1",
+          "label": "queries"
+        },
+        {
+          "id": "e5",
+          "from": "conn",
+          "to": "t2",
+          "label": "never used"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The host identifies the tenant",
+          "text": "The request arrives on `acme.app.com`. The first middleware reads the host header and looks it up. In django-tenants that middleware is `TenantMainMiddleware` and it must come first in the list.",
+          "nodes": [
+            "c",
+            "mw"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "mw"
+          ]
+        },
+        {
+          "title": "Look the tenant up in the public schema",
+          "text": "A domain table in the shared `public` schema maps hostname to tenant row, which holds the schema name. An unknown host gets a 404 before any tenant data is touched.",
+          "nodes": [
+            "pub"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "pub"
+          ]
+        },
+        {
+          "title": "Point the connection at the schema",
+          "text": "The middleware tells the connection to run `SET search_path TO acme, public`. From now on `SELECT * FROM orders` means `acme.orders`, and shared tables such as users of the platform resolve from `public`.",
+          "nodes": [
+            "conn"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "conn"
+          ]
+        },
+        {
+          "title": "Queries stay inside one schema",
+          "text": "All ORM queries for this request hit the tenant's schema. Another tenant's schema is simply not on the search path. The path is reset at the end of the request.",
+          "nodes": [
+            "t1",
+            "t2"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "t1"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "django-tenants configuration and models",
+      "code": "# settings.py\nSHARED_APPS = [\"django_tenants\", \"customers\", \"django.contrib.contenttypes\", \"django.contrib.auth\"]\nTENANT_APPS = [\"orders\", \"billing\"]          # tables created in every tenant schema\nINSTALLED_APPS = list(SHARED_APPS) + [a for a in TENANT_APPS if a not in SHARED_APPS]\nTENANT_MODEL = \"customers.Client\"\nTENANT_DOMAIN_MODEL = \"customers.Domain\"\nDATABASES = {\"default\": {\"ENGINE\": \"django_tenants.postgresql_backend\", \"NAME\": \"app\", ...}}\nDATABASE_ROUTERS = (\"django_tenants.routers.TenantSyncRouter\",)\nMIDDLEWARE = [\"django_tenants.middleware.main.TenantMainMiddleware\", ...]\n\n# customers/models.py\nfrom django_tenants.models import TenantMixin, DomainMixin\nclass Client(TenantMixin):\n    name = models.CharField(max_length=100)\n    auto_create_schema = True                 # run migrations when a tenant is saved\nclass Domain(DomainMixin):\n    pass\n\n# a worker or script has no request, so set the schema yourself\nfrom django_tenants.utils import schema_context, tenant_context\nwith schema_context(\"acme\"):\n    Order.objects.count()",
+      "caption": "Shared apps live in `public`. Tenant apps are created per schema. Code outside a request must enter a schema explicitly."
+    },
+    {
+      "type": "code",
+      "heading": "What the database actually does",
+      "code": "CREATE SCHEMA acme;\nSET search_path TO acme, public;\nCREATE TABLE orders (id bigserial PRIMARY KEY, total numeric);   -- creates acme.orders\nSELECT * FROM orders;                                            -- reads acme.orders\n\n-- list the schemas and see how many tables each holds\nSELECT table_schema, count(*) FROM information_schema.tables\nWHERE table_schema NOT IN ('pg_catalog', 'information_schema') GROUP BY 1;\n\n-- back up one tenant, restore into a fresh schema\n-- pg_dump -n acme -Fc app > acme.dump",
+      "caption": "`search_path` is a session setting. That detail drives the pooling pitfalls below."
+    },
+    {
+      "type": "calc",
+      "heading": "Scale of schema per tenant",
+      "inputs": [
+        {
+          "id": "tenants",
+          "label": "Tenants",
+          "value": 500
+        },
+        {
+          "id": "tables",
+          "label": "Tables per tenant",
+          "value": 120
+        },
+        {
+          "id": "idx",
+          "label": "Indexes per table",
+          "value": 3
+        },
+        {
+          "id": "secs",
+          "label": "Seconds to migrate one schema",
+          "value": 2,
+          "unit": "s"
+        },
+        {
+          "id": "workers",
+          "label": "Parallel migration workers",
+          "value": 4
+        }
+      ],
+      "outputs": [
+        {
+          "id": "tbl",
+          "label": "Tables in the database",
+          "formula": "tenants * tables",
+          "fmt": "num",
+          "note": "Every table is a catalog row and a set of files."
+        },
+        {
+          "id": "rel",
+          "label": "Relations including indexes",
+          "formula": "tbl * (1 + idx)",
+          "fmt": "num",
+          "note": "Large catalogs slow dump, restore, autovacuum and some tools."
+        },
+        {
+          "id": "ser",
+          "label": "Serial migration time in minutes",
+          "formula": "tenants * secs / 60",
+          "fmt": "num",
+          "note": "Run for every deploy that has a schema change."
+        },
+        {
+          "id": "par",
+          "label": "With parallel workers in minutes",
+          "formula": "ser / workers",
+          "fmt": "num",
+          "note": "Needs care: a long lock in one schema should not stall the rest."
+        }
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Choosing a model",
+      "decision": "The right model depends on tenant count, size spread, compliance needs and the team's operating budget.",
+      "options": [
+        {
+          "name": "Shared tables with tenant_id",
+          "pros": "Scales to millions of tenants and is cheapest to operate and migrate.",
+          "cons": "Weakest isolation. Needs a default tenant filter on every query and ideally row-level security."
+        },
+        {
+          "name": "Schema per tenant",
+          "pros": "Strong logical isolation, per-tenant dump and restore, one connection pool and one server.",
+          "cons": "Migration time grows with tenant count, catalog bloat, pooler and cache pitfalls, harder reporting."
+        },
+        {
+          "name": "Database per tenant",
+          "pros": "Strongest isolation, can sit in a chosen region or server, easy tenant moves.",
+          "cons": "Highest cost and operational load, many connections, fleet migrations."
+        }
+      ],
+      "pick": "Schema per tenant",
+      "why": "For tens to a few thousand business customers who care about isolation, schema per tenant is the usual compromise. Use shared tables when there are many tiny tenants, and a database per tenant for a few large or regulated customers. Many products mix them: pooled for small tenants, dedicated for large ones."
+    },
+    {
+      "type": "table",
+      "heading": "Pitfalls specific to search_path",
+      "columns": [
+        "Pitfall",
+        "Why it happens",
+        "Mitigation"
+      ],
+      "rows": [
+        [
+          "Pooler in transaction mode",
+          "`SET search_path` is session state, and a transaction pooler hands your next statement to another server connection",
+          "Use session pooling, or set the path inside each transaction with `SET LOCAL`, or check your pooler's parameter tracking support"
+        ],
+        [
+          "Cache key collisions",
+          "A cache key like `user:5` is the same for every tenant",
+          "Prefix keys with the schema name. django-tenants ships a key function for this"
+        ],
+        [
+          "Background jobs",
+          "A worker has no request, so no schema is selected, or a leftover one is used",
+          "Pass the tenant id to the task and enter `schema_context` inside it"
+        ],
+        [
+          "Raw SQL and unqualified names",
+          "Hard-coded `public.table` or a missing path",
+          "Use the ORM, or qualify with `connection.schema_name`"
+        ],
+        [
+          "Shared data foreign keys",
+          "A tenant table pointing to a `public` table works, but a public table cannot point into tenants",
+          "Keep tenant rows referencing shared rows only"
+        ],
+        [
+          "Long migration locks",
+          "One schema with a slow migration blocks the rest of the rollout",
+          "Lock timeout, small steps, and a deploy plan that can run old and new code together"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Assuming the schema is 'always right' because the middleware sets it. Code that runs outside the request (Celery tasks, cron scripts, management commands, signal handlers) either runs against `public` or against whatever the last connection used. Always pass the tenant explicitly and enter the schema context at the top of the task, then write a test that runs the task for tenant A and asserts tenant B is unchanged."
+    },
+    {
+      "type": "code",
+      "heading": "Test that proves isolation",
+      "code": "def test_tenant_cannot_see_other_tenant_rows(self):\n    a = Client.objects.create(schema_name=\"a\", name=\"A\")\n    b = Client.objects.create(schema_name=\"b\", name=\"B\")\n    with tenant_context(a):\n        Order.objects.create(total=10)\n    with tenant_context(b):\n        self.assertEqual(Order.objects.count(), 0)      # b sees nothing of a\n    with tenant_context(a):\n        self.assertEqual(Order.objects.count(), 1)",
+      "caption": "Also test the HTTP layer: request tenant B's host with tenant A's object id and expect 404."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What are the three multi-tenancy models?",
+          "a": "Shared tables with a tenant id column, one schema per tenant in a shared database, and one database per tenant. Isolation and cost both increase in that order, and tenant capacity per server decreases."
+        },
+        {
+          "q": "What is a PostgreSQL schema and what is `search_path`?",
+          "a": "A schema is a namespace inside a database that holds tables, views and functions. `search_path` is the ordered list of schemas the session searches to resolve an unqualified table name, so changing it changes which tenant's tables a query reads."
+        },
+        {
+          "q": "How does django-tenants pick the tenant?",
+          "a": "Its middleware reads the request host, looks it up in a domain table in the public schema to find the tenant, and sets the connection's `search_path` to the tenant schema followed by public. Unknown hosts get a 404."
+        },
+        {
+          "q": "What goes in shared apps and what in tenant apps?",
+          "a": "Shared apps (the tenant and domain models, platform users, content types) live once in `public`. Tenant apps (the business tables) are created in every tenant schema. An app can be in both lists if its tables are needed in both places."
+        },
+        {
+          "q": "How do you migrate hundreds of schemas safely?",
+          "a": "Run the migration command per schema (django-tenants' `migrate_schemas`), optionally in parallel, with a lock timeout. Make migrations backward compatible (add nullable column, backfill, then enforce) so old and new code can run during rollout, and keep a record of which schemas are at which version. A failure in one schema must not leave the fleet in an unknown state."
+        },
+        {
+          "q": "What goes wrong with connection pooling?",
+          "a": "`search_path` is session state. A transaction-mode pooler may give your next query a different server connection, so the path is lost or leaks to another tenant. Use session mode, set the path per transaction, or rely on a pooler feature that tracks it, and test under concurrency."
+        },
+        {
+          "q": "How do you report across tenants?",
+          "a": "Do not loop over schemas on the request path. Stream changes or run nightly extracts from every schema into a warehouse with a tenant column, and query there. For a small number of tenants, generate a `UNION ALL` across schemas."
+        },
+        {
+          "q": "How do you deal with a noisy neighbour?",
+          "a": "Rate limit and queue per tenant at the application, set statement timeouts, keep heavy jobs on separate worker pools, watch per-tenant query cost, and move the heavy tenant to its own database or server. Schemas share CPU, memory and cache, so isolation of load needs a separate server."
+        },
+        {
+          "q": "How do you back up and restore a single tenant?",
+          "a": "With schema per tenant, `pg_dump -n <schema>` creates a dump of that schema and it can be restored into a scratch schema or database first. Restoring in place over live data needs care with sequences and references to shared tables. With database per tenant it is a plain restore. With shared tables you must export by tenant id and reinsert, which is why it is hardest."
+        },
+        {
+          "q": "What happens when a new tenant signs up and when one leaves?",
+          "a": "Signup creates the tenant and domain rows, then creates the schema and runs every tenant migration, which can take seconds to minutes. Do it in a background job, or keep a pool of pre-created schemas. Offboarding disables access first, exports the data on request, keeps it for the agreed retention period, then drops the schema and removes it from backups on schedule."
+        },
+        {
+          "q": "How do you prevent and detect cross-tenant leaks?",
+          "a": "Make the right thing the default (middleware sets schema, no raw SQL, cache keys prefixed), forbid direct `public` access from tenant code, test every endpoint with two tenants, add a fuzz test that substitutes ids from another tenant, and log the schema name on every request and query so audits can spot a mismatch."
+        },
+        {
+          "q": "When would you not use schema per tenant?",
+          "a": "With very many small tenants, because catalog size and migration time grow with the count. With strict contractual isolation or region requirements for a few customers, where a database or cluster per tenant is cleaner."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What does `search_path` do?",
+          "back": "Decides which schema an unqualified table name resolves to."
+        },
+        {
+          "front": "What does TenantMainMiddleware do?",
+          "back": "Finds the tenant from the host and sets the connection schema."
+        },
+        {
+          "front": "Biggest risk of shared tables?",
+          "back": "One query without the tenant filter leaks other tenants' rows."
+        },
+        {
+          "front": "Why is transaction pooling risky here?",
+          "back": "`SET search_path` is session state and may not stay on the same server connection."
+        },
+        {
+          "front": "Where do background tasks get their schema?",
+          "back": "From an explicit tenant argument, entered with a schema context."
+        },
+        {
+          "front": "Main scaling limit of schema per tenant?",
+          "back": "Catalog size and migration time grow with tenant count."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,555 @@
+{
+  "title": "Voice agents: VAD, barge-in, streaming ASR and TTS",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 520,
+  "summary": "How a real-time voice agent is built: the streaming pipeline, voice activity detection and endpointing, barge-in, latency budgets, transport, browser audio and running it in production.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about voice agents",
+      "body": "A voice agent looks like a chatbot with a microphone, but the hard problems are different: **latency** (people notice a pause of about a second), **turn-taking** (who speaks now), and **interruption** (the user talks over the agent). Interviewers use the topic to see whether you can reason about a real-time streaming system, not only about prompts.\n\nExpect questions in three groups: how the pipeline is wired and where the time goes, how you decide the user has finished and how you handle being interrupted, and how you run it in production (provider failures, noise, cost, testing). A strong answer always names the stage, the number, and the trade-off."
+    },
+    {
+      "type": "diagram",
+      "heading": "The pipeline, with streaming and barge-in",
+      "caption": "Press Play. Every stage streams to the next one, and the turn manager can cancel the output side at any moment.",
+      "alt": "Voice agent pipeline from microphone to speaker with a turn manager that cancels on barge-in",
+      "nodes": [
+        {
+          "id": "mic",
+          "kind": "client",
+          "label": "Microphone",
+          "sub": "20 ms chunks",
+          "x": 70,
+          "y": 80
+        },
+        {
+          "id": "vad",
+          "kind": "service",
+          "label": "VAD",
+          "sub": "speech or not",
+          "x": 245,
+          "y": 80
+        },
+        {
+          "id": "asr",
+          "kind": "ml",
+          "label": "Streaming ASR",
+          "sub": "partial text",
+          "x": 420,
+          "y": 80
+        },
+        {
+          "id": "llm",
+          "kind": "ml",
+          "label": "LLM",
+          "sub": "token stream",
+          "x": 595,
+          "y": 80
+        },
+        {
+          "id": "tts",
+          "kind": "ml",
+          "label": "Streaming TTS",
+          "sub": "per sentence",
+          "x": 770,
+          "y": 80
+        },
+        {
+          "id": "spk",
+          "kind": "client",
+          "label": "Speaker",
+          "sub": "plays audio",
+          "x": 770,
+          "y": 250
+        },
+        {
+          "id": "turn",
+          "kind": "service",
+          "label": "Turn manager",
+          "sub": "state machine",
+          "x": 420,
+          "y": 250
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "mic",
+          "to": "vad",
+          "label": "audio"
+        },
+        {
+          "id": "e2",
+          "from": "vad",
+          "to": "asr",
+          "label": "speech"
+        },
+        {
+          "id": "e3",
+          "from": "asr",
+          "to": "llm",
+          "label": "final text"
+        },
+        {
+          "id": "e4",
+          "from": "llm",
+          "to": "tts",
+          "label": "sentences"
+        },
+        {
+          "id": "e5",
+          "from": "tts",
+          "to": "spk",
+          "label": "audio"
+        },
+        {
+          "id": "e6",
+          "from": "vad",
+          "to": "turn",
+          "label": "start or end"
+        },
+        {
+          "id": "e7",
+          "from": "turn",
+          "to": "tts",
+          "label": "cancel"
+        },
+        {
+          "id": "e8",
+          "from": "turn",
+          "to": "llm",
+          "label": "abort"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Capture and detect speech",
+          "text": "The browser or phone line sends small audio chunks. A voice activity detector (VAD) marks which chunks contain speech so silence is not sent to the recogniser.",
+          "nodes": [
+            "mic",
+            "vad"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Recognise while the user is still talking",
+          "text": "A streaming recogniser returns partial transcripts as audio arrives, so only a short tail is left to finish when the user stops.",
+          "nodes": [
+            "asr"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Think and speak in a stream",
+          "text": "The LLM streams tokens. Each finished sentence goes to TTS immediately, and the first audio chunk plays while the LLM is still generating the rest.",
+          "nodes": [
+            "llm",
+            "tts",
+            "spk"
+          ],
+          "edges": [
+            "e3",
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e3",
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "title": "A state machine owns the turn",
+          "text": "The turn manager listens to the VAD and keeps one state: listening, thinking or speaking. End of speech moves it to thinking, so the transcript is sent on.",
+          "nodes": [
+            "turn"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ],
+          "focus": [
+            "turn"
+          ]
+        },
+        {
+          "title": "Barge-in cancels the output",
+          "text": "If speech starts while the state is speaking, the manager cancels TTS, flushes the speaker buffer and aborts the LLM call, then goes back to listening.",
+          "nodes": [],
+          "edges": [
+            "e7",
+            "e8"
+          ],
+          "flow": [
+            "e7",
+            "e8"
+          ],
+          "focus": [
+            "turn",
+            "tts",
+            "llm"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "Latency budget and time to first audio",
+      "inputs": [
+        {
+          "id": "endp",
+          "label": "Silence waited before deciding the user is done",
+          "value": 500,
+          "unit": "ms"
+        },
+        {
+          "id": "asrfin",
+          "label": "ASR finalisation after end of speech",
+          "value": 150,
+          "unit": "ms"
+        },
+        {
+          "id": "ttft",
+          "label": "LLM time to first token",
+          "value": 400,
+          "unit": "ms"
+        },
+        {
+          "id": "tok",
+          "label": "Tokens in the first sentence",
+          "value": 15
+        },
+        {
+          "id": "rate",
+          "label": "LLM generation speed",
+          "value": 50,
+          "unit": "tokens/s"
+        },
+        {
+          "id": "ttsfirst",
+          "label": "TTS time to first audio chunk",
+          "value": 200,
+          "unit": "ms"
+        },
+        {
+          "id": "net",
+          "label": "Network, both directions",
+          "value": 100,
+          "unit": "ms"
+        },
+        {
+          "id": "buf",
+          "label": "Playback buffer",
+          "value": 50,
+          "unit": "ms"
+        },
+        {
+          "id": "reply",
+          "label": "Tokens in a whole reply",
+          "value": 120
+        }
+      ],
+      "outputs": [
+        {
+          "id": "sent",
+          "label": "Time to generate the first sentence",
+          "formula": "tok * 1000 / rate",
+          "fmt": "num",
+          "unit": "ms"
+        },
+        {
+          "id": "ttfa",
+          "label": "Time to first audio, streamed",
+          "formula": "endp + asrfin + ttft + sent + ttsfirst + net + buf",
+          "fmt": "num",
+          "unit": "ms",
+          "note": "The user hears nothing until this point. The inputs are illustrative, measure your own providers."
+        },
+        {
+          "id": "full",
+          "label": "Time to generate the whole reply",
+          "formula": "reply * 1000 / rate",
+          "fmt": "num",
+          "unit": "ms"
+        },
+        {
+          "label": "Time to first audio if TTS waits for the whole reply",
+          "formula": "endp + asrfin + ttft + full + ttsfirst + net + buf",
+          "fmt": "num",
+          "unit": "ms",
+          "note": "Sentence-level streaming removes the gap between these two numbers. Endpointing is usually the biggest single item left."
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "VAD, endpointing and turn-taking",
+      "body": "**VAD** answers one question for each short frame: is there speech? An **energy** detector compares loudness to a threshold. It is cheap but fires on keyboard noise and misses quiet speakers. Model-based detectors are trained on speech and noise and give a probability per frame, which you compare to a threshold.\n\n**Endpointing** decides the user has finished. Three settings matter. The **threshold** sets how sure the detector must be. The **minimum speech duration** ignores clicks shorter than, say, 100 ms. The **hangover** (silence timeout) keeps the turn open after the last speech frame so a mid-sentence pause does not cut the user off. A short hangover feels quick but interrupts people who pause to think. A long one adds its full length to every reply. A common refinement is **semantic endpointing**: if the partial transcript ends mid-phrase (for example after 'my order number is'), wait longer; if it is a complete sentence, answer sooner.\n\nKeep a **pre-roll** buffer of the last few hundred milliseconds before the detector fired, so the start of the first word is not clipped."
+    },
+    {
+      "type": "table",
+      "heading": "Voice activity detection options",
+      "columns": [
+        "Approach",
+        "How it decides",
+        "Strength",
+        "Weakness"
+      ],
+      "rows": [
+        [
+          "Energy threshold",
+          "Frame loudness above a level",
+          "Trivial, no model, no latency",
+          "Noise and music trigger it, quiet speech is missed"
+        ],
+        [
+          "Classical statistical (for example the WebRTC VAD)",
+          "Small statistical model over frequency bands",
+          "Light on CPU, runs anywhere",
+          "Coarse, weak in noisy rooms"
+        ],
+        [
+          "Neural VAD (for example Silero VAD)",
+          "Small network gives a speech probability per frame",
+          "Robust to noise, good accuracy per CPU cost",
+          "One more model to run and version, thresholds still need tuning"
+        ],
+        [
+          "Semantic endpointing",
+          "Uses the partial transcript or a turn-detection model to judge if the sentence is complete",
+          "Fewer cut-offs, can answer quicker on clear endings",
+          "Depends on ASR quality, more moving parts"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Barge-in and echo",
+      "body": "Barge-in means the user may interrupt while the agent speaks. On speech start during the speaking state you must do four things: stop sending TTS audio, **flush audio already buffered** in the player (otherwise the agent keeps talking for a second), cancel the LLM request so it stops costing money, and go back to listening.\n\nTwo details separate good answers from average ones. First, **echo**: the microphone hears the agent's own voice from the speaker. Without **acoustic echo cancellation** (AEC) the VAD fires on the agent itself and the agent interrupts itself. Browsers apply AEC and noise suppression to `getUserMedia` audio when asked, and headsets avoid the problem. Second, **conversation history**: the model generated a whole reply but the user heard only part of it. Record how much audio was actually played and trim the stored assistant message to that point, otherwise the model believes the user heard things they did not.\n\nAlso debounce barge-in. A cough or a short 'mm-hm' should not kill the answer, so require a minimum speech duration or a few recognised words before cancelling."
+    },
+    {
+      "type": "code",
+      "heading": "Cancelling a turn cleanly",
+      "caption": "Python asyncio sketch. The key points are task cancellation, flushing the player and trimming history to what was spoken.",
+      "code": "async def speak(session, sentences):\n    try:\n        async for sentence in sentences:\n            async for chunk in session.tts.stream(sentence):\n                await session.player.write(chunk)\n                session.spoken.append((sentence, chunk.duration_ms))\n    except asyncio.CancelledError:\n        session.player.flush()      # drop queued audio at once\n        raise\n\ndef on_speech_start(session):\n    if session.state == 'speaking':\n        session.speak_task.cancel()\n        session.llm_task.cancel()\n        # keep only what the user actually heard\n        session.history.trim_last_assistant(session.heard_text())\n    session.state = 'listening'"
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Transport between client and server",
+      "decision": "How should audio travel between the user's device and your server?",
+      "pick": "WebRTC for browsers and mobile",
+      "options": [
+        {
+          "name": "WebSocket",
+          "pros": "Simple, works everywhere, easy to debug. Carries raw PCM or any codec you choose.",
+          "cons": "Runs over TCP, so one lost packet stalls everything behind it. No built-in echo cancellation, jitter buffer or congestion control."
+        },
+        {
+          "name": "WebRTC",
+          "pros": "Built for real-time audio: UDP transport, jitter buffer, packet-loss concealment, echo cancellation and noise suppression in the browser, bandwidth adaptation.",
+          "cons": "Heavier to set up (signalling, STUN and TURN servers), harder to scale and debug."
+        },
+        {
+          "name": "Phone network (SIP or a carrier media stream)",
+          "pros": "Reaches any phone. The carrier or provider handles the line.",
+          "cons": "Narrowband 8 kHz audio, so recognition is less accurate. Extra provider hop, per-minute cost."
+        }
+      ],
+      "why": "A WebSocket is a fine start and is common for server to server links. For users on real networks, WebRTC's loss handling and built-in echo cancellation make conversations noticeably smoother."
+    },
+    {
+      "type": "calc",
+      "heading": "Browser audio: sample rates and chunk sizes",
+      "inputs": [
+        {
+          "id": "sr",
+          "label": "Sample rate",
+          "value": 16000,
+          "unit": "Hz"
+        },
+        {
+          "id": "bytes",
+          "label": "Bytes per sample (16-bit)",
+          "value": 2
+        },
+        {
+          "id": "ch",
+          "label": "Channels",
+          "value": 1
+        },
+        {
+          "id": "chunk",
+          "label": "Chunk length",
+          "value": 20,
+          "unit": "ms"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "bps",
+          "label": "Audio data rate",
+          "formula": "sr * bytes * ch",
+          "fmt": "bytes",
+          "unit": "per second",
+          "note": "Raw 16 kHz mono PCM. Browsers usually capture at 44.1 or 48 kHz, so downsample before sending to a recogniser that expects 16 kHz."
+        },
+        {
+          "label": "Bytes per chunk",
+          "formula": "bps * chunk / 1000",
+          "fmt": "bytes"
+        },
+        {
+          "label": "Raw audio per hour of call",
+          "formula": "bps * 3600",
+          "fmt": "bytes",
+          "note": "Why you compress with Opus for transport, or send only speech frames."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Pluggable providers and a fallback",
+      "caption": "Depend on small interfaces, not on one vendor. A fallback switches provider when the first audio chunk is late or the call fails.",
+      "code": "from typing import AsyncIterator, Protocol\n\nclass SpeechToText(Protocol):\n    def stream(self, audio: AsyncIterator[bytes]) -> AsyncIterator['Transcript']: ...\n\nclass TextToSpeech(Protocol):\n    def stream(self, text: str) -> AsyncIterator[bytes]: ...\n\nclass FallbackTTS:\n    def __init__(self, primary, backup, first_chunk_timeout=1.0):\n        self.primary, self.backup, self.timeout = primary, backup, first_chunk_timeout\n\n    async def stream(self, text):\n        try:\n            it = self.primary.stream(text)\n            first = await asyncio.wait_for(anext(it), self.timeout)\n        except (asyncio.TimeoutError, ProviderError):\n            metrics.count('tts_fallback')\n            it = self.backup.stream(text)\n            first = await anext(it)\n        yield first\n        async for chunk in it:\n            yield chunk"
+    },
+    {
+      "type": "table",
+      "heading": "Running it for real",
+      "columns": [
+        "Concern",
+        "What to do"
+      ],
+      "rows": [
+        [
+          "Browser capture and playback",
+          "An AudioWorklet runs on the audio thread in 128-sample blocks, so it does not stutter when the page is busy (the older ScriptProcessorNode ran on the main thread and is deprecated). Downsample, convert to 16-bit integers and post chunks of 20 to 100 ms. Small chunks lower latency but add overhead, large chunks add their length to every turn. Play TTS from a ring buffer with a small prebuffer and a flush for barge-in. Browsers only start audio after a user gesture."
+        ],
+        [
+          "Noise and hands-free use",
+          "Echo cancellation, noise suppression, a neural VAD, and a wake word or push-to-talk where the environment is loud. Ignore very short or low-confidence utterances instead of answering them."
+        ],
+        [
+          "Safety when hands-free",
+          "Do not run irreversible actions on a single misheard phrase. Read back the details and ask for a spoken yes (see the function-calling lesson). Treat a transcript as untrusted input."
+        ],
+        [
+          "Telephony versus browser",
+          "Phone audio is 8 kHz and compressed, with more noise and no browser echo cancellation, so recognition is worse and endpointing needs more tolerance. Browser audio is wideband 16 kHz or more."
+        ],
+        [
+          "Observability",
+          "Log per-stage latency: endpointing wait, ASR final, LLM first token, TTS first chunk, time to first audio. Track p50 and p95 histograms, barge-in counts, fallback counts, and word error rate on sampled calls."
+        ],
+        [
+          "Testing",
+          "Replay recorded audio files through the whole pipeline and assert on transcripts, state transitions and latency. Add noisy and accented clips, mid-sentence pauses and interruptions. Unit-test the turn manager with scripted VAD events and a fake clock."
+        ],
+        [
+          "Cost",
+          "Cost scales with audio minutes (ASR), tokens (LLM) and characters or seconds (TTS). Send only speech frames, keep prompts short, cache common phrases as audio, cap call length, and use a smaller model for simple turns."
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Classic mistake",
+      "body": "Waiting for the complete LLM reply before starting TTS, and treating 'the model finished' as 'the user heard it'. Stream sentence by sentence, track what was actually played, and make every stage cancellable. A pipeline that cannot cancel will talk over the user."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Walk me through the pipeline of a voice agent.",
+          "a": "Microphone audio goes to a VAD, then streaming ASR, then the LLM (with its tools), then streaming TTS and the speaker. A turn manager sits beside it and owns the state: listening, thinking or speaking. Every stage streams so the next one starts before the previous finishes."
+        },
+        {
+          "q": "What is VAD and why is it needed?",
+          "a": "Voice activity detection labels audio frames as speech or not. It saves recogniser cost, marks the start and end of the user's turn, and drives barge-in. Without it you either stream silence continuously or cannot tell when to answer."
+        },
+        {
+          "q": "How do you decide the user has finished speaking?",
+          "a": "Wait for a silence of a set length (the hangover) after the last speech frame. Tune it: too short cuts people off, too long adds delay to every reply. Improve it with semantic endpointing, which waits longer when the transcript ends mid-phrase."
+        },
+        {
+          "q": "What is barge-in and how do you implement it?",
+          "a": "The user interrupts while the agent talks. On speech start in the speaking state, cancel TTS and the LLM request, flush the playback buffer, move to listening, and trim the stored reply to what was actually played. Debounce so short noises do not trigger it."
+        },
+        {
+          "q": "Why does the agent sometimes interrupt itself?",
+          "a": "The microphone picks up the speaker output and the VAD treats it as the user. Fix it with acoustic echo cancellation (built into browser audio and WebRTC), a headset, or ignoring VAD events while agent audio plays unless the speech is clearly louder or recognised as words."
+        },
+        {
+          "q": "Where does the latency go, and what is your target?",
+          "a": "End of speech wait (hangover), ASR finalisation, LLM first token, first sentence generation, TTS first chunk, network and buffer. A rule of thumb is that responses under about a second feel natural and over two seconds feel broken. The hangover is often the largest item, then LLM first token. Measure each stage rather than guessing."
+        },
+        {
+          "q": "Why stream sentences into TTS instead of the whole reply?",
+          "a": "TTS can start on the first sentence while the LLM is still producing the rest, so time to first audio depends on one sentence, not the whole reply. The cost is that the TTS sees less context for prosody, so split at sentence ends and not mid-clause."
+        },
+        {
+          "q": "WebSocket or WebRTC?",
+          "a": "WebSocket is simple and fine for server-to-server or prototypes, but it runs on TCP, so packet loss stalls audio, and you get no echo cancellation or jitter handling. WebRTC uses UDP with a jitter buffer, loss concealment and browser echo cancellation, at the cost of signalling and TURN infrastructure."
+        },
+        {
+          "q": "Why are sample rates a common bug?",
+          "a": "Browsers capture at 44.1 or 48 kHz, recognisers usually expect 16 kHz, and phone audio is 8 kHz. Sending audio at the wrong rate makes speech sound slowed or sped up to the model and recognition collapses. Resample in the AudioWorklet or on the server, and label the rate in the stream header."
+        },
+        {
+          "q": "How do you make the system resilient to a provider outage?",
+          "a": "Hide ASR, LLM and TTS behind interfaces, set a timeout on the first chunk, retry once, then switch to a backup provider and count the fallback. Health-check providers, and degrade gracefully (for example a shorter canned apology) rather than silence."
+        },
+        {
+          "q": "How would you test a voice agent?",
+          "a": "Replay recorded call audio end to end and check transcripts, final actions and latency percentiles. Unit-test the turn manager with scripted events and a fake clock. Include noise, accents, pauses, interruptions and silence. Monitor live word error rate and user-hangup rates on a sample."
+        },
+        {
+          "q": "How do you keep the cost under control?",
+          "a": "Send only speech frames, use a cheaper model for simple turns, keep prompts and history short, cache audio for fixed phrases, cap call duration and turn count, and measure cost per call by stage so you know which part to optimise."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What does a hangover do in a VAD?",
+          "back": "Keeps the turn open for a short time after the last speech frame so natural pauses do not end the turn."
+        },
+        {
+          "front": "Four steps on barge-in?",
+          "back": "Stop TTS, flush the playback buffer, cancel the LLM call, return to listening (and trim history to what was heard)."
+        },
+        {
+          "front": "Why is echo cancellation needed?",
+          "back": "Without it the microphone hears the agent and the VAD triggers on the agent's own voice."
+        },
+        {
+          "front": "What gives most of the latency win?",
+          "back": "Streaming at every stage: partial ASR, token streaming, and sentence-level TTS."
+        },
+        {
+          "front": "WebRTC advantage over WebSocket for voice?",
+          "back": "UDP transport with jitter buffer, loss concealment and built-in echo cancellation."
+        }
+      ]
+    }
+  ]
+}

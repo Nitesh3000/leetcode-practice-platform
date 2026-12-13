@@ -1,0 +1,431 @@
+{
+  "title": "Fourier, DCT and signal processing basics",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 230,
+  "summary": "Time and frequency views of a signal, the FFT, sampling and aliasing, filtering by convolution, the DCT behind JPEG, spectrograms for audio, and where all of this shows up in machine learning.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about it",
+      "body": "Frequency-domain ideas sit under image compression, audio models, watermarking and convolutional networks. An interviewer who sees them on a resume tests whether you can explain the intuition without hiding behind formulas, and whether you know the classic traps: aliasing, spectral leakage and circular convolution.\n\nThe core idea in one sentence: **any signal can be written as a sum of sinusoids of different frequencies, and the Fourier transform tells you how much of each is present.** Some operations that are awkward in time, such as filtering or compressing, become simple in frequency."
+    },
+    {
+      "type": "diagram",
+      "heading": "From a signal to its spectrum and back",
+      "caption": "A signal is windowed, transformed, edited in the frequency domain, then transformed back.",
+      "alt": "Signal to FFT to filter to inverse FFT",
+      "nodes": [
+        {
+          "id": "sig",
+          "kind": "blob",
+          "label": "Signal",
+          "sub": "samples over time",
+          "x": 80,
+          "y": 70
+        },
+        {
+          "id": "win",
+          "kind": "service",
+          "label": "Window",
+          "sub": "taper the edges",
+          "x": 260,
+          "y": 70
+        },
+        {
+          "id": "fft",
+          "kind": "ml",
+          "label": "FFT",
+          "sub": "O(n log n)",
+          "x": 440,
+          "y": 70
+        },
+        {
+          "id": "spec",
+          "kind": "db",
+          "label": "Spectrum",
+          "sub": "magnitude, phase",
+          "x": 620,
+          "y": 70
+        },
+        {
+          "id": "flt",
+          "kind": "service",
+          "label": "Filter",
+          "sub": "zero some bins",
+          "x": 620,
+          "y": 220
+        },
+        {
+          "id": "ifft",
+          "kind": "ml",
+          "label": "Inverse FFT",
+          "x": 440,
+          "y": 220
+        },
+        {
+          "id": "res",
+          "kind": "client",
+          "label": "Cleaned signal",
+          "sub": "back in time",
+          "x": 260,
+          "y": 220
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "sig",
+          "to": "win"
+        },
+        {
+          "id": "e2",
+          "from": "win",
+          "to": "fft"
+        },
+        {
+          "id": "e3",
+          "from": "fft",
+          "to": "spec",
+          "label": "complex bins"
+        },
+        {
+          "id": "e4",
+          "from": "spec",
+          "to": "flt"
+        },
+        {
+          "id": "e5",
+          "from": "flt",
+          "to": "ifft"
+        },
+        {
+          "id": "e6",
+          "from": "ifft",
+          "to": "res"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Start with samples",
+          "text": "A sampled signal is a list of numbers at a fixed rate. Two tones plus noise look like a messy wave in time, and the tones are hard to read by eye.",
+          "nodes": [
+            "sig"
+          ],
+          "edges": []
+        },
+        {
+          "title": "Window the block",
+          "text": "The transform assumes the block repeats forever. A cut that does not end where it began looks like a sudden jump, so a window function tapers the ends to reduce leakage.",
+          "nodes": [
+            "win"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Transform",
+          "text": "The FFT returns one complex number per frequency bin. Its size is the amplitude at that frequency and its angle is the phase. The two tones appear as two clear peaks.",
+          "nodes": [
+            "fft",
+            "spec"
+          ],
+          "edges": [
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e2",
+            "e3"
+          ]
+        },
+        {
+          "title": "Edit in the frequency domain",
+          "text": "A low-pass filter zeroes the bins above a cutoff. Doing this multiplies the spectrum, which equals convolution in time.",
+          "nodes": [
+            "flt"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Transform back",
+          "text": "The inverse FFT returns a time signal with the unwanted frequencies removed.",
+          "nodes": [
+            "ifft",
+            "res"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Fourier series, DFT and FFT",
+      "body": "A periodic signal is a sum of sines and cosines at multiples of a base frequency. The **discrete Fourier transform** (DFT) does this for a finite list of `N` samples: `X[k] = sum over n of x[n] * exp(-2 pi i k n / N)`. Each output `X[k]` correlates the signal with a complex sinusoid that completes `k` cycles over the block.\n\nComputing it directly costs `N` multiplications for each of `N` outputs, so `O(N^2)`. The **fast Fourier transform** (FFT, Cooley and Tukey) is the same result in `O(N log N)`. The idea: a length-`N` DFT splits into two length-`N/2` DFTs on the even and odd samples, plus a cheap combining step, applied recursively. The cleanest case is `N` a power of two.\n\n**Magnitude and phase.** For a real signal, `abs(X[k])` is the strength of frequency `k` and `angle(X[k])` its shift in time. Magnitude alone says what is present, phase says where it is. In images, phase carries most of the structure: swapping the magnitude of one picture with the phase of another gives something that looks like the phase donor.\n\nFor a real input the second half of the spectrum mirrors the first, so libraries offer `rfft`, which returns only the `N/2 + 1` useful bins. Bin `k` sits at frequency `k * fs / N`, so the **frequency resolution is `fs / N`**, set by how long you observe, not by how fast you sample."
+    },
+    {
+      "type": "table",
+      "heading": "Sampling, Nyquist and aliasing",
+      "columns": [
+        "Idea",
+        "Statement",
+        "What goes wrong"
+      ],
+      "rows": [
+        [
+          "**Nyquist rate**",
+          "To capture a frequency `f` you must sample at more than `2f`. The highest representable frequency is `fs / 2`.",
+          "Below that rate the information is gone, not just blurry."
+        ],
+        [
+          "**Aliasing**",
+          "A frequency above `fs / 2` folds back and appears as a lower frequency",
+          "A 900 Hz tone sampled at 1000 Hz shows up as 100 Hz. Wheels that seem to spin backwards on video are the same effect."
+        ],
+        [
+          "**Anti-alias filter**",
+          "Low-pass the signal before sampling or before downsampling",
+          "Skipping it before downsampling an image or audio gives jagged edges or false tones."
+        ],
+        [
+          "**Spectral leakage**",
+          "A frequency that does not fit a whole number of cycles in the block spreads across neighbouring bins",
+          "Peaks widen and weak tones hide beside strong ones. A window (Hann, Hamming) trades a wider main peak for much lower side lobes."
+        ],
+        [
+          "**Zero padding**",
+          "Appending zeros before the FFT",
+          "Gives a smoother-looking spectrum with more bins, but no new information and no better true resolution."
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Convolution theorem and filtering",
+      "body": "**Convolution in time equals multiplication in frequency.** To filter a signal you can slide a kernel across it (convolution), or transform both, multiply the spectra and transform back. For long kernels the second route is faster: `O(N log N)` rather than `O(N * K)`.\n\nThe kind of filter is the shape of the multiplier:\n\n- **Low-pass** keeps frequencies below a cutoff. It smooths and removes noise. A moving average is a crude low-pass.\n- **High-pass** keeps frequencies above a cutoff. It sharpens and finds edges. Subtracting a blurred image from the original is a high-pass.\n- **Band-pass** keeps a range, for example isolating a voice band.\n\nA pitfall: FFT multiplication performs **circular** convolution, where the end wraps around to the start. To get ordinary linear convolution, zero-pad both inputs to at least length `N + K - 1`. A sharp frequency-domain cut-off, an ideal filter, also produces ringing in time, so practical filters use a gradual roll-off."
+    },
+    {
+      "type": "code",
+      "heading": "Find tones and low-pass with numpy",
+      "caption": "Two tones plus noise, sampled at 1000 Hz for one second. Peaks appear at 50 and 200 Hz.",
+      "code": "import numpy as np\n\nfs = 1000                       # samples per second\nt = np.arange(fs) / fs          # 1 second, so N = 1000 and resolution = 1 Hz\nrng = np.random.default_rng(0)\nx = np.sin(2*np.pi*50*t) + 0.5*np.sin(2*np.pi*200*t) + 0.3*rng.standard_normal(fs)\n\nX = np.fft.rfft(x)              # tones fit whole cycles here, so no leakage\nfreqs = np.fft.rfftfreq(len(x), d=1/fs)\nmag = np.abs(X)\ntop = freqs[np.argsort(mag)[-2:]]\nprint(sorted(top))              # [50.0, 200.0]\n# For real recordings the tone rarely fits whole cycles: use X = np.fft.rfft(x * np.hanning(len(x)))\n\nY = X.copy()\n\nY[freqs > 100] = 0              # low-pass at 100 Hz\ny = np.fft.irfft(Y, n=len(x))   # only the 50 Hz tone remains, plus low noise\n\n# Orthonormal DCT-II built from its definition (no scipy needed)\ndef dct_matrix(n):\n    k = np.arange(n)[:, None]\n    i = np.arange(n)[None, :]\n    C = np.cos(np.pi * (2*i + 1) * k / (2*n))\n    C[0] *= 1/np.sqrt(2)\n    return C * np.sqrt(2/n)\n\nC = dct_matrix(8)\nsmooth = np.linspace(10, 80, 8)   # a gentle ramp, like part of an image row\nprint(np.round(C @ smooth, 1))    # energy sits in the first few coefficients"
+    },
+    {
+      "type": "calc",
+      "heading": "Resolution and cost",
+      "inputs": [
+        {
+          "id": "fs",
+          "label": "Sampling rate",
+          "value": 8000,
+          "unit": "Hz"
+        },
+        {
+          "id": "n",
+          "label": "FFT size (power of two)",
+          "value": 1024
+        },
+        {
+          "id": "lg",
+          "label": "log base 2 of the FFT size",
+          "value": 10
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Highest frequency (Nyquist)",
+          "formula": "fs / 2",
+          "fmt": "num",
+          "unit": "Hz"
+        },
+        {
+          "label": "Frequency resolution",
+          "formula": "fs / n",
+          "fmt": "num",
+          "unit": "Hz",
+          "note": "Better resolution needs a longer block, which costs time resolution."
+        },
+        {
+          "label": "Block duration",
+          "formula": "n / fs * 1000",
+          "fmt": "num",
+          "unit": "ms"
+        },
+        {
+          "id": "direct",
+          "label": "Operations, direct DFT",
+          "formula": "n * n",
+          "fmt": "num"
+        },
+        {
+          "id": "fast",
+          "label": "Operations, FFT (order of magnitude)",
+          "formula": "n * lg",
+          "fmt": "num"
+        },
+        {
+          "label": "Speed-up",
+          "formula": "direct / fast",
+          "fmt": "num",
+          "unit": "x"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "DCT versus DFT, and how JPEG uses it",
+      "columns": [
+        "Property",
+        "DFT",
+        "DCT"
+      ],
+      "rows": [
+        [
+          "Output",
+          "Complex numbers, magnitude and phase",
+          "Real numbers only"
+        ],
+        [
+          "Boundary assumption",
+          "The block repeats, so the ends can jump",
+          "The block is mirrored, so there is no jump at the ends"
+        ],
+        [
+          "Energy compaction on natural images",
+          "Good",
+          "Better: most energy lands in a few low-frequency coefficients"
+        ],
+        [
+          "Typical use",
+          "Spectrum analysis, filtering, convolution",
+          "Image and video compression, MFCC features"
+        ],
+        [
+          "Cost",
+          "O(N log N) with the FFT",
+          "O(N log N), often implemented through an FFT"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "2D transforms, JPEG, audio and wavelets",
+      "body": "**Images.** The 2D DFT or DCT is separable: transform every row, then every column. Low frequencies are smooth areas, high frequencies are edges and texture. JPEG converts to a luma and chroma representation, optionally halves the chroma resolution, splits into 8 by 8 blocks, applies the DCT, divides by a quantisation table (coarser for high frequencies), then entropy-codes. Information is thrown away only at the quantisation step. High compression leaves visible 8 by 8 blocking.\n\n**Audio.** A single FFT over a whole clip hides when each sound occurs. The **short-time Fourier transform** slices the signal into overlapping windows, commonly tens of milliseconds long, and transforms each, giving a **spectrogram**: time on one axis, frequency on the other, energy as brightness. Hearing is roughly logarithmic in frequency, so the frequency axis is mapped to the **mel scale** (about linear below 1 kHz and logarithmic above) with a bank of triangular filters. A log-mel spectrogram is the standard input to speech and audio models. **MFCCs** apply a DCT to the log-mel energies to decorrelate them.\n\n**Wavelets.** A Fourier basis is spread over all time. Wavelets are short oscillations at many scales, so they localise in both time and frequency, which suits transients and edges. The discrete wavelet transform splits a signal into coarse and detail parts recursively, and is used in JPEG 2000 and for denoising."
+    },
+    {
+      "type": "list",
+      "heading": "Where these ideas appear in machine learning",
+      "items": [
+        "**CNN filters** are convolutions, so they are filters in the sense above. Early layers learn edge and blob detectors, which are high- and band-pass in nature.",
+        "**Strided convolution and pooling** downsample, so they can alias. Blurring before subsampling (an anti-aliasing step) improves shift stability in image classifiers.",
+        "**Audio and speech models** take log-mel spectrograms, treating them as images.",
+        "**Positional encodings** use sinusoids at many frequencies, and Fourier features help networks fit high-frequency detail, since networks tend to learn low frequencies first (spectral bias).",
+        "**Frequency-domain augmentation and analysis**: low-pass or amplitude-swapping augmentations for robustness, and spectral analysis to find artefacts of generated images.",
+        "**Fast convolution and some mixing layers** use FFTs, and some architectures replace attention with Fourier mixing."
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Classic mistakes",
+      "body": "Saying the FFT is a different transform from the DFT: it is the same transform computed faster. Reading a spectrum without a window and treating leakage as real frequencies. Downsampling without a low-pass filter. Quoting the sampling rate as the frequency resolution: resolution is the sampling rate divided by the block length. And forgetting that FFT convolution is circular unless you pad."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What does the Fourier transform tell you?",
+          "a": "How much of each sinusoidal frequency a signal contains, and with what phase. It changes the view from time to frequency without losing information, since the inverse transform recovers the signal."
+        },
+        {
+          "q": "Why is the FFT fast?",
+          "a": "It splits an N-point DFT into two N/2-point DFTs on even and odd samples and combines them with a linear amount of work. Recursing log N times gives O(N log N) instead of O(N squared)."
+        },
+        {
+          "q": "State the Nyquist theorem and explain aliasing.",
+          "a": "A band-limited signal can be reconstructed if sampled at more than twice its highest frequency. Frequencies above half the sampling rate cannot be told apart from lower ones, so they fold back as false low frequencies. The fix is a low-pass filter before sampling or downsampling."
+        },
+        {
+          "q": "What is spectral leakage and how do you reduce it?",
+          "a": "A tone that does not complete a whole number of cycles in the block looks discontinuous at the boundary, which spreads its energy over many bins. Multiply the block by a taper such as a Hann window, or use a longer block."
+        },
+        {
+          "q": "What is the convolution theorem and why does it matter?",
+          "a": "Convolution in one domain is pointwise multiplication in the other. It lets you filter by multiplying spectra, which is faster for long kernels, and it explains why the effect of a filter can be read from its frequency response."
+        },
+        {
+          "q": "What is the time versus frequency resolution trade-off?",
+          "a": "A longer window gives finer frequency resolution (fs divided by N) but blurs when events occur. A shorter window pins down time but smears frequency. This is the uncertainty trade-off behind the choice of window length in a spectrogram."
+        },
+        {
+          "q": "Why does JPEG use the DCT and not the DFT?",
+          "a": "The DCT is real, and because it implies a mirrored extension its boundaries have no jumps, so for natural image blocks the energy concentrates in a few low-frequency coefficients. That makes quantisation and entropy coding efficient and avoids blocking from edge discontinuities."
+        },
+        {
+          "q": "What is the mel scale and why is it used?",
+          "a": "A perceptual frequency scale that spaces pitches as people hear them: roughly linear at low frequency, logarithmic at high frequency. Mel filter banks compress the spectrum into fewer, perceptually meaningful bands, which suits speech and audio models."
+        },
+        {
+          "q": "How are Fourier ideas connected to CNNs?",
+          "a": "A convolution layer applies learned filters, and by the convolution theorem each is a multiplication in frequency. Strided layers can alias, large kernels can be computed with FFTs, and networks show a spectral bias toward low frequencies."
+        },
+        {
+          "q": "How would you remove a 50 Hz mains hum from a recording?",
+          "a": "Apply a notch filter at 50 Hz (and perhaps its harmonics), or take the FFT of short blocks, zero the narrow bins around the hum, and transform back. A notch is preferred over a broad cut so the rest of the audio is kept."
+        },
+        {
+          "q": "Why would you choose wavelets over a Fourier transform?",
+          "a": "When the signal has transients or features at several scales. Wavelet coefficients say what happens at which scale and where, while Fourier coefficients say only which frequencies exist over the whole block."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "FFT complexity versus direct DFT",
+          "back": "O(N log N) versus O(N squared)."
+        },
+        {
+          "front": "Frequency resolution of an N-point FFT at sampling rate fs",
+          "back": "fs divided by N."
+        },
+        {
+          "front": "Nyquist frequency",
+          "back": "Half the sampling rate, the highest frequency that can be represented."
+        },
+        {
+          "front": "Convolution theorem",
+          "back": "Convolution in time equals multiplication in frequency, and the reverse."
+        },
+        {
+          "front": "Why the DCT for compression?",
+          "back": "Real output, no boundary jump, and strong energy compaction into low frequencies."
+        },
+        {
+          "front": "What is a log-mel spectrogram?",
+          "back": "Short-time spectrum mapped onto the perceptual mel scale with filters, then log-compressed. The usual audio model input."
+        }
+      ]
+    }
+  ]
+}

@@ -880,7 +880,9 @@ def api_trace_prepare(slug):
     if not client_side(meta):
         abort(404)
     code = data.get("code", "")
-    problems.write_code(slug, check_code(code))
+    code = check_code(code)
+    if not data.get("nosave"):  # "nosave": a reference-solution walkthrough must not overwrite the user's saved code
+        problems.write_code(slug, code)
     case = _trace_case(slug, meta, data)
     return jsonify(req=base_request(meta, code, "trace"), cases=[dict(case, index=0)])
 
@@ -903,8 +905,9 @@ def api_trace(slug):
 def _trace(slug, data, execute):
     meta = problems.load_meta(slug)
     style = meta["style"]
-    code = data.get("code", "")
-    problems.write_code(slug, check_code(code))
+    code = check_code(data.get("code", ""))
+    if not data.get("nosave"):
+        problems.write_code(slug, code)
     case = _trace_case(slug, meta, data)
     fatal, results = execute(meta, code, [case], mode="trace")
     if fatal:

@@ -1,0 +1,479 @@
+{
+  "title": "Structured extraction and validation with LLMs",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 440,
+  "summary": "Getting reliable fields out of documents with an LLM: schemas, repair loops, deterministic checks, confidence, benchmarking OCR and model combinations, cost and prompt regression tests.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about this",
+      "body": "Extraction is the most common production use of an LLM: read a document and return fields a program can use. It looks easy in a demo and fails quietly at scale. The model returns a plausible but wrong date, invents a value that is not in the document, or drops a field. Interviewers want to hear that you treat the model as an untrusted parser: constrain its output, validate it with ordinary code, say what to do when a value is missing, and measure accuracy on labelled documents before and after every change.\n\nThe core idea: **the LLM proposes, deterministic code disposes.** A field is accepted only when it passes the schema and the business rules, and everything else is repaired once, escalated or left empty."
+    },
+    {
+      "type": "diagram",
+      "heading": "The extraction loop",
+      "caption": "Validation errors go back to the model once or twice. Rules the model cannot know are checked in code.",
+      "alt": "Extraction with validation and repair",
+      "nodes": [
+        {
+          "id": "doc",
+          "kind": "blob",
+          "label": "Document",
+          "sub": "text or page image",
+          "x": 100,
+          "y": 165
+        },
+        {
+          "id": "llm",
+          "kind": "ml",
+          "label": "LLM extractor",
+          "sub": "prompt plus schema",
+          "x": 290,
+          "y": 165
+        },
+        {
+          "id": "sch",
+          "kind": "service",
+          "label": "Schema check",
+          "sub": "types and enums",
+          "x": 480,
+          "y": 165
+        },
+        {
+          "id": "rul",
+          "kind": "service",
+          "label": "Business rules",
+          "sub": "formats and sums",
+          "x": 670,
+          "y": 165
+        },
+        {
+          "id": "ok",
+          "kind": "db",
+          "label": "Accepted",
+          "sub": "stored with source",
+          "x": 670,
+          "y": 70
+        },
+        {
+          "id": "rev",
+          "kind": "queue",
+          "label": "Review",
+          "sub": "human decides",
+          "x": 670,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "doc",
+          "to": "llm"
+        },
+        {
+          "id": "e2",
+          "from": "llm",
+          "to": "sch",
+          "label": "JSON"
+        },
+        {
+          "id": "e3",
+          "from": "sch",
+          "to": "llm",
+          "label": "errors"
+        },
+        {
+          "id": "e4",
+          "from": "sch",
+          "to": "rul",
+          "label": "valid"
+        },
+        {
+          "id": "e5",
+          "from": "rul",
+          "to": "ok",
+          "label": "pass"
+        },
+        {
+          "id": "e6",
+          "from": "rul",
+          "to": "rev",
+          "label": "fail"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Prompt with a schema",
+          "text": "The prompt holds the instructions, the field definitions, a few examples and the document. The model is told to return only JSON and to use null for anything not present.",
+          "nodes": [
+            "doc",
+            "llm"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Check shape",
+          "text": "The reply is parsed and validated: right types, allowed enum values, required fields present. Provider-side structured output makes invalid JSON rare, but it does not make values correct.",
+          "nodes": [
+            "sch"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Repair loop",
+          "text": "On failure, send the model its own output plus the exact validation errors and ask for a corrected JSON. Allow one or two attempts, then stop. Unbounded retries burn money.",
+          "nodes": [],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Check meaning",
+          "text": "Deterministic rules test what a schema cannot: formats, checksums, ranges, and relations between fields such as line items adding up to the total.",
+          "nodes": [
+            "rul"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Accept or escalate",
+          "text": "Values that pass are stored with their source page and span. Anything else goes to a person, with the reason attached.",
+          "nodes": [
+            "ok",
+            "rev"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Pydantic model with a bounded repair loop",
+      "code": "from pydantic import BaseModel, Field, ValidationError\nfrom typing import Literal, Optional\n\nclass Vehicle(BaseModel):\n    vin: Optional[str] = Field(None, pattern=r\"^[A-HJ-NPR-Z0-9]{17}$\")\n    make: Optional[str] = None\n    model_year: Optional[int] = Field(None, ge=1981, le=2035)\n    fuel: Optional[Literal[\"petrol\", \"diesel\", \"electric\", \"hybrid\"]] = None\n    odometer_km: Optional[int] = Field(None, ge=0, le=2_000_000)\n\ndef extract(llm, text, max_attempts=3):\n    messages = [{\"role\": \"user\", \"content\": build_prompt(text)}]\n    for attempt in range(max_attempts):\n        raw = llm(messages)                       # returns a JSON string\n        try:\n            return Vehicle.model_validate_json(raw)\n        except ValidationError as err:\n            messages += [\n                {\"role\": \"assistant\", \"content\": raw},\n                {\"role\": \"user\", \"content\": \"Fix these errors and return JSON only:\\n\" + str(err)},\n            ]\n    return None                                   # escalate to review",
+      "caption": "Optional fields default to None, so a missing value is representable. Without that the model is pushed to invent one."
+    },
+    {
+      "type": "code",
+      "heading": "Deterministic check: a VIN check digit",
+      "code": "WEIGHTS = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2]\nTRANSLIT = {**dict(zip(\"ABCDEFGH\", range(1, 9))),\n            **dict(zip(\"JKLMN\", range(1, 6))), \"P\": 7, \"R\": 9,\n            **dict(zip(\"STUVWXYZ\", range(2, 10)))}\n\ndef vin_ok(vin: str) -> bool:\n    if len(vin) != 17 or any(c in \"IOQ\" for c in vin):\n        return False\n    total = sum((int(c) if c.isdigit() else TRANSLIT[c]) * w\n                for c, w in zip(vin, WEIGHTS))\n    check = \"X\" if total % 11 == 10 else str(total % 11)\n    return vin[8] == check                       # position 9 is the check digit\n\nvin_ok(\"1M8GDM9AXKP042788\")   # True",
+      "caption": "The check digit is mandatory in North America, not everywhere, so a failure there is strong evidence of a misread character, but outside it treat it as a warning."
+    },
+    {
+      "type": "table",
+      "heading": "Layers of validation",
+      "columns": [
+        "Layer",
+        "Example",
+        "Catches",
+        "Cannot catch"
+      ],
+      "rows": [
+        [
+          "**Parse and schema**",
+          "Valid JSON, integer for year, enum for fuel",
+          "Broken structure, wrong types",
+          "A well-formed wrong value"
+        ],
+        [
+          "**Format**",
+          "Regex for VIN, IBAN, dates, postal codes",
+          "Misread characters, truncation",
+          "A real-looking but different value"
+        ],
+        [
+          "**Checksum**",
+          "VIN check digit, IBAN mod 97, Luhn for card-like numbers",
+          "One or two wrong characters, swapped digits",
+          "Systematic errors that still satisfy the sum"
+        ],
+        [
+          "**Range and enum**",
+          "Year 1981 to current year plus one, odometer 0 to 2 million",
+          "Impossible values, unit confusion",
+          "Values wrong but plausible"
+        ],
+        [
+          "**Cross-field**",
+          "Line items sum to the total; end date after start date; tax equals rate times net",
+          "Misaligned columns, wrong row picked",
+          "Errors that cancel out"
+        ],
+        [
+          "**Grounding**",
+          "Extracted string appears in the source text or OCR",
+          "Invented values",
+          "Values copied from the wrong place"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Missing, ambiguous and conflicting values",
+      "body": "Say explicitly in the prompt and schema what to do. Make fields optional and instruct: return null if the document does not state it, do not guess, do not calculate unless asked. A required field with no escape forces a fabricated answer.\n\nFor ambiguity (a date like 03/04/2024, a number with a comma, two totals on a page) either define the rule in the prompt (the document uses day first), return candidates with the text span for each, or flag the field. Prefer returning the **evidence span** beside each value, then check by code that the span really occurs in the source. Keep a separate `status` such as found, not_found and ambiguous, so downstream systems tell apart a field that is absent from one the model failed to find.\n\nFor images embedded in PDFs, extract the page text first, then send the image of the pages or regions whose content is not in the text layer, and tell the model which values came from which source."
+    },
+    {
+      "type": "tradeoff",
+      "decision": "How to get machine-readable output from the model",
+      "options": [
+        {
+          "name": "Prompt for JSON only",
+          "pros": "Works with any model, no setup.",
+          "cons": "Occasional prose around the JSON, trailing commas, wrong key names, so you need parsing and retries."
+        },
+        {
+          "name": "Provider structured output or tool call with a JSON schema",
+          "pros": "Output conforms to the schema, far fewer parse failures, fewer retries.",
+          "cons": "Only a subset of schema features is supported, a first request with a new schema can be slower, valid still does not mean correct."
+        },
+        {
+          "name": "Constrained decoding in a self-hosted model",
+          "pros": "Guaranteed syntax with a grammar or schema, full control.",
+          "cons": "You operate it, and heavy constraints can reduce answer quality if the schema forces awkward choices."
+        }
+      ],
+      "pick": "Provider structured output or tool call with a JSON schema",
+      "why": "Use schema-constrained output for the shape and Pydantic plus rules for the meaning. Keep the repair loop anyway, since semantic validation can still fail."
+    },
+    {
+      "type": "text",
+      "heading": "Few-shot examples, field confidence and cost",
+      "body": "Two to five examples of real documents with the correct JSON teach format and edge cases better than long instructions. Include an example where a field is missing and the answer is null. Pick examples from failures found in testing, not only clean cases, and watch for the model copying an example value into the output.\n\nModels do not give calibrated confidence by default. Build a field-level signal from: agreement between two runs or two models, token log-probabilities where available, whether the evidence span exists in the source, and whether the deterministic checks passed. Combine into a score, then pick a threshold on the labelled set that meets a target error rate.\n\nFor cost per document, count input tokens (instructions, examples, document text or image) and output tokens, multiply by the price of each, add retries. Examples and instructions are repeated on every call, so prompt caching of that fixed prefix can lower the bill."
+    },
+    {
+      "type": "calc",
+      "heading": "Cost per document",
+      "inputs": [
+        {
+          "id": "in_tok",
+          "label": "Input tokens per document (prompt, examples, text)",
+          "value": 6000,
+          "unit": "tokens"
+        },
+        {
+          "id": "out_tok",
+          "label": "Output tokens",
+          "value": 500,
+          "unit": "tokens"
+        },
+        {
+          "id": "p_in",
+          "label": "Price per million input tokens (example only)",
+          "value": 3,
+          "unit": "$"
+        },
+        {
+          "id": "p_out",
+          "label": "Price per million output tokens (example only)",
+          "value": 15,
+          "unit": "$"
+        },
+        {
+          "id": "tries",
+          "label": "Average calls per document including repairs",
+          "value": 1.2
+        },
+        {
+          "id": "docs",
+          "label": "Documents per month",
+          "value": 100000
+        }
+      ],
+      "outputs": [
+        {
+          "id": "c_in",
+          "label": "Input cost per call",
+          "formula": "in_tok / 1000000 * p_in",
+          "fmt": "num",
+          "note": "Dollars."
+        },
+        {
+          "id": "c_out",
+          "label": "Output cost per call",
+          "formula": "out_tok / 1000000 * p_out",
+          "fmt": "num",
+          "note": "Output tokens usually cost several times more than input tokens."
+        },
+        {
+          "id": "per_doc",
+          "label": "Cost per document",
+          "formula": "(c_in + c_out) * tries",
+          "fmt": "num",
+          "note": "Dollars per document, about 0.03 with these placeholders."
+        },
+        {
+          "id": "month",
+          "label": "Cost per month",
+          "formula": "per_doc * docs",
+          "fmt": "num",
+          "note": "Replace the prices with your provider's current prices."
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Benchmarking, regression tests and versions",
+      "body": "Build a labelled set of real documents with the correct value for each field, covering the document types, scan qualities and languages you will meet. Split it: a development part to tune prompts, and a held-out part you touch only to compare final candidates. Then run every combination (for example two OCR engines, two LLMs, with and without the page image) on the same documents.\n\nFor each combination report **per-field exact-match accuracy after normalisation**, not just one average, plus the review rate, cost per document and latency. Because every combination sees the same documents, compare them as paired results: for each document, which was right. Give a confidence interval on each accuracy. Then do error analysis by hand on a sample of failures and label the cause: OCR misread, wrong region chosen, model invention, ambiguous label, rule too strict, wrong ground truth. The distribution of causes tells you what to fix next.\n\n**Regression tests and versions.** Treat the prompt, the schema, the model name and the parameters as one versioned artifact, stored in source control with an id that is logged on every extraction. Keep a regression set: the labelled benchmark plus every production failure after it was corrected. On any change run the set, compare per-field accuracy against the last version, and block the release if a field drops beyond what the interval allows, even when the average rises. Pin the model version, since providers update models, and rerun the set before switching. Use temperature 0 for repeatability, though outputs may still differ slightly between runs."
+    },
+    {
+      "type": "calc",
+      "heading": "How wide is the uncertainty? (95 percent interval, normal approximation)",
+      "inputs": [
+        {
+          "id": "p",
+          "label": "Measured accuracy",
+          "value": 0.92
+        },
+        {
+          "id": "n",
+          "label": "Documents in the test set",
+          "value": 200
+        },
+        {
+          "id": "rootpq",
+          "label": "Square root of p times (1 minus p)",
+          "value": 0.2713
+        },
+        {
+          "id": "rootn",
+          "label": "Square root of n",
+          "value": 14.14
+        }
+      ],
+      "outputs": [
+        {
+          "id": "hw",
+          "label": "Half-width of the interval",
+          "formula": "1.96 * rootpq / rootn",
+          "fmt": "num",
+          "note": "About 0.038, so 92 percent could be 88 to 96 percent."
+        },
+        {
+          "id": "lo",
+          "label": "Lower end",
+          "formula": "p - hw",
+          "fmt": "num"
+        },
+        {
+          "id": "hi",
+          "label": "Upper end",
+          "formula": "p + hw",
+          "fmt": "num",
+          "note": "Two systems at 92 and 94 percent on 200 documents cannot be told apart from this alone. Use paired comparison and more data. Near 100 percent accuracy prefer the Wilson interval."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistake",
+      "body": "Believing valid JSON means a correct answer. Schema-constrained output guarantees shape only. A model will happily return a well-formed invoice number that appears nowhere in the document. Always check values against the source and against rules."
+    },
+    {
+      "type": "qa",
+      "heading": "Questions you should expect",
+      "items": [
+        {
+          "q": "How do you get reliable JSON out of an LLM?",
+          "a": "Describe the schema, show examples, use provider structured output or a tool call with a JSON schema where available, parse and validate with a library such as Pydantic, and run a bounded repair loop that sends the validation errors back."
+        },
+        {
+          "q": "What does schema-constrained output guarantee, and what not?",
+          "a": "It guarantees syntax and conformance to the supported schema: keys, types, enums. It does not guarantee the values are right, grounded in the document or consistent with each other."
+        },
+        {
+          "q": "How does a repair loop work and how do you bound it?",
+          "a": "Return the model's previous output and the precise validation errors, ask for a corrected version, and cap at one or two retries. After that, escalate. Log the error types, since frequent repairs on one field point to a prompt or schema problem."
+        },
+        {
+          "q": "How should the model handle a field that is not in the document?",
+          "a": "Make it optional and instruct it to return null, with a status or evidence field. Never make a field required if the document may legitimately lack it, because that forces invention."
+        },
+        {
+          "q": "Give examples of deterministic post-validation.",
+          "a": "Regex for ids, a VIN check digit, IBAN mod 97, date ranges, enum membership, totals equal to the sum of lines, end after start, and checking that the quoted evidence occurs in the source text."
+        },
+        {
+          "q": "How do you decide how many few-shot examples to include?",
+          "a": "Start with two or three covering normal, missing and tricky cases, then add examples that fix measured failures. Stop when the benchmark stops improving, since each example costs tokens on every call."
+        },
+        {
+          "q": "How do you get a confidence for each field?",
+          "a": "Combine agreement across runs or models, log-probabilities of the value tokens if exposed, presence of the evidence span in the source, and rule results. Calibrate by checking that fields scored 0.9 are right about 90 percent of the time."
+        },
+        {
+          "q": "How do you extract from images embedded in a PDF?",
+          "a": "Read the text layer, detect embedded images that carry content, then OCR them or send them to a vision model, and merge by position. Record the source of each value so a reviewer sees where it came from."
+        },
+        {
+          "q": "You compare four OCR plus LLM combinations on 200 documents. How do you report it?",
+          "a": "Per-field accuracy with intervals for each, review rate, cost and latency per document, a paired comparison on the same documents, and an error analysis of the failures. State the sample size and what the set represents."
+        },
+        {
+          "q": "A prompt tweak raises average accuracy but a key field gets worse. What do you do?",
+          "a": "Do not ship on the average. Look at the field-level result and the confidence interval, inspect the failures, and either fix the prompt for that field or keep the old version for it. The regression gate should be per field."
+        },
+        {
+          "q": "How do you version prompts and detect regressions?",
+          "a": "Store prompt, schema, model id and parameters together under version control, tag outputs with the version, run the labelled regression set in CI, and compare against the previous version before release. Re-run when the provider changes the model."
+        },
+        {
+          "q": "How do you reduce cost without losing accuracy?",
+          "a": "Route easy documents to a cheaper model, send only relevant pages, cache the fixed prompt prefix, shorten examples, cap output length, and use a stronger model only on documents that fail validation. Measure each change on the benchmark."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Principle of LLM extraction?",
+          "back": "The model proposes, deterministic code validates. Accept only what passes schema and rules."
+        },
+        {
+          "front": "Why must fields be optional?",
+          "back": "A required field with no way to say 'absent' pushes the model to invent a value."
+        },
+        {
+          "front": "Where is the VIN check digit?",
+          "back": "Position 9 of 17. Weighted sum of transliterated characters, mod 11, with 10 written as X."
+        },
+        {
+          "front": "Is valid JSON a correct answer?",
+          "back": "No. It means the shape is right, not the values."
+        },
+        {
+          "front": "What do you keep to detect prompt regressions?",
+          "back": "A versioned prompt, schema and model id, plus a labelled regression set compared per field."
+        }
+      ]
+    }
+  ]
+}

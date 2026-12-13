@@ -1,0 +1,491 @@
+{
+  "title": "Docker: images, layers, networking and Compose",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 140,
+  "summary": "How containers really work and how to build, run, connect and debug them. Covers image layers and caching, Dockerfile practice, volumes, networking, Compose, signals and exit codes.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about Docker",
+      "body": "Docker is on almost every backend resume, so it is an easy place for an interviewer to dig. The questions start with 'what is a container' and quickly move to things that only people who have run containers in anger can answer: why did my build cache miss, why does the container ignore Ctrl+C, why can the app not reach the database, why was the container killed with exit code 137.\n\nA good answer has three layers: the mechanism (namespaces, cgroups, layered filesystem), the practice (small, cached, non-root images, one process per container) and the debugging habit (logs, exit code, `inspect`, `exec`)."
+    },
+    {
+      "type": "text",
+      "heading": "What a container really is",
+      "body": "A container is an ordinary Linux process started with restrictions, not a small virtual machine. A VM boots its own kernel on virtual hardware and has a strong hypervisor boundary. A container shares the host kernel, so it starts in about a second and is light, but a kernel bug can affect every container on the host. Two kernel features do the work.\n\n**Namespaces** give the process its own view of a resource: `pid` (its own process tree, the first process is PID 1), `net` (own interfaces and ports), `mnt` (own filesystem mounts), `uts` (hostname), `ipc`, `user` (user ID mapping) and `cgroup`.\n\n**Control groups (cgroups)** limit and account for what the process may use: memory, CPU, process count, block I/O. When a container goes over its memory limit the kernel's out-of-memory killer ends a process in it, and Docker reports exit code 137 with `OOMKilled` set.\n\nThe filesystem comes from an **image**: a stack of read-only layers plus one thin writable layer on top, combined by a union filesystem (usually overlayfs)."
+    },
+    {
+      "type": "diagram",
+      "heading": "From Dockerfile to a running container",
+      "caption": "Press Play to follow an image from build to a running container.",
+      "alt": "From Dockerfile to a running container",
+      "nodes": [
+        {
+          "id": "dev",
+          "kind": "client",
+          "label": "Developer",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "bld",
+          "kind": "service",
+          "label": "docker build",
+          "sub": "makes layers",
+          "x": 250,
+          "y": 150
+        },
+        {
+          "id": "reg",
+          "kind": "blob",
+          "label": "Registry",
+          "sub": "Docker Hub, ECR",
+          "x": 430,
+          "y": 150
+        },
+        {
+          "id": "host",
+          "kind": "service",
+          "label": "Docker host",
+          "sub": "daemon + runtime",
+          "x": 620,
+          "y": 150
+        },
+        {
+          "id": "ctr",
+          "kind": "worker",
+          "label": "Container",
+          "sub": "app process",
+          "x": 620,
+          "y": 260
+        },
+        {
+          "id": "vol",
+          "kind": "db",
+          "label": "Volume",
+          "sub": "data survives",
+          "x": 430,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "dev",
+          "to": "bld",
+          "label": "Dockerfile"
+        },
+        {
+          "id": "e2",
+          "from": "bld",
+          "to": "reg",
+          "label": "push"
+        },
+        {
+          "id": "e3",
+          "from": "host",
+          "to": "reg",
+          "label": "pull"
+        },
+        {
+          "id": "e4",
+          "from": "host",
+          "to": "ctr",
+          "label": "run"
+        },
+        {
+          "id": "e5",
+          "from": "ctr",
+          "to": "vol",
+          "label": "mount"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Build turns a Dockerfile into layers",
+          "text": "Each instruction such as `FROM`, `RUN` or `COPY` produces a layer. The builder caches a layer and reuses it next time as long as the instruction and everything before it are unchanged.",
+          "nodes": [
+            "dev",
+            "bld"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Push the image to a registry",
+          "text": "The image is stored as layers plus a manifest. It is identified by a tag (mutable, such as `1.4`) and a digest (immutable, `sha256:...`). Only layers the registry does not already have are uploaded.",
+          "nodes": [
+            "reg"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Any host can pull it",
+          "text": "A server pulls the image and downloads only the layers it lacks. This is why putting rarely changing layers first makes deploys fast.",
+          "nodes": [
+            "host"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Run adds a writable layer and starts a process",
+          "text": "`docker run` creates a container: a writable layer on top of the image, new namespaces, cgroup limits, then the `ENTRYPOINT` and `CMD` process as PID 1.",
+          "nodes": [
+            "ctr"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Keep data outside the container",
+          "text": "The writable layer is deleted with the container. Databases and uploads go on a volume (or a bind mount) that outlives it.",
+          "nodes": [
+            "vol"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ],
+          "focus": [
+            "vol"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "A good Dockerfile for a Python service",
+      "code": "# syntax=docker/dockerfile:1\nFROM python:3.12-slim AS build\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir --prefix=/install -r requirements.txt\n\nFROM python:3.12-slim\nRUN useradd --create-home --uid 10001 app\nWORKDIR /app\nCOPY --from=build /install /usr/local\nCOPY --chown=app:app . .\nUSER app\nEXPOSE 8000\nHEALTHCHECK --interval=30s --timeout=3s CMD python -c \"import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health')\"\nENTRYPOINT [\"python\", \"-m\", \"gunicorn\"]\nCMD [\"app.wsgi:application\", \"--bind\", \"0.0.0.0:8000\"]",
+      "caption": "Dependencies are copied and installed before the source, so a code change does not invalidate the slow pip layer. The multi-stage build leaves compilers and caches behind. The process runs as a non-root user and uses exec form so it receives signals."
+    },
+    {
+      "type": "list",
+      "heading": "Dockerfile practice an interviewer expects",
+      "items": [
+        "**Order for the cache**: least-changing steps first (base image, system packages, dependency files and install), source code last.",
+        "**Multi-stage builds**: compile or install in a fat stage, copy only the result into a slim final stage.",
+        "**Small, pinned base**: `-slim` or distroless images, and a specific tag (or a digest) instead of `latest`, so builds are repeatable.",
+        "**`.dockerignore`**: keep `.git`, virtual environments, `node_modules`, local `.env` files and build output out of the build context. It speeds up the build and stops secrets leaking into layers.",
+        "**Non-root user**: add `USER` so a compromised process is not root inside the container.",
+        "**Combine related shell steps** (`apt-get update && apt-get install ... && rm -rf /var/lib/apt/lists/*`) in one `RUN`. Deleting a file in a later layer does not shrink the image, because the earlier layer still holds it.",
+        "**No secrets in the image**: build arguments and `ENV` values are visible in the image history. Use BuildKit secret mounts at build time and inject runtime secrets from the orchestrator.",
+        "**One main process per container**, logging to stdout and stderr so the platform collects the logs."
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "CMD versus ENTRYPOINT, exec form versus shell form",
+      "columns": [
+        "Instruction",
+        "Meaning",
+        "Notes"
+      ],
+      "rows": [
+        [
+          "`ENTRYPOINT`",
+          "The executable that always runs",
+          "Replaced only with `--entrypoint`. Good for making the image behave like a command."
+        ],
+        [
+          "`CMD`",
+          "Default arguments (or default command if no entrypoint)",
+          "Replaced by anything after the image name in `docker run`. With an entrypoint, `CMD` supplies its default arguments."
+        ],
+        [
+          "Exec form `[\"a\", \"b\"]`",
+          "Runs the program directly as PID 1",
+          "Receives signals itself. Preferred."
+        ],
+        [
+          "Shell form `a b`",
+          "Runs `/bin/sh -c 'a b'`",
+          "The shell is PID 1 and usually does not forward SIGTERM, so `docker stop` waits and then kills the app."
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Where should data live?",
+      "decision": "A container's writable layer disappears with the container, so state needs a home.",
+      "options": [
+        {
+          "name": "Named volume",
+          "pros": "Managed by Docker, works the same on any host, easy to back up and share, good performance.",
+          "cons": "Location is not obvious on the host, and it is local to one host."
+        },
+        {
+          "name": "Bind mount",
+          "pros": "Maps a host path into the container. Ideal for live code reload in development.",
+          "cons": "Depends on host paths and permissions, can expose the host filesystem, ties the setup to one machine."
+        },
+        {
+          "name": "tmpfs mount",
+          "pros": "In memory only, nothing written to disk, fast.",
+          "cons": "Gone on stop, uses RAM, Linux only."
+        }
+      ],
+      "pick": "Named volume",
+      "why": "Use named volumes for database files and uploads, bind mounts for source code in development, and tmpfs for scratch data you do not want on disk. In production on a cluster, use the orchestrator's storage (managed disks, network file systems) rather than host volumes."
+    },
+    {
+      "type": "diagram",
+      "heading": "Compose: how services find each other",
+      "caption": "The browser talks to one published port. Everything else stays on the private project network.",
+      "alt": "Compose: how services find each other",
+      "nodes": [
+        {
+          "id": "br",
+          "kind": "client",
+          "label": "Browser",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "web",
+          "kind": "service",
+          "label": "web",
+          "sub": "published 8080",
+          "x": 280,
+          "y": 150
+        },
+        {
+          "id": "db",
+          "kind": "db",
+          "label": "db",
+          "sub": "postgres:16",
+          "x": 490,
+          "y": 150
+        },
+        {
+          "id": "rd",
+          "kind": "cache",
+          "label": "redis",
+          "sub": "cache",
+          "x": 490,
+          "y": 260
+        },
+        {
+          "id": "vol",
+          "kind": "blob",
+          "label": "pgdata",
+          "sub": "named volume",
+          "x": 700,
+          "y": 150
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "br",
+          "to": "web",
+          "label": "host:8080"
+        },
+        {
+          "id": "e2",
+          "from": "web",
+          "to": "db",
+          "label": "db:5432"
+        },
+        {
+          "id": "e3",
+          "from": "web",
+          "to": "rd",
+          "label": "redis:6379"
+        },
+        {
+          "id": "e4",
+          "from": "db",
+          "to": "vol",
+          "label": "mounted"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Only published ports are reachable from outside",
+          "text": "`ports: ['8080:8000']` maps host port 8080 to container port 8000. Containers that are not published (db, redis) cannot be reached from the host or the internet at all.",
+          "nodes": [
+            "br",
+            "web"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Service names are DNS names",
+          "text": "Compose creates a network for the project. Docker's built-in DNS resolves `db` to the database container's IP, so the app connects to `db:5432`, never to `localhost` (which inside a container means the container itself).",
+          "nodes": [
+            "db"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Other dependencies work the same way",
+          "text": "Each service joins the same user-defined bridge network, so `redis` is also resolvable. Containers talk on the container port, not the published one.",
+          "nodes": [
+            "rd"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "State goes on a volume",
+          "text": "The database files live in the named volume `pgdata`. `docker compose down` removes containers but keeps the volume, unless you add `-v`.",
+          "nodes": [
+            "vol"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "vol"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "A Compose file with readiness, env file and profiles",
+      "code": "services:\n  web:\n    build: .\n    ports: [\"8080:8000\"]\n    env_file: .env\n    environment:\n      DATABASE_URL: postgres://app:${DB_PASSWORD}@db:5432/app\n    depends_on:\n      db:\n        condition: service_healthy\n    deploy:\n      resources:\n        limits: { cpus: \"1.0\", memory: 512M }\n    init: true\n    restart: unless-stopped\n\n  db:\n    image: postgres:16\n    environment:\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes: [\"pgdata:/var/lib/postgresql/data\"]\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U postgres\"]\n      interval: 5s\n      retries: 10\n\n  adminer:\n    image: adminer\n    profiles: [\"debug\"]\n    ports: [\"8081:8080\"]\n\nvolumes:\n  pgdata:",
+      "caption": "Plain `depends_on` only orders container start, it does not wait until the database accepts connections. `condition: service_healthy` waits for the healthcheck. The `debug` profile service starts only with `docker compose --profile debug up`. Memory limit support under `deploy` depends on the Compose version, so confirm with `docker compose config`."
+    },
+    {
+      "type": "text",
+      "heading": "Why PID 1 and signals matter",
+      "body": "The first process in a container is PID 1, and the kernel treats PID 1 specially: it gets no default signal handlers, so a SIGTERM that the program does not handle explicitly is ignored. Two problems follow.\n\n1. **Shutdown.** `docker stop` sends SIGTERM, waits ten seconds by default, then sends SIGKILL. If your app never sees SIGTERM (shell form, or a wrapper script that does not use `exec`), it is killed abruptly: in-flight requests are dropped and transactions are cut off. Use exec form, `exec` in entrypoint scripts, and handle SIGTERM in the app.\n2. **Zombies.** PID 1 must reap exited children. Most apps do not. Run with `docker run --init` (or `init: true` in Compose), or use a tiny init such as tini.\n\nOrchestrators behave the same: Kubernetes sends SIGTERM and then SIGKILL after the termination grace period."
+    },
+    {
+      "type": "code",
+      "heading": "Debugging a container that keeps crashing",
+      "code": "docker ps -a                                   # status and exit code\ndocker logs --tail 100 -f web                  # what it printed before dying\ndocker inspect web --format '{{.State.ExitCode}} {{.State.OOMKilled}}'\ndocker events --since 10m                      # start, die, oom, health_status\ndocker run --rm -it --entrypoint sh myimage    # start a shell instead of the app\ndocker exec -it web sh                         # shell inside a running container\ndocker stats                                   # live CPU and memory against limits\ndocker compose logs db web                     # logs for several services",
+      "caption": "Exit code 0 is a clean exit, 1 or 2 usually an application error, 125 to 127 a problem running the command (not found, not executable), 137 SIGKILL (often out of memory), 139 segmentation fault, 143 SIGTERM."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistakes",
+      "body": "Using `latest` and getting a different image tomorrow. Running as root. Copying `.env` into the image. Putting `COPY . .` before the dependency install, so every code edit reinstalls everything. Connecting to `localhost` for another service. Using `depends_on` and assuming the database is ready. Storing database files in the container layer and losing them on recreate."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What is the difference between an image and a container?",
+          "a": "An image is an immutable, layered template. A container is a running (or stopped) instance of an image with a writable layer on top, its own namespaces and its own resource limits. Many containers can run from one image."
+        },
+        {
+          "q": "How is a container different from a virtual machine?",
+          "a": "A container shares the host kernel and isolates a process with namespaces and cgroups. A VM runs a full guest kernel on virtualised hardware. Containers start faster and are lighter, but the isolation boundary is weaker."
+        },
+        {
+          "q": "What are namespaces and cgroups?",
+          "a": "Namespaces limit what a process can see (process IDs, network, mounts, hostname, users). Cgroups limit what it can use (memory, CPU, process count, I/O). Together they make a container."
+        },
+        {
+          "q": "Why did my build re-run pip install although only one source file changed?",
+          "a": "The `COPY . .` came before the install, so the changed file invalidated that layer and every layer after it. Copy `requirements.txt` first, install, then copy the source."
+        },
+        {
+          "q": "CMD versus ENTRYPOINT?",
+          "a": "`ENTRYPOINT` is the fixed executable, `CMD` is its default arguments (or the default command when there is no entrypoint). `docker run image args` replaces `CMD` but not `ENTRYPOINT`."
+        },
+        {
+          "q": "Two containers on the same Compose project cannot talk. What do you check?",
+          "a": "That they share a user-defined network (Compose does this by default), that the app uses the service name and the container port rather than localhost or the published port, that the target process listens on 0.0.0.0 and not 127.0.0.1, and that the target is actually running and healthy."
+        },
+        {
+          "q": "What is the difference between EXPOSE and publishing a port?",
+          "a": "`EXPOSE` is documentation of the port the image listens on. Publishing (`-p host:container` or `ports:` in Compose) is what makes it reachable from the host. Containers on the same network can reach each other's ports without either."
+        },
+        {
+          "q": "Why is the default bridge network different from a user-defined one?",
+          "a": "On a user-defined bridge Docker provides DNS resolution by container or service name and better isolation. The legacy default bridge does not resolve names, so use a user-defined network or Compose."
+        },
+        {
+          "q": "A container exits with code 137. What happened?",
+          "a": "It received SIGKILL. Check `docker inspect` for `OOMKilled`: if true it hit its memory limit, so raise the limit or fix the leak. If not, something sent a kill, for example `docker stop` timing out because the app ignores SIGTERM."
+        },
+        {
+          "q": "How do you keep an image small and secure?",
+          "a": "Slim or distroless base, multi-stage build, no build tools in the final stage, non-root user, pinned versions, `.dockerignore`, and regular scans of the image for known vulnerabilities (for example Trivy, Grype or Docker Scout) in CI, rebuilding when the base image is patched."
+        },
+        {
+          "q": "How do you handle secrets with Docker?",
+          "a": "Never bake them into layers, build arguments or `ENV` in the image. At build time use BuildKit secret mounts. At runtime inject them from the platform (Compose secrets, Kubernetes secrets, a secret manager) as files or environment variables."
+        },
+        {
+          "q": "A container is healthy to Docker but users get errors. What does a healthcheck actually tell you?",
+          "a": "Only what the check command tests. Docker marks the container healthy when the command exits 0, so a check that only tests the process is up says nothing about the database connection. Make the endpoint check real dependencies cheaply, and have the orchestrator use it for restarts and traffic."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What two kernel features make a container?",
+          "back": "Namespaces (what it sees) and cgroups (what it can use)."
+        },
+        {
+          "front": "Why copy requirements.txt before the source?",
+          "back": "So the slow install layer stays cached when only code changes."
+        },
+        {
+          "front": "Exit code 137?",
+          "back": "SIGKILL, often the out-of-memory killer."
+        },
+        {
+          "front": "Why use exec form for CMD or ENTRYPOINT?",
+          "back": "The app becomes PID 1 and receives SIGTERM for a clean shutdown."
+        },
+        {
+          "front": "Does plain depends_on wait for the database?",
+          "back": "No. It orders start only. Use a healthcheck with condition service_healthy."
+        },
+        {
+          "front": "Named volume or bind mount for database files?",
+          "back": "Named volume. Bind mounts suit live code in development."
+        }
+      ]
+    }
+  ]
+}

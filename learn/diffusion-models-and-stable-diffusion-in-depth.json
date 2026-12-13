@@ -1,0 +1,598 @@
+{
+  "title": "Diffusion models and Stable Diffusion in depth",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 310,
+  "summary": "How a diffusion model is trained to undo noise, how sampling turns noise into an image, and how Stable Diffusion makes this affordable with a latent space, text conditioning and guidance.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about it",
+      "body": "Diffusion is the dominant family for image, video and audio generation, so a resume line about it invites questions from three directions: the maths (what is the loss, what does the network predict), the system (why latents, what does one image cost) and the product (how do prompts, guidance, inpainting and fine-tuning work).\n\nThe one sentence to have ready: **a diffusion model is a network trained to remove a known amount of Gaussian noise from a noisy input; generation runs that denoiser repeatedly, starting from pure noise.** Everything else is detail on how to make that cheap, controllable and good.\n\nThis lesson goes deeper than the overview in the generative models lesson. It assumes you know what a VAE and a GAN are."
+    },
+    {
+      "type": "diagram",
+      "heading": "Noise added step by step, then removed",
+      "caption": "The top row is the fixed forward process. The bottom row is learned: the network removes a little noise at each step.",
+      "alt": "Forward noising and reverse denoising chain",
+      "nodes": [
+        {
+          "id": "x0",
+          "kind": "blob",
+          "label": "Clean image",
+          "sub": "x0",
+          "x": 80,
+          "y": 70
+        },
+        {
+          "id": "x1",
+          "kind": "blob",
+          "label": "Lightly noisy",
+          "sub": "small t",
+          "x": 260,
+          "y": 70
+        },
+        {
+          "id": "xm",
+          "kind": "blob",
+          "label": "Heavily noisy",
+          "sub": "large t",
+          "x": 440,
+          "y": 70
+        },
+        {
+          "id": "xT",
+          "kind": "external",
+          "label": "Pure noise",
+          "sub": "xT, Gaussian",
+          "x": 620,
+          "y": 70
+        },
+        {
+          "id": "net",
+          "kind": "ml",
+          "label": "Denoiser",
+          "sub": "U-Net, input t",
+          "x": 440,
+          "y": 220
+        },
+        {
+          "id": "pr",
+          "kind": "service",
+          "label": "Prompt",
+          "sub": "optional",
+          "x": 620,
+          "y": 220
+        },
+        {
+          "id": "out",
+          "kind": "client",
+          "label": "New image",
+          "sub": "after T steps",
+          "x": 80,
+          "y": 220
+        }
+      ],
+      "edges": [
+        {
+          "id": "f1",
+          "from": "x0",
+          "to": "x1",
+          "label": "add noise"
+        },
+        {
+          "id": "f2",
+          "from": "x1",
+          "to": "xm",
+          "label": "add noise"
+        },
+        {
+          "id": "f3",
+          "from": "xm",
+          "to": "xT",
+          "label": "add noise"
+        },
+        {
+          "id": "r1",
+          "from": "xT",
+          "to": "net",
+          "label": "start here"
+        },
+        {
+          "id": "r2",
+          "from": "pr",
+          "to": "net",
+          "label": "condition"
+        },
+        {
+          "id": "r3",
+          "from": "net",
+          "to": "out",
+          "label": "remove noise"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Forward process: destroy the image slowly",
+          "text": "Training starts from a real image. Noise is added in small steps. After enough steps nothing is left of the image and the result is indistinguishable from a sample of standard Gaussian noise. This process has no parameters.",
+          "nodes": [
+            "x0",
+            "x1",
+            "xm",
+            "xT"
+          ],
+          "edges": [
+            "f1",
+            "f2",
+            "f3"
+          ],
+          "flow": [
+            "f1",
+            "f2",
+            "f3"
+          ]
+        },
+        {
+          "title": "The network learns to undo one level of noise",
+          "text": "A random step t is picked, the image is noised to that level in one shot, and the network is shown the noisy image and t. It is trained to predict the noise that was added.",
+          "nodes": [
+            "net"
+          ],
+          "edges": [],
+          "focus": [
+            "net"
+          ]
+        },
+        {
+          "title": "Sampling starts from noise",
+          "text": "To generate, draw fresh Gaussian noise. It stands in for the end of the forward process.",
+          "nodes": [],
+          "edges": [
+            "r1"
+          ],
+          "flow": [
+            "r1"
+          ]
+        },
+        {
+          "title": "A prompt steers every step",
+          "text": "For text to image, the prompt is encoded and given to the network at every step, so the noise it predicts depends on what was asked for.",
+          "nodes": [
+            "pr"
+          ],
+          "edges": [
+            "r2"
+          ],
+          "flow": [
+            "r2"
+          ]
+        },
+        {
+          "title": "Reverse process: remove noise a little at a time",
+          "text": "At each step the network estimates the noise and the sampler subtracts part of it, moving from step T toward 0. The loop runs once per sampling step, so the step count sets the cost.",
+          "nodes": [
+            "out"
+          ],
+          "edges": [
+            "r3"
+          ],
+          "flow": [
+            "r3"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Forward process, schedule and training objective",
+      "body": "The forward process adds Gaussian noise over T steps (T = 1000 in the original DDPM). A **noise schedule** gives the amount of noise per step as `beta_t`. Define `alpha_t = 1 - beta_t` and `alpha_bar_t` as the running product of the alphas. Because Gaussians compose, you can jump straight to any step without simulating the earlier ones:\n\n`x_t = sqrt(alpha_bar_t) * x_0 + sqrt(1 - alpha_bar_t) * eps`, with `eps` drawn from a standard normal.\n\nAt small t the image dominates. At large t the noise dominates. This closed form is what makes training cheap: pick a random t, one line of arithmetic gives the noisy input.\n\nThe schedule matters. The original DDPM used `beta` rising linearly from 0.0001 to 0.02. A linear schedule destroys the image too early in the chain, so the later steps are wasted, and the improved DDPM paper proposed a **cosine schedule** that adds noise more evenly. Stable Diffusion 1.x uses a scaled-linear schedule. A known subtlety: many schedules never reach exactly zero signal at step T, so the model sees a slightly leaky input at training time but pure noise at sampling time. **Zero terminal SNR** schedules fix this and matter most for very bright or very dark images.\n\n**Training objective.** Training is regression with a fixed target. Pick an image, a random step `t` and a noise sample `eps`, build `x_t`, run the network, and take the mean squared error between its output and `eps`. There is no discriminator, no sampling inside the loss and no adversary, so the loss falls steadily and is easy to monitor.\n\nThe simple loss is a re-weighted version of the true variational bound. Dropping the weights (which would emphasise low-noise steps) gave better samples in practice. Many modern systems add a weighting such as min-SNR to balance steps.\n\nThe same single network handles all noise levels. It is told the level through a **timestep embedding**: a sinusoidal encoding of `t`, passed through a small MLP and injected into every residual block of the U-Net."
+    },
+    {
+      "type": "table",
+      "heading": "What the network can predict",
+      "columns": [
+        "Target",
+        "Meaning",
+        "Notes"
+      ],
+      "rows": [
+        [
+          "**Noise (epsilon)**",
+          "The noise that was mixed in",
+          "The original DDPM choice. Simple and stable, but at very high noise it is ill-conditioned: the clean image is a small difference of large numbers."
+        ],
+        [
+          "**Clean image (x0)**",
+          "The original image",
+          "Easy to read as a result, tends to give blurry averages at high noise when used alone."
+        ],
+        [
+          "**Velocity (v)**",
+          "A mix of noise and signal, `sqrt(alpha_bar) * eps - sqrt(1 - alpha_bar) * x0`",
+          "Behaves well at every noise level. Used with few-step distillation and in zero terminal SNR setups."
+        ],
+        [
+          "**Score**",
+          "Gradient of the log density of the noisy data",
+          "Same thing as predicting noise up to a scale factor. This is the score-based view of diffusion."
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "One training step",
+      "caption": "Epsilon prediction with the simple loss. `alphas_bar` is a precomputed tensor of length T.",
+      "code": "def train_step(model, x0, alphas_bar, optimizer):\n    b = x0.shape[0]\n    t = torch.randint(0, len(alphas_bar), (b,), device=x0.device)\n    eps = torch.randn_like(x0)\n    ab = alphas_bar[t].view(b, 1, 1, 1)\n    x_t = ab.sqrt() * x0 + (1 - ab).sqrt() * eps   # jump straight to step t\n    pred = model(x_t, t)                           # network also sees t\n    loss = F.mse_loss(pred, eps)\n    optimizer.zero_grad()\n    loss.backward()\n    optimizer.step()\n    return loss.item()"
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Sampling: DDPM, DDIM and few-step methods",
+      "decision": "How to turn the trained denoiser into an image, and how many network calls to spend.",
+      "pick": "DDIM or a fast ODE solver",
+      "options": [
+        {
+          "name": "DDPM ancestral sampling",
+          "pros": "Matches training exactly. Fresh noise at each step gives diversity. Simple to implement.",
+          "cons": "Needs hundreds to a thousand steps. Slow."
+        },
+        {
+          "name": "DDIM and fast ODE solvers",
+          "pros": "Deterministic given the starting noise, so the same seed gives the same image. Good quality in roughly 20 to 50 steps. Works with a model trained for DDPM, no retraining.",
+          "cons": "Less stochastic. Quality drops if the step count gets too low."
+        },
+        {
+          "name": "Distilled few-step models",
+          "pros": "One to four steps by training a student to match a teacher or to be consistent along the path (consistency models, latent consistency models, adversarial distillation).",
+          "cons": "Extra training stage. Usually less diverse and slightly lower quality than the teacher."
+        }
+      ],
+      "why": "The sampler is a separate choice from the model. Euler, Heun, DPM-Solver and similar schedulers are different numerical solvers for the same learned denoiser, which is why Stable Diffusion front ends let you swap them without retraining."
+    },
+    {
+      "type": "text",
+      "heading": "The U-Net denoiser",
+      "body": "The classic denoiser is a **U-Net**: a convolutional encoder that halves the resolution several times, a bottleneck, and a decoder that doubles it back, with skip connections joining matching levels. The input and output have the same shape, which suits predicting noise for an image-shaped input.\n\nThree additions make it a diffusion backbone:\n\n- **Timestep embedding** added into each residual block, so the same weights behave differently at different noise levels.\n- **Self-attention** at the lower resolutions to let distant parts of the image agree with each other. It is kept to low resolutions because attention cost grows with the square of the number of positions.\n- **Cross-attention** to the text embeddings, where the image features are the queries and the prompt tokens supply keys and values. This is how the prompt reaches the picture.\n\nNewer systems replace the U-Net with a transformer over patches (a diffusion transformer, DiT). The training objective does not change."
+    },
+    {
+      "type": "diagram",
+      "heading": "Latent diffusion: the Stable Diffusion pipeline",
+      "caption": "Diffusion runs on a small latent tensor. The decoder only runs once at the end.",
+      "alt": "Latent diffusion pipeline",
+      "nodes": [
+        {
+          "id": "p",
+          "kind": "client",
+          "label": "Prompt",
+          "sub": "text",
+          "x": 80,
+          "y": 70
+        },
+        {
+          "id": "te",
+          "kind": "ml",
+          "label": "Text encoder",
+          "sub": "CLIP, frozen",
+          "x": 260,
+          "y": 70
+        },
+        {
+          "id": "un",
+          "kind": "ml",
+          "label": "U-Net loop",
+          "sub": "cross-attention",
+          "x": 440,
+          "y": 70
+        },
+        {
+          "id": "nz",
+          "kind": "external",
+          "label": "Latent noise",
+          "sub": "64 x 64 x 4",
+          "x": 440,
+          "y": 220
+        },
+        {
+          "id": "dec",
+          "kind": "ml",
+          "label": "VAE decoder",
+          "sub": "latent to pixels",
+          "x": 620,
+          "y": 70
+        },
+        {
+          "id": "im",
+          "kind": "blob",
+          "label": "Image",
+          "sub": "512 x 512",
+          "x": 800,
+          "y": 70
+        }
+      ],
+      "edges": [
+        {
+          "id": "a1",
+          "from": "p",
+          "to": "te",
+          "label": "tokens"
+        },
+        {
+          "id": "a2",
+          "from": "te",
+          "to": "un",
+          "label": "embeddings"
+        },
+        {
+          "id": "a3",
+          "from": "nz",
+          "to": "un",
+          "label": "start"
+        },
+        {
+          "id": "a4",
+          "from": "un",
+          "to": "dec",
+          "label": "clean latent"
+        },
+        {
+          "id": "a5",
+          "from": "dec",
+          "to": "im"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Encode the prompt once",
+          "text": "The prompt is tokenised and run through a frozen text encoder (CLIP in Stable Diffusion 1.x). The output is a sequence of embeddings, one per token.",
+          "nodes": [
+            "p",
+            "te"
+          ],
+          "edges": [
+            "a1"
+          ],
+          "flow": [
+            "a1"
+          ]
+        },
+        {
+          "title": "Start from noise in latent space",
+          "text": "The noise is not image-sized. It is a small latent tensor, 64 by 64 with 4 channels for a 512 by 512 picture, because the autoencoder downsamples by 8 in each direction.",
+          "nodes": [
+            "nz",
+            "un"
+          ],
+          "edges": [
+            "a3",
+            "a2"
+          ],
+          "flow": [
+            "a2",
+            "a3"
+          ]
+        },
+        {
+          "title": "Denoise the latent",
+          "text": "The U-Net runs the sampling loop on the latent, reading the prompt embeddings through cross-attention at every step.",
+          "nodes": [],
+          "edges": [],
+          "focus": [
+            "un"
+          ]
+        },
+        {
+          "title": "Decode once at the end",
+          "text": "The finished latent goes through the VAE decoder to produce pixels. Training used the encoder to turn images into latents, but sampling needs only the decoder.",
+          "nodes": [
+            "dec",
+            "im"
+          ],
+          "edges": [
+            "a4",
+            "a5"
+          ],
+          "flow": [
+            "a4",
+            "a5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "Why latents save compute",
+      "inputs": [
+        {
+          "id": "w",
+          "label": "Image width",
+          "value": 512,
+          "unit": "px"
+        },
+        {
+          "id": "h",
+          "label": "Image height",
+          "value": 512,
+          "unit": "px"
+        },
+        {
+          "id": "down",
+          "label": "Autoencoder downsampling factor",
+          "value": 8
+        },
+        {
+          "id": "lc",
+          "label": "Latent channels",
+          "value": 4
+        },
+        {
+          "id": "steps",
+          "label": "Sampling steps",
+          "value": 30
+        },
+        {
+          "id": "passes",
+          "label": "Network passes per step (2 with guidance)",
+          "value": 2
+        }
+      ],
+      "outputs": [
+        {
+          "id": "pix",
+          "label": "Values in the pixel image",
+          "formula": "w * h * 3",
+          "fmt": "num"
+        },
+        {
+          "id": "lat",
+          "label": "Values in the latent",
+          "formula": "(w / down) * (h / down) * lc",
+          "fmt": "num"
+        },
+        {
+          "label": "Reduction in tensor size",
+          "formula": "pix / lat",
+          "fmt": "num",
+          "unit": "x",
+          "note": "Attention cost grows with the square of the positions, so the saving there is far larger than this."
+        },
+        {
+          "label": "U-Net evaluations per image",
+          "formula": "steps * passes",
+          "fmt": "num",
+          "note": "Each one is a full forward pass of the largest network in the system."
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Text conditioning and classifier-free guidance",
+      "body": "Prompt embeddings enter through cross-attention, as described above. Plain conditioning is often too weak: the image drifts from the prompt. **Classifier-free guidance** (CFG) fixes this without a separate classifier.\n\nDuring training the prompt is replaced by an empty prompt some of the time (commonly around 10 percent), so one network learns both a conditional and an unconditional prediction. At sampling, run it both ways and extrapolate:\n\n`eps_guided = eps_uncond + w * (eps_cond - eps_uncond)`\n\nThe **guidance scale** `w` is the trade-off knob. At `w = 1` you get the plain conditional model. Higher values follow the prompt more closely and give crisper, more typical images, but diversity falls and very high values produce over-saturated, burnt-looking output. Values around 7 to 8 are a common default in Stable Diffusion front ends. A negative prompt works by using it in place of the empty prompt, so the sampler is pushed away from it.\n\nCost: guidance needs two network passes per step, normally computed as one batch of two."
+    },
+    {
+      "type": "table",
+      "heading": "Editing and controlling a trained model",
+      "columns": [
+        "Technique",
+        "What changes",
+        "How it works at concept level"
+      ],
+      "rows": [
+        [
+          "**img2img**",
+          "Input",
+          "Encode a source image to a latent, add noise only up to a chosen strength, then denoise from there. Low strength keeps the layout, high strength lets the model reinvent it."
+        ],
+        [
+          "**Inpainting**",
+          "Input and mask",
+          "Only a masked region is regenerated. Dedicated models take the mask and the masked image as extra input channels. A simpler trick re-injects the known region's noised latent at every step."
+        ],
+        [
+          "**ControlNet**",
+          "Extra conditioning branch",
+          "A trainable copy of the encoder half of the U-Net reads a control image such as edges, depth or pose. It is joined to the frozen model through zero-initialised layers, so training starts as a no-op."
+        ],
+        [
+          "**LoRA**",
+          "Small added weights",
+          "Learn a low-rank update to selected weight matrices, usually attention. Files are small, and the base model is untouched, so styles or subjects can be swapped in and out."
+        ],
+        [
+          "**DreamBooth and textual inversion**",
+          "Whole model or one embedding",
+          "Teach the model a new subject from a few images. Textual inversion learns only a new token embedding, so it is the smallest change."
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Classic mistakes",
+      "body": "Saying the network generates the image in one shot: it only removes a little noise per call. Saying the network predicts the image: in the standard setup it predicts the noise. Saying latent diffusion runs the VAE at every step: the VAE decoder runs once at the end. Forgetting that guidance doubles the cost per step. And claiming a lower step count needs retraining: a different sampler needs none, only distillation does."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "In one minute, how does a diffusion model generate an image?",
+          "a": "It starts from Gaussian noise and applies a trained denoiser repeatedly. Each step predicts the noise in the current sample and removes a portion of it, moving from high noise to none. Text conditioning and guidance steer each step toward the prompt."
+        },
+        {
+          "q": "What does the network predict and what is the loss?",
+          "a": "In the standard formulation it predicts the noise `eps` that was added to an image at a random step t, given the noisy image and t. The loss is the mean squared error between predicted and true noise. Alternatives are predicting the clean image or the velocity, which are related by a change of variables."
+        },
+        {
+          "q": "Why can you train on one random step per example instead of the whole chain?",
+          "a": "Because the noisy image at any step has a closed form from the clean image and one noise draw. Each step's denoising problem is independent, so sampling t uniformly and averaging gives an unbiased estimate of the full objective."
+        },
+        {
+          "q": "What does the noise schedule control and why does it matter?",
+          "a": "It sets how fast signal is destroyed across steps. A poor schedule spends many steps at noise levels where the image is already gone or still barely touched, wasting capacity. Cosine and scaled-linear schedules spread the difficulty more evenly, and zero terminal SNR makes the end of training match the pure-noise start of sampling."
+        },
+        {
+          "q": "How do DDPM and DDIM differ?",
+          "a": "DDPM adds fresh random noise at every reverse step and needs many steps. DDIM uses a deterministic update derived from the same trained model, so the same start noise gives the same image and far fewer steps work. No retraining is needed to switch."
+        },
+        {
+          "q": "Why does Stable Diffusion work in a latent space?",
+          "a": "Pixels carry a lot of imperceptible detail. A pretrained autoencoder compresses a 512 by 512 by 3 image to a 64 by 64 by 4 latent, about 48 times fewer values, so each U-Net call is far cheaper and larger models fit. The cost is that the autoencoder limits fine detail such as small text and faces."
+        },
+        {
+          "q": "How does the prompt influence the image?",
+          "a": "A frozen text encoder turns the prompt into token embeddings. In the U-Net's cross-attention layers the image features form the queries and the text embeddings give keys and values, so each spatial position chooses which words to listen to. Guidance then strengthens that influence."
+        },
+        {
+          "q": "What is the guidance scale trade-off, and what does guidance cost?",
+          "a": "A higher scale pushes the output toward the prompt, increasing prompt fidelity and sharpness but reducing diversity and eventually causing saturation artefacts. A lower scale is more diverse but less faithful. It costs two network passes per step, one conditional and one unconditional."
+        },
+        {
+          "q": "How would you cut the latency of a text to image service?",
+          "a": "In order of ease: use a fast solver with 20 to 30 steps, run in half precision, batch requests, and cache the text embeddings. Then consider a distilled few-step model and guidance distillation, which folds the two passes into one. Smaller or pruned backbones and caching intermediate features are further options. Quality should be re-measured after each change."
+        },
+        {
+          "q": "How would you add a new style or subject without retraining the model?",
+          "a": "Train a LoRA on a few dozen images: low-rank updates on the attention weights, stored in a small file and loadable on top of the frozen base. For spatial control such as pose or layout, add a ControlNet. Textual inversion is lighter still but less expressive."
+        },
+        {
+          "q": "How does diffusion compare with GANs and VAEs?",
+          "a": "Its loss is plain regression on noise that was added to every training image at every noise level, so training is stable and there is no mode collapse, unlike a GAN. It gives sharper samples than a VAE, whose pixel-wise likelihood averages plausible outputs. It also accepts text conditioning naturally through attention and guidance. The price is many sequential network calls per sample, where GANs and VAEs need one."
+        },
+        {
+          "q": "Image to image keeps changing the layout too much. What do you adjust?",
+          "a": "Lower the strength so noise is added to a smaller level and fewer denoising steps run, which preserves more of the source. If structure still drifts, add a ControlNet on edges or depth from the source."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Closed form for a noisy sample at step t",
+          "back": "x_t = sqrt(alpha_bar_t) * x0 + sqrt(1 - alpha_bar_t) * eps."
+        },
+        {
+          "front": "What is the standard training loss?",
+          "back": "Mean squared error between the predicted noise and the noise that was added, at a random step."
+        },
+        {
+          "front": "DDPM versus DDIM",
+          "back": "DDPM is stochastic and needs many steps. DDIM is deterministic and works in tens of steps with the same trained model."
+        },
+        {
+          "front": "Why latent diffusion?",
+          "back": "The denoiser runs on a latent about 48 times smaller than the pixels, so each step is much cheaper."
+        },
+        {
+          "front": "Classifier-free guidance formula",
+          "back": "eps_uncond + w * (eps_cond - eps_uncond). Higher w means more prompt fidelity and less diversity, and costs two passes."
+        },
+        {
+          "front": "What does LoRA change?",
+          "back": "Small low-rank additions to selected weights, leaving the base model frozen."
+        }
+      ]
+    }
+  ]
+}

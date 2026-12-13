@@ -1,0 +1,547 @@
+{
+  "title": "AWS SQS, SNS and EventBridge messaging",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 170,
+  "summary": "Queues, topics and event buses on AWS: delivery guarantees, ordering, visibility timeout, dead-letter queues, fan-out, the claim-check pattern and how they compare with Kinesis and Kafka.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about SQS, SNS and EventBridge",
+      "body": "Messaging is how AWS systems decouple services, so the resume line 'used SQS' leads straight to delivery semantics. Expect: what happens if the consumer crashes, why a message was delivered twice, how ordering works, what a dead-letter queue is, how you send a 5 MB payload, how fan-out differs from a queue, and why you might pick Kafka or Kinesis instead.\n\nThe core idea: a queue **buffers work for competing consumers**, a topic **broadcasts** to many subscribers, and an event bus **routes** events by content to targets. Almost every answer also involves the same two facts: delivery is at least once, and consumers must be idempotent."
+    },
+    {
+      "type": "table",
+      "heading": "Which service for which job",
+      "columns": [
+        "Service",
+        "Model",
+        "Consumers",
+        "Message after processing",
+        "Use it for"
+      ],
+      "rows": [
+        [
+          "SQS",
+          "Queue, consumers pull",
+          "Competing: each message handled by one consumer",
+          "Deleted by the consumer. No replay.",
+          "Work queues, buffering, smoothing bursts"
+        ],
+        [
+          "SNS",
+          "Topic, push to subscribers",
+          "Every subscriber gets a copy",
+          "Not stored. Delivered with retries.",
+          "Fan-out, notifications, alerts"
+        ],
+        [
+          "EventBridge",
+          "Event bus with rules",
+          "Rules route matching events to up to a few targets each",
+          "Not stored by default. Archive and replay are optional.",
+          "Routing events between services, AWS and SaaS events, schedules"
+        ],
+        [
+          "Kinesis or Kafka (MSK)",
+          "Partitioned log",
+          "Many independent consumers, each with an offset",
+          "Kept for a retention period, so you can replay",
+          "High-volume ordered streams, event sourcing, analytics"
+        ]
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Standard versus FIFO queue",
+      "columns": [
+        "Aspect",
+        "Standard",
+        "FIFO"
+      ],
+      "rows": [
+        [
+          "Ordering",
+          "Best effort, can arrive out of order",
+          "Strict order within a message group (`MessageGroupId`)"
+        ],
+        [
+          "Delivery",
+          "At least once, duplicates possible",
+          "Deduplication within a 5 minute window using a deduplication ID or content hash"
+        ],
+        [
+          "Throughput",
+          "Nearly unlimited",
+          "Limited per queue (300 API calls a second, 3,000 messages with batching, higher in high throughput mode)"
+        ],
+        [
+          "Name",
+          "Any",
+          "Must end in `.fifo`"
+        ],
+        [
+          "Parallelism",
+          "Any number of consumers",
+          "Messages of one group are handled one at a time, in order. Parallelism comes from many groups."
+        ],
+        [
+          "Pick it when",
+          "Order does not matter or you can handle it in code",
+          "Order matters per entity (per order ID, per account) and volume fits"
+        ]
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Fan-out: one event, several independent queues",
+      "caption": "SNS plus SQS gives broadcast with durable, independently paced consumers.",
+      "alt": "Fan-out: one event, several independent queues",
+      "nodes": [
+        {
+          "id": "pub",
+          "kind": "service",
+          "label": "Publisher",
+          "sub": "order service",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "sns",
+          "kind": "queue",
+          "label": "SNS topic",
+          "sub": "order-events",
+          "x": 250,
+          "y": 150
+        },
+        {
+          "id": "qa",
+          "kind": "queue",
+          "label": "Billing queue",
+          "sub": "SQS standard",
+          "x": 450,
+          "y": 60
+        },
+        {
+          "id": "qb",
+          "kind": "queue",
+          "label": "Email queue",
+          "sub": "SQS standard",
+          "x": 450,
+          "y": 260
+        },
+        {
+          "id": "wa",
+          "kind": "worker",
+          "label": "Billing worker",
+          "x": 640,
+          "y": 60
+        },
+        {
+          "id": "wb",
+          "kind": "worker",
+          "label": "Email worker",
+          "x": 640,
+          "y": 260
+        },
+        {
+          "id": "dlq",
+          "kind": "queue",
+          "label": "Email DLQ",
+          "sub": "failed messages",
+          "x": 640,
+          "y": 150
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "pub",
+          "to": "sns",
+          "label": "publish once"
+        },
+        {
+          "id": "e2",
+          "from": "sns",
+          "to": "qa",
+          "label": "subscription"
+        },
+        {
+          "id": "e3",
+          "from": "sns",
+          "to": "qb",
+          "label": "subscription"
+        },
+        {
+          "id": "e4",
+          "from": "qa",
+          "to": "wa",
+          "label": "poll"
+        },
+        {
+          "id": "e5",
+          "from": "qb",
+          "to": "wb",
+          "label": "poll"
+        },
+        {
+          "id": "e6",
+          "from": "qb",
+          "to": "dlq",
+          "label": "after N receives"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Publish once",
+          "text": "The order service publishes one `OrderPlaced` event to the topic. It does not know who listens, which is the point of decoupling.",
+          "nodes": [
+            "pub",
+            "sns"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "The topic copies to every subscription",
+          "text": "Each SQS queue subscribed to the topic gets its own copy. A subscriber can set a filter policy so it only receives the messages it cares about. The queue's access policy must allow the topic to send to it.",
+          "nodes": [
+            "qa",
+            "qb"
+          ],
+          "edges": [
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e2",
+            "e3"
+          ]
+        },
+        {
+          "title": "Each team scales its own consumer",
+          "text": "The billing queue and the email queue have separate consumers, rates, retries and backlogs. A slow email provider does not slow billing, because each queue absorbs its own backlog.",
+          "nodes": [
+            "wa",
+            "wb"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "title": "Each queue has its own dead-letter queue",
+          "text": "Messages that keep failing in one consumer move to that queue's DLQ after the maximum receive count, without affecting the other subscribers.",
+          "nodes": [
+            "dlq"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ],
+          "focus": [
+            "dlq"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "The life of a message: visibility timeout, retry and dead-letter queue",
+      "alt": "The life of a message: visibility timeout, retry and dead-letter queue",
+      "nodes": [
+        {
+          "id": "p",
+          "kind": "service",
+          "label": "Producer",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "q",
+          "kind": "queue",
+          "label": "Main queue",
+          "sub": "maxReceive 5",
+          "x": 270,
+          "y": 150
+        },
+        {
+          "id": "c",
+          "kind": "worker",
+          "label": "Consumer",
+          "sub": "long polling",
+          "x": 470,
+          "y": 150
+        },
+        {
+          "id": "db",
+          "kind": "db",
+          "label": "Database",
+          "sub": "side effect",
+          "x": 670,
+          "y": 150
+        },
+        {
+          "id": "dlq",
+          "kind": "queue",
+          "label": "DLQ",
+          "sub": "kept 14 days",
+          "x": 470,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "p",
+          "to": "q",
+          "label": "send"
+        },
+        {
+          "id": "e2",
+          "from": "q",
+          "to": "c",
+          "label": "receive"
+        },
+        {
+          "id": "e3",
+          "from": "c",
+          "to": "db",
+          "label": "process"
+        },
+        {
+          "id": "e4",
+          "from": "q",
+          "to": "dlq",
+          "label": "5th failure"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Send",
+          "text": "The producer sends the message. SQS stores it redundantly across Availability Zones and holds it for the retention period (4 days by default, up to 14).",
+          "nodes": [
+            "p",
+            "q"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Receive hides the message",
+          "text": "A consumer receives it with long polling (it waits up to 20 seconds instead of spinning on empty responses). The message is not removed, it becomes invisible for the visibility timeout (30 seconds by default).",
+          "nodes": [
+            "c"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "c"
+          ]
+        },
+        {
+          "title": "Process, then delete",
+          "text": "The consumer does its work and then deletes the message using its receipt handle. Deleting is the acknowledgement. If the consumer crashes or is too slow, no delete happens.",
+          "nodes": [
+            "db"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Unacknowledged messages reappear",
+          "text": "When the visibility timeout expires the message becomes visible and another consumer receives it, so the same message can be processed again. Each receive increments a counter. When it passes `maxReceiveCount` the message is moved to the dead-letter queue for inspection.",
+          "nodes": [
+            "dlq"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "dlq"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Consumer loop and redrive policy",
+      "code": "import json, boto3\nsqs = boto3.client(\"sqs\")\nURL = \"https://sqs.eu-west-1.amazonaws.com/123456789012/orders\"\n\nwhile True:\n    resp = sqs.receive_message(\n        QueueUrl=URL,\n        MaxNumberOfMessages=10,\n        WaitTimeSeconds=20,        # long polling\n        VisibilityTimeout=120,     # longer than the slowest handler\n    )\n    for m in resp.get(\"Messages\", []):\n        try:\n            handle(json.loads(m[\"Body\"]))      # must be idempotent\n            sqs.delete_message(QueueUrl=URL, ReceiptHandle=m[\"ReceiptHandle\"])\n        except Exception:\n            pass                               # not deleted: it returns after the timeout\n\n# Attributes on the source queue that wire up the dead-letter queue:\n# RedrivePolicy = {\"deadLetterTargetArn\": \"<dlq arn>\", \"maxReceiveCount\": 5}",
+      "caption": "The DLQ is an ordinary queue of the same type. Give it a longer retention than the source queue, alarm on it being non-empty, and use the redrive feature to move messages back to the source once the bug is fixed."
+    },
+    {
+      "type": "text",
+      "heading": "Message size, claim-check, delay and batching",
+      "body": "**Size.** An SQS message was limited to 256 KiB for a long time and the limit has been raised to 1 MiB, so check the current quota. Either way large payloads do not belong in a queue. Use the **claim-check pattern**: store the payload in S3, put the object key (and maybe a checksum) in the message, and let the consumer fetch it. This keeps the queue fast and cheap and keeps messages small enough to log.\n\n**Delay.** A delay queue (or per-message delay) hides a message for up to 15 minutes after sending. For longer waits use EventBridge Scheduler or Step Functions.\n\n**Batching.** Send and receive up to 10 messages per call and delete in batches. Batching cuts the request bill, which is the main SQS cost, and raises throughput. Lambda's event source mapping can batch larger with a batching window.\n\n**In-flight limit.** Messages received but not yet deleted are 'in flight'. Standard queues allow about 120,000, FIFO 20,000. A consumer that receives without deleting can hit this limit and stall."
+    },
+    {
+      "type": "text",
+      "heading": "EventBridge: buses, rules and targets",
+      "body": "EventBridge receives events (JSON with `source`, `detail-type` and `detail`) on an **event bus**. The default bus carries events from AWS services; custom buses carry your application events, and partner buses carry SaaS events. A **rule** has an event pattern that matches on fields and one or more **targets** (Lambda, SQS, SNS, Step Functions, another bus, an API destination for HTTP). You can transform the event before delivery, set a dead-letter queue and retry policy per target, **archive** events and **replay** them, and use EventBridge Scheduler for cron and one-off schedules.\n\nChoose EventBridge when producers should not know the consumers and you route on content (for example `detail.status = FAILED`). Choose SNS when you need simple, very high fan-out. Choose SQS when one consumer pool must process each message with buffering. A common combination is a bus rule that targets an SQS queue, so consumers still get a buffer and a DLQ."
+    },
+    {
+      "type": "calc",
+      "heading": "How long to drain a backlog",
+      "inputs": [
+        {
+          "id": "backlog",
+          "label": "Messages waiting",
+          "value": 600000
+        },
+        {
+          "id": "per",
+          "label": "Messages one consumer handles per second",
+          "value": 20
+        },
+        {
+          "id": "n",
+          "label": "Consumers",
+          "value": 10
+        },
+        {
+          "id": "arrive",
+          "label": "New messages arriving per second",
+          "value": 50
+        }
+      ],
+      "outputs": [
+        {
+          "id": "rate",
+          "label": "Processing rate",
+          "formula": "per * n",
+          "fmt": "num",
+          "note": "Messages per second across all consumers."
+        },
+        {
+          "id": "net",
+          "label": "Net drain rate",
+          "formula": "rate - arrive",
+          "fmt": "num",
+          "note": "If this is zero or negative the backlog never shrinks. Add consumers."
+        },
+        {
+          "label": "Seconds to drain",
+          "formula": "backlog / net",
+          "fmt": "num"
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistakes",
+      "body": "Treating a queue as exactly-once and not making the consumer idempotent. A visibility timeout shorter than the processing time, which causes duplicate work. No dead-letter queue, so a poison message loops forever and burns money. Never alarming on queue age. Sending large payloads through the queue instead of using claim-check. Using FIFO for volume it cannot carry, or with a single message group so there is no parallelism. Forgetting that SNS needs permission in the queue policy to deliver to it."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What is the visibility timeout?",
+          "a": "The period after a message is received during which it is hidden from other consumers. If the consumer deletes it in time, it is gone. If not, it becomes visible again and is redelivered. Set it above the maximum processing time, and extend it for long jobs."
+        },
+        {
+          "q": "Is SQS exactly-once?",
+          "a": "No. Standard queues are at-least-once with best-effort ordering. FIFO queues deduplicate sends within a 5 minute window, but processing can still repeat if a consumer fails before deleting, so consumers must be idempotent."
+        },
+        {
+          "q": "How does FIFO ordering work and what limits it?",
+          "a": "Messages with the same `MessageGroupId` are delivered in order and one at a time, so one slow or failing message blocks its group. Parallelism comes from using many groups, for example one per customer. Throughput per queue is limited."
+        },
+        {
+          "q": "What is a dead-letter queue?",
+          "a": "A queue that receives messages the consumer failed to process after `maxReceiveCount` attempts. It isolates poison messages, preserves them for diagnosis and lets the main queue keep flowing. Alarm on it and redrive after the fix."
+        },
+        {
+          "q": "What is a poison message and how do you deal with it?",
+          "a": "A message that always fails, for example malformed data or a bug triggered by one value. Without limits it is retried forever. Use a max receive count and DLQ, validate input early, log the message ID, and replay after fixing."
+        },
+        {
+          "q": "How do you send a 5 MB payload through SQS?",
+          "a": "Use the claim-check pattern: upload the body to S3 and send a small message with the object key. The consumer reads the object and can delete it afterwards or by lifecycle rule. There are also client libraries that do this automatically."
+        },
+        {
+          "q": "Difference between short and long polling?",
+          "a": "Short polling returns immediately, possibly empty, and samples a subset of servers. Long polling waits up to 20 seconds for a message, returning fewer empty responses, lowering cost and latency. Use long polling."
+        },
+        {
+          "q": "SNS versus SQS?",
+          "a": "SNS pushes one message to many subscribers and does not store it for later. SQS stores messages for competing consumers who pull. They combine well: SNS fans out to several SQS queues, each with its own consumers and DLQ."
+        },
+        {
+          "q": "When would you choose Kinesis or Kafka over SQS?",
+          "a": "When you need replay, multiple independent consumers reading the same data at their own pace, strict ordering per key at high volume, or stream processing and analytics. SQS deletes messages once consumed and suits task queues."
+        },
+        {
+          "q": "How do you scale consumers and know when to?",
+          "a": "Scale on backlog per consumer (messages visible divided by consumers) and on the age of the oldest message, not on CPU alone. With Lambda the event source scales for you, bounded by maximum concurrency. Watch `ApproximateNumberOfMessagesVisible` and `ApproximateAgeOfOldestMessage`."
+        },
+        {
+          "q": "What would you monitor and alarm on?",
+          "a": "Age of the oldest message (the best sign of lag), visible messages, in-flight messages, messages in the DLQ (alarm when above zero), consumer errors and processing duration, and for SNS the failed delivery count."
+        },
+        {
+          "q": "A message keeps reappearing even though the consumer succeeds. Why?",
+          "a": "The delete is not happening or failing: wrong receipt handle (it is per receive), an exception after processing but before delete, or the work takes longer than the visibility timeout so the message reappears and a second copy is received. Check the logs and extend the timeout."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Standard queue guarantee?",
+          "back": "At-least-once delivery, best-effort ordering."
+        },
+        {
+          "front": "FIFO ordering unit?",
+          "back": "The message group ID. Order holds within a group."
+        },
+        {
+          "front": "Which setting moves a message to the DLQ?",
+          "back": "maxReceiveCount in the redrive policy."
+        },
+        {
+          "front": "What do you use for large payloads?",
+          "back": "Claim-check: payload in S3, key in the message."
+        },
+        {
+          "front": "Best queue health metric?",
+          "back": "Age of the oldest message."
+        },
+        {
+          "front": "How do you fan out to several consumers durably?",
+          "back": "SNS topic with one SQS queue per consumer."
+        }
+      ]
+    }
+  ]
+}

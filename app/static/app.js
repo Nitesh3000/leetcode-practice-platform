@@ -241,7 +241,9 @@ async function viewProblem(slug) {
         <div class="row" style="margin:6px 0 12px"><span class="diff-${P.difficulty}"><b>${P.difficulty}</b></span><span class="plat">${E(P.platform)}</span>${P.tags.map(x => `<span class="tag">${E(x)}</span>`).join("")}
           <span class="sp"></span><select id="stSel">${["todo", "attempted", "solved"].map(s => `<option ${P.progress.status === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
         <div class="statement">${P.statement || '<p class="muted">No statement yet for this problem.</p>'}</div>
+        ${P.has_solutions && !(!mock && mockRunning()) && !(mock) ? '<div class="watchbar"><button id="pvOpen" class="primary">▶ Watch an example run</button><span class="muted small">A step-by-step animation of a reference solution on the examples.</span></div>' : ""}
         <div class="row small muted" style="margin-top:14px">${P.url ? `<a href="${E(P.url)}" target="_blank" rel="noopener">Open original ↗</a>` : ""}${P.has_legacy ? `<a href="/legacy/${slug}/" target="_blank">Classic debugger page ↗</a>` : ""}${P.review ? `<span>Next review: ${E(P.review.due)}</span>` : ""}${!P.has_json ? '<span class="err">No problem.json yet. Add one to enable tests.</span>' : ""}</div>`;
+      if ($("#pvOpen")) $("#pvOpen").onclick = guard(() => PVis.open(slug, P));
       $("#fav").onclick = guard(async () => { P.progress.favorite = P.progress.favorite ? 0 : 1; await api("PUT", `/api/problems/${slug}/favorite`, { favorite: !!P.progress.favorite }); setLeft("desc"); });
       $("#stSel").onchange = guard(async e => { const r = await api("PUT", `/api/problems/${slug}/status`, { status: e.target.value }); P.progress = r.progress; P.review = r.review; toast("Status: " + e.target.value, "ok"); });
     } else if (t === "tables") {
@@ -267,7 +269,8 @@ async function viewProblem(slug) {
       const b = $("#showSol");
       if (b) b.onclick = guard(async () => {
         const sols = await api("GET", `/api/problems/${slug}/solutions`); b.remove();
-        $("#sols").innerHTML = sols.map((s, k) => `<div class="sol"><div class="row"><b>${E(s.name)}</b><span class="tag">time ${E(s.time || "?")}</span><span class="tag">space ${E(s.space || "?")}</span><span class="sp"></span><button class="small" data-use="${k}">Load into editor</button></div><p>${E(s.explanation || "")}</p><pre>${E(s.code)}</pre></div>`).join("");
+        $("#sols").innerHTML = sols.map((s, k) => `<div class="sol"><div class="row"><b>${E(s.name)}</b><span class="tag">time ${E(s.time || "?")}</span><span class="tag">space ${E(s.space || "?")}</span><span class="sp"></span><button class="small" data-watch="${k}">▶ Watch it run</button><button class="small" data-use="${k}">Load into editor</button></div><p>${E(s.explanation || "")}</p><pre>${E(s.code)}</pre></div>`).join("");
+        $$("[data-watch]").forEach(x => x.onclick = guard(() => PVis.open(slug, P, { sol: +x.dataset.watch })));
         $$("[data-use]").forEach(x => x.onclick = () => { if (confirm("Replace the code in your editor with this solution? Your current code stays in History if you have run it.")) { cm.setValue(sols[+x.dataset.use].code); toast("Loaded"); } });
       });
     } else if (t === "notes") {

@@ -1,0 +1,462 @@
+{
+  "title": "PostgreSQL indexes, EXPLAIN and query tuning",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 120,
+  "summary": "Index types, how the planner chooses between scans, how to read EXPLAIN ANALYZE, and a repeatable workflow for slow queries.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about indexes and EXPLAIN",
+      "body": "\"The query is slow, what do you do?\" is the most common database question there is. A strong answer is a method, not a guess: **measure** (which query, how often, how long), **read the plan** (where does the time go, are the row estimates right), **change one thing** (an index, a rewrite, fresh statistics) and **measure again**. Interviewers then probe the vocabulary: why a B-tree and not a hash, why column order matters, why the planner ignored your index, what a bitmap scan is, why `OFFSET 100000` is slow.\n\nThe core fact to hold on to: the planner chooses by **estimated cost**, and the estimate depends on **statistics**. An index is a candidate, never a command."
+    },
+    {
+      "type": "table",
+      "heading": "Index types and what each is for",
+      "columns": [
+        "Type",
+        "Supports",
+        "Good for",
+        "Watch out for"
+      ],
+      "rows": [
+        [
+          "**B-tree** (default)",
+          "`=`, `<`, `<=`, `>`, `>=`, `BETWEEN`, `ORDER BY`, `IS NULL`, prefix `LIKE 'abc%'` (with the right operator class or C collation)",
+          "Almost everything: keys, ranges, sorting, uniqueness",
+          "Writes must maintain it. Column order in multicolumn indexes matters"
+        ],
+        [
+          "**Hash**",
+          "`=` only",
+          "Equality lookups on long keys",
+          "No range, no ordering. Crash safe since PostgreSQL 10, but a B-tree is almost always as good"
+        ],
+        [
+          "**GIN**",
+          "Contains-style queries on many-valued columns: `@>`, `?`, full-text `@@`, array overlap, trigram `LIKE`",
+          "JSONB, arrays, full-text search, `pg_trgm`",
+          "Slower to update (new entries are batched in a pending list); large"
+        ],
+        [
+          "**GiST**",
+          "Overlaps, nearest neighbour, ranges, geometry, exclusion constraints",
+          "PostGIS, range types, `ORDER BY point <-> point`",
+          "Lossy; rechecks rows. Slower than GIN for pure containment on text search"
+        ],
+        [
+          "**BRIN**",
+          "Range summaries per block range",
+          "Huge append-only tables where the column follows physical order, such as a timestamp",
+          "Useless when values are scattered. Returns a coarse candidate set"
+        ],
+        [
+          "**SP-GiST**",
+          "Space-partitioned trees: tries, quadtrees",
+          "Phone prefixes, IP ranges, some geometry",
+          "Niche"
+        ]
+      ]
+    },
+    {
+      "type": "widget",
+      "heading": "Finding a row through a B-tree",
+      "name": "btree-index",
+      "caption": "Each level narrows the search by about the fan-out of a page. With hundreds of keys per page, three or four levels hold hundreds of millions of rows."
+    },
+    {
+      "type": "diagram",
+      "heading": "From query to plan: how the planner picks a scan",
+      "caption": "Press Play, or click the numbered dots to jump around.",
+      "alt": "Planner and scan types",
+      "nodes": [
+        {
+          "id": "q",
+          "kind": "client",
+          "label": "Query",
+          "sub": "WHERE x = 42",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "pl",
+          "kind": "service",
+          "label": "Planner",
+          "sub": "cost-based",
+          "x": 260,
+          "y": 150
+        },
+        {
+          "id": "st",
+          "kind": "db",
+          "label": "Statistics",
+          "sub": "pg_statistic",
+          "x": 260,
+          "y": 60
+        },
+        {
+          "id": "idx",
+          "kind": "db",
+          "label": "B-tree index",
+          "sub": "returns TIDs",
+          "x": 460,
+          "y": 60
+        },
+        {
+          "id": "bm",
+          "kind": "cache",
+          "label": "Bitmap",
+          "sub": "pages sorted",
+          "x": 460,
+          "y": 240
+        },
+        {
+          "id": "heap",
+          "kind": "db",
+          "label": "Heap pages",
+          "sub": "the table",
+          "x": 650,
+          "y": 150
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "q",
+          "to": "pl"
+        },
+        {
+          "id": "e2",
+          "from": "pl",
+          "to": "st",
+          "label": "estimate rows"
+        },
+        {
+          "id": "e3",
+          "from": "pl",
+          "to": "idx",
+          "label": "few rows"
+        },
+        {
+          "id": "e4",
+          "from": "idx",
+          "to": "heap",
+          "label": "fetch each"
+        },
+        {
+          "id": "e5",
+          "from": "idx",
+          "to": "bm",
+          "label": "many TIDs"
+        },
+        {
+          "id": "e6",
+          "from": "bm",
+          "to": "heap",
+          "label": "fetch by page"
+        },
+        {
+          "id": "e7",
+          "from": "pl",
+          "to": "heap",
+          "label": "most rows: scan all"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The planner estimates first",
+          "text": "It does not run the query. It reads column statistics (a histogram, most common values, distinct count, null fraction) to estimate how many rows `WHERE x = 42` will return.",
+          "nodes": [
+            "q",
+            "pl",
+            "st"
+          ],
+          "edges": [
+            "e1",
+            "e2"
+          ],
+          "flow": [
+            "e1",
+            "e2"
+          ]
+        },
+        {
+          "title": "Few rows: index scan",
+          "text": "If the estimate is a handful of rows, walking the B-tree and fetching each matching heap row is cheapest. That is a random page read per row, which is fine for few rows.",
+          "nodes": [
+            "idx",
+            "heap"
+          ],
+          "edges": [
+            "e3",
+            "e4"
+          ],
+          "flow": [
+            "e3",
+            "e4"
+          ],
+          "focus": [
+            "idx",
+            "heap"
+          ]
+        },
+        {
+          "title": "Many rows: bitmap scan",
+          "text": "For a medium number of rows the index returns many row pointers. A bitmap index scan collects them, sorts them by page, and a bitmap heap scan then reads each page once in order. It can also combine two indexes with AND or OR.",
+          "nodes": [
+            "bm"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ],
+          "focus": [
+            "bm"
+          ]
+        },
+        {
+          "title": "Most rows: sequential scan",
+          "text": "If the estimate says a large share of the table matches, reading every page in order beats thousands of random reads. The planner skips the index on purpose. That is correct behaviour, not a bug.",
+          "nodes": [],
+          "edges": [
+            "e7"
+          ],
+          "flow": [
+            "e7"
+          ],
+          "focus": [
+            "pl",
+            "heap"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Index recipes an interviewer may ask you to write",
+      "code": "-- Multicolumn: equality columns first, then the range or sort column\nCREATE INDEX orders_cust_created_idx ON orders (customer_id, created_at DESC);\n-- serves: WHERE customer_id = 7 ORDER BY created_at DESC LIMIT 20\n-- does not serve well: WHERE created_at > ... (no leading column)\n\n-- Partial: index only the rows you query\nCREATE INDEX orders_open_idx ON orders (created_at) WHERE status = 'open';\n-- the query must repeat a condition that implies status = 'open'\n\n-- Covering: INCLUDE adds payload columns for index-only scans (PostgreSQL 11+)\nCREATE INDEX orders_cust_cover_idx ON orders (customer_id) INCLUDE (total, status);\n\n-- Expression: the query must use the identical expression\nCREATE INDEX users_email_lower_idx ON users (lower(email));\n-- WHERE lower(email) = 'a@x.com'   uses it;  WHERE email = ... does not\n\n-- Substring and fuzzy search: trigram GIN\nCREATE EXTENSION IF NOT EXISTS pg_trgm;\nCREATE INDEX products_name_trgm_idx ON products USING gin (name gin_trgm_ops);\n-- WHERE name ILIKE '%shoe%' can now use an index\n\n-- Prefix LIKE on a B-tree in a non-C collation needs the pattern operator class\nCREATE INDEX users_name_prefix_idx ON users (name text_pattern_ops);\n\n-- On a live system, build without blocking writes\nCREATE INDEX CONCURRENTLY orders_x_idx ON orders (x);",
+      "caption": "Column order rule of thumb: equality columns, then the range or ORDER BY column. Among equality columns, put the more selective one first only if you also query it alone."
+    },
+    {
+      "type": "table",
+      "heading": "Why the planner ignores your index",
+      "columns": [
+        "Cause",
+        "Example",
+        "Fix"
+      ],
+      "rows": [
+        [
+          "A large share of rows matches",
+          "`WHERE status <> 'archived'` on a table that is 95% not archived",
+          "Nothing: a sequential scan is cheaper. Consider a partial index on the rare value"
+        ],
+        [
+          "Function or cast on the column",
+          "`WHERE date(created_at) = '2025-01-01'`, `WHERE lower(email) = ...` with a plain index",
+          "Rewrite as a range (`created_at >= ... AND created_at < ...`) or create an expression index"
+        ],
+        [
+          "Type mismatch",
+          "Comparing an integer column to a numeric or a text parameter forces a cast on the column",
+          "Use the right parameter type"
+        ],
+        [
+          "Leading wildcard",
+          "`LIKE '%abc'`",
+          "`pg_trgm` GIN index, or full-text search"
+        ],
+        [
+          "Wrong column order",
+          "Index on `(a, b)` but the query filters only on `b`",
+          "Add an index leading with `b`, or reorder if `a` is rarely used alone"
+        ],
+        [
+          "Stale or poor statistics",
+          "Estimated 1 row, actual 500 000",
+          "Run `ANALYZE`, raise the statistics target, create extended statistics"
+        ],
+        [
+          "Tiny table",
+          "A few pages",
+          "Sequential scan is faster. This is normal"
+        ],
+        [
+          "Cost settings do not match the hardware",
+          "Default `random_page_cost` is 4.0, high for SSD",
+          "Lower it (values near 1.1 are common on SSD). Rule of thumb, test it"
+        ],
+        [
+          "Collation or operator class mismatch",
+          "`ILIKE`, non-C collation prefix search",
+          "Use `text_pattern_ops`, `citext` or a trigram index"
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Reading EXPLAIN output",
+      "code": "EXPLAIN (ANALYZE, BUFFERS)\nSELECT o.id, c.name\nFROM orders o JOIN customers c ON c.id = o.customer_id\nWHERE o.created_at >= now() - interval '1 day';\n\nHash Join  (cost=25.1..4210.5 rows=1 width=36) (actual time=1.9..310.4 rows=48000 loops=1)\n  Hash Cond: (o.customer_id = c.id)\n  Buffers: shared hit=1200 read=8100\n  ->  Seq Scan on orders o  (cost=0.0..4100.0 rows=1 width=8) (actual time=0.1..250.2 rows=48000 loops=1)\n        Filter: (created_at >= (now() - '1 day'::interval))\n        Rows Removed by Filter: 952000\n  ->  Hash  (cost=15.0..15.0 rows=800 width=36) (actual time=0.8..0.8 rows=800 loops=1)\n        ->  Seq Scan on customers c  (cost=0.0..15.0 rows=800 width=36) (actual time=0.0..0.4 rows=800 loops=1)\n\n-- Read it like this (the numbers above are illustrative):\n-- cost=a..b     planner units: a is startup cost, b is total cost. Not milliseconds.\n-- rows=         the ESTIMATE; actual rows= is the truth. 1 versus 48000 is the red flag.\n-- loops=        actual numbers are per loop: multiply time and rows by loops.\n-- Rows Removed by Filter 952000: a selective predicate with no index to use.\n-- Buffers read=8100: pages that came from disk or the OS, not shared_buffers.",
+      "caption": "Plain EXPLAIN only plans. EXPLAIN ANALYZE really runs the statement, so wrap an UPDATE or DELETE in BEGIN ... ROLLBACK."
+    },
+    {
+      "type": "calc",
+      "heading": "Where do the planner's cost numbers come from?",
+      "inputs": [
+        {
+          "id": "pages",
+          "label": "Pages in the table",
+          "value": 10000,
+          "unit": "pages"
+        },
+        {
+          "id": "rows",
+          "label": "Rows in the table",
+          "value": 1000000,
+          "unit": "rows"
+        },
+        {
+          "id": "seq",
+          "label": "seq_page_cost (default 1.0)",
+          "value": 1
+        },
+        {
+          "id": "cpu",
+          "label": "cpu_tuple_cost (default 0.01)",
+          "value": 0.01
+        },
+        {
+          "id": "op",
+          "label": "cpu_operator_cost (default 0.0025)",
+          "value": 0.0025
+        }
+      ],
+      "outputs": [
+        {
+          "id": "seqcost",
+          "label": "Sequential scan with one filter condition",
+          "formula": "pages * seq + rows * cpu + rows * op",
+          "fmt": "num",
+          "note": "Disk part plus per-row CPU plus one operator evaluation per row. This is why scan cost scales with table size."
+        },
+        {
+          "label": "Same scan with no filter",
+          "formula": "pages * seq + rows * cpu",
+          "fmt": "num"
+        },
+        {
+          "label": "Random-read cost of fetching 2 000 rows one by one at random_page_cost 4",
+          "formula": "2000 * 4",
+          "fmt": "num",
+          "note": "Compare to the sequential scan above: this is the rough reason the break-even is a small share of the table."
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Statistics, pg_stat_statements and the slow-query workflow",
+      "body": "**Statistics.** `ANALYZE` samples each table and stores, per column, the null fraction, the number of distinct values, the most common values with frequencies and a histogram (`default_statistics_target` is 100). Autovacuum runs analyze automatically after enough rows change. Columns are assumed independent, so correlated predicates (`city = 'X' AND zip = 'Y'`) are underestimated; `CREATE STATISTICS` builds extended statistics for dependencies, distinct counts and combined most common values.\n\n**Finding the slow queries.** Enable the `pg_stat_statements` extension (add it to `shared_preload_libraries`, restart, then `CREATE EXTENSION`). It groups queries by normalised text and records `calls`, `total_exec_time`, `mean_exec_time`, `rows` and buffer hits and reads (the column names were `total_time` before PostgreSQL 13). Sort by **total** time first, because a fast query called a million times often hurts more than one slow report. `log_min_duration_statement` logs individual slow executions and `auto_explain` logs their plans.\n\n**The workflow.** 1) find the query that costs the most in total, 2) run `EXPLAIN (ANALYZE, BUFFERS)` with real parameter values, 3) compare estimated and actual rows at each node, 4) fix the biggest gap: statistics if estimates are wrong, an index or rewrite if they are right and the scan is wasteful, 5) re-run and compare, 6) check the change did not slow writes."
+    },
+    {
+      "type": "code",
+      "heading": "Pagination: offset versus keyset",
+      "code": "-- Offset: reads and throws away 100 000 rows before returning 20\nSELECT id, created_at, title FROM posts\nORDER BY created_at DESC, id DESC\nLIMIT 20 OFFSET 100000;\n\n-- Keyset (seek): remember the last row of the previous page\nSELECT id, created_at, title FROM posts\nWHERE (created_at, id) < (:last_created_at, :last_id)\nORDER BY created_at DESC, id DESC\nLIMIT 20;\n-- index: CREATE INDEX posts_created_id_idx ON posts (created_at DESC, id DESC);",
+      "caption": "Keyset cost is the same on page 1 and page 10 000, and it does not skip or repeat rows when new rows arrive. It cannot jump to page N. The sort needs a unique tie-breaker such as id."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake: index everything, or index nothing and trust ORM defaults",
+      "body": "Adding an index per column slows every `INSERT`, `UPDATE` and `DELETE`, blocks HOT updates and fills memory, while the planner uses few of them. Check usage with `pg_stat_user_indexes.idx_scan` and drop the ones that stay at zero. The opposite mistake is a missing index on a **foreign key column**: deleting a parent row then scans the whole child table. Other common anti-patterns: `SELECT *` (kills index-only scans), `OFFSET` for deep paging, `NOT IN` with a subquery that can return NULL, `OR` across different columns without a useful bitmap plan, an index on a boolean with half the rows each way, and `CREATE INDEX` without `CONCURRENTLY` on a live table."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "A query is slow. What are your first three steps?",
+          "a": "Capture the exact query and its parameters, run `EXPLAIN (ANALYZE, BUFFERS)`, and compare estimated with actual rows at each node. Then decide whether the problem is statistics, a missing or unusable index, or the query shape. Change one thing and re-measure."
+        },
+        {
+          "q": "Why a B-tree and not a binary tree or a hash for the default index?",
+          "a": "B-trees are shallow and wide, so each page read narrows the search by hundreds of keys, and they keep keys ordered, which supports ranges, sorting and prefix matches. A hash index only answers equality."
+        },
+        {
+          "q": "What is the difference between EXPLAIN and EXPLAIN ANALYZE?",
+          "a": "EXPLAIN shows the chosen plan with estimated costs and rows without running the query. EXPLAIN ANALYZE runs it and adds actual time, rows and loops per node. Because it executes, wrap data-changing statements in a transaction and roll back."
+        },
+        {
+          "q": "Explain seq scan, index scan, index-only scan and bitmap scan.",
+          "a": "Seq scan reads every page. Index scan walks the index and fetches each row from the heap in index order. Index-only scan answers from the index alone when all needed columns are in it and the visibility map says the pages are all-visible (see `Heap Fetches`). Bitmap scan collects row pointers from one or more indexes, sorts them by page and reads each heap page once."
+        },
+        {
+          "q": "Nested loop, hash join and merge join: when does each win?",
+          "a": "Nested loop is best when the outer side is small and the inner side has an index on the join key. Hash join builds a hash table of one side and suits large unsorted inputs with equality joins. Merge join needs both sides sorted (or sortable from an index) and suits big joins and range-like ordering."
+        },
+        {
+          "q": "Why would the planner choose a sequential scan when an index exists?",
+          "a": "Because it estimates that a large share of the table matches, the table is small, or the estimated cost of random reads is higher. Check selectivity and `random_page_cost` before forcing anything."
+        },
+        {
+          "q": "The plan estimates 1 row but actual is 50 000. What do you do?",
+          "a": "The statistics are stale or too coarse. Run `ANALYZE`, raise the statistics target on the column, or create extended statistics for correlated columns. Wrong estimates early in a plan cascade into bad join order and join methods."
+        },
+        {
+          "q": "How does column order in a multicolumn index matter?",
+          "a": "The index is sorted by the first column, then the second within it. A query can use it for a leading prefix of equality conditions plus a range or sort on the next column. A filter only on the second column cannot seek into it. Put equality columns first, then the range or order column."
+        },
+        {
+          "q": "What is a covering index and what is the catch?",
+          "a": "An index that contains every column the query needs (using `INCLUDE`) so the heap is never visited. The catch is that PostgreSQL still checks the visibility map, so it only works well on tables vacuumed recently, and the index is bigger and costlier to maintain."
+        },
+        {
+          "q": "Why does LIKE '%term%' not use my index and what are the options?",
+          "a": "A B-tree is ordered by the beginning of the string, so a leading wildcard gives no range to seek. Use a `pg_trgm` GIN or GiST index, or full-text search if you need word matching."
+        },
+        {
+          "q": "Why is OFFSET pagination slow and how would you fix it?",
+          "a": "The database must produce and discard every skipped row, so cost grows with the page number. Use keyset pagination: remember the last sort key and filter with a row comparison backed by an index with the same order and a unique tie-breaker."
+        },
+        {
+          "q": "How do you add an index to a busy production table safely?",
+          "a": "`CREATE INDEX CONCURRENTLY`. It does two table scans and waits for older transactions, so it is slower and cannot run inside a transaction block. If it fails it leaves an INVALID index that must be dropped and retried. Test on a copy for the duration and the I/O it causes."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What are the units of EXPLAIN cost?",
+          "back": "Arbitrary planner units, where one sequential page read is 1.0. They are not milliseconds."
+        },
+        {
+          "front": "When does a partial index apply?",
+          "back": "When the query's WHERE clause implies the index's WHERE predicate."
+        },
+        {
+          "front": "Which index type fits an append-only timestamp on a huge table?",
+          "back": "BRIN, because values follow the physical order and the index is tiny."
+        },
+        {
+          "front": "What does an index-only scan still need?",
+          "back": "A visibility map showing the page is all-visible, otherwise it visits the heap."
+        },
+        {
+          "front": "What should you run after a bulk load?",
+          "back": "`ANALYZE`, so the planner has fresh statistics."
+        },
+        {
+          "front": "Which sort of pagination does not slow down on deep pages?",
+          "back": "Keyset pagination."
+        }
+      ]
+    }
+  ]
+}

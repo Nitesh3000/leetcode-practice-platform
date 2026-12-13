@@ -1,0 +1,362 @@
+{
+  "title": "Discrete mathematics and combinatorics",
+  "track": "CS fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 30,
+  "summary": "Logic, proofs, sets and relations, counting, recurrences, graph theory and modular arithmetic: the exact definitions and the counting tricks that interviewers test.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about discrete mathematics",
+      "body": "Discrete maths is the language behind algorithms: induction proves loops and recursion correct, counting gives complexity and probability, graph theory is half of coding interviews, and modular arithmetic is behind hashing and cryptography. It is also the core of the GATE CS and M.Tech entrance syllabus, so interviewers with that background ask it directly.\n\nThey tend to ask three kinds of question. Definitions you must state exactly (equivalence relation, bipartite graph). Counting questions where the trap is order or repetition. Puzzles where one clean argument (an invariant, pigeonhole, parity) beats brute force. Say your assumptions aloud, for example \"does order matter, can items repeat\", before computing."
+    },
+    {
+      "type": "text",
+      "heading": "Logic and proof techniques",
+      "body": "**Propositional logic.** `p -> q` is false only when `p` is true and `q` is false, so it equals `not p or q`. The **contrapositive** `not q -> not p` is equivalent to the original. The **converse** `q -> p` is not. De Morgan: `not (p and q) = not p or not q`. **Predicate logic** adds quantifiers: `not (for all x, P(x))` is `exists x, not P(x)`, and `not (exists x, P(x))` is `for all x, not P(x)`. Order matters: \"for every person there is a friend\" differs from \"there is one friend of every person\".\n\n**Induction.** Prove a base case, then prove that if the claim holds for `n` it holds for `n+1` (strong induction may assume all smaller cases). Example: `1 + 2 + ... + n = n(n+1)/2`. Base `n = 1`: `1 = 1`. Step: assume it for `n`, then the sum to `n+1` is `n(n+1)/2 + (n+1) = (n+1)(n+2)/2`. In algorithms the same shape is a loop invariant: true before the loop, preserved by each iteration, useful at exit.\n\n**Contradiction.** Assume the opposite and derive an impossibility. Example: `sqrt(2)` is irrational. If `sqrt(2) = p/q` in lowest terms then `p^2 = 2 q^2`, so `p` is even, so `q` is even too, contradicting lowest terms.\n\n**Pigeonhole.** If `n+1` objects go into `n` boxes, some box holds two. Generalised: `m` objects into `n` boxes gives a box with at least `ceil(m/n)`. Example: among any 13 people, two share a birth month. Among any `n+1` integers, two have the same remainder mod `n`, so some two differ by a multiple of `n`."
+    },
+    {
+      "type": "diagram",
+      "heading": "How induction works",
+      "caption": "Press Play, or click the numbered dots to jump around.",
+      "alt": "How induction works",
+      "nodes": [
+        {
+          "id": "b",
+          "kind": "service",
+          "label": "Base case",
+          "sub": "P(1) is true",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "h",
+          "kind": "service",
+          "label": "Hypothesis",
+          "sub": "assume P(n)",
+          "x": 250,
+          "y": 150
+        },
+        {
+          "id": "s",
+          "kind": "service",
+          "label": "Inductive step",
+          "sub": "P(n) gives P(n+1)",
+          "x": 430,
+          "y": 150
+        },
+        {
+          "id": "c",
+          "kind": "db",
+          "label": "Conclusion",
+          "sub": "P(n) for all n",
+          "x": 610,
+          "y": 150
+        },
+        {
+          "id": "d",
+          "kind": "ml",
+          "label": "Domino chain",
+          "sub": "1, 2, 3, ...",
+          "x": 430,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "b",
+          "to": "h"
+        },
+        {
+          "id": "e2",
+          "from": "h",
+          "to": "s"
+        },
+        {
+          "id": "e3",
+          "from": "s",
+          "to": "c"
+        },
+        {
+          "id": "e4",
+          "from": "s",
+          "to": "d",
+          "label": "repeat"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Prove the first domino falls",
+          "text": "The base case shows the statement holds for the smallest value. Without it the argument proves nothing: an implication chain needs a start.",
+          "nodes": [
+            "b"
+          ],
+          "edges": []
+        },
+        {
+          "title": "Assume it for n",
+          "text": "The hypothesis is not circular. You are proving an implication, so you are allowed to assume the premise for an arbitrary `n`.",
+          "nodes": [
+            "h"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Show it passes to n + 1",
+          "text": "The step proves `P(n) -> P(n+1)` using only the hypothesis and known facts. This is where all the real work happens.",
+          "nodes": [
+            "s"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Each case triggers the next",
+          "text": "Base case gives `P(1)`. The step turns `P(1)` into `P(2)`, then `P(3)`, and so on without end.",
+          "nodes": [
+            "d"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Conclude for all n",
+          "text": "The two facts together prove the statement for every natural number from the base onward.",
+          "nodes": [
+            "c"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Sets, relations and functions",
+      "body": "A **relation** on a set is a set of ordered pairs. It is **reflexive** if every `a` relates to itself, **symmetric** if `aRb` implies `bRa`, **antisymmetric** if `aRb` and `bRa` imply `a = b`, **transitive** if `aRb` and `bRc` imply `aRc`.\n\nAn **equivalence relation** is reflexive, symmetric and transitive. It splits the set into disjoint **equivalence classes** (a partition); congruence mod `n` is the standard example. A **partial order** is reflexive, antisymmetric and transitive: divisibility on positive integers and subset inclusion are examples. It is a **total order** if every two elements are comparable. A **Hasse diagram** draws a partial order with only the covering edges. A **lattice** is a partial order in which every pair has a least upper bound and a greatest lower bound.\n\nA function `f: A -> B` is **injective** (one-to-one) if different inputs give different outputs, **surjective** (onto) if every element of `B` is hit, **bijective** if both. Counting: for finite sets with `|A| = m` and `|B| = n` there are `n^m` functions, `n!/(n-m)!` injective ones, and a bijection needs `m = n` and gives `n!`. The number of subsets of an `n`-element set is `2^n`, and the number of relations on it is `2^(n^2)`. Cantor's diagonal argument shows the real numbers are uncountable, while the integers and rationals are countable."
+    },
+    {
+      "type": "text",
+      "heading": "Counting: the toolkit",
+      "body": "**Rule of product** (independent steps multiply) and **rule of sum** (disjoint cases add). **Permutations** (order matters, no repetition): `P(n, r) = n! / (n - r)!`. **Combinations** (order does not matter): `C(n, r) = n! / (r! (n - r)!)`. With repetition allowed and order mattering: `n^r`. With repetition allowed and order not mattering (multisets) the **stars and bars** formula gives `C(n + r - 1, r)`: the number of ways to put `r` identical items into `n` bins. Distinct arrangements of a word with repeated letters: `n! / (n1! n2! ...)`, so `MISSISSIPPI` gives `11! / (4! 4! 2!) = 34650`. Circular arrangements of `n` distinct people: `(n - 1)!`.\n\n**Inclusion-exclusion:** `|A or B| = |A| + |B| - |A and B|`, and for three sets add back the triple overlap. Example: how many of `1..100` are divisible by 2, 3 or 5? `50 + 33 + 20 - 16 - 10 - 6 + 3 = 74`. The number of **derangements** (permutations with no fixed point) of `n` items is about `n!/e`, so the chance a random shuffle has no fixed point tends to `1/e`, about 0.37.\n\n**Probability by counting:** when outcomes are equally likely, probability is favourable over total. The **birthday paradox**: with 23 people the chance that two share a birthday already exceeds one half, because there are `23 * 22 / 2 = 253` pairs. Pascal's rule `C(n, r) = C(n-1, r-1) + C(n-1, r)` and the binomial theorem `(x + y)^n = sum C(n, k) x^k y^(n-k)` give identities such as `sum C(n, k) = 2^n`."
+    },
+    {
+      "type": "calc",
+      "heading": "Choosing 3 items, and splitting identical items into 3 bins",
+      "inputs": [
+        {
+          "id": "n",
+          "label": "Items to choose from",
+          "value": 10
+        },
+        {
+          "id": "m",
+          "label": "Identical items to distribute",
+          "value": 10
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Ordered selections of 3, P(n, 3)",
+          "formula": "n * (n - 1) * (n - 2)",
+          "fmt": "num",
+          "id": "p",
+          "note": "720 when n = 10."
+        },
+        {
+          "label": "Unordered selections of 3, C(n, 3)",
+          "formula": "p / 6",
+          "fmt": "num",
+          "note": "Divide by 3! = 6 orderings. 120 when n = 10."
+        },
+        {
+          "label": "Ways to split m identical items into 3 bins",
+          "formula": "(m + 2) * (m + 1) / 2",
+          "fmt": "num",
+          "note": "Stars and bars, C(m + 2, 2). 66 when m = 10."
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Recurrences and generating functions",
+      "body": "A recurrence defines a sequence from earlier terms. **Tower of Hanoi:** `T(n) = 2 T(n-1) + 1` with `T(1) = 1` gives `T(n) = 2^n - 1`; prove it by induction or by unrolling. **Fibonacci:** `F(n) = F(n-1) + F(n-2)`. For a linear homogeneous recurrence with constant coefficients, try `x^n`: this yields the **characteristic equation** `r^2 = r + 1`, whose roots are `(1 +- sqrt 5) / 2`, and the solution is a combination of the roots raised to `n`. That is why Fibonacci grows like the golden ratio, about 1.618, to the `n`. **Catalan numbers** `C_n = C(2n, n) / (n + 1)` (1, 1, 2, 5, 14, 42, ...) count balanced bracket strings of length `2n`, binary trees with `n` nodes and many other structures.\n\nThe **generating function** idea: encode a sequence `a_n` as the power series `sum a_n x^n` and let algebra do the counting. The number of ways to pay with 1 and 2 coins is the coefficient of `x^n` in `1 / ((1 - x)(1 - x^2))`. Fibonacci has generating function `x / (1 - x - x^2)`, and multiplying series corresponds to combining independent choices (convolution). Interviewers only expect the idea and one example."
+    },
+    {
+      "type": "text",
+      "heading": "Graph theory basics",
+      "body": "**Handshake lemma:** the sum of all degrees is twice the number of edges, so the number of odd-degree vertices is even. A **tree** is a connected graph with no cycles. A graph on `n` vertices is a tree iff it is connected with `n - 1` edges, iff it has no cycle with `n - 1` edges. Cayley's formula counts labelled trees: `n^(n-2)`.\n\nA graph is **bipartite** (2-colourable) iff it has no odd cycle. Test it with BFS colouring. **Euler circuit** (uses every edge once, returns to start) exists iff the graph is connected (ignoring isolated vertices) and every vertex has even degree; an Euler path exists iff exactly 0 or 2 vertices have odd degree. This is the Konigsberg bridge result. A **Hamiltonian cycle** visits every vertex once; no simple degree test is known, and deciding it is NP-complete.\n\n**Planar** graphs can be drawn without crossing edges. Euler's formula for a connected planar graph is `V - E + F = 2`, which implies `E <= 3V - 6` for `V >= 3`. `K5` and `K3,3` are not planar, and by Kuratowski's theorem a graph is planar iff it contains no subdivision of either. **Colouring:** the chromatic number is the least number of colours with adjacent vertices differing. Planar graphs need at most 4 colours (the four colour theorem), a graph of maximum degree `D` needs at most `D + 1` by greedy colouring, and deciding whether 3 colours suffice is NP-complete. A complete graph `K_n` has `n(n-1)/2` edges."
+    },
+    {
+      "type": "text",
+      "heading": "Modular arithmetic and gcd",
+      "body": "`a = b (mod n)` means `n` divides `a - b`. Addition, subtraction and multiplication respect the congruence, so you can reduce at every step; division needs an inverse. **Euclid's algorithm:** `gcd(a, b) = gcd(b, a mod b)`, taking `O(log min(a, b))` steps. The extended version also finds `x, y` with `a x + b y = gcd(a, b)`. A **modular inverse** of `a` modulo `n` exists iff `gcd(a, n) = 1`, and it is the `x` in that identity.\n\n**Fermat's little theorem:** for prime `p` and `a` not divisible by `p`, `a^(p-1) = 1 (mod p)`, so `a^-1 = a^(p-2) (mod p)`. **Euler's theorem** generalises it with `phi(n)`, the count of integers below `n` coprime to it. The **Chinese remainder theorem**: if the moduli are pairwise coprime, a system of congruences has a unique solution modulo their product. Example: `x = 2 (mod 3)` and `x = 3 (mod 5)` gives `x = 8 (mod 15)`. **Fast exponentiation** computes `a^b mod n` in `O(log b)` multiplications by repeated squaring. These tools power hash functions, RSA and the habit of printing answers `modulo 1_000_000_007` in contest problems."
+    },
+    {
+      "type": "code",
+      "heading": "Number theory and counting in code",
+      "code": "def gcd(a, b):\n    while b:\n        a, b = b, a % b\n    return a\n\ndef ext_gcd(a, b):                      # returns (g, x, y) with a*x + b*y = g\n    if b == 0:\n        return a, 1, 0\n    g, x, y = ext_gcd(b, a % b)\n    return g, y, x - (a // b) * y\n\ndef mod_inv(a, n):\n    g, x, _ = ext_gcd(a, n)\n    if g != 1:\n        raise ValueError(\"no inverse: a and n share a factor\")\n    return x % n\n\n# pow(a, b, n) is fast exponentiation; pow(a, -1, n) is the modular inverse in Python 3.8+\nassert pow(3, 200, 1_000_000_007) == pow(3, 200) % 1_000_000_007\nassert mod_inv(3, 11) == 4 == pow(3, -1, 11)\n\nfrom math import comb, perm             # Python 3.8+\nassert comb(10, 3) == 120 and perm(10, 3) == 720\n\n# C(n, r) with Pascal's rule, one row at a time (no huge factorials)\ndef pascal_row(n):\n    row = [1]\n    for _ in range(n):\n        row = [1] + [a + b for a, b in zip(row, row[1:])] + [1]\n    return row",
+      "caption": "Euclid is O(log n); fast exponentiation is O(log b)."
+    },
+    {
+      "type": "table",
+      "heading": "Classic puzzles and the idea that solves each",
+      "columns": [
+        "Puzzle",
+        "Answer",
+        "Idea"
+      ],
+      "rows": [
+        [
+          "10 black and 10 white socks in the dark: how many to draw to be sure of a matching pair?",
+          "3",
+          "Pigeonhole: 2 colours, so the third sock must match one of the first two"
+        ],
+        [
+          "Knockout tournament with `n` players: how many matches?",
+          "`n - 1`",
+          "Each match eliminates exactly one player and one champion remains"
+        ],
+        [
+          "Trailing zeros of 100!",
+          "24",
+          "Count factors of 5: `20 + 4 = 24`, since 2s are plentiful"
+        ],
+        [
+          "Can dominoes tile an 8 by 8 board with two opposite corners removed?",
+          "No",
+          "Colouring invariant: the corners have the same colour, so 30 black and 32 white (or vice versa) cannot be paired"
+        ],
+        [
+          "How many handshakes among `n` people if everyone shakes every other hand once?",
+          "`n(n-1)/2`",
+          "Count pairs: `C(n, 2)`"
+        ],
+        [
+          "Chance that a random shuffle of `n` hats returns nobody their own hat",
+          "About `1/e`, 0.37",
+          "Derangements and inclusion-exclusion"
+        ],
+        [
+          "How many people for a better-than-even chance of a shared birthday?",
+          "23",
+          "Count pairs, or multiply the chances all birthdays differ"
+        ],
+        [
+          "Sum of first `n` odd numbers",
+          "`n^2`",
+          "Induction, or pair terms"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistakes",
+      "body": "Mixing up permutations and combinations (ask: does order matter, can items repeat). Treating the converse as the contrapositive. Missing the base case in an induction, or proving the step only for one value. Adding the triple overlap with the wrong sign in inclusion-exclusion. Forgetting that division mod `n` needs `gcd(a, n) = 1`. Saying a Hamiltonian cycle can be found like an Euler circuit."
+    },
+    {
+      "type": "qa",
+      "heading": "Questions to expect, from basic to deep",
+      "items": [
+        {
+          "q": "What is the contrapositive and why is it useful?",
+          "a": "For `p -> q` it is `not q -> not p`, logically equivalent to the original. Proving it is sometimes easier, for example \"if `n^2` is even then `n` is even\" is proved by showing that an odd `n` gives an odd `n^2`."
+        },
+        {
+          "q": "State the pigeonhole principle and use it.",
+          "a": "If more than `n` objects are placed in `n` boxes, some box holds at least two. Example: among any 5 integers two have the same remainder mod 4. The generalised form guarantees a box with at least `ceil(m/n)`."
+        },
+        {
+          "q": "What makes a relation an equivalence relation, and what does it do to the set?",
+          "a": "Reflexive, symmetric and transitive. It partitions the set into equivalence classes, and each element is in exactly one class. Congruence mod `n` creates `n` classes."
+        },
+        {
+          "q": "Difference between a partial order and a total order?",
+          "a": "Both are reflexive, antisymmetric and transitive. In a total order every pair is comparable. Divisibility on integers is partial: 2 and 3 are incomparable."
+        },
+        {
+          "q": "How many ways to choose a committee of 3 from 10 people, and how many ways to pick a president, secretary and treasurer?",
+          "a": "`C(10, 3) = 120` for the committee, since order does not matter. `P(10, 3) = 720` for the officers, since roles make order matter."
+        },
+        {
+          "q": "What is stars and bars?",
+          "a": "The count of ways to distribute `r` identical items into `n` bins: `C(n + r - 1, r)`. Place `r` stars and `n - 1` dividers in a row and choose which positions are dividers. It also counts the non-negative solutions of `x1 + ... + xn = r`."
+        },
+        {
+          "q": "Explain inclusion-exclusion with three sets.",
+          "a": "`|A u B u C| = |A| + |B| + |C| - |A n B| - |A n C| - |B n C| + |A n B n C|`. Each pairwise overlap was counted twice, so subtract it once; the triple overlap is then counted `3 - 3 = 0` times and must be added back."
+        },
+        {
+          "q": "When does a graph have an Euler circuit, and how is that different from a Hamiltonian cycle?",
+          "a": "Euler: connected and every vertex has even degree, checkable in linear time. Hamiltonian: a cycle through every vertex once, no simple criterion, NP-complete. Euler concerns edges, Hamilton concerns vertices."
+        },
+        {
+          "q": "How do you test that a graph is bipartite?",
+          "a": "BFS or DFS two-colouring: give each neighbour the opposite colour and fail if an edge joins two vertices of the same colour. Equivalently, the graph has no odd cycle. Time `O(V + E)`."
+        },
+        {
+          "q": "Show that a tree with `n` vertices has `n - 1` edges.",
+          "a": "Induction: remove a leaf (every finite tree with at least 2 vertices has one, since a longest path ends at leaves). The remaining tree has `n - 1` vertices and, by hypothesis, `n - 2` edges; add the leaf edge back."
+        },
+        {
+          "q": "When does `a` have an inverse modulo `n`, and how do you compute it?",
+          "a": "Exactly when `gcd(a, n) = 1`. Use the extended Euclidean algorithm to find `x` with `a x + n y = 1`, then `x mod n` is the inverse. For prime `n`, `a^(n-2)` also works by Fermat."
+        },
+        {
+          "q": "Solve `T(n) = 2 T(n-1) + 1` with `T(1) = 1`.",
+          "a": "Unroll: `T(n) = 2^(n-1) + 2^(n-2) + ... + 1 = 2^n - 1`. Verify by induction: `2 (2^(n-1) - 1) + 1 = 2^n - 1`. This is the number of moves for the Tower of Hanoi with `n` discs."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Equivalence relation",
+          "back": "Reflexive, symmetric, transitive. Gives a partition into classes."
+        },
+        {
+          "front": "Euler circuit condition",
+          "back": "Connected and all degrees even. Path: exactly 0 or 2 odd degrees."
+        },
+        {
+          "front": "Number of ways: choose r from n, order ignored",
+          "back": "`C(n, r) = n! / (r! (n - r)!)`"
+        },
+        {
+          "front": "Stars and bars",
+          "back": "`C(n + r - 1, r)` ways to put `r` identical items into `n` bins."
+        },
+        {
+          "front": "Inverse of a modulo n exists when",
+          "back": "`gcd(a, n) = 1`."
+        },
+        {
+          "front": "Euler's formula for connected planar graphs",
+          "back": "`V - E + F = 2`, so `E <= 3V - 6`."
+        }
+      ]
+    }
+  ]
+}

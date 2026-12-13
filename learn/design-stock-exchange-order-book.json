@@ -3,7 +3,7 @@
   "track": "System design",
   "kind": "design",
   "level": "Hard",
-  "position": 617,
+  "position": 260,
   "summary": "Match buy and sell orders fairly and in microseconds. The interesting part is that the best design is a single-threaded matching engine fed by an ordered log, not a sharded fleet.",
   "blocks": [
     {"type": "text", "heading": "What the interviewer wants to hear first", "body": "Clarify scope: one asset class (equities), limit and market orders, cancel and amend, and a public market data feed. Ask about latency and fairness. The two requirements that shape everything are **deterministic ordering** (two people who send orders at nearly the same time must get a consistent, auditable outcome) and **low, predictable latency** (tens of microseconds inside the engine, not a good average with a bad tail).\n\nState the rule of the book early: orders match by **price-time priority**. The best price wins, and at the same price the order that arrived first wins. Everything else follows from keeping that rule exact."},

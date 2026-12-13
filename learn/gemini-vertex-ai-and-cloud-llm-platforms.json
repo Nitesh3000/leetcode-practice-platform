@@ -1,0 +1,476 @@
+{
+  "title": "Gemini, Vertex AI and cloud LLM platforms",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 480,
+  "summary": "Using Gemini through Vertex AI: fast versus strong model tiers, multimodal inputs, authentication, quotas, grounding, caching, batch, version pinning and comparison with Bedrock and Azure OpenAI.",
+  "blocks": [
+    {
+      "type": "text",
+      "body": "Teams that use Gemini in production meet cloud questions as soon as they leave a prototype: which endpoint, how to authenticate, where data goes, what the quotas are and what happens when a model version is retired. Interviewers use this topic to see whether you understand an LLM as a managed cloud dependency, not just a prompt.\n\nThis lesson stays general on purpose. Model names, versions, limits and prices change often, so check the current documentation for specifics and never hard-code assumptions from memory.",
+      "heading": "Why interviewers ask about it"
+    },
+    {
+      "type": "diagram",
+      "heading": "A Gemini call on Vertex AI",
+      "caption": "Press Play, or click the numbered dots to jump around.",
+      "alt": "Gemini on Vertex AI call path",
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "service",
+          "label": "Your service",
+          "x": 70,
+          "y": 180
+        },
+        {
+          "id": "iam",
+          "kind": "external",
+          "label": "IAM",
+          "x": 250,
+          "y": 60,
+          "sub": "service account"
+        },
+        {
+          "id": "gcs",
+          "kind": "blob",
+          "label": "Cloud Storage",
+          "x": 250,
+          "y": 300,
+          "sub": "files, gs:// URIs"
+        },
+        {
+          "id": "vx",
+          "kind": "service",
+          "label": "Vertex AI",
+          "x": 430,
+          "y": 180,
+          "sub": "regional endpoint"
+        },
+        {
+          "id": "gm",
+          "kind": "ml",
+          "label": "Gemini model",
+          "x": 610,
+          "y": 180,
+          "sub": "Flash or Pro"
+        },
+        {
+          "id": "gr",
+          "kind": "external",
+          "label": "Grounding",
+          "x": 610,
+          "y": 60,
+          "sub": "search, your data"
+        },
+        {
+          "id": "fn",
+          "kind": "service",
+          "label": "Your tools",
+          "x": 610,
+          "y": 300,
+          "sub": "function calling"
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "app",
+          "to": "iam",
+          "label": "get token"
+        },
+        {
+          "id": "e2",
+          "from": "app",
+          "to": "vx",
+          "label": "request"
+        },
+        {
+          "id": "e3",
+          "from": "vx",
+          "to": "gcs",
+          "label": "read file"
+        },
+        {
+          "id": "e4",
+          "from": "vx",
+          "to": "gm",
+          "label": "prompt"
+        },
+        {
+          "id": "e5",
+          "from": "vx",
+          "to": "gr",
+          "label": "ground"
+        },
+        {
+          "id": "e6",
+          "from": "gm",
+          "to": "fn",
+          "label": "tool call"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Authenticate as a service account",
+          "text": "The service gets a short lived token for a service account that holds only the role it needs. No API key sits in code.",
+          "nodes": [
+            "app",
+            "iam"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "iam"
+          ]
+        },
+        {
+          "title": "Call a regional endpoint",
+          "text": "The request goes to Vertex AI in a chosen region. Region decides where processing happens, which quotas apply, and which models are available.",
+          "nodes": [
+            "vx"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "vx"
+          ]
+        },
+        {
+          "title": "Pass files by reference",
+          "text": "Large PDFs, images, audio or video can be passed as Cloud Storage URIs instead of bytes, which keeps requests small.",
+          "nodes": [
+            "gcs"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "gcs"
+          ]
+        },
+        {
+          "title": "The model answers",
+          "text": "A faster, cheaper model fits high volume; a larger one fits harder reasoning. You choose per task and measure.",
+          "nodes": [
+            "gm"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "gm"
+          ]
+        },
+        {
+          "title": "Add grounding and tools",
+          "text": "Grounding ties answers to search results or your own data. Function calling lets the model ask your code to run an action and read the result.",
+          "nodes": [
+            "gr",
+            "fn"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ],
+          "focus": [
+            "gr"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Gemini API (consumer) versus Vertex AI",
+      "columns": [
+        "Aspect",
+        "Gemini API with an API key",
+        "Vertex AI on Google Cloud"
+      ],
+      "rows": [
+        [
+          "Sign-in",
+          "API key",
+          "IAM, service accounts and Application Default Credentials"
+        ],
+        [
+          "Best for",
+          "Prototypes, small apps, quick experiments",
+          "Production, enterprise governance, other Google Cloud services"
+        ],
+        [
+          "Network and region",
+          "Global service endpoint",
+          "Regional endpoints, VPC Service Controls and private connectivity options"
+        ],
+        [
+          "Data handling",
+          "Check terms: free and paid tiers can differ on how data may be used",
+          "Governed by your Google Cloud agreement and project settings; check current terms"
+        ],
+        [
+          "Quotas and capacity",
+          "Per key and tier limits",
+          "Per project, region and model quotas; reserved capacity (provisioned throughput) available"
+        ],
+        [
+          "Extras",
+          "Simple SDK",
+          "Model registry, tuning, batch prediction, evaluation, monitoring, access logs"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Flash style or Pro style model",
+      "decision": "Gemini ships in families: a faster, cheaper tier and a larger, more capable tier. The exact names and versions change, so reason about the trade-off, not the number.",
+      "options": [
+        {
+          "name": "Faster, cheaper tier",
+          "pros": "Low latency, low cost, good for high volume, extraction, classification, short summaries",
+          "cons": "Can miss subtle reasoning, long tables and messy inputs"
+        },
+        {
+          "name": "Larger, stronger tier",
+          "pros": "Better on hard reasoning, long documents and ambiguous inputs",
+          "cons": "Higher price and latency, stricter quotas in some cases"
+        }
+      ],
+      "pick": "Faster, cheaper tier",
+      "why": "Start with the fast tier on a golden set, route or escalate the hard items to the stronger tier, and keep the choice configurable. Decide with measured accuracy, cost and latency."
+    },
+    {
+      "type": "table",
+      "heading": "Multimodal inputs",
+      "columns": [
+        "Input",
+        "Common use",
+        "Practical notes"
+      ],
+      "rows": [
+        [
+          "PDF",
+          "Invoices, contracts, reports",
+          "The model can read layout and tables directly. Cost grows with page count, so send only needed pages"
+        ],
+        [
+          "Images",
+          "Photos, screenshots, charts",
+          "Resolution affects token use and detail; crop to the region that matters"
+        ],
+        [
+          "Audio",
+          "Transcription, summaries, questions about a recording",
+          "Long audio is costly. A dedicated speech to text service can be cheaper if you only need a transcript"
+        ],
+        [
+          "Video",
+          "Summaries, event detection",
+          "Sampled frames plus audio; the largest inputs and the highest cost"
+        ],
+        [
+          "Long context",
+          "Whole documents or many files in one prompt",
+          "Large windows are possible, but cost and latency rise and recall of details in the middle can weaken. Retrieval is often better than stuffing"
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Calling Gemini with the Python SDK",
+      "code": "from google import genai\nfrom google.genai import types\n\n# Vertex AI: authenticates with Application Default Credentials (a service account)\nclient = genai.Client(vertexai=True, project=\"my-project\", location=\"us-central1\")\n\n# The consumer Gemini API uses an API key instead:\n# client = genai.Client(api_key=\"...\")\n\npdf = open(\"invoice.pdf\", \"rb\").read()\n\nresp = client.models.generate_content(\n    model=\"MODEL_ID\",       # pin an explicit, versioned id from the docs\n    contents=[\n        types.Part.from_bytes(data=pdf, mime_type=\"application/pdf\"),\n        \"Extract vendor, date and total as JSON.\",\n    ],\n    config=types.GenerateContentConfig(\n        temperature=0,\n        response_mime_type=\"application/json\",\n    ),\n)\nprint(resp.text)\nprint(resp.usage_metadata.prompt_token_count, resp.usage_metadata.candidates_token_count)",
+      "caption": "The same SDK covers both the consumer API and Vertex AI. Structured JSON output is requested through the response type, and validated in your code."
+    },
+    {
+      "type": "text",
+      "body": "**Authentication.** On Google Cloud use a service account with the narrowest role that allows model calls (for example the Vertex AI user role), attached to the workload (workload identity on Kubernetes, the attached service account on Cloud Run or Compute). Locally, Application Default Credentials come from `gcloud` login. Avoid long lived key files.\n\n**Quotas and regions.** Limits apply per project, region and model, typically in requests and tokens per minute. A `429` (resource exhausted) means you hit one: back off with jitter, spread load, request a higher quota, use reserved throughput for steady critical traffic, or fail over to another region where data rules allow. Use the regional endpoint that matches your data residency needs, since the region you call decides where processing takes place for that request; some models are available only in some regions, so check.",
+      "heading": "Authentication, quotas and regions"
+    },
+    {
+      "type": "table",
+      "heading": "Features you may be asked about",
+      "columns": [
+        "Feature",
+        "What it does",
+        "Watch out for"
+      ],
+      "rows": [
+        [
+          "Safety settings",
+          "Threshold per harm category; responses can be blocked",
+          "A blocked response has a finish reason, not text. Handle it and do not retry blindly"
+        ],
+        [
+          "Grounding",
+          "Ties answers to Google Search results or to your own data stores",
+          "Adds latency and cost; display sources and check they support the claim"
+        ],
+        [
+          "Function calling",
+          "Model returns a structured call, your code runs it and sends back the result",
+          "Validate arguments, since they come from a model; limit permissions"
+        ],
+        [
+          "Context caching",
+          "Reuse a large repeated input (a long document or system prompt) at lower cost",
+          "Check minimum size, lifetime and pricing; some models also cache automatically"
+        ],
+        [
+          "Batch prediction",
+          "Offline processing of many requests from Cloud Storage or BigQuery",
+          "Results arrive later; good for non-interactive volume"
+        ],
+        [
+          "Tuning",
+          "Supervised tuning of supported models with your examples",
+          "Needs clean labelled data and evaluation; try prompts and examples first"
+        ],
+        [
+          "Structured output",
+          "Constrain responses to a JSON schema",
+          "Valid format does not mean correct content"
+        ]
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Gemini, Bedrock and Azure OpenAI",
+      "columns": [
+        "Platform",
+        "Models",
+        "Identity",
+        "Notes"
+      ],
+      "rows": [
+        [
+          "Vertex AI",
+          "Gemini family, plus other models offered in its model garden",
+          "Google Cloud IAM",
+          "Strong multimodal and long context; integrates with BigQuery and Cloud Storage"
+        ],
+        [
+          "Amazon Bedrock",
+          "Models from several providers behind one API",
+          "AWS IAM",
+          "Knowledge Bases, Agents and Guardrails as managed features"
+        ],
+        [
+          "Azure OpenAI",
+          "OpenAI models hosted in Azure",
+          "Microsoft Entra ID",
+          "You create named deployments with their own throughput quota"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "body": "**Evaluate before you commit.** Build a golden set from real inputs, run candidate models and prompts through it, and compare accuracy, cost and latency. Include the hard and the odd cases. Re-run on every change.\n\n**Pin versions.** Use an explicit model version identifier, not an alias that moves to the newest release. A silent model change can alter output format and quality overnight. Keep the model id in configuration, log it with every call, and run the golden set in CI against the pinned version.\n\n**Deprecation and migration.** Providers publish retirement dates for model versions. Watch the announcements, schedule migrations ahead of the date, run the golden set on the replacement in a staging environment, compare prompts that behave differently, and roll out gradually with a fallback. Avoid prompts that depend on a quirk of one version.\n\n**Data residency and privacy.** Decide where data may be processed and stored, pick the region accordingly, check whether prompts and outputs are logged or retained and for how long, whether they are used to improve models under your agreement, and use private connectivity and encryption keys you control where required. Remove personal data you do not need before sending it. These terms vary by product and tier, so confirm them in current documentation or with the provider.",
+      "heading": "Evaluation, version pinning, deprecation and data residency"
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Prototyping with an API key against the consumer endpoint and a floating model alias, then shipping it. The production path needs IAM identity, the right region, pinned model versions, quota planning and a documented data-handling decision, all of which are painful to retrofit."
+    },
+    {
+      "type": "qa",
+      "heading": "Questions you should expect",
+      "items": [
+        {
+          "q": "What is the difference between the Gemini API and Vertex AI?",
+          "a": "Both serve Gemini models. The Gemini API uses an API key and suits prototypes. Vertex AI is the Google Cloud service with IAM, regional endpoints, quotas per project, enterprise data controls and extra tooling such as tuning, batch and evaluation."
+        },
+        {
+          "q": "How do you authenticate a production service to Vertex AI?",
+          "a": "Attach a service account with a narrow role to the workload and use Application Default Credentials, which fetch short lived tokens. Avoid key files and keys in code."
+        },
+        {
+          "q": "Flash or Pro: how do you choose?",
+          "a": "Measure on your own golden set. The faster tier usually wins on cost and speed for high volume and simple tasks, and the larger tier on hard reasoning and messy inputs. Route easy items to the fast tier and escalate failures."
+        },
+        {
+          "q": "How do you handle 429 errors from Vertex AI?",
+          "a": "Back off with exponential delay and jitter, limit concurrency, smooth traffic, check the project and region quota, request an increase or reserve capacity, and consider batch for non-urgent work."
+        },
+        {
+          "q": "How do you process a 200 page PDF?",
+          "a": "Do not send it blindly. Pass it by Cloud Storage URI, split into page ranges or use retrieval to select relevant pages, extract per section in parallel with a fast model, and merge results. Cost and accuracy both depend on how much context you send."
+        },
+        {
+          "q": "What is grounding?",
+          "a": "Linking model answers to external sources, such as search results or your own indexed data, so claims can be checked and cited. It reduces but does not remove errors, so verify that the source supports the answer."
+        },
+        {
+          "q": "How does function calling work?",
+          "a": "You describe functions with a schema. The model returns a structured request to call one, your code validates the arguments and runs it, and you send the result back so the model can finish the answer. The model never executes anything itself."
+        },
+        {
+          "q": "A response comes back empty with a safety finish reason. What now?",
+          "a": "Read the finish reason and safety ratings, adjust the input or the safety thresholds if the content is legitimate and your policy allows it, and handle the case in the UI. Do not loop on retries."
+        },
+        {
+          "q": "How would you keep a pipeline working when a model version is retired?",
+          "a": "Pin versions, track announced retirement dates, run a golden set against the successor early, fix prompt differences, release behind a flag with the old version as fallback, and keep the model id in configuration."
+        },
+        {
+          "q": "What would you check for data residency?",
+          "a": "The region used for processing and storage, whether prompts and outputs are retained or logged, whether data is used for training under your terms, the encryption and network controls available, and any contractual commitments. Confirm in current documentation."
+        },
+        {
+          "q": "When is long context better than retrieval, and when worse?",
+          "a": "Long context is simple and works for a few documents that must be read together. It costs more per call and can miss details in the middle. Retrieval is better for large collections, repeated questions, and when you need citations. Context caching helps when the same long input is reused."
+        },
+        {
+          "q": "Compare Vertex AI, Bedrock and Azure OpenAI for a team choosing a platform.",
+          "a": "Pick the one that matches the cloud and identity system already in use and the models you need. Vertex AI offers Gemini with strong multimodal input, Bedrock offers several providers behind one API, and Azure OpenAI offers OpenAI models inside Azure. Compare on a golden set, quotas, regions, data terms and price, and keep your code behind a thin interface so switching is possible."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "How should a production service authenticate to Vertex AI?",
+          "back": "A workload service account with Application Default Credentials, not an API key."
+        },
+        {
+          "front": "Why pin a model version?",
+          "back": "Aliases move, and a silent model change can alter output quality and format."
+        },
+        {
+          "front": "What does a 429 mean here?",
+          "back": "A project, region or model quota was hit. Back off with jitter and check quotas."
+        },
+        {
+          "front": "What does grounding give you?",
+          "back": "Answers tied to sources you can show and check."
+        },
+        {
+          "front": "Which tier suits high-volume simple extraction?",
+          "back": "The faster, cheaper tier, proven on a golden set."
+        }
+      ]
+    }
+  ]
+}

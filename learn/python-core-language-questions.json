@@ -1,0 +1,420 @@
+{
+  "title": "Python core: the questions interviewers ask",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 10,
+  "summary": "The Python rules behind the usual interview gotchas: names and mutability, closures, decorators, generators, MRO, descriptors, dataclasses and the GIL, each with code you can explain.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask core Python questions",
+      "body": "A Python interview is rarely about syntax. The questions are small, concrete and designed to show whether you know what the interpreter does: why a default argument remembers its last value, why a loop of lambdas all return the same number, what `super()` really calls, why a dict key must be hashable.\n\nThe pattern is always the same. The interviewer shows five lines of code and asks 'what does this print, and why?'. A good answer states the rule (names are references, defaults are evaluated once, lookups follow a fixed order) and then names the fix. Learn the rules below and most gotchas become predictable."
+    },
+    {
+      "type": "diagram",
+      "heading": "What happens on obj.attr",
+      "nodes": [
+        {
+          "id": "a",
+          "kind": "client",
+          "label": "obj.attr",
+          "x": 70,
+          "y": 185
+        },
+        {
+          "id": "t",
+          "kind": "service",
+          "label": "Search the type",
+          "x": 250,
+          "y": 185,
+          "sub": "walk the MRO"
+        },
+        {
+          "id": "dd",
+          "kind": "service",
+          "label": "Data descriptor",
+          "x": 430,
+          "y": 100,
+          "sub": "property, __set__"
+        },
+        {
+          "id": "d",
+          "kind": "db",
+          "label": "Instance dict",
+          "x": 430,
+          "y": 270,
+          "sub": "obj.__dict__"
+        },
+        {
+          "id": "nd",
+          "kind": "service",
+          "label": "Class attribute",
+          "x": 610,
+          "y": 185,
+          "sub": "method or value"
+        },
+        {
+          "id": "ga",
+          "kind": "external",
+          "label": "__getattr__",
+          "x": 610,
+          "y": 290,
+          "sub": "last resort"
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "a",
+          "to": "t"
+        },
+        {
+          "id": "e2",
+          "from": "t",
+          "to": "dd",
+          "label": "1. data descr"
+        },
+        {
+          "id": "e3",
+          "from": "t",
+          "to": "d",
+          "label": "2. instance"
+        },
+        {
+          "id": "e4",
+          "from": "t",
+          "to": "nd",
+          "label": "3. class level"
+        },
+        {
+          "id": "e5",
+          "from": "nd",
+          "to": "ga",
+          "label": "4. missing"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Attribute access starts on the type",
+          "text": "`obj.attr` calls `type(obj).__getattribute__`. The first move is to look the name up on the class and its bases, in method resolution order.",
+          "nodes": [
+            "a",
+            "t"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "t"
+          ]
+        },
+        {
+          "title": "A data descriptor wins",
+          "text": "If the name found on the type defines `__set__` or `__delete__` (a property is one), its `__get__` runs and the instance dict is never consulted.",
+          "nodes": [
+            "dd"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "dd"
+          ]
+        },
+        {
+          "title": "Then the instance dictionary",
+          "text": "Otherwise Python checks `obj.__dict__`. This is why assigning `obj.x = 1` can shadow a plain class attribute `x`.",
+          "nodes": [
+            "d"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "d"
+          ]
+        },
+        {
+          "title": "Then non-data descriptors and class values",
+          "text": "A function on the class is a non-data descriptor: its `__get__` returns a bound method. A plain class attribute is returned as is.",
+          "nodes": [
+            "nd"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "nd"
+          ]
+        },
+        {
+          "title": "Only then __getattr__",
+          "text": "If everything fails with AttributeError, `__getattr__` is called if defined. It is a fallback, unlike `__getattribute__`, which runs on every access.",
+          "nodes": [
+            "ga"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ],
+          "focus": [
+            "ga"
+          ]
+        }
+      ],
+      "caption": "Press Play. The order explains properties, bound methods and instance shadowing.",
+      "alt": "Attribute lookup order"
+    },
+    {
+      "type": "code",
+      "heading": "Names, identity and the default-argument trap",
+      "code": "a = [1, 2]\nb = a              # two names, one list object\nb.append(3)\nprint(a, a is b)   # [1, 2, 3] True\n\nx = (1, [2])       # a tuple is immutable, its list is not\nx[1].append(3)     # fine: the tuple still holds the same list\n# x[0] = 9         # TypeError\n\ndef add(item, bucket=[]):      # the list is created ONCE, at def time\n    bucket.append(item)\n    return bucket\n\nprint(add(1), add(2))          # [1, 2] [1, 2]  (same list)\n\ndef add_ok(item, bucket=None):\n    if bucket is None:\n        bucket = []\n    bucket.append(item)\n    return bucket",
+      "caption": "Assignment binds a name to an object; it never copies. Use None as the sentinel for mutable defaults."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Using `is` to compare values. `is` tests identity (the same object), `==` tests equality. `x is 256` may appear to work because CPython caches small integers, but that is an implementation detail and a SyntaxWarning in recent versions. Use `is` only for `None`, `True`, `False` and sentinels. The same confusion causes the mutable default bug: the default expression runs once when `def` executes, not on each call."
+    },
+    {
+      "type": "code",
+      "heading": "Closures, late binding, decorators",
+      "code": "import functools\n\nfs = [lambda: i for i in range(3)]\nprint([f() for f in fs])            # [2, 2, 2]  i is looked up when called\nfs = [lambda i=i: i for i in range(3)]\nprint([f() for f in fs])            # [0, 1, 2]  default captured now\n\ndef counter():\n    n = 0\n    def inc():\n        nonlocal n                  # without it, n += 1 raises UnboundLocalError\n        n += 1\n        return n\n    return inc\n\ndef retry(times):                   # decorator WITH arguments: three layers\n    def deco(fn):\n        @functools.wraps(fn)        # keeps __name__, __doc__, sets __wrapped__\n        def wrapper(*args, **kwargs):\n            for attempt in range(times):\n                try:\n                    return fn(*args, **kwargs)\n                except ConnectionError:\n                    if attempt == times - 1:\n                        raise\n        return wrapper\n    return deco\n\n@retry(3)\ndef fetch(url): ...",
+      "caption": "A closure captures variables, not values. `@retry(3)` first calls retry(3), then applies the returned decorator."
+    },
+    {
+      "type": "code",
+      "heading": "Generators, yield from, context managers",
+      "code": "import time\nfrom contextlib import contextmanager\n\ndef read_lines(path):\n    with open(path) as f:\n        for line in f:             # lazy: one line in memory at a time\n            yield line.rstrip()\n\ndef flatten(items):\n    for it in items:\n        if isinstance(it, list):\n            yield from flatten(it) # delegates, and passes send/throw through\n        else:\n            yield it\n\nclass Timer:\n    def __enter__(self):\n        self.t = time.perf_counter()\n        return self\n    def __exit__(self, exc_type, exc, tb):\n        self.elapsed = time.perf_counter() - self.t\n        return False               # True would swallow the exception\n\n@contextmanager\ndef opened(path):\n    f = open(path)\n    try:\n        yield f                    # the with body runs here\n    finally:\n        f.close()                  # runs even if the body raised",
+      "caption": "A generator keeps its frame alive between yields. Return False (or None) from __exit__ so errors propagate."
+    },
+    {
+      "type": "table",
+      "heading": "Dunder methods: which syntax calls which method",
+      "columns": [
+        "You write",
+        "Python calls",
+        "Notes"
+      ],
+      "rows": [
+        [
+          "`len(x)`",
+          "`x.__len__()`",
+          "Also used for truthiness if `__bool__` is missing"
+        ],
+        [
+          "`x[i]`, `x[i] = v`",
+          "`__getitem__`, `__setitem__`",
+          "Slices arrive as slice objects"
+        ],
+        [
+          "`for a in x`",
+          "`iter(x)`, then `__next__` until StopIteration",
+          "An iterable returns a fresh iterator; an iterator returns itself"
+        ],
+        [
+          "`a == b`",
+          "`a.__eq__(b)`",
+          "Defining `__eq__` without `__hash__` makes the class unhashable"
+        ],
+        [
+          "`print(x)` / `repr(x)`",
+          "`__str__` / `__repr__`",
+          "`__repr__` should be unambiguous; str falls back to it"
+        ],
+        [
+          "`x(...)`",
+          "`__call__`",
+          "Makes instances usable as decorators or callbacks"
+        ],
+        [
+          "`with x:`",
+          "`__enter__`, `__exit__`",
+          "See context managers above"
+        ],
+        [
+          "`a + b`",
+          "`a.__add__(b)`, then `b.__radd__(a)`",
+          "Return NotImplemented, do not raise, to let the other side try"
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "MRO, properties, __slots__, dataclasses",
+      "code": "from dataclasses import dataclass, field\n\nclass A:\n    def hello(self): return \"A\"\nclass B(A):\n    def hello(self): return \"B\" + super().hello()\nclass C(A):\n    def hello(self): return \"C\" + super().hello()\nclass D(B, C): pass\n\nprint(D().hello())                  # BCA: super() follows the MRO, not \"the parent\"\nprint([k.__name__ for k in D.__mro__])  # ['D', 'B', 'C', 'A', 'object']\n\nclass Temp:\n    __slots__ = (\"_c\",)             # no per-instance __dict__, smaller objects\n    def __init__(self, c): self._c = c\n    @property\n    def f(self): return self._c * 9 / 5 + 32\n    @f.setter\n    def f(self, v): self._c = (v - 32) * 5 / 9\n\n@dataclass(frozen=True, order=True)\nclass Point:\n    x: int\n    y: int = 0\n    tags: tuple = ()                # a mutable default such as [] is rejected\n    # for a mutable field use: field(default_factory=list)",
+      "caption": "C3 linearisation gives one deterministic order. A dataclass rejects a bare mutable default for exactly the bug above."
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Choosing a record type",
+      "decision": "You need a small class that mostly holds data.",
+      "options": [
+        {
+          "name": "dataclass",
+          "pros": "Generated __init__, __repr__, __eq__. Mutable or frozen. Defaults and __post_init__ validation.",
+          "cons": "Per-instance __dict__ unless slots=True (3.10+). Still a regular class."
+        },
+        {
+          "name": "NamedTuple",
+          "pros": "Immutable, hashable, unpackable, tiny.",
+          "cons": "Compared and indexed as a tuple, so two different types with equal fields compare equal."
+        },
+        {
+          "name": "Plain class with __slots__",
+          "pros": "Smallest memory, full control.",
+          "cons": "You write __init__, __repr__ and __eq__ yourself."
+        },
+        {
+          "name": "TypedDict",
+          "pros": "Types for dict-shaped JSON data.",
+          "cons": "Only a type-checker hint: no runtime validation, no methods."
+        }
+      ],
+      "pick": "dataclass",
+      "why": "Default to a dataclass. Reach for NamedTuple when you want immutability and unpacking, and for pydantic or similar when you need runtime validation."
+    },
+    {
+      "type": "code",
+      "heading": "Typing, Protocol and exception design",
+      "code": "from typing import Protocol, Iterable\n\nclass SupportsClose(Protocol):           # structural: no inheritance needed\n    def close(self) -> None: ...\n\ndef shutdown(items: Iterable[SupportsClose]) -> None:\n    for it in items:\n        it.close()\n\nclass AppError(Exception):               # one base class per library or app\n    pass\nclass NotFound(AppError):\n    pass\n\ndef load(key):\n    try:\n        return db[key]\n    except KeyError as e:\n        raise NotFound(key) from e       # keeps the original cause visible\n\n# Catch narrowly. A bare `except:` also catches KeyboardInterrupt and SystemExit.",
+      "caption": "Type hints are not enforced at runtime. Tools such as mypy or pyright check them."
+    },
+    {
+      "type": "code",
+      "heading": "Copies, sorting, hashing and comprehension scope",
+      "code": "import copy\nm = [[0] * 2] * 3          # three references to ONE inner list\nm[0][0] = 1                # [[1, 0], [1, 0], [1, 0]]\nm = [[0] * 2 for _ in range(3)]   # correct\n\na = [[1], [2]]\ns = a.copy()               # shallow: new outer list, same inner lists\nd = copy.deepcopy(a)       # recursive, handles cycles\n\npeople = [(\"bo\", 30), (\"al\", 30), (\"cy\", 25)]\npeople.sort(key=lambda p: p[1])    # stable: bo stays before al\nprint(people)                       # [('cy', 25), ('bo', 30), ('al', 30)]\n\n# dict keeps insertion order (guaranteed since 3.7); keys need __hash__\n# {[1]: 1}  raises TypeError: unhashable type: 'list'\n\nx = 10\nsquares = [x * x for x in range(3)]  # the loop variable does not leak in Python 3\nprint(x)                              # 10",
+      "caption": "sorted and list.sort use Timsort, which is stable. Sort by several keys in one pass with a tuple key."
+    },
+    {
+      "type": "table",
+      "heading": "Also expect these: GIL, packaging, environments",
+      "columns": [
+        "Topic",
+        "What to say"
+      ],
+      "rows": [
+        [
+          "GIL",
+          "In CPython only one thread runs Python bytecode at a time, so threads do not speed up CPU-bound code. It is released during blocking I/O and by many C extensions. Use processes or native code for CPU work. An optional free-threaded build exists from Python 3.13 and is still experimental."
+        ],
+        [
+          "Memory",
+          "Reference counting frees most objects immediately; a cycle collector handles reference cycles."
+        ],
+        [
+          "Virtual environment",
+          "`python -m venv .venv` gives one isolated site-packages per project, so dependency versions do not collide."
+        ],
+        [
+          "Dependencies",
+          "Declare them in `pyproject.toml` or requirements files. Pin exact versions (or use a lock file) for applications so builds are reproducible; use ranges for libraries."
+        ],
+        [
+          "Imports",
+          "A module is executed once and cached in `sys.modules`. Circular imports fail when a name is used before the other module finished loading."
+        ]
+      ]
+    },
+    {
+      "type": "qa",
+      "heading": "Questions interviewers ask",
+      "items": [
+        {
+          "q": "What is the difference between a list and a tuple, and why does it matter?",
+          "a": "A list is mutable and unhashable; a tuple is immutable, so it can be a dict key or set member if all its elements are hashable. Tuples signal fixed-shape records. A tuple holding a list can still change through that list."
+        },
+        {
+          "q": "What is the difference between `is` and `==`?",
+          "a": "`==` calls `__eq__` and compares values. `is` compares object identity. Use `is` for `None` and sentinels only."
+        },
+        {
+          "q": "Why does a mutable default argument misbehave?",
+          "a": "The default expression is evaluated once when the function is defined, and the same object is reused by every call that omits the argument. Use `None` and create the object inside."
+        },
+        {
+          "q": "Why do all lambdas in my loop return the last value?",
+          "a": "Closures capture the variable, not its value at creation time. The variable is read when the lambda is called, after the loop ended. Bind it with a default argument (`lambda i=i: i`) or `functools.partial`."
+        },
+        {
+          "q": "Why use `functools.wraps` in a decorator?",
+          "a": "Without it the wrapper replaces the function's `__name__`, `__doc__` and signature metadata, which breaks introspection, logging and tools that rely on them. `wraps` copies them and sets `__wrapped__`."
+        },
+        {
+          "q": "Generator versus list: when and why?",
+          "a": "A generator produces values lazily and keeps one item in memory, so it suits large or unbounded streams. A list is better when you need random access, length or several passes; a generator is exhausted after one pass."
+        },
+        {
+          "q": "How does `super()` work in multiple inheritance?",
+          "a": "It returns a proxy that continues the lookup after the current class in the instance's MRO, which C3 linearisation computes. So in a diamond each class runs once, provided every class cooperates by calling `super()`."
+        },
+        {
+          "q": "What is a descriptor and where do you meet one?",
+          "a": "An object with `__get__` and optionally `__set__` or `__delete__`, stored as a class attribute. Properties, functions (which become bound methods), `classmethod`, `staticmethod` and `__slots__` entries are all descriptors."
+        },
+        {
+          "q": "What does `__slots__` do and what does it cost?",
+          "a": "It replaces the per-instance dict with fixed storage, saving memory and blocking typos in attribute names. The costs: no dynamic attributes, no weak references unless `__weakref__` is listed, and care with inheritance."
+        },
+        {
+          "q": "Shallow versus deep copy?",
+          "a": "A shallow copy makes a new container holding the same element objects; mutating a nested element shows up in both. A deep copy recursively copies elements and tracks cycles. Deep copy is slower and can surprise with objects that hold resources."
+        },
+        {
+          "q": "Why is `dict` lookup fast and what makes a key valid?",
+          "a": "It is a hash table: the key's `hash()` picks a slot, then equality confirms. Keys must be hashable and their hash must not change while stored, and equal objects must have equal hashes. That is why defining `__eq__` alone removes `__hash__`."
+        },
+        {
+          "q": "Your service keeps running slowly under 8 threads on 8 cores. Why, and what do you do?",
+          "a": "If the work is CPU-bound Python, the GIL lets one thread run at a time. Move the work to a process pool, vectorised or native code, or split it across processes. If it is I/O-bound, threads or asyncio are fine and the cause is elsewhere."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Where is a default argument evaluated?",
+          "back": "Once, when the def statement runs."
+        },
+        {
+          "front": "What does super() follow?",
+          "back": "The MRO of the instance's class, not the direct parent."
+        },
+        {
+          "front": "What makes a class unhashable by accident?",
+          "back": "Defining `__eq__` without `__hash__`."
+        },
+        {
+          "front": "Is list.sort stable?",
+          "back": "Yes. Equal keys keep their original order."
+        },
+        {
+          "front": "What is a data descriptor?",
+          "back": "A class attribute with `__set__` or `__delete__`; it beats the instance dict."
+        },
+        {
+          "front": "Why `from e` when re-raising?",
+          "back": "It chains the original exception as the cause."
+        }
+      ]
+    }
+  ]
+}

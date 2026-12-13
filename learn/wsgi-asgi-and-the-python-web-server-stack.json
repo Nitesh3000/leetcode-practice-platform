@@ -1,0 +1,474 @@
+{
+  "title": "WSGI, ASGI and the Python web server stack",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 30,
+  "summary": "What sits between the browser and your view: nginx, gunicorn or uvicorn, and the WSGI or ASGI contract. Worker sizing, timeouts, graceful reloads and where 502 errors come from.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about the server stack",
+      "body": "Many candidates can write a view but cannot say what runs it. Interviewers ask: what is WSGI, why is there gunicorn when `runserver` exists, why nginx in front, what is a worker, why did we get a 502, and how does a deploy avoid dropping requests.\n\nThe model to hold in your head: a **reverse proxy** terminates TLS and shields the app from slow clients, an **application server** (gunicorn, uvicorn) manages worker processes and speaks HTTP, and a **gateway interface** (WSGI or ASGI) is the small contract between that server and your framework."
+    },
+    {
+      "type": "diagram",
+      "heading": "From client to view",
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "client",
+          "label": "Browser",
+          "x": 70,
+          "y": 185
+        },
+        {
+          "id": "ng",
+          "kind": "lb",
+          "label": "nginx",
+          "x": 250,
+          "y": 185,
+          "sub": "TLS, buffering"
+        },
+        {
+          "id": "srv",
+          "kind": "service",
+          "label": "Gunicorn",
+          "x": 430,
+          "y": 185,
+          "sub": "master + workers"
+        },
+        {
+          "id": "app",
+          "kind": "service",
+          "label": "Django or Flask",
+          "x": 610,
+          "y": 100,
+          "sub": "WSGI callable"
+        },
+        {
+          "id": "as",
+          "kind": "service",
+          "label": "FastAPI",
+          "x": 610,
+          "y": 270,
+          "sub": "ASGI callable"
+        },
+        {
+          "id": "db",
+          "kind": "db",
+          "label": "Database",
+          "x": 790,
+          "y": 185,
+          "sub": "pooled conns"
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "c",
+          "to": "ng",
+          "label": "HTTPS"
+        },
+        {
+          "id": "e2",
+          "from": "ng",
+          "to": "srv",
+          "label": "proxy_pass"
+        },
+        {
+          "id": "e3",
+          "from": "srv",
+          "to": "app",
+          "label": "WSGI call"
+        },
+        {
+          "id": "e4",
+          "from": "srv",
+          "to": "as",
+          "label": "ASGI call"
+        },
+        {
+          "id": "e5",
+          "from": "app",
+          "to": "db"
+        },
+        {
+          "id": "e6",
+          "from": "as",
+          "to": "db"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The proxy takes the connection",
+          "text": "nginx terminates TLS, reads the whole request from a slow client, applies limits such as body size, and only then opens a fast local connection to the app server.",
+          "nodes": [
+            "c",
+            "ng"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "ng"
+          ]
+        },
+        {
+          "title": "The app server picks a worker",
+          "text": "Gunicorn's master process does not handle requests. It keeps a set of worker processes alive, and one idle worker accepts the proxied connection.",
+          "nodes": [
+            "srv"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "srv"
+          ]
+        },
+        {
+          "title": "A synchronous framework is called through WSGI",
+          "text": "The worker parses HTTP, builds a dict of request data, and calls the application as a plain function. The call blocks until the view returns.",
+          "nodes": [
+            "app"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "app"
+          ]
+        },
+        {
+          "title": "An async framework is called through ASGI",
+          "text": "With an async worker the server runs an event loop and calls an async callable. One process can have many requests waiting at once.",
+          "nodes": [
+            "as"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "as"
+          ]
+        },
+        {
+          "title": "Both end at the database",
+          "text": "Each worker holds its own connections. Total connections are roughly workers times connections per worker, which must fit the database limit.",
+          "nodes": [
+            "db"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ],
+          "focus": [
+            "db"
+          ]
+        }
+      ],
+      "caption": "The proxy protects the app from slow clients. The worker count limits concurrency.",
+      "alt": "Request path through nginx, gunicorn and the app"
+    },
+    {
+      "type": "table",
+      "heading": "WSGI versus ASGI",
+      "columns": [
+        "Aspect",
+        "WSGI",
+        "ASGI"
+      ],
+      "rows": [
+        [
+          "Shape",
+          "`app(environ, start_response)` returns an iterable of bytes",
+          "`async app(scope, receive, send)`"
+        ],
+        [
+          "Concurrency",
+          "One request per worker (thread or process) at a time",
+          "Many requests per process on an event loop"
+        ],
+        [
+          "Protocols",
+          "HTTP request and response only",
+          "HTTP, WebSocket, and lifespan (startup and shutdown) events"
+        ],
+        [
+          "Frameworks",
+          "Flask, classic Django, Pyramid",
+          "FastAPI, Starlette, Django (async capable), Quart"
+        ],
+        [
+          "Servers",
+          "gunicorn, uWSGI, waitress, mod_wsgi",
+          "uvicorn, hypercorn, daphne, gunicorn with an async worker class"
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "The whole contract in a few lines",
+      "code": "# WSGI: a plain function\ndef app(environ, start_response):\n    body = b\"hello\"\n    start_response(\"200 OK\", [(\"Content-Type\", \"text/plain\"),\n                              (\"Content-Length\", str(len(body)))])\n    return [body]\n\n# ASGI: an async callable\nasync def asgi_app(scope, receive, send):\n    if scope[\"type\"] == \"http\":\n        await send({\"type\": \"http.response.start\", \"status\": 200,\n                    \"headers\": [(b\"content-type\", b\"text/plain\")]})\n        await send({\"type\": \"http.response.body\", \"body\": b\"hello\"})\n    elif scope[\"type\"] == \"websocket\":\n        await send({\"type\": \"websocket.accept\"})\n        # then loop: msg = await receive(); await send(...)\n\n# run:  gunicorn app:app        or      uvicorn module:asgi_app",
+      "caption": "Every framework is a more convenient wrapper around exactly this interface."
+    },
+    {
+      "type": "calc",
+      "heading": "Sizing workers",
+      "inputs": [
+        {
+          "id": "cores",
+          "label": "CPU cores",
+          "value": 4
+        },
+        {
+          "id": "mb",
+          "label": "Memory per worker",
+          "value": 150,
+          "unit": "MB"
+        },
+        {
+          "id": "lat",
+          "label": "Average request time",
+          "value": 100,
+          "unit": "ms"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "workers",
+          "label": "Sync workers (2 x cores + 1)",
+          "formula": "2 * cores + 1",
+          "fmt": "num",
+          "note": "The gunicorn documentation's starting point. A rule of thumb to tune by measurement, not a law."
+        },
+        {
+          "label": "Memory for all workers",
+          "formula": "workers * mb * 1048576",
+          "fmt": "bytes",
+          "note": "Workers are separate processes, so memory scales with the count (preload_app shares some pages copy-on-write)."
+        },
+        {
+          "label": "Approximate ceiling in requests per second",
+          "formula": "workers * 1000 / lat",
+          "fmt": "num",
+          "note": "Sync workers serve one request at a time, so ceiling = workers / request time. Slow downstream calls lower it sharply."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Typical gunicorn and nginx configuration",
+      "code": "# gunicorn.conf.py\nbind = \"127.0.0.1:8000\"\nworkers = 9\nworker_class = \"gthread\"       # or \"sync\"; \"uvicorn.workers.UvicornWorker\" for ASGI\nthreads = 4                    # only used by gthread\ntimeout = 30                   # seconds a worker may be silent before it is killed\ngraceful_timeout = 30          # time to finish in-flight requests on shutdown\nkeepalive = 2                  # seconds; only meaningful for threaded/async workers\nmax_requests = 1000            # recycle a worker after this many requests\nmax_requests_jitter = 100      # randomise so workers do not restart together\n# in Docker, add: worker_tmp_dir = \"/dev/shm\" to avoid slow heartbeat files\n\n# nginx.conf (excerpt)\n# location / {\n#     proxy_pass http://127.0.0.1:8000;\n#     proxy_set_header Host $host;\n#     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n#     proxy_read_timeout 60s;\n# }",
+      "caption": "ASGI projects can also run `uvicorn --workers N` directly. The Uvicorn worker class for gunicorn has moved to a separate package in recent releases, so check current docs."
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Gunicorn worker class",
+      "decision": "How should each worker handle requests?",
+      "options": [
+        {
+          "name": "sync",
+          "pros": "Simplest, robust, one request per process, no thread-safety worries.",
+          "cons": "Slow I/O ties up a whole process. No keep-alive, so it needs a buffering proxy in front."
+        },
+        {
+          "name": "gthread",
+          "pros": "Threads inside each worker, so I/O waits overlap, and keep-alive works.",
+          "cons": "Code must be thread-safe. CPU work still limited by the GIL."
+        },
+        {
+          "name": "gevent or eventlet",
+          "pros": "Thousands of cheap concurrent connections with unmodified sync code.",
+          "cons": "Monkey patching can break libraries. Hard to debug."
+        },
+        {
+          "name": "Uvicorn worker (ASGI)",
+          "pros": "Native async, WebSockets, many requests per process.",
+          "cons": "Only helps if the code and drivers are async. A blocking call stalls the loop."
+        }
+      ],
+      "pick": "gthread",
+      "why": "For a classic WSGI app with I/O waits, gthread is a safe default. Choose an async worker when the app itself is ASGI."
+    },
+    {
+      "type": "table",
+      "heading": "Timeouts and keep-alive: where 502 and 504 come from",
+      "columns": [
+        "Setting",
+        "Where",
+        "Effect"
+      ],
+      "rows": [
+        [
+          "`proxy_read_timeout`",
+          "nginx (default 60 s)",
+          "If the app sends nothing for this long, nginx returns **504 Gateway Timeout**"
+        ],
+        [
+          "`timeout`",
+          "gunicorn (default 30 s)",
+          "A worker silent for this long is killed and replaced. The client typically sees **502 Bad Gateway** from nginx"
+        ],
+        [
+          "`keepalive_timeout`",
+          "nginx (default 75 s)",
+          "How long an idle client connection stays open"
+        ],
+        [
+          "`keepalive`",
+          "gunicorn (default 2 s)",
+          "Idle keep-alive wait for async or threaded workers"
+        ],
+        [
+          "Upstream keep-alive",
+          "nginx `keepalive` plus `proxy_http_version 1.1`",
+          "Reuses connections to the app. By default nginx opens one per request"
+        ],
+        [
+          "`client_max_body_size`",
+          "nginx (default 1 MB)",
+          "Larger uploads fail with 413 before reaching the app"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Mismatched timeouts and no recycling. If gunicorn's timeout is shorter than your slowest legitimate request, workers are killed mid-request and users see 502. If nginx's timeout is shorter than gunicorn's, users see 504 while the worker keeps running. Align them on purpose: decide the longest request you accept, set both timeouts consistently with it, and push anything longer to a background job. And running `runserver` or `flask run` in production is the other classic: they are single-purpose development servers."
+    },
+    {
+      "type": "text",
+      "heading": "Graceful reloads, memory leaks, health checks",
+      "body": "**Graceful reload.** Send `HUP` to the gunicorn master: it reloads configuration, starts new workers, and lets old workers finish their current requests. `TERM` shuts down gracefully, bounded by `graceful_timeout`. `USR2` starts a new master for a binary upgrade. In containers, orchestrators send SIGTERM, wait, then SIGKILL, so make sure `graceful_timeout` is shorter than the termination grace period.\n\n**Memory growth.** If a worker's memory climbs slowly, fix the leak, but use `max_requests` with jitter as a safety valve. Remember `preload_app = True` loads the app before forking, which saves memory and speeds start-up, but connections and threads created before the fork must be re-created in each worker.\n\n**Health checks.** Expose a cheap `/healthz` for liveness (the process responds) and a separate readiness check that verifies dependencies such as the database. A liveness probe that hits the database can restart healthy pods during a database blip."
+    },
+    {
+      "type": "table",
+      "heading": "Sync and async views, WebSockets",
+      "columns": [
+        "Case",
+        "What happens"
+      ],
+      "rows": [
+        [
+          "Sync view under WSGI",
+          "Runs in the worker's thread or process, blocking it for the whole request."
+        ],
+        [
+          "Sync view under ASGI (Django)",
+          "Django runs it in a thread pool so it does not block the loop, with some overhead per call."
+        ],
+        [
+          "Async view under WSGI (Django)",
+          "Django runs the event loop for that request. It works, but you lose the concurrency benefit."
+        ],
+        [
+          "WebSocket",
+          "A long-lived connection that holds a worker or loop slot. It needs an ASGI server, and nginx must pass `Upgrade` and `Connection` headers with `proxy_http_version 1.1`."
+        ]
+      ]
+    },
+    {
+      "type": "qa",
+      "heading": "Questions interviewers ask",
+      "items": [
+        {
+          "q": "What is WSGI and why does it exist?",
+          "a": "A standard interface between Python web servers and frameworks, so any WSGI server can run any WSGI app. The app is a callable taking `environ` and `start_response` and returning an iterable of bytes."
+        },
+        {
+          "q": "What is the difference between WSGI and ASGI?",
+          "a": "ASGI is the async successor: an async callable with `scope`, `receive` and `send`. It supports WebSockets and long-lived connections and lets one process handle many requests concurrently. WSGI handles one request per worker at a time."
+        },
+        {
+          "q": "Why not use the development server in production?",
+          "a": "It is single-process or lightly threaded, not hardened against slow or malicious clients, has no process supervision, and is not built for load."
+        },
+        {
+          "q": "Why put nginx in front of gunicorn?",
+          "a": "It terminates TLS, serves static files, buffers slow clients (a sync worker would otherwise be held for the whole slow upload), enforces limits, and can load balance and route."
+        },
+        {
+          "q": "How do you choose the number of workers?",
+          "a": "Start with 2 x cores + 1 for sync workers as a rule of thumb, then load test. Account for memory per worker and the total database connections (workers x pool size), and use threads or async workers if requests spend most time waiting."
+        },
+        {
+          "q": "What does the gunicorn master process do?",
+          "a": "It does not serve requests. It spawns workers, monitors them, restarts any that die or time out, and handles signals for reload and shutdown."
+        },
+        {
+          "q": "A user gets 502 Bad Gateway intermittently. How do you investigate?",
+          "a": "Check nginx error logs for 'upstream prematurely closed' or 'connection refused'. Look at gunicorn logs for worker timeouts, out-of-memory kills and restarts, then check deploys and `max_requests` recycling, and compare the timeout settings."
+        },
+        {
+          "q": "How do you deploy without dropping requests?",
+          "a": "Send `HUP` for gunicorn or use rolling deploys: new instances pass readiness checks before they receive traffic, old ones drain (stop accepting, finish in-flight requests, within `graceful_timeout`), then exit."
+        },
+        {
+          "q": "Why do worker processes fight over the database?",
+          "a": "Each worker has its own connections, so 9 workers with a pool of 5 each can open 45 connections per instance. Multiply by instances and compare with the database's `max_connections`; use a pooler such as PgBouncer when it does not fit."
+        },
+        {
+          "q": "What does `preload_app` do and what is the risk?",
+          "a": "It imports the application in the master before forking, saving memory through copy-on-write and catching import errors early. Risk: resources opened at import time (database connections, threads, random seeds) are shared across forks incorrectly and must be initialised per worker."
+        },
+        {
+          "q": "How does a request with `X-Forwarded-For` get the real client address?",
+          "a": "The proxy appends the client address in that header. The app must trust it only from the known proxy (gunicorn `forwarded_allow_ips`, Django `SECURE_PROXY_SSL_HEADER`) or clients can spoof it."
+        },
+        {
+          "q": "How would you serve WebSockets and normal requests together?",
+          "a": "Run an ASGI server (uvicorn or an ASGI-capable gunicorn worker), pass the `Upgrade` headers through nginx, keep connection counts per process in mind, and use a message broker such as Redis to fan messages out across processes."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What are the three arguments of an ASGI app?",
+          "back": "scope, receive, send."
+        },
+        {
+          "front": "Gunicorn's starting worker count?",
+          "back": "2 x cores + 1, then measure."
+        },
+        {
+          "front": "Which status means the app was too slow for nginx?",
+          "back": "504 Gateway Timeout."
+        },
+        {
+          "front": "What does max_requests_jitter do?",
+          "back": "Randomises recycling so all workers do not restart at once."
+        },
+        {
+          "front": "Which signal makes gunicorn reload gracefully?",
+          "back": "HUP."
+        },
+        {
+          "front": "Why must liveness checks be cheap?",
+          "back": "A check that depends on slow dependencies can restart healthy instances."
+        }
+      ]
+    }
+  ]
+}

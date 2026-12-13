@@ -1,0 +1,623 @@
+{
+  "title": "Bulk import pipelines: chunking, checkpoints and error reports",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 100,
+  "summary": "How to import tens of thousands of spreadsheet rows safely: streaming parse, validation levels, chunked bounded processing, idempotent upserts, checkpoints, lease-based stall detection and downloadable error reports.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about bulk import",
+      "body": "Importing a spreadsheet of 50,000 rows looks like a loop with an insert in it. The interview question is what happens when the file is large, the data is dirty, the worker dies halfway, two users upload the same file, or the database is slow. A good answer covers streaming parse, validation levels, chunked processing with bounded concurrency, idempotent writes, checkpoints, stalled-job detection and a row-level error report the user can fix and re-upload.\n\nLead with the design goals: bounded memory, no duplicate rows after a retry, partial success with clear errors, visible progress, and no single transaction that locks the table for minutes."
+    },
+    {
+      "type": "diagram",
+      "heading": "The import pipeline",
+      "caption": "Press Play to follow a file from upload to rows and error report.",
+      "alt": "Bulk import pipeline",
+      "nodes": [
+        {
+          "id": "up",
+          "kind": "client",
+          "label": "Uploader",
+          "sub": "browser",
+          "x": 70,
+          "y": 160
+        },
+        {
+          "id": "bl",
+          "kind": "blob",
+          "label": "File storage",
+          "sub": "object store",
+          "x": 250,
+          "y": 160
+        },
+        {
+          "id": "jb",
+          "kind": "service",
+          "label": "Import job",
+          "sub": "state + mapping",
+          "x": 430,
+          "y": 160
+        },
+        {
+          "id": "q",
+          "kind": "queue",
+          "label": "Chunk queue",
+          "sub": "1000 rows each",
+          "x": 610,
+          "y": 60
+        },
+        {
+          "id": "wk",
+          "kind": "worker",
+          "label": "Workers",
+          "sub": "bounded pool",
+          "x": 610,
+          "y": 160
+        },
+        {
+          "id": "db",
+          "kind": "db",
+          "label": "Target tables",
+          "sub": "bulk upsert",
+          "x": 790,
+          "y": 160
+        },
+        {
+          "id": "er",
+          "kind": "blob",
+          "label": "Error report",
+          "sub": "CSV of bad rows",
+          "x": 610,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "up",
+          "to": "bl",
+          "label": "upload"
+        },
+        {
+          "id": "e2",
+          "from": "bl",
+          "to": "jb",
+          "label": "stream read"
+        },
+        {
+          "id": "e3",
+          "from": "jb",
+          "to": "q",
+          "label": "chunks"
+        },
+        {
+          "id": "e4",
+          "from": "q",
+          "to": "wk",
+          "label": "deliver"
+        },
+        {
+          "id": "e5",
+          "from": "wk",
+          "to": "db",
+          "label": "per chunk txn"
+        },
+        {
+          "id": "e6",
+          "from": "wk",
+          "to": "er",
+          "label": "bad rows"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Upload to object storage",
+          "text": "The file goes straight to object storage (a presigned URL keeps large bodies off the web servers). The API stores a job row with the file location, a hash, the uploader and the tenant.",
+          "nodes": [
+            "up",
+            "bl"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "bl"
+          ]
+        },
+        {
+          "title": "Parse as a stream and validate the file",
+          "text": "The job reads the file as a stream, never loading it whole, checks type, size, header row and required columns, then shows a preview with a column mapping step. Nothing is written to target tables yet.",
+          "nodes": [
+            "jb"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "jb"
+          ]
+        },
+        {
+          "title": "Cut the rows into chunks",
+          "text": "After the user confirms the mapping, rows are split into chunks (for example 500 to 5000 rows). Each chunk is a record with a number, a row range and a status, so progress is countable and resumable.",
+          "nodes": [
+            "q"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "q"
+          ]
+        },
+        {
+          "title": "A bounded pool processes chunks",
+          "text": "A fixed number of workers take chunks. The bound protects the database and connection pool. Each worker validates rows, then bulk upserts the good ones in one short transaction.",
+          "nodes": [
+            "wk"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "wk"
+          ]
+        },
+        {
+          "title": "Write good rows, collect bad rows",
+          "text": "Valid rows are inserted or upserted, and the chunk is marked done in the same transaction. Invalid rows are stored with row number, column and reason, and later exported as a CSV report.",
+          "nodes": [
+            "db",
+            "er"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ],
+          "focus": [
+            "db"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Parsing without running out of memory",
+      "columns": [
+        "Format",
+        "Tool",
+        "Notes"
+      ],
+      "rows": [
+        [
+          "CSV",
+          "`csv` module, or `pandas.read_csv(chunksize=...)`",
+          "Streams line by line. Detect encoding (UTF-8 with BOM is common from spreadsheets) and delimiter. Quoted fields may contain newlines."
+        ],
+        [
+          "XLSX",
+          "`openpyxl.load_workbook(read_only=True)`, iterate `ws.iter_rows(values_only=True)`",
+          "Read-only mode streams rows from the zipped XML. Normal mode builds every cell as an object in memory and can use hundreds of times the file size."
+        ],
+        [
+          "XLS (old binary)",
+          "`xlrd` (version 2 reads only .xls)",
+          "Loads the whole workbook, so enforce a lower size limit or convert first."
+        ],
+        [
+          "Dates and numbers",
+          "Parse explicitly",
+          "Spreadsheets store dates as numbers or text; locale decides `1,5` vs `1.5`. Decide the rule and report failures per cell."
+        ]
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Three levels of validation",
+      "columns": [
+        "Level",
+        "Examples",
+        "On failure"
+      ],
+      "rows": [
+        [
+          "File",
+          "Wrong type or size, unreadable, missing required headers, too many rows, duplicate headers",
+          "Reject the whole file before any chunk is queued, with one clear message"
+        ],
+        [
+          "Row",
+          "Required value empty, two columns inconsistent, duplicate natural key inside the file, referenced customer does not exist",
+          "Skip that row, record it in the error report, continue"
+        ],
+        [
+          "Cell",
+          "Bad date, number out of range, string too long, value not in allowed list",
+          "Record row, column, value and reason. A cell error normally fails the row."
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "How to write each chunk",
+      "decision": "The write strategy decides throughput and how errors are handled.",
+      "options": [
+        {
+          "name": "Row by row",
+          "pros": "Simplest, errors are isolated per row.",
+          "cons": "One round trip per row. Slow, roughly an order of magnitude slower than batching on a networked database (rule of thumb)."
+        },
+        {
+          "name": "Batched upsert",
+          "pros": "`INSERT ... ON CONFLICT DO UPDATE` or `bulk_create(update_conflicts=True)` for a chunk. Few round trips, idempotent on the natural key.",
+          "cons": "One bad row fails the batch unless validated first, then you fall back to bisecting or row by row for that chunk."
+        },
+        {
+          "name": "COPY into a staging table, then merge",
+          "pros": "Fastest load; set-based validation and merge in SQL; easy to join for duplicates.",
+          "cons": "More moving parts, needs a staging table per job and cleanup, and a merge step that must also be idempotent."
+        }
+      ],
+      "pick": "Batched upsert",
+      "why": "Validate in the application first, then batched upsert with a unique key. Move to COPY plus a staging table when profiling shows insert cost dominates and rows reach hundreds of thousands or millions."
+    },
+    {
+      "type": "code",
+      "heading": "Streaming parse and chunking",
+      "code": "def read_rows(path):\n    wb = load_workbook(path, read_only=True, data_only=True)     # data_only: values, not formulas\n    ws = wb.active\n    rows = ws.iter_rows(values_only=True)\n    header = [str(h).strip() if h is not None else \"\" for h in next(rows)]\n    for n, row in enumerate(rows, start=2):                      # n is the spreadsheet row number\n        yield n, dict(zip(header, row))\n    wb.close()\n\ndef chunked(iterable, size):\n    buf = []\n    for item in iterable:\n        buf.append(item)\n        if len(buf) == size:\n            yield buf; buf = []\n    if buf:\n        yield buf",
+      "caption": "Memory stays near one chunk, whatever the file size. Keep the original row number for the error report."
+    },
+    {
+      "type": "code",
+      "heading": "Process one chunk: validate, upsert, checkpoint in one transaction",
+      "code": "def process_chunk(chunk_id):\n    chunk = Chunk.objects.select_for_update(skip_locked=True).filter(id=chunk_id, status=\"pending\").first()\n    if not chunk:\n        return                                       # already done or owned by another worker\n    good, bad = [], []\n    for n, raw in load_rows(chunk):\n        obj, errors = validate_row(raw, chunk.job.mapping)\n        (bad if errors else good).append((n, obj, errors))\n    with transaction.atomic():                       # short transaction: one chunk\n        Customer.objects.bulk_create([o for _, o, _ in good], batch_size=1000,\n            update_conflicts=True, unique_fields=[\"partner_id\", \"external_ref\"],\n            update_fields=[\"name\", \"email\", \"updated_at\"])\n        RowError.objects.bulk_create([RowError(job=chunk.job, row=n, detail=e) for n, _, e in bad])\n        chunk.status, chunk.rows_ok, chunk.rows_failed = \"done\", len(good), len(bad)\n        chunk.save()                                 # checkpoint commits with the data",
+      "caption": "Data and checkpoint commit together, so after a crash a chunk is either fully done or fully pending. The unique key makes a repeat harmless."
+    },
+    {
+      "type": "diagram",
+      "heading": "Checkpoints, heartbeats and stalled jobs",
+      "caption": "Leases turn 'is this worker alive' into data in a table.",
+      "alt": "Heartbeat and lease based stalled job detection",
+      "nodes": [
+        {
+          "id": "w",
+          "kind": "worker",
+          "label": "Worker",
+          "sub": "holds a lease",
+          "x": 70,
+          "y": 160
+        },
+        {
+          "id": "ck",
+          "kind": "db",
+          "label": "Chunk table",
+          "sub": "status, lease",
+          "x": 250,
+          "y": 160
+        },
+        {
+          "id": "tg",
+          "kind": "db",
+          "label": "Target table",
+          "sub": "rows",
+          "x": 250,
+          "y": 270
+        },
+        {
+          "id": "rp",
+          "kind": "worker",
+          "label": "Reaper",
+          "sub": "runs every minute",
+          "x": 430,
+          "y": 160
+        },
+        {
+          "id": "q",
+          "kind": "queue",
+          "label": "Chunk queue",
+          "sub": "retry",
+          "x": 610,
+          "y": 160
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "w",
+          "to": "ck",
+          "label": "heartbeat"
+        },
+        {
+          "id": "e2",
+          "from": "w",
+          "to": "tg",
+          "label": "chunk write"
+        },
+        {
+          "id": "e3",
+          "from": "rp",
+          "to": "ck",
+          "label": "scan expired"
+        },
+        {
+          "id": "e4",
+          "from": "rp",
+          "to": "q",
+          "label": "requeue"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Claim a chunk with a lease",
+          "text": "A worker marks the chunk `running` with `lease_until = now + 2 minutes` and its own id. Only one worker can hold the lease.",
+          "nodes": [
+            "w",
+            "ck"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "ck"
+          ]
+        },
+        {
+          "title": "Extend the lease while working",
+          "text": "Every 30 seconds the worker pushes `lease_until` forward (a heartbeat). The chunk's rows go to the target table in one transaction that also marks the chunk done.",
+          "nodes": [
+            "tg"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "tg"
+          ]
+        },
+        {
+          "title": "A worker dies",
+          "text": "No heartbeat arrives, so `lease_until` passes. The data transaction was never committed, so no rows from this chunk exist.",
+          "nodes": [
+            "rp"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "rp"
+          ]
+        },
+        {
+          "title": "The reaper requeues",
+          "text": "A periodic reaper finds `running` chunks with an expired lease, bumps the attempt counter and puts the chunk back on the queue. After a maximum number of attempts the chunk is marked failed and the job needs attention.",
+          "nodes": [
+            "q"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "q"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "Throughput and how batch size affects it",
+      "inputs": [
+        {
+          "id": "rows",
+          "label": "Rows in the file",
+          "value": 50000
+        },
+        {
+          "id": "batch",
+          "label": "Rows per chunk",
+          "value": 1000
+        },
+        {
+          "id": "ms",
+          "label": "Milliseconds to write one chunk",
+          "value": 120,
+          "unit": "ms"
+        },
+        {
+          "id": "workers",
+          "label": "Concurrent workers",
+          "value": 4
+        }
+      ],
+      "outputs": [
+        {
+          "id": "chunks",
+          "label": "Chunks",
+          "formula": "rows / batch",
+          "fmt": "num"
+        },
+        {
+          "id": "secs",
+          "label": "Seconds of wall time for the write phase",
+          "formula": "chunks * ms / 1000 / workers",
+          "fmt": "num",
+          "note": "Add parse and validation time. Measure, because it depends on indexes and network."
+        },
+        {
+          "id": "rps",
+          "label": "Rows per second",
+          "formula": "rows / secs",
+          "fmt": "num",
+          "note": "Compare with the unbatched case: one round trip per row multiplies the write time by the batch size."
+        },
+        {
+          "id": "conns",
+          "label": "Database connections the import can hold",
+          "formula": "workers",
+          "fmt": "num",
+          "note": "Keep this well below the pool size so interactive requests are not starved."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Row-level error report as a downloadable CSV",
+      "code": "def safe(v):\n    s = \"\" if v is None else str(v)\n    return \"'\" + s if s[:1] in (\"=\", \"+\", \"-\", \"@\", \"\\t\", \"\\r\") else s     # neutralise formulas\n\ndef error_report(job):\n    def rows():\n        yield \"row,column,value,reason\\n\"\n        for e in job.errors.order_by(\"row\").iterator(chunk_size=2000):\n            yield \",\".join(csv_quote(safe(x)) for x in (e.row, e.column, e.value, e.reason)) + \"\\n\"\n    resp = StreamingHttpResponse(rows(), content_type=\"text/csv\")\n    resp[\"Content-Disposition\"] = f'attachment; filename=\"import-{job.id}-errors.csv\"'\n    return resp",
+      "caption": "A user who gets the original row number, the column and a plain reason can fix the file and upload only the failed rows."
+    },
+    {
+      "type": "table",
+      "heading": "Security checks",
+      "columns": [
+        "Threat",
+        "Defence"
+      ],
+      "rows": [
+        [
+          "Wrong file type",
+          "Check magic bytes and the real structure, not only the extension or declared content type"
+        ],
+        [
+          "Zip bomb (a small .xlsx that expands to gigabytes)",
+          "Before parsing, inspect the zip entries and total uncompressed size, enforce a cap, and parse in a worker with memory and time limits"
+        ],
+        [
+          "Formula injection (CSV injection)",
+          "Cells starting with `=`, `+`, `-` or `@` run as formulas in a spreadsheet. Neutralise them in any file you export, including the error report."
+        ],
+        [
+          "Oversized upload",
+          "Maximum bytes and rows, enforced at the storage layer and again in the job"
+        ],
+        [
+          "Cross-tenant write",
+          "Tenant id comes from the job (set from the authenticated user), never from a column in the file"
+        ],
+        [
+          "Malicious values",
+          "Parameterised queries only; escape on output; strip control characters"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "One giant transaction for the whole file, or a loop that reads the whole sheet into a list. The first holds locks for minutes and loses everything on one error. The second runs out of memory on a big workbook. Stream, chunk, commit per chunk, and make each chunk safe to run twice."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "How do you import a 50,000 row Excel file without exhausting memory?",
+          "a": "Upload to object storage, parse in a worker with `openpyxl` in read-only mode so rows stream, group rows into chunks of a thousand or so, and process one chunk at a time. Memory stays proportional to the chunk size, not the file."
+        },
+        {
+          "q": "Why a two-step import with a column mapping?",
+          "a": "Files from different sources name columns differently. Step one reads headers and a sample and lets the user map them to fields, with a saved template for next time. Step two validates and shows a preview with counts of good and bad rows before anything is written."
+        },
+        {
+          "q": "Why chunk the work and bound the concurrency?",
+          "a": "Chunks give small transactions, progress, and cheap retries. Bounded concurrency stops one large import from taking all database connections and starving normal traffic. A fixed worker pool, or a semaphore around chunk processing, enforces it."
+        },
+        {
+          "q": "How do you make the import idempotent?",
+          "a": "Choose a natural key per record (for example partner id plus external reference) with a unique constraint and write with upsert. Identify the job by the file hash plus tenant so a double click returns the same job. Then retrying a chunk, or re-uploading the file, produces the same final rows."
+        },
+        {
+          "q": "What are checkpoints and how do they let you resume?",
+          "a": "A checkpoint is a chunk marked done in the same transaction as its data. On resume, the job simply queues chunks that are not done. Nothing is parsed or inserted twice, and the work lost to a crash is at most one chunk."
+        },
+        {
+          "q": "How do you detect that a job has stalled?",
+          "a": "Chunks carry a lease and workers heartbeat. A reaper finds running chunks whose lease expired and requeues them, with an attempt cap. At the job level, alert when progress has not moved for longer than a few lease periods."
+        },
+        {
+          "q": "What happens when some rows are invalid?",
+          "a": "The job completes with partial success. Good rows are saved, bad rows are listed with row number, column, value and reason, and the user downloads that list as CSV, fixes it and re-uploads. Whether to abort on error is a setting: all-or-nothing is only right when rows depend on each other."
+        },
+        {
+          "q": "One bad row breaks a batch insert. What do you do?",
+          "a": "Validate in the application so most bad rows never reach the database. For the remaining database-level failures, retry the chunk by bisecting (split in half until the failing row is isolated) or fall back to row by row, recording the failing rows."
+        },
+        {
+          "q": "How do you handle duplicate rows inside the file and against existing data?",
+          "a": "Inside the file, track keys seen so far (or use a staging table and `GROUP BY`) and report later duplicates. Against existing data, the unique key plus `ON CONFLICT` decides between skip, update or error, and the chosen rule is part of the import options."
+        },
+        {
+          "q": "How do you report progress?",
+          "a": "The job row holds totals and per-chunk counters, updated when each chunk commits. The UI polls an endpoint or receives server-sent events and shows percent, rows ok and rows failed. Progress is based on committed chunks, so it never goes backwards."
+        },
+        {
+          "q": "How would you measure and improve throughput?",
+          "a": "Time each phase (parse, validate, write) per chunk and log rows per second. Vary batch size and worker count, check query plans and index count on the target, prefetch lookup data, and watch database CPU, lock waits and pool usage. Typical levers: batch size (try 500 to 5000), fewer indexes on the target, worker count bounded by the database, and `COPY` into staging for very large loads. Note that `bulk_create` skips model signals. Change one thing at a time."
+        },
+        {
+          "q": "What security issues come with file upload?",
+          "a": "Validate type by content, cap size and row count, defend against zip bombs, run parsing with resource limits, never trust a tenant id from the file, and sanitise cells starting with `=`, `+`, `-` or `@` in anything you export. Scan files if your policy requires it."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Which openpyxl mode streams rows?",
+          "back": "`read_only=True`."
+        },
+        {
+          "front": "What makes a retried chunk safe?",
+          "back": "Upsert on a natural key, with the chunk checkpoint in the same transaction."
+        },
+        {
+          "front": "What is a lease?",
+          "back": "A time-limited claim on a chunk, extended by heartbeats and expired by the reaper."
+        },
+        {
+          "front": "File, row and cell validation",
+          "back": "File rejects the upload, row and cell errors go into the error report."
+        },
+        {
+          "front": "Characters that start a spreadsheet formula",
+          "back": "`=`, `+`, `-`, `@`."
+        },
+        {
+          "front": "Why bound worker concurrency?",
+          "back": "To protect the database and connection pool."
+        }
+      ]
+    }
+  ]
+}

@@ -6,7 +6,7 @@ import time
 
 import problems
 
-TRACKS = ("System design", "Design fundamentals", "Software engineering", "AI and ML")
+TRACKS = ("System design", "Design fundamentals", "Backend and cloud", "Software engineering", "AI and ML", "CS fundamentals")
 KINDS = ("design", "concept")
 LEVELS = ("Starter", "Medium", "Hard")
 NODE_KINDS = ("client", "service", "db", "cache", "queue", "lb", "cdn", "blob", "ml", "external", "worker")

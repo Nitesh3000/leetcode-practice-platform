@@ -1,0 +1,483 @@
+{
+  "title": "LLM API integration: batching, rate limits and cost control",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 470,
+  "summary": "How to run LLM calls at volume: token cost, model routing and cascades, batching and packing, concurrency, 429 handling, caching, budget guards and proving cost against accuracy.",
+  "blocks": [
+    {
+      "type": "text",
+      "body": "Any product that calls an LLM API at volume has three constraints: money, latency and rate limits. Interviewers ask about this to see if you can build a pipeline that stays fast, stays within budget, and keeps accuracy when the provider throttles you.\n\nThe most useful instinct is to count tokens and calls before optimising anything. Cost is roughly the number of tokens in plus tokens out, priced per model tier. Latency is dominated by output length and by the number of sequential calls. Provider names and prices change, so reason from formulas and read the current price list for the numbers.",
+      "heading": "Why interviewers ask about it"
+    },
+    {
+      "type": "calc",
+      "heading": "Worked cost calculator: one model versus a cascade",
+      "inputs": [
+        {
+          "id": "pages",
+          "label": "Pages to process",
+          "value": 10000
+        },
+        {
+          "id": "tin",
+          "label": "Input tokens per page",
+          "value": 1500
+        },
+        {
+          "id": "tout",
+          "label": "Output tokens per page",
+          "value": 300
+        },
+        {
+          "id": "pin_fast",
+          "label": "Fast model: example price in per 1M tokens",
+          "value": 0.1,
+          "unit": "USD"
+        },
+        {
+          "id": "pout_fast",
+          "label": "Fast model: example price out per 1M tokens",
+          "value": 0.4,
+          "unit": "USD"
+        },
+        {
+          "id": "pin_big",
+          "label": "Strong model: example price in per 1M tokens",
+          "value": 2,
+          "unit": "USD"
+        },
+        {
+          "id": "pout_big",
+          "label": "Strong model: example price out per 1M tokens",
+          "value": 10,
+          "unit": "USD"
+        },
+        {
+          "id": "esc",
+          "label": "Share escalated to the strong model (0 to 1)",
+          "value": 0.2
+        }
+      ],
+      "outputs": [
+        {
+          "id": "c_fast",
+          "label": "Cost per page, fast model",
+          "formula": "(tin * pin_fast + tout * pout_fast) / 1000000",
+          "fmt": "num",
+          "unit": "USD"
+        },
+        {
+          "id": "c_big",
+          "label": "Cost per page, strong model",
+          "formula": "(tin * pin_big + tout * pout_big) / 1000000",
+          "fmt": "num",
+          "unit": "USD"
+        },
+        {
+          "label": "All pages on the strong model",
+          "formula": "pages * c_big",
+          "fmt": "num",
+          "unit": "USD"
+        },
+        {
+          "label": "Cascade: every page fast, escalations strong",
+          "formula": "pages * (c_fast + esc * c_big)",
+          "fmt": "num",
+          "unit": "USD",
+          "note": "The cascade pays for the fast attempt on every page and the strong call on the escalated share. It wins when the escalated share is small and the fast model is right most of the time."
+        },
+        {
+          "label": "Input tokens total",
+          "formula": "pages * tin",
+          "fmt": "num"
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "Cost routing flow",
+      "caption": "Press Play, or click the numbered dots to jump around.",
+      "alt": "LLM routing and cascade",
+      "nodes": [
+        {
+          "id": "req",
+          "kind": "client",
+          "label": "Request",
+          "x": 70,
+          "y": 180
+        },
+        {
+          "id": "rt",
+          "kind": "service",
+          "label": "Router",
+          "x": 250,
+          "y": 180,
+          "sub": "size, task, budget"
+        },
+        {
+          "id": "bud",
+          "kind": "service",
+          "label": "Budget guard",
+          "x": 430,
+          "y": 60,
+          "sub": "caps spend"
+        },
+        {
+          "id": "fast",
+          "kind": "ml",
+          "label": "Fast model",
+          "x": 430,
+          "y": 180,
+          "sub": "cheap, easy pages"
+        },
+        {
+          "id": "big",
+          "kind": "ml",
+          "label": "Strong model",
+          "x": 430,
+          "y": 300,
+          "sub": "hard pages"
+        },
+        {
+          "id": "chk",
+          "kind": "service",
+          "label": "Validator",
+          "x": 610,
+          "y": 180,
+          "sub": "schema, confidence"
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "req",
+          "to": "rt"
+        },
+        {
+          "id": "e2",
+          "from": "rt",
+          "to": "bud",
+          "label": "check spend"
+        },
+        {
+          "id": "e3",
+          "from": "rt",
+          "to": "fast",
+          "label": "easy"
+        },
+        {
+          "id": "e4",
+          "from": "rt",
+          "to": "big",
+          "label": "hard"
+        },
+        {
+          "id": "e5",
+          "from": "fast",
+          "to": "chk"
+        },
+        {
+          "id": "e6",
+          "from": "chk",
+          "to": "big",
+          "label": "retry"
+        }
+      ],
+      "steps": [
+        {
+          "title": "A request arrives with a known cost shape",
+          "text": "Before any call, count input tokens and note the task. A short, simple input and a long, messy one should not take the same path.",
+          "nodes": [
+            "req",
+            "rt"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "rt"
+          ]
+        },
+        {
+          "title": "The budget guard runs first",
+          "text": "It tracks spend per job, user and day. Near the limit it routes to the cheaper model, queues the work, or refuses, so a runaway loop cannot burn the budget.",
+          "nodes": [
+            "bud"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "bud"
+          ]
+        },
+        {
+          "title": "Easy cases go to the fast model",
+          "text": "A smaller model handles the bulk at a fraction of the price and delay. This is where most of the savings come from.",
+          "nodes": [
+            "fast"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "fast"
+          ]
+        },
+        {
+          "title": "Hard cases go straight to the strong model",
+          "text": "Inputs the router already knows are hard (poor scans, long tables, rare formats) skip the cheap attempt, so they do not pay twice.",
+          "nodes": [
+            "big"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "big"
+          ]
+        },
+        {
+          "title": "A cascade checks and escalates",
+          "text": "The validator tests the output: valid schema, required fields, totals that add up, a confidence signal. A failure retries on the strong model.",
+          "nodes": [
+            "chk"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ],
+          "focus": [
+            "chk"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Choosing a model per task",
+      "columns": [
+        "Task",
+        "Start with",
+        "Escalate when"
+      ],
+      "rows": [
+        [
+          "Classification, routing, simple extraction",
+          "Small, fast model",
+          "Confidence is low or a validation check fails"
+        ],
+        [
+          "Clean text summarising, reformatting",
+          "Small or mid tier",
+          "Output fails format or length rules"
+        ],
+        [
+          "Messy documents, tables, handwriting, long reasoning",
+          "Stronger model",
+          "Rarely; consider a second pass for verification only"
+        ],
+        [
+          "Anything with high cost of error",
+          "Strong model plus validation",
+          "Always add a human check on low confidence"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Packing many items into one call",
+      "decision": "You have many small items (rows, pages, tickets). One call per item is simple, but each call repeats the same instructions and adds a network round trip.",
+      "options": [
+        {
+          "name": "One item per call",
+          "pros": "Best accuracy, easy to retry and to debug, failures stay isolated",
+          "cons": "Instruction tokens repeated, more calls, more rate limit pressure"
+        },
+        {
+          "name": "Pack several items per call",
+          "pros": "Fewer calls, shared instructions paid once, less overhead",
+          "cons": "Accuracy can drop as the context grows, items can bleed into each other, one failure loses the whole batch, output length limits"
+        },
+        {
+          "name": "Provider batch or offline API",
+          "pros": "Often a discount and high throughput, no rate limit juggling",
+          "cons": "Results come back later, not for interactive work, check the provider's terms"
+        }
+      ],
+      "pick": "Pack several items per call",
+      "why": "Pack a few items (for example 5 to 10) and measure accuracy against a golden set before and after. Use an offline batch API for anything that is not user-facing. Keep one item per call for the hard cases."
+    },
+    {
+      "type": "code",
+      "heading": "Concurrency, 429 handling and retries",
+      "code": "import asyncio, random\n\nSEM = asyncio.Semaphore(8)            # at most 8 calls in flight\n\nclass Retryable(Exception):\n    def __init__(self, retry_after=None):\n        self.retry_after = retry_after\n\nasync def call_with_retry(send, payload, max_tries=6, base=1.0, cap=30.0, timeout=60):\n    for attempt in range(max_tries):\n        try:\n            async with SEM:\n                return await asyncio.wait_for(send(payload), timeout)\n        except (Retryable, asyncio.TimeoutError) as err:\n            if attempt == max_tries - 1:\n                raise\n            hint = getattr(err, \"retry_after\", None)      # honour Retry-After when present\n            # full jitter: random wait between 0 and the exponential ceiling\n            wait = hint if hint else random.uniform(0, min(cap, base * 2 ** attempt))\n            await asyncio.sleep(wait)\n\nasync def run_all(send, payloads):\n    return await asyncio.gather(*(call_with_retry(send, p) for p in payloads))",
+      "caption": "A semaphore caps parallel calls. Backoff with jitter stops many clients retrying in lockstep. Honour `Retry-After` when the provider sends it."
+    },
+    {
+      "type": "table",
+      "heading": "Handling errors",
+      "columns": [
+        "Error",
+        "Meaning",
+        "Action"
+      ],
+      "rows": [
+        [
+          "429 rate limited",
+          "Too many requests or tokens per minute",
+          "Back off with jitter, respect `Retry-After`, lower concurrency, queue work"
+        ],
+        [
+          "5xx or overloaded",
+          "Provider side failure",
+          "Retry a few times with backoff, then fall back to another model or provider"
+        ],
+        [
+          "Timeout",
+          "No answer in time; the request may still be running and billed",
+          "Set a timeout per call, retry once, and make downstream writes idempotent"
+        ],
+        [
+          "400 invalid request",
+          "Prompt too long or bad parameters",
+          "Do not retry; shorten or fix the input"
+        ],
+        [
+          "Content blocked or refused",
+          "Safety filter",
+          "Do not retry blindly; route to review or a different prompt"
+        ],
+        [
+          "Invalid output (bad JSON)",
+          "Model did not follow the format",
+          "Validate, retry with the error message, then escalate the model"
+        ]
+      ]
+    },
+    {
+      "type": "widget",
+      "heading": "Rate limiting shown",
+      "name": "token-bucket",
+      "caption": "Providers limit requests and tokens per minute. A client side token bucket smooths bursts so you stay under the limit instead of collecting 429s."
+    },
+    {
+      "type": "text",
+      "body": "**Context or prompt caching:** many providers cache a repeated prompt prefix and bill those input tokens at a lower rate and lower latency. Put the stable parts first (instructions, schema, examples, reference documents) and the changing part last. Check the provider's rules for minimum size and how long entries live.\n\n**Prompt compression:** remove filler, use short field names, send only the relevant part of a document, summarise long history, and drop examples that do not improve the golden-set score. **Output length control:** ask for terse structured output, set a maximum token limit, and avoid asking the model to repeat its input, since output tokens cost more and take longer than input tokens. **Structured output:** use JSON schema or tool-call formats where supported, validate with a schema library, and retry with the error message.\n\n**Streaming** returns tokens as they are produced and improves perceived latency (time to first token) for people, but not total time or cost. Batch pipelines gain little from it.\n\n**Budget guards and fallbacks:** meter tokens per call, per job and per day; stop or downgrade at a threshold; have a fallback model or provider for outages; and alert on cost per hour as well as errors.",
+      "heading": "Caching, compression, output control and guards"
+    },
+    {
+      "type": "text",
+      "body": "**Fewer sequential calls.** Latency adds up when a pipeline calls the model several times in a row (read page, classify, extract, verify). Look for steps that can be merged into one prompt that returns all fields, steps that do not depend on each other and can run in parallel, and steps that plain code or a regex can do. Keep a separate call only where an earlier answer genuinely changes the next prompt.\n\n**Evaluate cost against accuracy.** Build a golden set of real inputs with correct answers, for example 200 pages that include the hard ones. For each setup (model, prompt, packing size, cascade threshold) record accuracy, cost per item, and p95 latency. Choose the cheapest setup that meets the accuracy target, and re-run when the model or prompt changes. Show it on a dashboard: tokens and cost per route, latency percentiles, 429 rate, retries, cache hit ratio and escalation share.",
+      "heading": "Reducing calls and proving the trade-off"
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Retrying immediately and without limit when you see a 429. Every client retries at the same moment, load rises, and the limit stays hit. The second mistake is optimising price per token without a golden set, so a cheaper model quietly loses accuracy and the saving is wiped out by rework."
+    },
+    {
+      "type": "qa",
+      "heading": "Questions you should expect",
+      "items": [
+        {
+          "q": "How is LLM API usage billed?",
+          "a": "By tokens, with separate prices for input and output tokens, usually per million. Output is priced higher. Cached input tokens are often cheaper, and offline batch requests can have a discount. Read the current price list for the exact model."
+        },
+        {
+          "q": "How do you estimate the cost of a job before running it?",
+          "a": "Count input tokens of a sample with the provider's tokenizer, estimate output tokens, multiply by the model prices and the number of items, then add retries and escalations. Check the estimate against a small pilot run."
+        },
+        {
+          "q": "How do you choose a model for each task?",
+          "a": "Use the cheapest model that meets the accuracy target on a golden set. Send easy inputs to a small fast model and hard ones to a stronger model. Choose by measurement, not by reputation."
+        },
+        {
+          "q": "What is a model cascade and when does it fail to pay off?",
+          "a": "Try the cheap model first and escalate to the strong one when validation fails. It stops paying when many items escalate, since you pay for both calls and add latency, or when the validator cannot tell good output from bad."
+        },
+        {
+          "q": "How do you handle a 429?",
+          "a": "Back off with exponential delay and full jitter, honour `Retry-After`, lower concurrency, and queue the work. Smooth traffic in advance with a client side token bucket and a semaphore."
+        },
+        {
+          "q": "Why add jitter to backoff?",
+          "a": "Without it, many clients that failed together retry together and cause the same overload again. Random delay spreads the retries out."
+        },
+        {
+          "q": "Is it safe to retry a timed-out call?",
+          "a": "Retrying the call itself is usually safe, but the first request may have completed and been billed. Make what you do with the result idempotent (for example a unique key per item when writing to the database), and cap the retries."
+        },
+        {
+          "q": "What are the risks of packing multiple items per call?",
+          "a": "Accuracy can drop as the prompt grows, items can influence each other, one bad item can fail the whole call, and the output may hit the length limit. Measure on a golden set and pick the largest pack size that holds accuracy."
+        },
+        {
+          "q": "How does prompt caching work and how do you benefit from it?",
+          "a": "The provider reuses the processed prefix of a prompt that repeats. Put the long stable part first and variable text last, and keep the prefix byte-identical between calls. You pay less for the cached tokens and wait less."
+        },
+        {
+          "q": "A pipeline makes four sequential model calls per document and is too slow. What do you do?",
+          "a": "Draw the dependency graph. Merge steps that read the same input into one call with a structured output, run independent calls in parallel, replace deterministic steps with code, use a smaller model on the simple steps, and stream or show partial results to users."
+        },
+        {
+          "q": "How do you protect against a runaway bill?",
+          "a": "Meter tokens per job, user and day, set hard caps and soft thresholds that downgrade the model or pause work, limit retries and loop depth, set maximum output tokens, and alert on spend rate."
+        },
+        {
+          "q": "How do you decide whether a cheaper model is good enough?",
+          "a": "Run both on a golden set that includes hard cases, compare accuracy and failure types, compute cost and latency per item, and check the gap against the business cost of errors. Track it in production with sampled human review."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What two quantities drive LLM cost?",
+          "back": "Input tokens and output tokens, each priced per model."
+        },
+        {
+          "front": "What does full jitter backoff do?",
+          "back": "Waits a random time between zero and an exponentially growing ceiling, which spreads retries."
+        },
+        {
+          "front": "Where should the stable part of a prompt go to use caching?",
+          "back": "At the start, with the changing part last."
+        },
+        {
+          "front": "What does streaming improve?",
+          "back": "Time to first token and perceived speed, not total cost."
+        },
+        {
+          "front": "What is a golden set for?",
+          "back": "Comparing models, prompts and pack sizes on accuracy, cost and latency."
+        },
+        {
+          "front": "When does a cascade lose?",
+          "back": "When many items escalate or the validator cannot detect bad output."
+        }
+      ]
+    }
+  ]
+}

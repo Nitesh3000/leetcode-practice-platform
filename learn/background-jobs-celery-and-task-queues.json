@@ -1,0 +1,447 @@
+{
+  "title": "Background jobs: Celery and task queues",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 90,
+  "summary": "Why work leaves the request, how Celery's broker, workers and beat fit together, and how to make tasks safe under retries, redelivery, long runs and failure.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about Celery and task queues",
+      "body": "Almost every web product has work that must not run inside the request: sending email, generating reports, calling slow partners, importing files. A resume line that names Celery invites questions about what happens when a worker dies, when a task runs twice, when the broker restarts, and when the queue grows faster than workers drain it.\n\nThe key ideas: the broker gives at-least-once delivery, so tasks must be idempotent; acknowledgement timing decides whether a crash loses or repeats work; and retries need backoff and a limit, or a failing partner turns into a retry storm."
+    },
+    {
+      "type": "diagram",
+      "heading": "Celery architecture",
+      "caption": "Press Play to follow a task from producer to worker.",
+      "alt": "Celery producer, broker, worker, result backend",
+      "nodes": [
+        {
+          "id": "web",
+          "kind": "service",
+          "label": "Producer",
+          "sub": "web app or beat",
+          "x": 70,
+          "y": 160
+        },
+        {
+          "id": "br",
+          "kind": "queue",
+          "label": "Broker",
+          "sub": "Redis, Rabbit, SQS",
+          "x": 250,
+          "y": 160
+        },
+        {
+          "id": "w",
+          "kind": "worker",
+          "label": "Worker",
+          "sub": "prefork processes",
+          "x": 430,
+          "y": 160
+        },
+        {
+          "id": "rs",
+          "kind": "db",
+          "label": "Result backend",
+          "sub": "optional",
+          "x": 610,
+          "y": 160
+        },
+        {
+          "id": "bt",
+          "kind": "service",
+          "label": "Beat",
+          "sub": "run one copy",
+          "x": 250,
+          "y": 270
+        },
+        {
+          "id": "dl",
+          "kind": "queue",
+          "label": "Failed tasks",
+          "sub": "dead letter",
+          "x": 430,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "web",
+          "to": "br",
+          "label": "delay()"
+        },
+        {
+          "id": "e2",
+          "from": "bt",
+          "to": "br",
+          "label": "periodic"
+        },
+        {
+          "id": "e3",
+          "from": "br",
+          "to": "w",
+          "label": "deliver"
+        },
+        {
+          "id": "e4",
+          "from": "w",
+          "to": "rs",
+          "label": "result"
+        },
+        {
+          "id": "e5",
+          "from": "w",
+          "to": "dl",
+          "label": "after retries"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The producer enqueues a message",
+          "text": "Calling `task.delay(args)` serialises the task name and arguments (JSON by default) and publishes a message to a queue on the broker. The web request returns immediately.",
+          "nodes": [
+            "web",
+            "br"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "br"
+          ]
+        },
+        {
+          "title": "Beat adds scheduled work",
+          "text": "`celery beat` is a separate process that publishes periodic tasks on a schedule. Run exactly one beat, or every schedule fires once per copy.",
+          "nodes": [
+            "bt"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "bt"
+          ]
+        },
+        {
+          "title": "A worker takes and runs the task",
+          "text": "Workers pull messages and run them in a pool (prefork by default). By default the message is acknowledged just before the task starts. With `acks_late` it is acknowledged after the task finishes.",
+          "nodes": [
+            "w"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "w"
+          ]
+        },
+        {
+          "title": "Results are optional",
+          "text": "If you need a return value or `chord` coordination, the result goes to a result backend such as Redis or a database. Many tasks have `ignore_result` set because nobody reads it.",
+          "nodes": [
+            "rs"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "rs"
+          ]
+        },
+        {
+          "title": "Exhausted retries go somewhere visible",
+          "text": "Celery has no built-in dead-letter queue. When retries run out, record the task and error in a table or publish to a failed queue, so an operator can inspect and replay it.",
+          "nodes": [
+            "dl"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ],
+          "focus": [
+            "dl"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Choosing a broker",
+      "columns": [
+        "Broker",
+        "Strengths",
+        "Watch out for"
+      ],
+      "rows": [
+        [
+          "Redis",
+          "Easy to run, fast, often already present",
+          "Not built for durable queues by default; visibility timeout redelivery; priorities are emulated with several queues; loss on crash depends on persistence settings"
+        ],
+        [
+          "RabbitMQ",
+          "Purpose-built: durable queues, acknowledgements, routing, priorities, dead-letter exchanges",
+          "Another service to operate; large backlogs use memory and need monitoring"
+        ],
+        [
+          "Amazon SQS",
+          "Managed, scales without servers, built-in dead-letter queues",
+          "Polling, no result backend, visibility timeout must exceed task time, limited task routing features"
+        ]
+      ]
+    },
+    {
+      "type": "widget",
+      "heading": "See the backlog grow",
+      "name": "queue-backlog",
+      "caption": "Raise the producer rate above the worker rate and watch the queue grow. This is what a slow partner or a retry storm looks like on a Celery queue."
+    },
+    {
+      "type": "calc",
+      "heading": "Sizing workers and draining a backlog",
+      "inputs": [
+        {
+          "id": "rate",
+          "label": "Tasks arriving per second",
+          "value": 30
+        },
+        {
+          "id": "dur",
+          "label": "Seconds per task",
+          "value": 0.4,
+          "unit": "s"
+        },
+        {
+          "id": "procs",
+          "label": "Worker processes in total",
+          "value": 16
+        },
+        {
+          "id": "backlog",
+          "label": "Tasks already waiting",
+          "value": 10000
+        }
+      ],
+      "outputs": [
+        {
+          "id": "need",
+          "label": "Processes busy on average",
+          "formula": "rate * dur",
+          "fmt": "num",
+          "note": "Below the pool size means the queue stays short."
+        },
+        {
+          "id": "cap",
+          "label": "Tasks per second the pool can finish",
+          "formula": "procs / dur",
+          "fmt": "num"
+        },
+        {
+          "id": "util",
+          "label": "Utilisation (1 means saturated)",
+          "formula": "rate / cap",
+          "fmt": "num",
+          "note": "Above about 0.8 queues grow quickly when bursts arrive."
+        },
+        {
+          "id": "drain",
+          "label": "Seconds to drain the backlog",
+          "formula": "backlog / (cap - rate)",
+          "fmt": "num",
+          "note": "Only valid while capacity is above the arrival rate."
+        }
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "When to acknowledge a task",
+      "decision": "Acknowledgement tells the broker the message is done and can be deleted. When you do it decides what a crash costs.",
+      "options": [
+        {
+          "name": "Early ack (default)",
+          "pros": "A crashed or killed task is not re-run, so no duplicates and no poison-message loop.",
+          "cons": "A worker crash loses the task silently."
+        },
+        {
+          "name": "Late ack (`acks_late=True`)",
+          "pros": "A crash before completion makes the broker redeliver the task, so work is not lost.",
+          "cons": "Tasks can run more than once, so they must be idempotent. A task that always crashes the worker is redelivered forever."
+        }
+      ],
+      "pick": "Late ack (`acks_late=True`)",
+      "why": "For work that must happen, use late acks with idempotent tasks and bounded retries. Pair it with `task_reject_on_worker_lost` only if you accept redelivery after a killed worker, and set `worker_prefetch_multiplier = 1` for long tasks so one worker does not hoard messages."
+    },
+    {
+      "type": "code",
+      "heading": "A reliable task: retries, backoff, idempotency",
+      "code": "@shared_task(bind=True, acks_late=True,\n             autoretry_for=(requests.Timeout, requests.ConnectionError),\n             retry_backoff=True, retry_backoff_max=600, retry_jitter=True,\n             max_retries=5, soft_time_limit=60, time_limit=90)\ndef send_invoice(self, invoice_id):\n    inv = Invoice.objects.get(pk=invoice_id)        # pass the id, not the object\n    if inv.sent_at:                                  # idempotent: second run does nothing\n        return\n    resp = requests.post(URL, json=inv.payload(), headers={\"Idempotency-Key\": str(inv.uuid)}, timeout=10)\n    resp.raise_for_status()\n    Invoice.objects.filter(pk=inv.pk, sent_at__isnull=True).update(sent_at=timezone.now())",
+      "caption": "Backoff with jitter spreads retries out. The idempotency key lets the receiver drop a duplicate if the worker died after the call but before the update."
+    },
+    {
+      "type": "code",
+      "heading": "Enqueue after the transaction commits",
+      "code": "def create_order(request):\n    with transaction.atomic():\n        order = Order.objects.create(...)\n        # WRONG: task.delay(order.id)  -> worker may run before the row is visible\n        transaction.on_commit(lambda: process_order.delay(order.id))",
+      "caption": "If the worker is faster than the commit, `Order.objects.get` fails with DoesNotExist. If the transaction rolls back, a task for a row that never existed is still queued."
+    },
+    {
+      "type": "code",
+      "heading": "Canvas: chain, group, chord, and periodic schedule",
+      "code": "from celery import chain, group, chord\n\nchain(fetch.s(url), parse.s(), store.s())()            # output of each is input of next\ngroup(resize.s(img_id, w) for w in (100, 400, 800))()  # run in parallel\nchord(group(score.s(i) for i in ids))(summarise.s())() # callback after all finish, needs a result backend\n\napp.conf.beat_schedule = {\n    \"nightly-cleanup\": {\"task\": \"app.tasks.cleanup\", \"schedule\": crontab(hour=2, minute=0)},\n}",
+      "caption": "A chord with thousands of members stresses the result backend. Prefer writing progress to your own table for long pipelines."
+    },
+    {
+      "type": "table",
+      "heading": "Pitfalls to name",
+      "columns": [
+        "Pitfall",
+        "What happens",
+        "Fix"
+      ],
+      "rows": [
+        [
+          "Passing model objects",
+          "Arguments are serialised and may be stale by run time",
+          "Pass ids and reload inside the task"
+        ],
+        [
+          "Task not idempotent",
+          "Redelivery or retry repeats the side effect",
+          "Natural key, unique constraint or a done flag"
+        ],
+        [
+          "ETA longer than visibility timeout (Redis, SQS)",
+          "Message is redelivered before the ETA and runs several times",
+          "Raise the timeout above the longest ETA or store the schedule elsewhere"
+        ],
+        [
+          "Thundering herd",
+          "Many tasks retry at the same moment against a recovering service",
+          "Exponential backoff with jitter, rate limit the task, circuit breaker"
+        ],
+        [
+          "Long task blocks a queue",
+          "Short urgent tasks wait behind it",
+          "Separate queues and worker pools, time limits, chunk the work"
+        ],
+        [
+          "Two beat processes",
+          "Every periodic task runs twice",
+          "Run one beat, or use a lock or a database scheduler with locking"
+        ],
+        [
+          "Unbounded results",
+          "Result backend fills with data nobody reads",
+          "`ignore_result`, or a result expiry"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Assuming a task runs exactly once. Brokers give at-least-once delivery: retries, redelivery after a visibility timeout and late acks all cause repeats. Treat every task as something that may run twice, and make the second run harmless. The second classic is enqueuing inside a transaction before it commits."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "Explain the parts of Celery.",
+          "a": "The producer publishes messages, the broker stores them, workers consume and execute them, and an optional result backend stores return values. Beat is a scheduler that publishes periodic tasks. Flower or another tool monitors."
+        },
+        {
+          "q": "Redis or RabbitMQ as a broker?",
+          "a": "RabbitMQ when durability, routing, priorities and dead-letter exchanges matter. Redis when it is already there and the work can tolerate rare loss or redelivery surprises. SQS when you want it managed and accept polling and visibility timeout semantics."
+        },
+        {
+          "q": "What does `acks_late` do and what is the risk?",
+          "a": "It acknowledges the message after the task finishes instead of before it starts, so a worker crash causes redelivery instead of loss. The risk is duplicates, and a task that always kills the worker is redelivered repeatedly, so combine it with idempotency, time limits and retry caps."
+        },
+        {
+          "q": "How do you make a task idempotent?",
+          "a": "Use a natural or generated key and a unique constraint, a 'done' marker checked and set atomically, or an upsert. For external calls send an idempotency key. The test is simple: run the task twice and confirm the final state equals one run."
+        },
+        {
+          "q": "How do retries and backoff work?",
+          "a": "`autoretry_for` lists exceptions to retry, `retry_backoff` makes delays grow exponentially, `retry_jitter` randomises them, `max_retries` caps attempts. Only retry transient failures such as timeouts and 5xx, not validation errors."
+        },
+        {
+          "q": "What is the visibility timeout and why does it matter?",
+          "a": "On Redis and SQS, a delivered but unacknowledged message becomes visible again after the timeout and is delivered to another worker. If a task runs longer than the timeout, it is run twice at once. Set the timeout above the longest task or ETA."
+        },
+        {
+          "q": "How do you route tasks and set priorities?",
+          "a": "Declare queues and send tasks with `task_routes` or `queue=`; start separate workers per queue with their own concurrency. RabbitMQ supports message priorities; on Redis, use separate queues per priority and give the high one more workers."
+        },
+        {
+          "q": "What are chain, group and chord?",
+          "a": "Chain runs tasks in sequence passing results, group runs tasks in parallel, chord runs a group then a callback with all results. Chords need a result backend and get fragile at large sizes."
+        },
+        {
+          "q": "How do you handle a task that takes an hour?",
+          "a": "Break it into chunks that each run in seconds or minutes, store progress and a cursor in the database, and enqueue the next chunk when the previous finishes. Then a crash loses at most one chunk, and the visibility timeout and time limits stay sane."
+        },
+        {
+          "q": "How do you handle poison messages and dead letters?",
+          "a": "Cap retries, then persist the failing payload and error to a failed-jobs table or queue and alert. In RabbitMQ use a dead-letter exchange, in SQS a dead-letter queue with a max receive count. Provide a tool to inspect and replay after the fix."
+        },
+        {
+          "q": "How do you monitor it?",
+          "a": "Track queue length and age of the oldest message per queue, task success, failure and retry rates, runtime percentiles, and worker liveness. Flower gives a live view; export metrics to your monitoring system and alert on queue age."
+        },
+        {
+          "q": "When would you not use Celery?",
+          "a": "For tiny needs, RQ or Dramatiq are simpler. For async-native code, an asyncio worker such as arq fits. For event-driven cloud systems, SQS with Lambda removes the worker fleet. For multi-step workflows with long waits, use a workflow engine instead."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Delivery guarantee of a broker",
+          "back": "At least once, so tasks must be idempotent."
+        },
+        {
+          "front": "What does `acks_late` change?",
+          "back": "Ack after the task finishes, so a crash causes redelivery."
+        },
+        {
+          "front": "Why use `transaction.on_commit` with `delay`?",
+          "back": "The worker may run before the commit, or the transaction may roll back."
+        },
+        {
+          "front": "What to pass as a task argument?",
+          "back": "Ids and simple values, never model instances."
+        },
+        {
+          "front": "How many beat processes?",
+          "back": "Exactly one."
+        },
+        {
+          "front": "Retry storm fix",
+          "back": "Exponential backoff with jitter and a retry cap."
+        }
+      ]
+    }
+  ]
+}

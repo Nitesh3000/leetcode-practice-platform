@@ -2,7 +2,7 @@
 
 Lessons are JSON files in `learn/<slug>.json` (slug: lowercase letters, digits, hyphens). Check them with `.venv/Scripts/python app/learn.py --force` (prints PROBLEM lines for anything invalid). Look at `learn/url-shortener.json` as the model of quality and tone.
 
-Top level: `title`, `track` ("System design" = design-a-system questions, "Design fundamentals" = building blocks such as caching, consensus, queues, "Software engineering" = OS, networking, databases, OOP, patterns, security, testing, interviews, "AI and ML"), `kind` ("design" for a "design X" interview question, "concept" otherwise), `level` ("Starter" | "Medium" | "Hard"), `position` (order within the track, integer), `summary` (one or two sentences), `blocks` (list). At least one block must be a `diagram` or `widget`.
+Top level: `title`, `track` ("System design" = design-a-system questions, "Design fundamentals" = building blocks such as caching, consensus, queues, "Software engineering" = OS, networking, databases, OOP, patterns, security, testing, interviews, "Backend and cloud" = Django, DRF, FastAPI, asyncio, PostgreSQL, MySQL, SQLAlchemy, multi-tenancy, Docker, Jenkins, AWS, monitoring, "AI and ML", "CS fundamentals" = maths and core computer science behind the interview), `kind` ("design" for a "design X" interview question, "concept" otherwise), `level` ("Starter" | "Medium" | "Hard"), `position` (order within the track, integer), `summary` (one or two sentences), `blocks` (list). At least one block must be a `diagram` or `widget`.
 
 Text may use `**bold**` and `` `code` ``. Everything else is plain text (it is escaped). Write original wording, calm and exact, sentence-case headings, no emoji, no filler. Code only where it truly helps.
 

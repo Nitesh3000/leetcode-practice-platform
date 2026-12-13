@@ -1,0 +1,383 @@
+{
+  "title": "Linear algebra for machine learning",
+  "track": "CS fundamentals",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 10,
+  "summary": "The vectors, matrices, eigenvalues and SVD that interviewers expect you to explain with pictures and shapes: dot products, rank, least squares, PCA and attention.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about linear algebra",
+      "body": "Almost every machine learning method is linear algebra with a non-linear function sprinkled on top. Interviewers use it to test whether you understand what a model is doing to the data, not just which library call to make. Expect questions that start simple (\"what is a dot product\") and end with a scenario (\"why does PCA use eigenvectors\", \"why is this matrix not invertible\", \"what shape is the attention score matrix\").\n\nThe skill being tested is **picture plus shapes**: can you say what a matrix does geometrically, and can you track the shape of every array through a computation. Most wrong answers come from losing track of one of those two."
+    },
+    {
+      "type": "table",
+      "heading": "Vocabulary in one table",
+      "columns": [
+        "Idea",
+        "Meaning",
+        "Where it shows up"
+      ],
+      "rows": [
+        [
+          "Vector",
+          "A list of numbers, or a point or arrow in space",
+          "A feature row, an embedding, a gradient"
+        ],
+        [
+          "Dot product",
+          "`a.b` = sum of `a_i * b_i` = `|a||b|cos(theta)`",
+          "Similarity, a neuron's pre-activation, attention scores"
+        ],
+        [
+          "Norm",
+          "Length. L2: `sqrt(sum x_i^2)`. L1: `sum |x_i|`",
+          "Regularisation, normalisation, distance"
+        ],
+        [
+          "Matrix",
+          "A linear map from n dimensions to m dimensions (an `m x n` array)",
+          "Layer weights, data tables, covariance"
+        ],
+        [
+          "Rank",
+          "Number of independent columns, the dimension of the output space",
+          "Redundant features, low-rank models"
+        ],
+        [
+          "Determinant",
+          "Signed factor by which the map scales volume",
+          "Invertibility test, change of variables"
+        ],
+        [
+          "Eigenvector",
+          "A direction the matrix only stretches: `A v = lambda v`",
+          "PCA, PageRank, stability of dynamics"
+        ],
+        [
+          "SVD",
+          "`A = U S V^T`: rotate, stretch, rotate",
+          "Compression, PCA, pseudo-inverse"
+        ]
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "A matrix as rotate, stretch, rotate",
+      "caption": "Press Play, or click the numbered dots to jump around.",
+      "alt": "A matrix as rotate, stretch, rotate",
+      "nodes": [
+        {
+          "id": "x",
+          "kind": "client",
+          "label": "Input vector",
+          "sub": "a point in n-d",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "vt",
+          "kind": "service",
+          "label": "V transpose",
+          "sub": "rotate / reflect",
+          "x": 250,
+          "y": 150
+        },
+        {
+          "id": "s",
+          "kind": "service",
+          "label": "Sigma",
+          "sub": "stretch each axis",
+          "x": 430,
+          "y": 150
+        },
+        {
+          "id": "u",
+          "kind": "service",
+          "label": "U",
+          "sub": "rotate / reflect",
+          "x": 610,
+          "y": 150
+        },
+        {
+          "id": "y",
+          "kind": "client",
+          "label": "Output vector",
+          "sub": "A x in m-d",
+          "x": 790,
+          "y": 150
+        },
+        {
+          "id": "k",
+          "kind": "ml",
+          "label": "Keep top k",
+          "sub": "low-rank copy",
+          "x": 430,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "x",
+          "to": "vt"
+        },
+        {
+          "id": "e2",
+          "from": "vt",
+          "to": "s"
+        },
+        {
+          "id": "e3",
+          "from": "s",
+          "to": "u"
+        },
+        {
+          "id": "e4",
+          "from": "u",
+          "to": "y"
+        },
+        {
+          "id": "e5",
+          "from": "s",
+          "to": "k",
+          "label": "drop small"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Start with a vector",
+          "text": "Any matrix `A` is a linear map. It sends the vector `x` to `A x`. Straight lines stay straight and the origin stays fixed.",
+          "nodes": [
+            "x"
+          ],
+          "edges": []
+        },
+        {
+          "title": "Rotate into the right axes",
+          "text": "The SVD writes `A = U S V^T`. `V^T` first rotates (or reflects) the input so that the directions the matrix cares about line up with the axes. Lengths do not change.",
+          "nodes": [
+            "vt"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Stretch each axis",
+          "text": "`S` is diagonal. It scales axis `i` by the singular value `s_i` (never negative). A circle of inputs becomes an ellipse. If some `s_i` is zero, that direction is squashed flat, and the matrix loses rank.",
+          "nodes": [
+            "s"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Rotate into the output space",
+          "text": "`U` rotates the stretched result into the output space. Lengths do not change here either, so all the scaling happened in `S`.",
+          "nodes": [
+            "u",
+            "y"
+          ],
+          "edges": [
+            "e3",
+            "e4"
+          ],
+          "flow": [
+            "e3",
+            "e4"
+          ]
+        },
+        {
+          "title": "Throw away the small stretches",
+          "text": "Keeping only the `k` largest singular values gives the best rank-`k` approximation of `A`. This is compression, noise removal, and the engine inside PCA.",
+          "nodes": [
+            "k"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Dot products, matrix multiplication and shapes",
+      "body": "The dot product `a.b = |a||b|cos(theta)` mixes length and direction. Two vectors are **orthogonal** when `a.b = 0`. The **cosine similarity** `a.b / (|a||b|)` ignores length and compares direction only, which is why embeddings are often compared with it.\n\nWorked example: `a = (1, 2, 2)`, `b = (2, 0, 1)`. Then `a.b = 2 + 0 + 2 = 4`, `|a| = 3`, `|b| = sqrt(5) = 2.236`, so `cos(theta) = 4 / 6.708 = 0.596`, an angle of about 53 degrees.\n\nNorms: L2 is the ordinary length. L1 is the sum of absolute values and pushes solutions towards exact zeros when used as a penalty (lasso). The Frobenius norm of a matrix is the L2 norm of all its entries. If vectors are already unit length, cosine similarity equals the dot product, and squared Euclidean distance is `2 - 2 cos(theta)`.\n\n`C = A B` needs the inner sizes to match: `(m x k)(k x n) = (m x n)`. Entry `C_ij` is the dot product of row `i` of `A` with column `j` of `B`. Read a product right to left as a pipeline: `B` acts first, then `A`. In general `AB != BA`, but `(AB)C = A(BC)` and `(AB)^T = B^T A^T`.\n\nTwo useful readings. Column view: `A x` is a weighted sum of the columns of `A`, with weights from `x`. So the set of all possible outputs is the **column space**. Row view: each output entry is one dot product, which is exactly what a dense neural layer computes: one row of weights per output unit.\n\nCost: multiplying `(m x k)` by `(k x n)` takes about `m*k*n` multiply-adds. Order matters for chains: for `A (n x n)`, `B (n x n)` and a vector `v`, computing `A (B v)` costs about `2 n^2` while `(A B) v` costs about `n^3 + n^2`.\n\nBroadcasting in numpy: shapes are compared from the last axis backwards, and two axes are compatible if they are equal or one of them is 1. A missing leading axis counts as 1. So `(5, 3)` with `(3,)` works, `(5, 1)` with `(1, 4)` gives `(5, 4)`, and `(5, 3)` with `(5,)` fails. Use `keepdims=True` or `[:, None]` to line axes up, for example `X / X.sum(axis=1, keepdims=True)` normalises each row."
+    },
+    {
+      "type": "text",
+      "heading": "Rank, invertibility and the determinant",
+      "body": "The **rank** is the number of linearly independent columns (equal to the number of independent rows). A square `n x n` matrix is invertible exactly when its rank is `n`, equivalently when its determinant is non-zero, when no eigenvalue is zero, and when `A x = 0` has only the solution `x = 0`.\n\nThe determinant is the signed factor by which the map scales area (2-d) or volume (n-d). A negative sign means a reflection. A determinant of zero means the map flattens space onto a lower dimension, so information is lost and cannot be recovered: that is why no inverse exists. Also `det(AB) = det(A) det(B)`, and `det(A)` is the product of the eigenvalues while the trace is their sum.\n\nRank-nullity: for an `m x n` matrix, `rank + dim(null space) = n`. In data terms, perfectly correlated or duplicated features make the design matrix rank-deficient, so `X^T X` is singular and ordinary least squares has no unique solution. Ridge regression adds `lambda I`, which makes the matrix invertible. In practice, near-singular is the real problem: a huge **condition number** (largest over smallest singular value) means tiny noise in the data produces huge changes in the answer."
+    },
+    {
+      "type": "text",
+      "heading": "Eigenvalues, the spectral theorem and positive semi-definite matrices",
+      "body": "An eigenvector `v` of a square matrix `A` satisfies `A v = lambda v`: the matrix only stretches it by `lambda`. Eigenvalues are the roots of `det(A - lambda I) = 0`.\n\nWorked example: `A = [[2, 1], [1, 2]]`. The characteristic equation is `(2 - l)^2 - 1 = 0`, so `l = 3` or `l = 1`. For `l = 3`, `(A - 3I)v = 0` gives `v = (1, 1)`. For `l = 1`, `v = (1, -1)`. Check: trace `4 = 3 + 1`, determinant `3 = 3 * 1`. The two eigenvectors are orthogonal.\n\nThat last fact is the **spectral theorem**: a real symmetric matrix has real eigenvalues and an orthonormal set of eigenvectors, so `A = Q L Q^T` with `Q` orthogonal. Covariance matrices, Hessians and `X^T X` are all symmetric, which is why they are so well behaved. A non-symmetric matrix can have complex eigenvalues (a rotation has none that are real) and may not be diagonalisable.\n\nA symmetric matrix `A` is **positive semi-definite** (PSD) if `x^T A x >= 0` for every `x`, and positive definite if the inequality is strict for `x != 0`. Equivalently, all eigenvalues are `>= 0` (or `> 0`). Any matrix of the form `X^T X` is PSD, because `x^T X^T X x = |X x|^2 >= 0`. So covariance matrices and kernel (Gram) matrices are PSD.\n\nWhy it matters: a quadratic `f(x) = 1/2 x^T A x - b^T x` is convex exactly when `A` is PSD, and has a unique minimum at `A x = b` when `A` is positive definite. A Hessian that is positive definite at a point means a local minimum there. The Cholesky factorisation `A = L L^T` exists for positive definite matrices and is the cheap, stable way to solve such systems."
+    },
+    {
+      "type": "text",
+      "heading": "SVD, low-rank approximation and PCA",
+      "body": "Every real `m x n` matrix factors as `A = U S V^T`, with `U` and `V` having orthonormal columns and `S` holding the non-negative singular values in decreasing order. The singular values are the square roots of the eigenvalues of `A^T A`. Unlike eigendecomposition, SVD exists for every matrix, square or not.\n\n**Eckart-Young theorem:** the best rank-`k` approximation of `A`, in both the spectral and Frobenius norm, is obtained by keeping the `k` largest singular values: `A_k = sum over i<=k of s_i u_i v_i^T`. The Frobenius error is `sqrt(s_{k+1}^2 + s_{k+2}^2 + ...)`. A rank-`k` matrix needs only `k (m + n + 1)` numbers instead of `m n`.\n\n**Link to PCA:** centre the data matrix `X` (`n` samples by `d` features). The principal directions are the right singular vectors `V` of `X`, which are also the eigenvectors of the covariance matrix `X^T X / (n-1)`. The variance along component `i` is `s_i^2 / (n-1)`. Computing PCA with an SVD of `X` avoids forming `X^T X`, which squares the condition number. See the PCA lesson for the use of explained variance."
+    },
+    {
+      "type": "calc",
+      "heading": "How much does a low-rank factorisation save?",
+      "inputs": [
+        {
+          "id": "m",
+          "label": "Rows of the matrix",
+          "value": 1000
+        },
+        {
+          "id": "n",
+          "label": "Columns of the matrix",
+          "value": 500
+        },
+        {
+          "id": "k",
+          "label": "Rank kept",
+          "value": 20
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Numbers in the full matrix",
+          "formula": "m * n",
+          "fmt": "num",
+          "id": "full"
+        },
+        {
+          "label": "Numbers in the rank-k factors",
+          "formula": "k * (m + n + 1)",
+          "fmt": "num",
+          "id": "low",
+          "note": "U is m x k, V is n x k, plus k singular values."
+        },
+        {
+          "label": "Compression ratio",
+          "formula": "full / low",
+          "fmt": "num",
+          "note": "LoRA fine-tuning uses the same idea: a weight update is stored as two thin matrices."
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Projections, least squares and the normal equation",
+      "body": "Projecting a vector `b` onto the line along `a` gives `(a.b / a.a) a`. The residual `b - proj` is orthogonal to `a`. Projecting onto the column space of `X` is the same idea in many dimensions, and it **is** linear regression: find `w` so that `X w` is the closest point to `y`. The residual must be orthogonal to every column of `X`, so `X^T (y - X w) = 0`, which rearranges to the **normal equation** `X^T X w = X^T y`.\n\nWorked example: points `(1,1), (2,2), (3,2)` with a bias column. `X = [[1,1],[1,2],[1,3]]`, `y = (1,2,2)`. Then `X^T X = [[3,6],[6,14]]` and `X^T y = (5,11)`. The determinant of `X^T X` is `42 - 36 = 6`, so `w = (1/6) [[14,-6],[-6,3]] (5,11) = (4/6, 3/6) = (0.667, 0.5)`. The fitted line is `y = 0.667 + 0.5 x`. Residuals are `-0.167, 0.333, -0.167`: they sum to 0 and are orthogonal to `x`, as the theory says.\n\nIn code you never invert `X^T X`. Use a solver (`np.linalg.lstsq`, or QR or SVD), which is faster and far more stable when columns are nearly dependent."
+    },
+    {
+      "type": "code",
+      "heading": "Numpy you should be able to write",
+      "code": "import numpy as np\n\nX = np.array([[1, 1], [1, 2], [1, 3]], dtype=float)\ny = np.array([1, 2, 2], dtype=float)\n\nw = np.linalg.solve(X.T @ X, X.T @ y)      # normal equation, fine for small well-conditioned problems\nw2, *_ = np.linalg.lstsq(X, y, rcond=None)  # preferred: stable, handles rank deficiency\n\nA = np.array([[2., 1.], [1., 2.]])\nvals, vecs = np.linalg.eigh(A)              # eigh for symmetric matrices: real, sorted, orthonormal\n\nU, s, Vt = np.linalg.svd(X, full_matrices=False)\nk = 1\nX_k = (U[:, :k] * s[:k]) @ Vt[:k]            # best rank-1 approximation\n\n# Broadcasting: (n, d) minus (d,) subtracts the column means from every row\nXc = X - X.mean(axis=0)\n\n# Cosine similarity of every row against a query, no loop\nq = np.array([1., 2.])\nsims = (X @ q) / (np.linalg.norm(X, axis=1) * np.linalg.norm(q))",
+      "caption": "Write down the shape of every result before you run it."
+    },
+    {
+      "type": "text",
+      "heading": "Why attention is matrix multiplication",
+      "body": "With `n` tokens and head size `d_k`, the queries `Q` and keys `K` are `n x d_k` and the values `V` are `n x d_v`. The score matrix `Q K^T` is `n x n`: entry `(i, j)` is the dot product of query `i` with key `j`. Dividing by `sqrt(d_k)` keeps the dot products from growing with dimension, which would push softmax into saturation. A row-wise softmax turns each row into weights that sum to 1, and multiplying by `V` gives each token a weighted average of the value vectors: `softmax(Q K^T / sqrt(d_k)) V`, shape `n x d_v`.\n\nSo the whole mechanism is two matrix products and a softmax, which is why it runs well on hardware built for large matrix multiplies. The `n x n` matrix is also the reason attention costs `O(n^2)` memory and time in sequence length."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistakes",
+      "body": "Calling `np.linalg.inv` to solve a system (use `solve` or `lstsq`). Applying eigendecomposition to a non-symmetric matrix and assuming real, orthogonal eigenvectors. Forgetting to centre the data before PCA. Confusing eigenvalues of `X^T X` with singular values of `X` (the singular values are the square roots). Treating `(AB)^T` as `A^T B^T`."
+    },
+    {
+      "type": "qa",
+      "heading": "Questions to expect, from basic to deep",
+      "items": [
+        {
+          "q": "What is the geometric meaning of the dot product?",
+          "a": "`a.b = |a||b|cos(theta)`. It is the length of `a` times the length of the projection of `b` onto `a`. It is zero for orthogonal vectors, positive when they point roughly the same way, negative when they oppose."
+        },
+        {
+          "q": "When can you multiply two matrices, and what is the result shape?",
+          "a": "When the inner dimensions match: `(m x k)` times `(k x n)` gives `(m x n)`. The operation is not commutative but is associative."
+        },
+        {
+          "q": "What does it mean for a matrix to be singular, and how does it show up in ML?",
+          "a": "Its determinant is zero, its rank is below full, and it has no inverse. With duplicated or perfectly correlated features `X^T X` is singular, so ordinary least squares has no unique answer. Fixes: drop or combine features, add ridge regularisation, or use a pseudo-inverse."
+        },
+        {
+          "q": "What is the determinant, intuitively?",
+          "a": "The signed factor by which the transformation scales volume. Zero means space is flattened to a lower dimension. Negative means orientation is flipped."
+        },
+        {
+          "q": "What are eigenvalues and eigenvectors, and why do they matter?",
+          "a": "Directions that a matrix only stretches, with the stretch factor. They describe the principal axes of a symmetric matrix (PCA), the long-run behaviour of repeated multiplication (Markov chains, PageRank, stability of recurrent dynamics) and the curvature of a loss surface (Hessian)."
+        },
+        {
+          "q": "Why are the eigenvectors of a symmetric matrix orthogonal?",
+          "a": "This is the spectral theorem. For `A v1 = l1 v1` and `A v2 = l2 v2` with `l1 != l2`, symmetry gives `l1 (v1.v2) = (A v1).v2 = v1.(A v2) = l2 (v1.v2)`, so `v1.v2 = 0`. Repeated eigenvalues still allow an orthonormal choice."
+        },
+        {
+          "q": "How are SVD and eigendecomposition related?",
+          "a": "The right singular vectors of `A` are eigenvectors of `A^T A`, the left singular vectors are eigenvectors of `A A^T`, and the singular values are square roots of the shared non-zero eigenvalues. SVD works for any matrix, eigendecomposition only for square ones."
+        },
+        {
+          "q": "How does PCA use SVD?",
+          "a": "Centre `X`, compute `X = U S V^T`. Columns of `V` are the principal directions, `X V` gives the projected data, and `s_i^2 / (n-1)` is the variance captured by component `i`. Keeping the top `k` is the best rank-`k` approximation by Eckart-Young."
+        },
+        {
+          "q": "Derive the normal equation.",
+          "a": "Minimise `|y - X w|^2`. Setting the gradient `-2 X^T (y - X w)` to zero gives `X^T X w = X^T y`. Geometrically, the residual must be orthogonal to the column space of `X`."
+        },
+        {
+          "q": "Why not compute the inverse of `X^T X` directly?",
+          "a": "It squares the condition number, so rounding error is amplified, and it fails or is wildly inaccurate when features are nearly dependent. QR or SVD based solvers work on `X` itself and are more stable. For large problems iterative methods avoid forming `X^T X`."
+        },
+        {
+          "q": "What shapes appear in self-attention, and where does the quadratic cost come from?",
+          "a": "`Q` and `K` are `n x d_k`, `Q K^T` is `n x n`, `V` is `n x d_v`, output `n x d_v`. The `n x n` score matrix gives `O(n^2)` time and memory in sequence length `n`."
+        },
+        {
+          "q": "How do you test whether a symmetric matrix is positive semi-definite?",
+          "a": "Check that all eigenvalues are `>= 0`, or that a Cholesky factorisation succeeds (for positive definite), or that it can be written as `B^T B`. Covariance and Gram matrices are PSD by construction."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Rank-nullity theorem",
+          "back": "For an `m x n` matrix: rank + dimension of null space = `n`."
+        },
+        {
+          "front": "When is a square matrix invertible?",
+          "back": "Non-zero determinant, full rank, no zero eigenvalue."
+        },
+        {
+          "front": "Spectral theorem",
+          "back": "A real symmetric matrix has real eigenvalues and orthonormal eigenvectors: `A = Q L Q^T`."
+        },
+        {
+          "front": "Eckart-Young",
+          "back": "Truncating the SVD to the top `k` singular values gives the best rank-`k` approximation."
+        },
+        {
+          "front": "Normal equation",
+          "back": "`X^T X w = X^T y`. Residual is orthogonal to the columns of `X`."
+        },
+        {
+          "front": "Attention in matrix form",
+          "back": "`softmax(Q K^T / sqrt(d_k)) V`"
+        }
+      ]
+    }
+  ]
+}

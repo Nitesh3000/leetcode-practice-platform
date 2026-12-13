@@ -1,0 +1,607 @@
+{
+  "title": "Django request lifecycle, middleware and the ORM",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 50,
+  "summary": "How a Django request travels through middleware, URLs and views, how lazy QuerySets reach the database, and what the ORM, signals, caching, sessions and built-in security features do.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about Django",
+      "body": "Django questions start easy ('what is MVT?') and go deep quickly: what happens between the socket and your view, in what order middleware runs, when a QuerySet actually hits the database, what `F` and `Q` are for, why a signal did not fire, and how the framework protects you from XSS, CSRF and SQL injection.\n\nTwo ideas explain most answers. First, a request is turned into an `HttpRequest`, passed down a stack of middleware to a view and the response comes back up the same stack. Second, QuerySets are **lazy**: building one runs no SQL, and evaluating one runs it once and caches the rows. A candidate who can draw both flows can answer most follow-ups."
+    },
+    {
+      "type": "diagram",
+      "heading": "The request and response cycle",
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "client",
+          "label": "Browser",
+          "x": 70,
+          "y": 185
+        },
+        {
+          "id": "mw",
+          "kind": "service",
+          "label": "Middleware",
+          "x": 250,
+          "y": 185,
+          "sub": "stack of layers"
+        },
+        {
+          "id": "url",
+          "kind": "service",
+          "label": "URLconf",
+          "x": 430,
+          "y": 100,
+          "sub": "match route"
+        },
+        {
+          "id": "v",
+          "kind": "service",
+          "label": "View",
+          "x": 610,
+          "y": 100,
+          "sub": "function or class"
+        },
+        {
+          "id": "orm",
+          "kind": "service",
+          "label": "ORM",
+          "x": 610,
+          "y": 270,
+          "sub": "QuerySet to SQL"
+        },
+        {
+          "id": "db",
+          "kind": "db",
+          "label": "Database",
+          "x": 790,
+          "y": 270
+        },
+        {
+          "id": "tpl",
+          "kind": "service",
+          "label": "Response",
+          "x": 430,
+          "y": 270,
+          "sub": "template or JSON"
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "c",
+          "to": "mw",
+          "label": "request"
+        },
+        {
+          "id": "e2",
+          "from": "mw",
+          "to": "url",
+          "label": "down the stack"
+        },
+        {
+          "id": "e3",
+          "from": "url",
+          "to": "v",
+          "label": "resolved view"
+        },
+        {
+          "id": "e4",
+          "from": "v",
+          "to": "orm",
+          "label": "queries"
+        },
+        {
+          "id": "e5",
+          "from": "orm",
+          "to": "db",
+          "label": "SQL"
+        },
+        {
+          "id": "e6",
+          "from": "v",
+          "to": "tpl",
+          "label": "render"
+        },
+        {
+          "id": "e7",
+          "from": "tpl",
+          "to": "mw",
+          "label": "back up"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The server hands over a request",
+          "text": "The WSGI or ASGI handler builds an `HttpRequest` and calls the middleware chain. Each middleware sees the request on the way in, from the first in the `MIDDLEWARE` list to the last.",
+          "nodes": [
+            "c",
+            "mw"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "mw"
+          ]
+        },
+        {
+          "title": "URL resolution picks the view",
+          "text": "The root `ROOT_URLCONF` is searched in order for the first pattern that matches the path. It returns the view and its captured arguments. No match gives a 404.",
+          "nodes": [
+            "url"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "url"
+          ]
+        },
+        {
+          "title": "The view does the work",
+          "text": "The view receives the request plus arguments, applies permissions, reads or writes data, and returns an `HttpResponse`.",
+          "nodes": [
+            "v"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ],
+          "focus": [
+            "v"
+          ]
+        },
+        {
+          "title": "The ORM talks to the database",
+          "text": "QuerySets are compiled to SQL only when evaluated. Parameters are passed separately from the SQL text, which is why the ORM resists SQL injection.",
+          "nodes": [
+            "orm",
+            "db"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ],
+          "focus": [
+            "orm"
+          ]
+        },
+        {
+          "title": "The response travels back up",
+          "text": "The view renders a template or builds JSON. The response then passes through the middleware in reverse order, so each layer can add headers, cookies or compress it.",
+          "nodes": [
+            "tpl"
+          ],
+          "edges": [
+            "e6",
+            "e7"
+          ],
+          "flow": [
+            "e6",
+            "e7"
+          ],
+          "focus": [
+            "tpl"
+          ]
+        }
+      ],
+      "caption": "Middleware wraps the view like layers of an onion.",
+      "alt": "Django request and response cycle"
+    },
+    {
+      "type": "diagram",
+      "heading": "When a QuerySet really runs",
+      "nodes": [
+        {
+          "id": "m",
+          "kind": "service",
+          "label": "Manager",
+          "x": 70,
+          "y": 185,
+          "sub": "Book.objects"
+        },
+        {
+          "id": "f",
+          "kind": "service",
+          "label": "QuerySet",
+          "x": 250,
+          "y": 185,
+          "sub": "filter, exclude"
+        },
+        {
+          "id": "t",
+          "kind": "service",
+          "label": "Evaluation",
+          "x": 430,
+          "y": 185,
+          "sub": "iterate, len, list"
+        },
+        {
+          "id": "sql",
+          "kind": "service",
+          "label": "SQL compiler",
+          "x": 610,
+          "y": 100,
+          "sub": "builds the query"
+        },
+        {
+          "id": "db",
+          "kind": "db",
+          "label": "Database",
+          "x": 790,
+          "y": 100
+        },
+        {
+          "id": "rc",
+          "kind": "cache",
+          "label": "Result cache",
+          "x": 610,
+          "y": 270,
+          "sub": "_result_cache"
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "m",
+          "to": "f",
+          "label": "all() / filter()"
+        },
+        {
+          "id": "e2",
+          "from": "f",
+          "to": "t",
+          "label": "something reads it"
+        },
+        {
+          "id": "e3",
+          "from": "t",
+          "to": "sql",
+          "label": "compile"
+        },
+        {
+          "id": "e4",
+          "from": "sql",
+          "to": "db",
+          "label": "one query"
+        },
+        {
+          "id": "e5",
+          "from": "db",
+          "to": "rc",
+          "label": "rows kept"
+        },
+        {
+          "id": "e6",
+          "from": "rc",
+          "to": "t",
+          "label": "reuse"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Chaining builds a description",
+          "text": "`Book.objects.filter(...).exclude(...).order_by(...)` creates new QuerySet objects. Each call only records conditions. No SQL has run.",
+          "nodes": [
+            "m",
+            "f"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ],
+          "focus": [
+            "f"
+          ]
+        },
+        {
+          "title": "Reading it triggers evaluation",
+          "text": "Iterating, `list()`, `len()`, `bool()`, slicing with a step, `repr()` or pickling forces the query to run. `exists()`, `count()` and `values()` run their own lighter queries.",
+          "nodes": [
+            "t"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "t"
+          ]
+        },
+        {
+          "title": "One SQL statement is built and sent",
+          "text": "The compiler turns all recorded conditions into a single query, so chained filters do not make several round trips.",
+          "nodes": [
+            "sql",
+            "db"
+          ],
+          "edges": [
+            "e3",
+            "e4"
+          ],
+          "flow": [
+            "e3",
+            "e4"
+          ],
+          "focus": [
+            "sql"
+          ]
+        },
+        {
+          "title": "Rows are stored on the QuerySet",
+          "text": "The model instances are kept in the result cache. Iterating the same QuerySet object again reuses them without a new query.",
+          "nodes": [
+            "rc"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ],
+          "focus": [
+            "rc"
+          ]
+        }
+      ],
+      "caption": "A new chained QuerySet starts with an empty cache; the same object reuses its rows.",
+      "alt": "Lazy QuerySet evaluation"
+    },
+    {
+      "type": "code",
+      "heading": "Models, managers and relations",
+      "code": "from django.db import models\n\nclass Author(models.Model):\n    name = models.CharField(max_length=100)\n\nclass PublishedManager(models.Manager):          # a custom manager\n    def get_queryset(self):\n        return super().get_queryset().filter(status=\"published\")\n\nclass Book(models.Model):\n    title = models.CharField(max_length=200)\n    status = models.CharField(max_length=20, default=\"draft\")\n    price = models.DecimalField(max_digits=8, decimal_places=2)\n    stock = models.IntegerField(default=0)\n    author = models.ForeignKey(Author, on_delete=models.CASCADE, related_name=\"books\")\n    tags = models.ManyToManyField(\"Tag\", blank=True)\n\n    objects = models.Manager()                   # keep the default first\n    published = PublishedManager()\n\n    class Meta:\n        ordering = [\"title\"]\n\na = Author.objects.get(pk=1)       # raises DoesNotExist / MultipleObjectsReturned\na.books.all()                      # reverse relation via related_name\nBook.published.filter(price__lt=20)",
+      "caption": "A QuerySet is lazy. A manager is the entry point (`objects`) that returns QuerySets."
+    },
+    {
+      "type": "code",
+      "heading": "Filtering, Q, F, annotate and aggregate",
+      "code": "from django.db.models import Q, F, Count, Avg, Sum\n\nBook.objects.filter(price__gte=10, status=\"published\")           # AND\nBook.objects.filter(Q(price__lt=5) | Q(stock=0))                 # OR\nBook.objects.exclude(Q(status=\"draft\") & ~Q(stock=0))            # NOT\n\nBook.objects.filter(stock__lt=F(\"reorder_level\"))                # compare two columns\nBook.objects.update(stock=F(\"stock\") - 1)                        # one atomic UPDATE, no read first\n\nAuthor.objects.annotate(n=Count(\"books\")).filter(n__gt=3)        # one extra value per author\nBook.objects.aggregate(avg=Avg(\"price\"), total=Sum(\"stock\"))     # one dict for the whole set\n\nBook.objects.values(\"author\").annotate(n=Count(\"id\")).order_by(\"-n\")   # GROUP BY author\nBook.objects.values_list(\"title\", flat=True)                     # list of titles",
+      "caption": "annotate adds a column to every row, aggregate collapses to one result. values() before annotate() controls GROUP BY."
+    },
+    {
+      "type": "code",
+      "heading": "Middleware, views and signals",
+      "code": "import time\nfrom django.http import JsonResponse\nfrom django.db.models.signals import post_save\nfrom django.dispatch import receiver\nfrom django.views import View\n\nclass TimingMiddleware:                      # new-style middleware\n    def __init__(self, get_response):\n        self.get_response = get_response     # runs once at startup\n    def __call__(self, request):\n        start = time.perf_counter()          # code before the view\n        response = self.get_response(request)\n        response[\"X-Time\"] = f\"{time.perf_counter() - start:.3f}\"   # code after\n        return response\n\ndef book_list(request):                      # function-based view\n    data = list(Book.published.values(\"id\", \"title\"))\n    return JsonResponse({\"results\": data})\n\nclass BookDetail(View):                      # class-based view dispatches on method\n    def get(self, request, pk):\n        return JsonResponse({\"id\": pk})\n\n@receiver(post_save, sender=Book, dispatch_uid=\"book_saved\")\ndef book_saved(sender, instance, created, **kwargs):\n    ...                                      # not called by update() or bulk_create()",
+      "caption": "Register signals in AppConfig.ready(). Prefer explicit service calls over signals when the flow matters."
+    },
+    {
+      "type": "table",
+      "heading": "Middleware hooks and order",
+      "columns": [
+        "Hook or rule",
+        "What it means"
+      ],
+      "rows": [
+        [
+          "`MIDDLEWARE` order",
+          "Requests go top to bottom, responses bottom to top. A layer can return early and skip the rest (for example a failed CSRF check)."
+        ],
+        [
+          "`process_view`",
+          "Called just before the view, after URL resolution. Can return a response to skip the view."
+        ],
+        [
+          "`process_exception`",
+          "Called if the view raises. Can return a response."
+        ],
+        [
+          "`process_template_response`",
+          "Called for responses with a `render()` method, before rendering."
+        ],
+        [
+          "Typical order",
+          "SecurityMiddleware first, then Session, Common, Csrf, Authentication, Messages, XFrameOptions. Authentication needs Session before it."
+        ],
+        [
+          "Sync and async",
+          "Middleware can be sync or async. Django adapts between them at a small cost, so keep the chain consistent."
+        ]
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Security features and what they do",
+      "columns": [
+        "Threat",
+        "Django's defence",
+        "Where it can fail"
+      ],
+      "rows": [
+        [
+          "XSS",
+          "Templates escape variables by default",
+          "`|safe`, `mark_safe`, or building HTML in Python strings"
+        ],
+        [
+          "CSRF",
+          "`CsrfViewMiddleware` and the `{% csrf_token %}` tag check a token on unsafe methods",
+          "`@csrf_exempt`, or cookies and tokens sent to another origin"
+        ],
+        [
+          "SQL injection",
+          "ORM passes parameters separately",
+          "`raw()`, `extra()`, `cursor.execute` with string formatting"
+        ],
+        [
+          "Clickjacking",
+          "`XFrameOptionsMiddleware` sets X-Frame-Options",
+          "Removed middleware or `@xframe_options_exempt`"
+        ],
+        [
+          "Passwords",
+          "Salted PBKDF2 by default, upgradable hashers",
+          "Weak custom hashers"
+        ],
+        [
+          "Config mistakes",
+          "`python manage.py check --deploy` lists issues",
+          "`DEBUG=True` or a leaked `SECRET_KEY` in production"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Function-based, class-based or generic views",
+      "decision": "How should a view be written?",
+      "options": [
+        {
+          "name": "Function-based view",
+          "pros": "Explicit, easy to read and test, ideal for one-off logic.",
+          "cons": "Repeats boilerplate for CRUD. Shared behaviour needs decorators."
+        },
+        {
+          "name": "Class-based View",
+          "pros": "Dispatch by HTTP method, reuse through inheritance and mixins.",
+          "cons": "Control flow is hidden in the MRO, which is hard to debug."
+        },
+        {
+          "name": "Generic views (ListView, CreateView)",
+          "pros": "Very little code for standard CRUD pages.",
+          "cons": "Customising deeply means overriding several hooks. Hard to follow if you do not know the base classes."
+        }
+      ],
+      "pick": "Function-based view",
+      "why": "Use generic views when the page is standard CRUD. Otherwise a plain function is usually clearest. For APIs, DRF viewsets play the same role."
+    },
+    {
+      "type": "table",
+      "heading": "Forms versus serializers, caching, sessions, admin",
+      "columns": [
+        "Area",
+        "Notes"
+      ],
+      "rows": [
+        [
+          "Forms vs serializers",
+          "A Django `Form` or `ModelForm` validates submitted HTML form data and renders widgets. A DRF `Serializer` validates and converts JSON to and from Python and model objects. Both run field validation, then `clean` or `validate` hooks."
+        ],
+        [
+          "Cache framework",
+          "Back ends include local memory, Memcached, Redis, database and file. Levels: per-site middleware, per-view `cache_page`, template fragments, and the low-level `cache.get` / `cache.set` API."
+        ],
+        [
+          "Sessions",
+          "Stored in the database by default. Alternatives: cache, cached_db, files and signed cookies. The browser only holds a session ID, except with signed cookies, where the data is in the cookie and must not be sensitive."
+        ],
+        [
+          "Admin",
+          "Auto-generated CRUD site from registered models. Customise with `ModelAdmin` (`list_display`, `search_fields`, `list_filter`, inlines). It is an internal tool, not a public UI."
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistake",
+      "body": "Treating the ORM as free. `for b in Book.objects.all(): print(b.author.name)` runs one query for the books and one more per book to fetch the author. Another version: `if qs: ... len(qs)` loads every row only to test emptiness. Use `exists()`, `count()`, `select_related` or `prefetch_related`, and `iterator()` for huge sets. Also remember that `update()`, `delete()` on a QuerySet and `bulk_create()` skip `save()` and signals."
+    },
+    {
+      "type": "qa",
+      "heading": "Questions interviewers ask",
+      "items": [
+        {
+          "q": "Explain MVT in Django.",
+          "a": "Model is the data layer (ORM), View is the request-handling function or class that returns a response, Template renders HTML. The URLconf routes requests to views. Django's 'view' is what other frameworks call a controller."
+        },
+        {
+          "q": "Walk me through what happens when a request arrives.",
+          "a": "The WSGI or ASGI handler builds an HttpRequest, request middleware runs in order, the URL is resolved to a view, `process_view` hooks run, the view returns a response (rendering a template if needed), then response middleware runs in reverse order and the handler sends it."
+        },
+        {
+          "q": "In what order does middleware run?",
+          "a": "Top to bottom of `MIDDLEWARE` for the request and bottom to top for the response. If a layer returns a response early, the inner layers and the view are skipped, but the outer layers still process the response."
+        },
+        {
+          "q": "What does it mean that QuerySets are lazy?",
+          "a": "Creating or chaining a QuerySet does not run SQL. The query runs when you iterate, call `len`, `list`, `bool`, index or slice with a step, or similar, and results are cached on that object."
+        },
+        {
+          "q": "`filter` versus `get` versus `exclude`?",
+          "a": "`filter` returns a QuerySet of matches. `get` returns exactly one object or raises `DoesNotExist` or `MultipleObjectsReturned`. `exclude` returns rows that do not match."
+        },
+        {
+          "q": "What are `Q` and `F` objects for?",
+          "a": "`Q` builds OR, AND and NOT conditions. `F` refers to a column's value inside the database, for comparisons and updates such as `stock=F('stock') - 1`, which avoids a read-modify-write race."
+        },
+        {
+          "q": "`annotate` versus `aggregate`?",
+          "a": "`annotate` adds a computed value to each object in the QuerySet (for example a count per author). `aggregate` computes one summary over the whole QuerySet and returns a dict."
+        },
+        {
+          "q": "What are signals and what are their drawbacks?",
+          "a": "Hooks like `post_save` that let code react to events elsewhere. Drawbacks: hidden control flow, ordering uncertainty, no firing for bulk operations and `update()`, and they run inside the caller's transaction. Prefer explicit calls for core logic."
+        },
+        {
+          "q": "How does Django prevent SQL injection and XSS?",
+          "a": "The ORM sends parameters separately from SQL text, and templates auto-escape variables. Both can be bypassed by raw SQL with string formatting or `mark_safe` and `|safe`."
+        },
+        {
+          "q": "How do you cache an expensive view?",
+          "a": "`cache_page` decorator or per-site middleware for whole responses, template fragment caching for parts, and the low-level cache API for computed data, with a sensible timeout and an invalidation plan. Do not cache pages that differ per user unless you vary on cookie."
+        },
+        {
+          "q": "Where are sessions stored and how do you scale them?",
+          "a": "Database by default. For scale use the cache backend or `cached_db` with Redis or Memcached, or signed cookies for small non-sensitive data, so that any server can read the session."
+        },
+        {
+          "q": "When would you use a custom manager or model method?",
+          "a": "A manager method for reusable table-level queries (`Book.published`), a model method for logic on a single instance. Keep complex multi-model workflows in a service function, not in signals."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "When does a QuerySet run its SQL?",
+          "back": "When it is evaluated: iteration, list, len, bool and similar. Not when chained."
+        },
+        {
+          "front": "Which way does middleware run for the response?",
+          "back": "Bottom to top."
+        },
+        {
+          "front": "What does F('stock') - 1 give you?",
+          "back": "A database-side update with no race from read-modify-write."
+        },
+        {
+          "front": "Do update() and bulk_create() fire post_save?",
+          "back": "No."
+        },
+        {
+          "front": "What must come before AuthenticationMiddleware?",
+          "back": "SessionMiddleware."
+        },
+        {
+          "front": "Which calls bypass SQL-injection protection?",
+          "back": "raw(), extra() and cursor.execute with string formatting."
+        }
+      ]
+    }
+  ]
+}

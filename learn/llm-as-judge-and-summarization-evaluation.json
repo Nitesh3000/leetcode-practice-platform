@@ -1,0 +1,628 @@
+{
+  "title": "LLM-as-judge and evaluating summaries",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 540,
+  "summary": "Why overlap metrics fall short, how to build and calibrate a model judge, find hallucinated claims, size a golden set and report improvements with honest intervals, alongside cost and latency.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about this",
+      "body": "Summaries, answers and rewrites have no single correct output, so a test of the form output equals expected fails on correct text. Teams therefore use overlap metrics, a model as judge, or people. Interviewers probe whether you know why the cheap metrics mislead, how a judge model can be biased, how you would prove a judge is trustworthy, and whether you can state an improvement without overclaiming. A claim such as accuracy went from 80 to 90 percent is meaningless without the sample size, the interval and a statement of how it was scored.\n\nWhy overlap fails, with an example. Reference: the company cut 200 jobs. Candidate A: the firm eliminated 200 positions. Candidate B: the company did not cut 200 jobs. B shares almost every word with the reference and says the opposite, so ROUGE rates it higher. A is correct and scores low. Overlap measures wording, not meaning."
+    },
+    {
+      "type": "table",
+      "heading": "Metrics compared",
+      "columns": [
+        "Metric",
+        "What it measures",
+        "Good for",
+        "Falls short because"
+      ],
+      "rows": [
+        [
+          "**ROUGE-N, ROUGE-L**",
+          "Recall of reference n-grams (or longest common subsequence) found in the candidate",
+          "Quick trend on one fixed task and style",
+          "Paraphrase is penalised, negation is not, and it ignores facts"
+        ],
+        [
+          "**BLEU**",
+          "Precision of n-grams with a brevity penalty",
+          "Machine translation with several references",
+          "Same wording bias, weak for open-ended text"
+        ],
+        [
+          "**BERTScore**",
+          "Matches each token to its most similar token by contextual embedding, then averages into precision, recall and F1",
+          "Paraphrase tolerance, a cheap semantic signal",
+          "Still similarity to a reference, so it misses small factual flips and unsupported additions"
+        ],
+        [
+          "**QA-based or claim-based checks**",
+          "Whether claims in the summary are supported by the source",
+          "Faithfulness and hallucination",
+          "Needs a good claim extractor and verifier"
+        ],
+        [
+          "**LLM as judge**",
+          "A model scores output against a rubric, with or without a reference",
+          "Fluency, coverage, faithfulness at scale",
+          "Has its own biases, needs calibration against people"
+        ],
+        [
+          "**Human review**",
+          "People rate against written criteria",
+          "The reference standard, used to calibrate the rest",
+          "Slow, expensive, and people disagree too"
+        ]
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "What good means for a summary",
+      "columns": [
+        "Dimension",
+        "Question",
+        "How to measure"
+      ],
+      "rows": [
+        [
+          "**Faithfulness**",
+          "Is every claim supported by the source?",
+          "Extract claims, verify each against the source, report the share supported"
+        ],
+        [
+          "**Coverage**",
+          "Does it contain the points that matter?",
+          "List key points from the source (written by people), check which appear"
+        ],
+        [
+          "**Conciseness**",
+          "Is there padding or repetition?",
+          "Length ratio to the source, and judge rating of redundancy"
+        ],
+        [
+          "**Fluency and tone**",
+          "Does it read well and suit the audience?",
+          "Rubric rating, human spot checks"
+        ],
+        [
+          "**Format**",
+          "Does it follow length, structure and language rules?",
+          "Deterministic checks in code"
+        ]
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "An evaluation loop with a calibrated judge",
+      "caption": "The judge is itself a model under test. Calibrate it before using its scores to decide anything.",
+      "alt": "Evaluation loop with calibrated judge",
+      "nodes": [
+        {
+          "id": "gold",
+          "kind": "db",
+          "label": "Golden set",
+          "sub": "inputs and labels",
+          "x": 100,
+          "y": 165
+        },
+        {
+          "id": "sut",
+          "kind": "ml",
+          "label": "Candidate",
+          "sub": "prompt or model",
+          "x": 290,
+          "y": 165
+        },
+        {
+          "id": "judge",
+          "kind": "ml",
+          "label": "Judge model",
+          "sub": "other model family",
+          "x": 480,
+          "y": 165
+        },
+        {
+          "id": "hum",
+          "kind": "client",
+          "label": "Human labels",
+          "sub": "subset of items",
+          "x": 290,
+          "y": 260
+        },
+        {
+          "id": "cal",
+          "kind": "service",
+          "label": "Calibration",
+          "sub": "agreement, kappa",
+          "x": 480,
+          "y": 260
+        },
+        {
+          "id": "rep",
+          "kind": "service",
+          "label": "Report",
+          "sub": "scores, intervals",
+          "x": 670,
+          "y": 165
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "gold",
+          "to": "sut"
+        },
+        {
+          "id": "e2",
+          "from": "sut",
+          "to": "judge",
+          "label": "outputs"
+        },
+        {
+          "id": "e3",
+          "from": "hum",
+          "to": "cal"
+        },
+        {
+          "id": "e4",
+          "from": "judge",
+          "to": "cal",
+          "label": "same items"
+        },
+        {
+          "id": "e5",
+          "from": "cal",
+          "to": "rep",
+          "label": "trusted or not"
+        },
+        {
+          "id": "e6",
+          "from": "judge",
+          "to": "rep",
+          "label": "scores"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Fixed inputs",
+          "text": "A golden set of source documents, with known key points or human-written references where possible, is run through the candidate prompt or model.",
+          "nodes": [
+            "gold",
+            "sut"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Judge the outputs",
+          "text": "The judge model sees the rubric, the source and the candidate, and returns a structured verdict. Use a model from a different family than the one being tested.",
+          "nodes": [
+            "judge"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Check the judge",
+          "text": "People label a sample of the same items. Compare judge and human verdicts with agreement and Cohen's kappa. A judge that does not agree with people measures nothing useful.",
+          "nodes": [
+            "hum",
+            "cal"
+          ],
+          "edges": [
+            "e3",
+            "e4"
+          ],
+          "flow": [
+            "e3",
+            "e4"
+          ]
+        },
+        {
+          "title": "Report honestly",
+          "text": "Publish scores with sample size and intervals, and say whether the judge was calibrated and how well.",
+          "nodes": [
+            "rep"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Known judge biases and the counter",
+      "columns": [
+        "Bias",
+        "What happens",
+        "Mitigation"
+      ],
+      "rows": [
+        [
+          "**Position bias**",
+          "In a pairwise test the answer shown first (or second) wins more often",
+          "Run both orders, count a win only if it holds in both, otherwise call it a tie"
+        ],
+        [
+          "**Verbosity bias**",
+          "Longer answers look more thorough and score higher",
+          "Put length in the rubric, compare at similar length, check correlation of score with length"
+        ],
+        [
+          "**Self-preference**",
+          "A judge tends to favour text written by its own model family",
+          "Use a different family as judge, or a panel of judges from several families"
+        ],
+        [
+          "**Style and format bias**",
+          "Confident tone, lists or markdown raise scores",
+          "Rubric on content, strip formatting before judging where it is not the point"
+        ],
+        [
+          "**Leniency and scale drift**",
+          "Scores cluster at the top, or change between judge versions",
+          "Anchored rubric with examples per score, pin the judge version, track score distributions"
+        ],
+        [
+          "**Reference anchoring**",
+          "A judge that sees a reference just matches wording",
+          "Instruct to judge meaning and facts, give the source rather than only a reference"
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "A rubric prompt with a structured verdict",
+      "code": "JUDGE_PROMPT = \"\"\"You grade a summary against its source.\nSource:\n{source}\n\nSummary:\n{summary}\n\nFor each criterion give an integer 1 to 5 using these anchors.\nfaithfulness: 5 = every claim is in the source, 3 = one minor unsupported detail,\n              1 = contains a claim that contradicts the source.\ncoverage:     5 = all key points present, 3 = about half, 1 = misses the main point.\nconciseness:  5 = no filler, 3 = some repetition, 1 = mostly padding.\nList any unsupported claims verbatim.\nReturn JSON only:\n{{\"faithfulness\": int, \"coverage\": int, \"conciseness\": int,\n  \"unsupported_claims\": [str], \"reason\": str}}\"\"\"",
+      "caption": "Anchors for every score, a list of evidence, and fixed JSON. Use temperature 0 and validate the reply like any other model output."
+    },
+    {
+      "type": "diagram",
+      "heading": "Detecting hallucinated facts by checking claims",
+      "caption": "Judging a whole summary at once hides small errors. Checking claim by claim finds them.",
+      "alt": "Claim extraction and verification",
+      "nodes": [
+        {
+          "id": "sum",
+          "kind": "blob",
+          "label": "Summary",
+          "sub": "text to check",
+          "x": 100,
+          "y": 165
+        },
+        {
+          "id": "ext",
+          "kind": "ml",
+          "label": "Claim extractor",
+          "sub": "one fact per claim",
+          "x": 290,
+          "y": 165
+        },
+        {
+          "id": "src",
+          "kind": "blob",
+          "label": "Source",
+          "sub": "document text",
+          "x": 480,
+          "y": 70
+        },
+        {
+          "id": "ver",
+          "kind": "ml",
+          "label": "Verifier",
+          "sub": "supported or not",
+          "x": 480,
+          "y": 165
+        },
+        {
+          "id": "sc",
+          "kind": "service",
+          "label": "Faithfulness",
+          "sub": "share supported",
+          "x": 670,
+          "y": 165
+        },
+        {
+          "id": "bad",
+          "kind": "queue",
+          "label": "Flagged claims",
+          "sub": "for review",
+          "x": 670,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "sum",
+          "to": "ext"
+        },
+        {
+          "id": "e2",
+          "from": "ext",
+          "to": "ver",
+          "label": "claims"
+        },
+        {
+          "id": "e3",
+          "from": "src",
+          "to": "ver"
+        },
+        {
+          "id": "e4",
+          "from": "ver",
+          "to": "sc",
+          "label": "verdicts"
+        },
+        {
+          "id": "e5",
+          "from": "ver",
+          "to": "bad",
+          "label": "unsupported"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Split into claims",
+          "text": "A model rewrites the summary as short, self-contained statements, each with one fact. Pronouns are replaced by names so a claim stands alone.",
+          "nodes": [
+            "sum",
+            "ext"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Verify each claim",
+          "text": "Each claim is checked against the source passages: supported, contradicted or not found. Retrieve the relevant passages first when the source is long.",
+          "nodes": [
+            "src",
+            "ver"
+          ],
+          "edges": [
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e2",
+            "e3"
+          ]
+        },
+        {
+          "title": "Score and flag",
+          "text": "Faithfulness is supported claims divided by all claims. Contradicted and not-found claims are listed so a person can read exactly what went wrong.",
+          "nodes": [
+            "sc",
+            "bad"
+          ],
+          "edges": [
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e4",
+            "e5"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "calc",
+      "heading": "Is the judge trustworthy? Cohen's kappa",
+      "inputs": [
+        {
+          "id": "po",
+          "label": "Observed agreement (judge equals human)",
+          "value": 0.85
+        },
+        {
+          "id": "jy",
+          "label": "Judge says pass",
+          "value": 0.6
+        },
+        {
+          "id": "hy",
+          "label": "Human says pass",
+          "value": 0.5
+        }
+      ],
+      "outputs": [
+        {
+          "id": "pe",
+          "label": "Agreement expected by chance",
+          "formula": "jy * hy + (1 - jy) * (1 - hy)",
+          "fmt": "num",
+          "note": "Chance agreement is the share of matches if both labelled independently at their own rates."
+        },
+        {
+          "id": "kappa",
+          "label": "Cohen's kappa",
+          "formula": "(po - pe) / (1 - pe)",
+          "fmt": "num",
+          "note": "About 0.70 here. A rough reading: below 0.4 weak, 0.6 to 0.8 substantial, above 0.8 near perfect. Raw agreement of 85 percent sounds high but chance explains 50 percent of it."
+        }
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "decision": "Score each output on its own, or compare two outputs side by side?",
+      "options": [
+        {
+          "name": "Absolute (single-output) scoring",
+          "pros": "Scales to many outputs, gives a number per criterion, works for monitoring over time.",
+          "cons": "Scores drift and cluster, absolute numbers are hard to calibrate, small differences vanish."
+        },
+        {
+          "name": "Pairwise comparison",
+          "pros": "Easier for a judge and for people, more sensitive to small differences, good for A versus B decisions.",
+          "cons": "Position bias, needs both orders, cost grows with candidates, gives ranks not absolute quality."
+        }
+      ],
+      "pick": "Pairwise comparison",
+      "why": "Use pairwise for choosing between a baseline and a candidate, run in both orders and count ties. Use absolute rubric scores for dashboards and for gating on hard criteria such as faithfulness."
+    },
+    {
+      "type": "text",
+      "heading": "Golden sets, sample size and honest reporting",
+      "body": "Build the golden set from real inputs, cover document types and difficulty, include hard and adversarial cases, label with written criteria and, for the calibration subset, two people so you also know human agreement, which is the ceiling for any judge. Freeze it. A set of 100 to 300 items is a reasonable start for a headline number, while finding a small difference needs many more. Rule of thumb for a pass rate near 90 percent: a 95 percent interval is about plus or minus 4 points at 200 items and plus or minus 6 at 100.\n\nTo claim an improvement, run both versions on the **same items**, compute the per-item difference, and put an interval on that paired difference, for example with a bootstrap over items. Example of an honest statement: faithfulness rose from 83 to 87 percent on 250 items, paired difference plus 4 points, interval minus 1 to plus 9, so the change is promising but not shown. Say what the judge was, its agreement with people, the date and the set version. Do not tune the prompt on the same items you report on, and do not hunt through many variants and report the best without correcting for it."
+    },
+    {
+      "type": "calc",
+      "heading": "Accuracy, cost and latency together: cost per correct summary",
+      "inputs": [
+        {
+          "id": "cost",
+          "label": "Cost per summary (model and judge calls)",
+          "value": 0.02,
+          "unit": "$"
+        },
+        {
+          "id": "acc",
+          "label": "Share judged acceptable",
+          "value": 0.9
+        },
+        {
+          "id": "lat",
+          "label": "Latency per summary",
+          "value": 4,
+          "unit": "s"
+        },
+        {
+          "id": "vol",
+          "label": "Summaries per day",
+          "value": 50000
+        }
+      ],
+      "outputs": [
+        {
+          "id": "cpc",
+          "label": "Cost per acceptable summary",
+          "formula": "cost / acc",
+          "fmt": "num",
+          "note": "A cheaper model with lower accuracy can cost more per good result once reruns and review are counted."
+        },
+        {
+          "id": "day",
+          "label": "Spend per day",
+          "formula": "cost * vol",
+          "fmt": "num"
+        },
+        {
+          "id": "bad",
+          "label": "Unacceptable summaries per day",
+          "formula": "vol * (1 - acc)",
+          "fmt": "num",
+          "note": "Each may need review or a retry. Weigh this against latency: a slower model that cuts failures can still win on total cost."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistake",
+      "body": "Trusting a judge because its scores look sensible. Without human-labelled items and a measured agreement, you do not know what it rewards. Models often reward length and their own style. Calibrate first, then use the judge, and re-check whenever the judge model or rubric changes."
+    },
+    {
+      "type": "qa",
+      "heading": "Questions you should expect",
+      "items": [
+        {
+          "q": "Why are ROUGE and BLEU poor for evaluating summaries?",
+          "a": "They count overlapping words against a reference. A correct paraphrase scores low, and a fluent summary that negates a fact can score high. They ignore faithfulness and cannot tell which of several valid summaries is better."
+        },
+        {
+          "q": "How does BERTScore work and where does it still fail?",
+          "a": "Each token in the candidate is matched to the most similar token in the reference by cosine of contextual embeddings, and the matches are averaged into precision, recall and F1. It tolerates paraphrase, but it compares to a reference, so unsupported additions and subtle factual changes can slip through."
+        },
+        {
+          "q": "Define faithfulness, coverage and conciseness.",
+          "a": "Faithfulness: claims are supported by the source. Coverage: the key points of the source are included. Conciseness: no padding or repetition. They trade off, so evaluate and report them separately."
+        },
+        {
+          "q": "How do you design an LLM-as-judge?",
+          "a": "Write a rubric with anchored scores, give the judge the source and the output, ask for structured JSON including evidence, fix temperature, pin the model version, test on items with known answers and measure agreement with human labels."
+        },
+        {
+          "q": "Pairwise or absolute scoring?",
+          "a": "Pairwise for deciding between two versions, since it is more sensitive, with both orders to cancel position bias. Absolute rubric scores for monitoring and for hard gates such as faithfulness."
+        },
+        {
+          "q": "Name the main judge biases and how you reduce them.",
+          "a": "Position, verbosity and self-preference, plus style bias. Swap order and require consistency, control length, use a judge from a different model family or a panel, use anchored rubrics and strip formatting that is not part of the task."
+        },
+        {
+          "q": "How do you check the judge against human labels?",
+          "a": "Have people label a sample, compute raw agreement and Cohen's kappa, and inspect disagreements. Also measure human-human agreement as the ceiling. If kappa is low, fix the rubric or choose another judge before using scores."
+        },
+        {
+          "q": "Why use a different model family as judge?",
+          "a": "To reduce self-preference, where a model favours its own style and errors. It reduces the bias but does not remove it, so calibration and human spot checks remain."
+        },
+        {
+          "q": "How do you detect hallucinated facts in a summary?",
+          "a": "Split the summary into atomic claims, verify each against the source passages as supported, contradicted or not found, and report the share supported with the failing claims listed. Judging the whole text at once misses single wrong facts."
+        },
+        {
+          "q": "How large must a golden set be, and how do you report accuracy?",
+          "a": "Depends on the precision you need. Near 90 percent, a 95 percent interval is about plus or minus 4 points at 200 items. Report the point value, the interval, the sample size and how it was scored. For two versions, report the paired difference with an interval."
+        },
+        {
+          "q": "A new prompt scores 3 points higher on your set. Do you ship?",
+          "a": "Not on that alone. Check the interval on the paired difference, check every dimension and slice for a regression, verify the judge was calibrated, confirm you did not tune on the test items, and consider cost and latency. If uncertain, run an online test."
+        },
+        {
+          "q": "How do you regression-test prompt or model changes?",
+          "a": "Keep a frozen golden set plus fixed past failures, run the old and new versions on the same items, compare per dimension with intervals, set gates such as no drop in faithfulness, and rerun when the model provider updates the model or the judge changes."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Why can ROUGE rank a wrong summary above a right one?",
+          "back": "It measures word overlap, so a negated sentence with the same words overlaps more than a paraphrase."
+        },
+        {
+          "front": "Three judge biases?",
+          "back": "Position, verbosity and self-preference."
+        },
+        {
+          "front": "What does Cohen's kappa correct for?",
+          "back": "Chance agreement. Raw agreement can look high when labels are unbalanced."
+        },
+        {
+          "front": "Faithfulness formula at claim level?",
+          "back": "Supported claims divided by all claims in the summary."
+        },
+        {
+          "front": "How to claim an improvement honestly?",
+          "back": "Same items, paired difference with an interval, sample size, judge calibration stated."
+        }
+      ]
+    }
+  ]
+}

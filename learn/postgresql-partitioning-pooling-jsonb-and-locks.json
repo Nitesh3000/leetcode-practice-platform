@@ -1,0 +1,574 @@
+{
+  "title": "PostgreSQL partitioning, pooling, JSONB and locks",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 130,
+  "summary": "Scaling and operating PostgreSQL: pruned partitions, JSONB and full-text search, pgbouncer pooling and what it breaks, queues with row locks, safe schema changes, backups and replicas.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about these four topics together",
+      "body": "They are the answers to \"the database is getting big and busy, what now?\". **Partitioning** keeps big tables manageable. **JSONB** and **full-text search** let one PostgreSQL cover semi-structured and text needs before you reach for another system. **Pooling** decides whether thousands of application threads can share a server that was built for tens of connections. **Locks** and **schema changes** decide whether you can keep serving traffic while you change things.\n\nThe pattern in the follow-up questions is always the same: what is the mechanism, what does it cost, and what exactly breaks if you use it wrongly (a missed partition key, a pooled session variable, a lock queue behind a harmless-looking `ALTER TABLE`)."
+    },
+    {
+      "type": "diagram",
+      "heading": "Partition pruning: reading only the partitions that can match",
+      "caption": "Press Play, or click the numbered dots to jump around.",
+      "alt": "Partition pruning",
+      "nodes": [
+        {
+          "id": "q",
+          "kind": "client",
+          "label": "Query",
+          "sub": "created_at in Feb",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "pl",
+          "kind": "service",
+          "label": "Planner",
+          "sub": "compares bounds",
+          "x": 260,
+          "y": 150
+        },
+        {
+          "id": "par",
+          "kind": "db",
+          "label": "events",
+          "sub": "partitioned parent",
+          "x": 450,
+          "y": 150
+        },
+        {
+          "id": "p1",
+          "kind": "db",
+          "label": "events_2026_01",
+          "sub": "Jan",
+          "x": 650,
+          "y": 60
+        },
+        {
+          "id": "p2",
+          "kind": "db",
+          "label": "events_2026_02",
+          "sub": "Feb",
+          "x": 650,
+          "y": 150
+        },
+        {
+          "id": "p3",
+          "kind": "db",
+          "label": "events_2026_03",
+          "sub": "Mar",
+          "x": 650,
+          "y": 240
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "q",
+          "to": "pl"
+        },
+        {
+          "id": "e2",
+          "from": "pl",
+          "to": "par",
+          "label": "partition key?"
+        },
+        {
+          "id": "e3",
+          "from": "par",
+          "to": "p1"
+        },
+        {
+          "id": "e4",
+          "from": "par",
+          "to": "p2"
+        },
+        {
+          "id": "e5",
+          "from": "par",
+          "to": "p3"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The query names the partition key",
+          "text": "`WHERE created_at >= '2026-02-01' AND created_at < '2026-03-01'` is a condition on the column the table is partitioned by. That is what makes pruning possible.",
+          "nodes": [
+            "q",
+            "pl"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "The parent holds no rows",
+          "text": "`events` is only a routing definition. Each partition is a real table with its own storage and its own indexes, and each has a bound such as `FROM ('2026-02-01') TO ('2026-03-01')`.",
+          "nodes": [
+            "par",
+            "p1",
+            "p2",
+            "p3"
+          ],
+          "edges": [
+            "e2",
+            "e3",
+            "e4",
+            "e5"
+          ],
+          "flow": [
+            "e2"
+          ],
+          "focus": [
+            "par"
+          ]
+        },
+        {
+          "title": "The planner prunes",
+          "text": "It compares the query's range with each partition's bounds and drops every partition that cannot contain a match. With constants this happens at plan time. With parameters or subquery values it can also happen at execution time.",
+          "nodes": [],
+          "edges": [],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "p2"
+          ]
+        },
+        {
+          "title": "Only one partition is read",
+          "text": "January and March are never opened. `EXPLAIN` shows a scan of `events_2026_02` only. If the condition wrapped the key in a function or did not mention it, every partition would be scanned.",
+          "nodes": [],
+          "edges": [],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "p2"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Declarative partitioning in practice",
+      "code": "CREATE TABLE events (\n  id         bigint GENERATED ALWAYS AS IDENTITY,\n  tenant_id  int         NOT NULL,\n  created_at timestamptz NOT NULL,\n  payload    jsonb,\n  PRIMARY KEY (id, created_at)          -- the partition key must be part of every PK / unique index\n) PARTITION BY RANGE (created_at);\n\nCREATE TABLE events_2026_02 PARTITION OF events\n  FOR VALUES FROM ('2026-02-01') TO ('2026-03-01');   -- upper bound is exclusive\nCREATE TABLE events_default PARTITION OF events DEFAULT;  -- catches rows with no home\n\n-- List and hash partitioning\nCREATE TABLE sales (region text, amount numeric) PARTITION BY LIST (region);\nCREATE TABLE sales_eu PARTITION OF sales FOR VALUES IN ('eu');\nCREATE TABLE users (id bigint, name text) PARTITION BY HASH (id);\nCREATE TABLE users_p0 PARTITION OF users FOR VALUES WITH (MODULUS 4, REMAINDER 0);\n\n-- Retention: drop a month instantly instead of a huge DELETE plus vacuum\nALTER TABLE events DETACH PARTITION events_2026_01 CONCURRENTLY;   -- PostgreSQL 14+\nDROP TABLE events_2026_01;",
+      "caption": "Pick range for time series and retention, list for a few known categories such as region, hash to spread load when there is no natural range. Thousands of partitions slow planning and use memory, so keep the count moderate. Indexes are per partition: there is no global index, so uniqueness must include the partition key."
+    },
+    {
+      "type": "table",
+      "heading": "JSONB and full-text search",
+      "columns": [
+        "Need",
+        "Tool",
+        "Example",
+        "Index"
+      ],
+      "rows": [
+        [
+          "Get a field",
+          "`->` returns jsonb, `->>` returns text, `#>` follows a path",
+          "`data->>'email'`",
+          "B-tree on the expression `((data->>'email'))`"
+        ],
+        [
+          "Contains",
+          "`@>` (containment), `<@`",
+          "`data @> '{\"plan\":\"pro\"}'`",
+          "GIN. `jsonb_path_ops` is smaller and faster but supports only `@>` and jsonpath, the default `jsonb_ops` also supports `?`"
+        ],
+        [
+          "Key exists",
+          "`?`, `?|` (any), `?&` (all)",
+          "`data ? 'phone'`",
+          "GIN with default operator class"
+        ],
+        [
+          "Path query",
+          "`@?` and `@@` with jsonpath",
+          "`data @? '$.items[*] ? (@.qty > 5)'`",
+          "GIN (limited operators)"
+        ],
+        [
+          "Word search",
+          "`tsvector @@ tsquery`",
+          "`to_tsvector('english', body) @@ websearch_to_tsquery('english', 'quick fox')`",
+          "GIN on the tsvector, or a stored generated tsvector column"
+        ],
+        [
+          "Fuzzy or substring",
+          "`pg_trgm` similarity, `ILIKE`",
+          "`name ILIKE '%shoe%'`",
+          "GIN or GiST with trigram ops"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "JSONB is not a free schema",
+      "body": "JSONB values are stored whole: updating one key rewrites the entire value (large values go to TOAST), so a hot counter inside a big document creates a lot of garbage. Planner statistics on inner keys are weak, constraints and foreign keys are not available inside the document, and `->>` returns text, so numeric comparisons need a cast. Use real columns for fields you filter, join or constrain on, and JSONB for the long tail of optional attributes. Full-text search covers stemming and ranking (`ts_rank`) well enough for many applications, but it is not a replacement for a search engine when you need heavy relevance tuning, facets or very large scale."
+    },
+    {
+      "type": "diagram",
+      "heading": "Why transaction pooling lets few connections serve many clients",
+      "caption": "Press Play, or click the numbered dots to jump around.",
+      "alt": "PgBouncer pooling",
+      "nodes": [
+        {
+          "id": "a1",
+          "kind": "client",
+          "label": "App instance 1",
+          "x": 80,
+          "y": 60
+        },
+        {
+          "id": "a2",
+          "kind": "client",
+          "label": "App instance 2",
+          "x": 80,
+          "y": 150
+        },
+        {
+          "id": "a3",
+          "kind": "client",
+          "label": "App instance 3",
+          "x": 80,
+          "y": 240
+        },
+        {
+          "id": "pb",
+          "kind": "lb",
+          "label": "PgBouncer",
+          "sub": "transaction mode",
+          "x": 340,
+          "y": 150
+        },
+        {
+          "id": "pg",
+          "kind": "db",
+          "label": "PostgreSQL",
+          "sub": "20 server conns",
+          "x": 600,
+          "y": 150
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "a1",
+          "to": "pb"
+        },
+        {
+          "id": "e2",
+          "from": "a2",
+          "to": "pb"
+        },
+        {
+          "id": "e3",
+          "from": "a3",
+          "to": "pb"
+        },
+        {
+          "id": "e4",
+          "from": "pb",
+          "to": "pg",
+          "label": "few server conns"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Many cheap client connections",
+          "text": "Hundreds or thousands of application connections can be open to PgBouncer. Each one is a small socket entry in a single lightweight process, not a PostgreSQL backend with its own memory.",
+          "nodes": [
+            "a1",
+            "a2",
+            "a3",
+            "pb"
+          ],
+          "edges": [
+            "e1",
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e1",
+            "e2",
+            "e3"
+          ]
+        },
+        {
+          "title": "A small set of real connections",
+          "text": "PgBouncer keeps a limited pool (for example 20) of real connections to PostgreSQL. PostgreSQL pays per-connection memory, process and lock-table costs only for those 20.",
+          "nodes": [
+            "pg"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "pg"
+          ]
+        },
+        {
+          "title": "Leased for one transaction",
+          "text": "In transaction mode a server connection is attached to a client only from `BEGIN` to `COMMIT`. Then it goes back to the pool and another client can use it. Idle clients cost nothing on the server.",
+          "nodes": [],
+          "edges": [],
+          "flow": [
+            "e1",
+            "e4"
+          ],
+          "focus": [
+            "pb"
+          ]
+        },
+        {
+          "title": "Session state is not sticky",
+          "text": "The next transaction of the same client may run on a different server connection. Anything stored in the session, such as `SET search_path`, a server-side prepared statement, a temp table, a session advisory lock or `LISTEN`, is not there any more.",
+          "nodes": [],
+          "edges": [],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "pg"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "heading": "PgBouncer pool mode",
+      "decision": "When is a server connection returned to the pool?",
+      "options": [
+        {
+          "name": "Session",
+          "pros": "Behaves like a direct connection, so all session features work.",
+          "cons": "Barely reduces server connections if clients hold sessions open. Good only as a way to cap connections."
+        },
+        {
+          "name": "Transaction",
+          "pros": "Best multiplexing: a few server connections serve many clients.",
+          "cons": "No session-level state across transactions: `SET` (use `SET LOCAL`), session advisory locks, `LISTEN/NOTIFY`, temp tables, `WITH HOLD` cursors, and server-side prepared statements unless the pooler supports them (recent PgBouncer versions can track protocol-level prepared statements, SQL-level `PREPARE` still fails)."
+        },
+        {
+          "name": "Statement",
+          "pros": "Highest density.",
+          "cons": "No multi-statement transactions at all. Rarely usable."
+        }
+      ],
+      "pick": "Transaction",
+      "why": "Use transaction mode for web workloads and write the application so each transaction is self-contained. Set `search_path` per role or database (`ALTER ROLE ... SET search_path`) or per transaction with `SET LOCAL`. Turn off client-side prepared statement caching or use a pooler version that supports it."
+    },
+    {
+      "type": "calc",
+      "heading": "How many connections can the database really take?",
+      "inputs": [
+        {
+          "id": "inst",
+          "label": "Application instances",
+          "value": 20
+        },
+        {
+          "id": "per",
+          "label": "Pool size per instance",
+          "value": 10
+        },
+        {
+          "id": "wrk",
+          "label": "Background worker connections",
+          "value": 30
+        },
+        {
+          "id": "maxc",
+          "label": "max_connections",
+          "value": 100
+        },
+        {
+          "id": "wm",
+          "label": "work_mem",
+          "value": 4194304,
+          "unit": "bytes"
+        },
+        {
+          "id": "nodes",
+          "label": "Sort or hash steps per query (assumed)",
+          "value": 3
+        }
+      ],
+      "outputs": [
+        {
+          "id": "demand",
+          "label": "Connections the application can open",
+          "formula": "inst * per + wrk",
+          "fmt": "num"
+        },
+        {
+          "label": "Headroom against max_connections (negative means refused connections)",
+          "formula": "maxc - demand",
+          "fmt": "num",
+          "note": "Every pool in every process counts, including migrations, cron jobs and admin tools. Leave a few slots for superuser access."
+        },
+        {
+          "label": "Worst-case memory for query work areas at max_connections",
+          "formula": "maxc * nodes * wm",
+          "fmt": "bytes",
+          "note": "`work_mem` applies per sort or hash step, not per connection, so this is a ceiling, not a typical figure. It is why raising max_connections is not a free fix."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "Row locks, job queues, advisory locks and deadlocks",
+      "code": "-- Job queue: each worker claims different rows without waiting (PostgreSQL 9.5+)\nWITH next AS (\n  SELECT id FROM jobs\n  WHERE status = 'queued'\n  ORDER BY id\n  FOR UPDATE SKIP LOCKED\n  LIMIT 10\n)\nUPDATE jobs j SET status = 'running', started_at = now()\nFROM next WHERE j.id = next.id\nRETURNING j.id, j.payload;\n-- If a worker dies mid-job its transaction rolls back and the rows become claimable again\n-- only if the claim and the work share one transaction; otherwise add a lease timeout.\n\n-- Advisory lock: application-defined mutex, released at commit\nSELECT pg_try_advisory_xact_lock(42);   -- true if this session got it, false if not\n\n-- Row lock variants: FOR UPDATE, FOR NO KEY UPDATE, FOR SHARE, FOR KEY SHARE;\n-- add NOWAIT to fail at once, or SKIP LOCKED to skip.\n\n-- Deadlock: two transactions take the same rows in opposite order\n-- T1: UPDATE acct SET bal = bal - 10 WHERE id = 1;   T2: UPDATE acct SET bal = bal - 10 WHERE id = 2;\n-- T1: UPDATE acct SET bal = bal + 10 WHERE id = 2;   T2: UPDATE acct SET bal = bal + 10 WHERE id = 1;\n-- After deadlock_timeout (1 s) PostgreSQL aborts one with SQLSTATE 40P01.\n-- Prevent: always lock in a fixed order\nSELECT id FROM acct WHERE id IN (1, 2) ORDER BY id FOR UPDATE;\n-- and keep transactions short; set lock_timeout and idle_in_transaction_session_timeout.",
+      "caption": "Locking rows with SELECT FOR UPDATE writes to the tuple header (xmax), so it is real write work. Session-level advisory locks (pg_advisory_lock) do not survive transaction pooling."
+    },
+    {
+      "type": "table",
+      "heading": "Schema changes without downtime",
+      "columns": [
+        "Change",
+        "Behaviour",
+        "Safe approach"
+      ],
+      "rows": [
+        [
+          "`ADD COLUMN` nullable, or with a constant default",
+          "Metadata only since PostgreSQL 11, no table rewrite",
+          "Just do it, with a short `lock_timeout`"
+        ],
+        [
+          "`ADD COLUMN` with a volatile default",
+          "Rewrites the whole table under an exclusive lock",
+          "Add without default, backfill in batches, then set the default"
+        ],
+        [
+          "`SET NOT NULL`",
+          "Scans the table under `ACCESS EXCLUSIVE`",
+          "Add `CHECK (col IS NOT NULL) NOT VALID`, `VALIDATE CONSTRAINT`, then `SET NOT NULL` (version 12+ skips the scan), drop the check"
+        ],
+        [
+          "`ADD FOREIGN KEY` or `CHECK`",
+          "Validation scans the table while holding a strong lock",
+          "`ADD CONSTRAINT ... NOT VALID`, then `VALIDATE CONSTRAINT`, which takes a weaker lock"
+        ],
+        [
+          "`CREATE INDEX`",
+          "Blocks writes for the whole build",
+          "`CREATE INDEX CONCURRENTLY` (not inside a transaction; drop an INVALID leftover on failure)"
+        ],
+        [
+          "`ALTER COLUMN TYPE`",
+          "Usually rewrites the table",
+          "Expand and contract: add a new column, dual write, backfill, switch reads, drop the old one"
+        ],
+        [
+          "Rename a column",
+          "Instant, but breaks running code",
+          "Add the new name, migrate code, remove the old name"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "The lock queue trap, backups and replicas",
+      "body": "**The lock queue trap.** An `ALTER TABLE` needs `ACCESS EXCLUSIVE`. If one long query holds a weaker lock on the table, the `ALTER` waits, and every new query behind it waits for the `ALTER`. A harmless migration freezes the table. Always run DDL with a short `lock_timeout` (for example 2 seconds) and retry, and look for long transactions first.\n\n**Backups.** `pg_dump` is a logical backup of one database: consistent, portable across versions, but slow to restore on large data and it cannot roll forward. A **physical base backup** (`pg_basebackup`, or tools such as pgBackRest and Barman) plus continuously archived WAL gives **point-in-time recovery**: restore the base backup, point `restore_command` at the archive, set a target such as `recovery_target_time`, start the server in recovery and promote when it stops at the target. Recovery point depends on how current the archive is; recovery time depends on backup size and WAL to replay. A backup that has never been restored is not a backup.\n\n**Read replicas and lag.** Streaming replication is asynchronous by default, so a replica can be behind. Measure it with `pg_stat_replication` on the primary (`write_lag`, `flush_lag`, `replay_lag`) or `now() - pg_last_xact_replay_timestamp()` on the replica. Causes: heavy write bursts, slow disks on the replica, long queries causing recovery conflicts, network. For read-your-writes, read recently written data from the primary, pin a session to the primary for a short period, or wait until the replica has replayed a known LSN."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What problem does partitioning solve, and what does it not?",
+          "a": "It makes very large tables manageable: queries that filter on the key read fewer partitions, old data is removed by dropping a partition, and maintenance such as vacuum works on smaller pieces. It does not speed up queries that do not filter on the partition key, it adds planning cost, and uniqueness has to include the key."
+        },
+        {
+          "q": "How do you choose the partition key?",
+          "a": "The column most queries filter by and that matches your retention or load pattern: a timestamp for time series, a tenant or region for list partitioning, a hashed id to spread write load. A bad key means no pruning."
+        },
+        {
+          "q": "What is partition pruning and how can you verify it?",
+          "a": "Skipping partitions whose bounds cannot match the query. Run `EXPLAIN` and check that only the expected partitions appear. If all appear, the condition probably wraps the key in a function, uses a mismatched type or omits it."
+        },
+        {
+          "q": "How do you add and remove partitions in production?",
+          "a": "Create the next partition ahead of time (a scheduled job or an extension such as pg_partman). To retire one, `DETACH PARTITION ... CONCURRENTLY` (PostgreSQL 14+), then archive or drop it. A default partition catches rows with no home but makes attaching a new partition slower because the default must be checked."
+        },
+        {
+          "q": "JSONB versus a normal column: how do you decide?",
+          "a": "Use columns for anything you filter, join, sort or constrain on, JSONB for sparse or varying attributes. Index inner keys you query with a B-tree on the extracted expression, or a GIN index for containment. Avoid frequent updates of one key inside a large document."
+        },
+        {
+          "q": "Difference between json and jsonb?",
+          "a": "`json` stores the text as written, including whitespace and duplicate keys, and reparses it each time. `jsonb` stores a parsed binary form, removes duplicates and supports indexing and the richer operators. Use `jsonb` unless you need the exact text."
+        },
+        {
+          "q": "Why does PostgreSQL need a connection pooler?",
+          "a": "Each connection is an OS process with its own memory and sits in shared structures such as the lock manager and snapshot handling. Thousands of connections waste memory and reduce throughput through contention. A pooler multiplexes many clients over a small number of server connections."
+        },
+        {
+          "q": "Why does transaction pooling break SET search_path and prepared statements?",
+          "a": "A client does not keep the same server connection between transactions. A plain `SET` and server-side prepared statements live in the server session, so the next transaction may land on a connection that does not have them, giving wrong schema resolution or a missing prepared statement error. Use `SET LOCAL`, a per-role `search_path`, or disable prepared statement caching in the driver."
+        },
+        {
+          "q": "How do you size a connection pool?",
+          "a": "Start from what the database can run in parallel: roughly a small multiple of its CPU cores is a common rule of thumb, then measure. A bigger pool past that point only queues work inside the database. Add all the pools in all processes and keep the total under `max_connections`."
+        },
+        {
+          "q": "How do you implement a work queue in PostgreSQL?",
+          "a": "Use `SELECT ... FOR UPDATE SKIP LOCKED` inside a transaction to claim rows, so concurrent workers never block each other or take the same row. Keep claim and completion in one transaction or add a lease and retry for crashed workers. It scales well to moderate rates; beyond that consider a dedicated queue."
+        },
+        {
+          "q": "You see deadlock detected in the logs. What do you do?",
+          "a": "Read the two statements and the locks from the log, find where two transactions acquire rows or tables in opposite orders, and make them lock in a consistent order. Shorten transactions, retry on SQLSTATE 40P01, and consider `lock_timeout`. Deadlocks are normal under concurrency, so the application must handle a retry."
+        },
+        {
+          "q": "How would you add a NOT NULL column with a default to a 500 million row table without downtime?",
+          "a": "On version 11 and later a constant default is metadata only, so `ADD COLUMN ... DEFAULT x NOT NULL` is quick. If the default is volatile, add the column nullable, backfill in small batches with commits in between, then add a `NOT VALID` check, validate it, and set `NOT NULL`. Use a short `lock_timeout` throughout."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Which key must a partitioned table's primary key include?",
+          "back": "The partition key."
+        },
+        {
+          "front": "Which GIN operator class is smaller, `jsonb_ops` or `jsonb_path_ops`?",
+          "back": "`jsonb_path_ops`, but it only supports containment and jsonpath operators."
+        },
+        {
+          "front": "What does transaction-mode pooling break?",
+          "back": "Session state: plain SET, session advisory locks, LISTEN, temp tables and server-side prepared statements."
+        },
+        {
+          "front": "What does SKIP LOCKED do?",
+          "back": "Skips rows that another transaction has locked instead of waiting, which lets workers claim a queue without blocking."
+        },
+        {
+          "front": "Which command builds an index without blocking writes?",
+          "back": "`CREATE INDEX CONCURRENTLY`."
+        },
+        {
+          "front": "What gives point-in-time recovery?",
+          "back": "A base backup plus archived WAL replayed to a chosen target."
+        }
+      ]
+    }
+  ]
+}

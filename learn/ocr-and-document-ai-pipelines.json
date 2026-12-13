@@ -1,0 +1,664 @@
+{
+  "title": "OCR and document AI pipelines",
+  "track": "AI and ML",
+  "kind": "concept",
+  "level": "Hard",
+  "position": 430,
+  "summary": "How to turn PDFs, scans and photos into trustworthy structured data: choosing a path per page, recognition options, layout, validation, scale, quality measurement and review.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about this",
+      "body": "Any product that reads invoices, claims, contracts, forms or reports has to turn files into data, and files are messier than they look. A PDF can hold real text, a photograph of paper, or both on the same page. Interviewers use this topic to see whether you understand the failure modes of each path, can measure quality instead of eyeballing it, and can size a pipeline that handles tens of thousands of pages a day.\n\nThe core idea: **first find out what is in the file, then pick the cheapest reliable extraction path, then validate the output and send doubtful results to a person.** Running every page through the most powerful model is slow, costly and still wrong sometimes."
+    },
+    {
+      "type": "table",
+      "heading": "What kind of document is it?",
+      "columns": [
+        "Input",
+        "What it contains",
+        "Best first path",
+        "Typical trap"
+      ],
+      "rows": [
+        [
+          "**Digital PDF** (exported from Word, a report tool, a billing system)",
+          "Real text with positions and fonts",
+          "Read the text layer directly with a PDF library",
+          "Columns come out interleaved, tables flatten to lines of text"
+        ],
+        [
+          "**Scanned PDF**",
+          "One image per page, no text",
+          "Render the page, then OCR",
+          "Skew, shadows, low resolution, stamps over text"
+        ],
+        [
+          "**Hybrid PDF**",
+          "Text layer plus embedded images (logos, charts, pasted screenshots, scanned attachments)",
+          "Extract the text layer, then OCR only the images that matter",
+          "Important numbers living inside an image that text extraction never sees"
+        ],
+        [
+          "**Searchable scan**",
+          "A scan with an invisible OCR text layer added earlier",
+          "Check the layer's quality before trusting it",
+          "Old OCR errors are now baked in and look like real text"
+        ],
+        [
+          "**Photo or phone capture**",
+          "Perspective distortion, uneven light, blur",
+          "Crop, de-warp, then OCR",
+          "Low contrast and curved pages"
+        ],
+        [
+          "**Handwriting and forms**",
+          "Hand-written fields, checkboxes, signatures",
+          "Form-aware service or vision model, with review",
+          "Conventional OCR reads print far better than handwriting"
+        ]
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "A routing pipeline",
+      "caption": "Detect the type first. Only pages that need it pay for OCR.",
+      "alt": "Document AI routing pipeline",
+      "nodes": [
+        {
+          "id": "up",
+          "kind": "client",
+          "label": "Upload",
+          "sub": "PDF or image",
+          "x": 100,
+          "y": 70
+        },
+        {
+          "id": "q",
+          "kind": "queue",
+          "label": "Page queue",
+          "sub": "one job per page",
+          "x": 290,
+          "y": 70
+        },
+        {
+          "id": "route",
+          "kind": "worker",
+          "label": "Router",
+          "sub": "text layer or not?",
+          "x": 480,
+          "y": 70
+        },
+        {
+          "id": "txt",
+          "kind": "worker",
+          "label": "Text extract",
+          "sub": "PDF library",
+          "x": 670,
+          "y": 70
+        },
+        {
+          "id": "ocr",
+          "kind": "ml",
+          "label": "OCR or vision",
+          "sub": "engine or LLM",
+          "x": 480,
+          "y": 165
+        },
+        {
+          "id": "val",
+          "kind": "service",
+          "label": "Validator",
+          "sub": "rules and scores",
+          "x": 670,
+          "y": 260
+        },
+        {
+          "id": "rev",
+          "kind": "service",
+          "label": "Review queue",
+          "sub": "human checks",
+          "x": 290,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "up",
+          "to": "q"
+        },
+        {
+          "id": "e2",
+          "from": "q",
+          "to": "route"
+        },
+        {
+          "id": "e3",
+          "from": "route",
+          "to": "txt",
+          "label": "has text"
+        },
+        {
+          "id": "e4",
+          "from": "route",
+          "to": "ocr",
+          "label": "scanned"
+        },
+        {
+          "id": "e5",
+          "from": "txt",
+          "to": "val"
+        },
+        {
+          "id": "e6",
+          "from": "ocr",
+          "to": "val"
+        },
+        {
+          "id": "e7",
+          "from": "val",
+          "to": "rev",
+          "label": "low confidence"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Accept and split",
+          "text": "The file is stored once and split into per-page jobs. A page is the natural unit of retry, parallelism and cost.",
+          "nodes": [
+            "up",
+            "q"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Route by evidence",
+          "text": "The router checks whether the page has a usable text layer: enough characters, sensible words, text covering the page. It also notes large embedded images. Do not decide from the file extension.",
+          "nodes": [
+            "route"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Cheap path",
+          "text": "Pages with a good text layer go to a PDF library. This is fast, free of recognition errors and keeps exact characters.",
+          "nodes": [
+            "txt"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Recognition path",
+          "text": "Scanned pages and images go to an OCR engine or a vision model. This costs more and introduces recognition errors.",
+          "nodes": [
+            "ocr"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Validate everything",
+          "text": "Both paths meet the same checks: schema, field rules, confidence. A common contract lets you swap engines without touching the rest.",
+          "nodes": [
+            "val"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ]
+        },
+        {
+          "title": "Send doubt to a person",
+          "text": "Anything below the threshold or failing a rule goes to a review queue. The reviewer's corrections become the labelled data for measuring and improving the system.",
+          "nodes": [
+            "rev"
+          ],
+          "edges": [
+            "e7"
+          ],
+          "flow": [
+            "e7"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "What happens to one scanned page",
+      "caption": "Layout analysis before recognition is what keeps columns and tables intact.",
+      "alt": "Per-page OCR stages",
+      "nodes": [
+        {
+          "id": "page",
+          "kind": "blob",
+          "label": "Page image",
+          "sub": "300 DPI render",
+          "x": 100,
+          "y": 70
+        },
+        {
+          "id": "pre",
+          "kind": "worker",
+          "label": "Pre-process",
+          "sub": "deskew, denoise",
+          "x": 290,
+          "y": 70
+        },
+        {
+          "id": "lay",
+          "kind": "ml",
+          "label": "Layout analysis",
+          "sub": "regions and types",
+          "x": 480,
+          "y": 70
+        },
+        {
+          "id": "ocr",
+          "kind": "ml",
+          "label": "Recognition",
+          "sub": "per text region",
+          "x": 670,
+          "y": 70
+        },
+        {
+          "id": "tbl",
+          "kind": "ml",
+          "label": "Table structure",
+          "sub": "rows and cells",
+          "x": 480,
+          "y": 165
+        },
+        {
+          "id": "ord",
+          "kind": "service",
+          "label": "Reading order",
+          "sub": "merge regions",
+          "x": 670,
+          "y": 165
+        },
+        {
+          "id": "json",
+          "kind": "db",
+          "label": "JSON output",
+          "sub": "JSON per page",
+          "x": 670,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "page",
+          "to": "pre"
+        },
+        {
+          "id": "e2",
+          "from": "pre",
+          "to": "lay"
+        },
+        {
+          "id": "e3",
+          "from": "lay",
+          "to": "ocr",
+          "label": "text regions"
+        },
+        {
+          "id": "e4",
+          "from": "lay",
+          "to": "tbl",
+          "label": "table regions"
+        },
+        {
+          "id": "e5",
+          "from": "ocr",
+          "to": "ord"
+        },
+        {
+          "id": "e6",
+          "from": "tbl",
+          "to": "ord"
+        },
+        {
+          "id": "e7",
+          "from": "ord",
+          "to": "json"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Render the page",
+          "text": "Scans are rendered or taken at about 300 DPI. Much lower and small characters merge, much higher costs time without helping. Treat 300 as a rule of thumb and test on your own documents.",
+          "nodes": [
+            "page"
+          ],
+          "edges": []
+        },
+        {
+          "title": "Clean the image",
+          "text": "Deskew rotated scans, remove speckle noise, correct uneven lighting, and convert to greyscale or binarise. Do it only if measurement shows a gain: aggressive binarisation can erase faint text.",
+          "nodes": [
+            "pre"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "Find the layout",
+          "text": "A layout model marks headings, paragraphs, columns, tables, figures, headers and footers. This stops text from two columns being read as one line.",
+          "nodes": [
+            "lay"
+          ],
+          "edges": [
+            "e2"
+          ],
+          "flow": [
+            "e2"
+          ]
+        },
+        {
+          "title": "Recognise text and tables",
+          "text": "Text regions go to the recogniser. Table regions go to a table-structure model that recovers rows, columns and merged cells, since a table read as plain text loses which number belongs to which header.",
+          "nodes": [
+            "ocr",
+            "tbl"
+          ],
+          "edges": [
+            "e3",
+            "e4"
+          ],
+          "flow": [
+            "e3",
+            "e4"
+          ]
+        },
+        {
+          "title": "Restore reading order",
+          "text": "Regions are put in the order a human would read them. Headers, footers and page numbers are tagged so they do not pollute the body.",
+          "nodes": [
+            "ord"
+          ],
+          "edges": [
+            "e5",
+            "e6"
+          ],
+          "flow": [
+            "e5",
+            "e6"
+          ]
+        },
+        {
+          "title": "Emit structure",
+          "text": "The result keeps text, positions, region types and per-word confidence, so later stages can cite the page and box and decide what to trust.",
+          "nodes": [
+            "json"
+          ],
+          "edges": [
+            "e7"
+          ],
+          "flow": [
+            "e7"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Recognition options compared",
+      "columns": [
+        "Option",
+        "Strong at",
+        "Weak at",
+        "Cost and operations"
+      ],
+      "rows": [
+        [
+          "**Tesseract** (open source, neural line recogniser since version 4)",
+          "Clean printed text, many languages, runs anywhere",
+          "Layout, tables, handwriting, noisy scans",
+          "Free; you run it and do your own layout handling"
+        ],
+        [
+          "**Other open-source engines** (for example PaddleOCR, docTR, EasyOCR)",
+          "Stronger detection on varied scenes, often better than Tesseract on photos",
+          "You host and tune the models",
+          "Free licence, needs compute and maintenance"
+        ],
+        [
+          "**Cloud document services** (for example AWS Textract, Google Document AI, Azure Document Intelligence)",
+          "Tables, forms, key-value pairs, scale, no model hosting",
+          "Per-page price, data leaves your network, limited customisation",
+          "Pay per page; async APIs for large files"
+        ],
+        [
+          "**Vision-capable LLMs**",
+          "Messy layouts, understanding context, extracting directly into a schema, handwriting",
+          "Can invent or silently skip text, no reliable confidence, higher cost per page and latency",
+          "Pay per token; image size sets the cost"
+        ]
+      ]
+    },
+    {
+      "type": "tradeoff",
+      "decision": "OCR then a text LLM, or send the page image straight to a vision LLM?",
+      "options": [
+        {
+          "name": "OCR first, then LLM",
+          "pros": "Cheap text tokens, the OCR text can be inspected and diffed, per-word confidence exists, errors are traceable to a stage.",
+          "cons": "Layout can be lost, OCR mistakes pass downstream, two systems to run."
+        },
+        {
+          "name": "Vision LLM on the image",
+          "pros": "One step, sees layout, stamps and handwriting, simple to build.",
+          "cons": "More tokens per page, no calibrated confidence, can hallucinate a plausible value, harder to debug why a field is wrong."
+        }
+      ],
+      "pick": "OCR first, then LLM",
+      "why": "A common strong design is a hybrid: use the OCR text as the main input, send the image of only the hard pages or the uncertain fields to a vision model, and compare both answers. Disagreement is a useful low-confidence signal. Decide with a labelled benchmark, not by preference."
+    },
+    {
+      "type": "text",
+      "heading": "Long documents and many pages",
+      "body": "Do not treat a 300 page file as one prompt. Split into pages, process pages in parallel, then assemble.\n\nFor extraction of known fields, find the relevant pages first (a cheap classifier, keywords, or a page-level embedding search) and extract only from those. For summarising or question answering, chunk by structure: headings and sections first, then size limits. Use overlap of roughly 10 to 15 percent, or repeat the heading and page number at the top of each chunk, so a sentence or table that crosses a boundary is not cut off. Keep page number and bounding box as metadata on every chunk, so every answer can point back to the exact place on the page.\n\nTables that span pages need special handling: detect a repeated header row or a table that continues at the page top, and merge before extracting."
+    },
+    {
+      "type": "code",
+      "heading": "Validated structured output with a fallback",
+      "code": "from pydantic import BaseModel, ValidationError, field_validator\n\nclass Invoice(BaseModel):\n    invoice_no: str\n    total: float\n    currency: str\n    confidence: float          # lowest field confidence from the engine\n\n    @field_validator(\"currency\")\n    @classmethod\n    def known_currency(cls, v):\n        if v not in {\"USD\", \"EUR\", \"GBP\", \"INR\"}:\n            raise ValueError(\"unknown currency\")\n        return v\n\ndef extract(page, primary, fallback, threshold=0.85):\n    for engine in (primary, fallback):          # cheap first, strong second\n        raw = engine(page)                      # returns dict with confidences\n        try:\n            doc = Invoice(**raw)\n        except ValidationError:\n            continue                            # try the next engine\n        if doc.confidence >= threshold:\n            return doc, \"auto\"\n    return None, \"human_review\"                 # nothing passed",
+      "caption": "The schema is the contract. Failing validation or low confidence escalates, it never guesses."
+    },
+    {
+      "type": "calc",
+      "heading": "Sizing a pipeline: pages per day to workers",
+      "inputs": [
+        {
+          "id": "pages",
+          "label": "Pages per day",
+          "value": 50000,
+          "unit": "pages"
+        },
+        {
+          "id": "sec",
+          "label": "Seconds per page on one worker (measure this)",
+          "value": 8,
+          "unit": "s"
+        },
+        {
+          "id": "peak",
+          "label": "Peak to average ratio",
+          "value": 3
+        },
+        {
+          "id": "hours",
+          "label": "Hours available per day",
+          "value": 24,
+          "unit": "h"
+        },
+        {
+          "id": "price",
+          "label": "Cost per 1000 pages (your measured blend)",
+          "value": 5,
+          "unit": "$"
+        },
+        {
+          "id": "retry",
+          "label": "Extra work from retries and reruns",
+          "value": 1.15
+        }
+      ],
+      "outputs": [
+        {
+          "id": "avg",
+          "label": "Average pages per second",
+          "formula": "pages / (hours * 3600)",
+          "fmt": "num",
+          "note": "About 0.58 pages a second on average."
+        },
+        {
+          "id": "work",
+          "label": "Worker-seconds needed per second",
+          "formula": "avg * sec * retry",
+          "fmt": "num",
+          "note": "Each concurrent worker supplies one worker-second per second."
+        },
+        {
+          "id": "workers",
+          "label": "Workers to cover the peak",
+          "formula": "work * peak",
+          "fmt": "num",
+          "note": "Round up and add headroom. Scale the pool from queue depth, not from CPU."
+        },
+        {
+          "id": "cost",
+          "label": "Daily cost",
+          "formula": "pages / 1000 * price * retry",
+          "fmt": "num",
+          "note": "Inputs are placeholders, replace them with measured numbers and your provider's real prices."
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Measuring quality: CER, WER and field accuracy",
+      "body": "**Character error rate (CER)** is the edit distance between the recognised text and the ground truth, divided by the number of characters in the truth. **Word error rate (WER)** is the same at the word level. Worked example: the truth is `INVOICE 4821` (12 characters) and the engine returns `INV0ICE 482l`. Two characters are substituted (the letter O became a zero, the digit 1 became a lowercase L), so CER is 2/12, about 17 percent. Both words are wrong, so WER is 100 percent. That gap is why CER suits comparing engines and WER overstates small slips.\n\nFor a business, CER is a diagnostic. What matters is **field-level accuracy**: for each field (invoice number, total, date), is the final value exactly correct after normalisation? Report it per field, because a total that is wrong 3 percent of the time is a different risk from a vendor name wrong 3 percent of the time. Also track the share handled automatically, the error rate among those, and the review rate. Build the labelled set from real production pages, stratified by document type and scan quality, and keep it fixed so versions can be compared."
+    },
+    {
+      "type": "text",
+      "heading": "Human review loop and PII",
+      "body": "Route to review when confidence is under a threshold, when a rule fails (line items do not sum to the total), or when two extractors disagree. Show the reviewer the page with the box highlighted and the proposed value, so the check takes seconds. Log every correction: it becomes new labelled data, shows which fields fail, and lets you lower the review rate over time. Sample some high-confidence results for audit too, otherwise a silent error never surfaces.\n\nDocuments usually hold personal data: names, addresses, account numbers, health or tax details. Encrypt files at rest and in transit, limit who and what can read them, and delete or expire raw images and intermediate text on a retention schedule. Check the contract and data-residency terms before sending pages to a cloud OCR or model provider. Mask or redact sensitive fields in logs, prompts and the review tool, and keep the audit trail of who saw what."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Common mistake",
+      "body": "Trusting the text layer because it exists, or trusting one aggregate accuracy number. A searchable scan can carry poor old OCR, and one average can hide a field or document type that fails often. Check text-layer quality, and report accuracy per field and per document type."
+    },
+    {
+      "type": "qa",
+      "heading": "Questions you should expect",
+      "items": [
+        {
+          "q": "How do you tell a digital PDF from a scan?",
+          "a": "Extract the text layer and inspect it: character count per page, share of real dictionary words, and text positions covering the page. Near-empty or garbled output means a scan or a bad layer. Also list the embedded images and their size on the page, since a page can be mostly one big image."
+        },
+        {
+          "q": "When is a text-layer extraction better than OCR?",
+          "a": "Whenever a good layer exists. It returns the exact characters, costs almost nothing and has no recognition errors. OCR can only add errors to text that was already correct."
+        },
+        {
+          "q": "A PDF has text plus a chart image with numbers. What do you do?",
+          "a": "Extract the text layer, then find embedded images large enough to matter, run OCR or a vision model on those, and merge results using position on the page. Tag each value with its source so you can tell text-layer values from recognised ones."
+        },
+        {
+          "q": "Which pre-processing steps help OCR, and when do they hurt?",
+          "a": "Deskew, denoise, contrast and lighting correction, and rendering at about 300 DPI. They hurt when binarisation removes faint strokes, when upscaling invents artefacts, or when the engine was trained on natural images. Test each step on a labelled sample and keep only those that raise accuracy."
+        },
+        {
+          "q": "How do you handle reading order in multi-column pages?",
+          "a": "Run layout analysis first, order regions by column and flow rather than top to bottom, and tag headers, footers and footnotes. Without this, text from two columns is interleaved."
+        },
+        {
+          "q": "Your OCR engine gives per-word confidence. How do you use it?",
+          "a": "Aggregate to a field level, for example the minimum over the characters in that field, and compare to a threshold chosen on a labelled set to hit a target error rate. Engine confidence is not always calibrated, so verify that 90 percent confidence really is right about 90 percent of the time."
+        },
+        {
+          "q": "Vision LLMs give no confidence. How do you get a reliability signal?",
+          "a": "Use agreement between independent paths (OCR text versus vision answer, or two prompts), token log-probabilities where the API exposes them, and deterministic checks such as totals summing and check digits. Treat disagreement or failed rules as low confidence."
+        },
+        {
+          "q": "How do you process 50,000 pages a day?",
+          "a": "Store the file, enqueue one job per page, run stateless workers that scale on queue depth, make every step idempotent keyed by document id and page, retry with exponential backoff and jitter, send poison pages to a dead-letter queue, and rate-limit calls to external providers. Size workers from measured seconds per page and the peak ratio, and track cost per page."
+        },
+        {
+          "q": "A page fails halfway. How do you avoid reprocessing the whole file?",
+          "a": "Persist each page result as it completes. A document is done when all its pages are done. A retry reruns only missing or failed pages, and idempotent writes make duplicate deliveries harmless."
+        },
+        {
+          "q": "How would you choose between Tesseract, a cloud service and a vision LLM?",
+          "a": "Build a labelled benchmark of 200 or more real pages across your document types. Compare field accuracy, cost per page, latency, data-handling constraints and operational effort. Often the winner is a mix: text layer first, a service for tables and forms, a vision model for the hard residue."
+        },
+        {
+          "q": "Accuracy is 98 percent on the benchmark but poor in production. Why?",
+          "a": "The benchmark is not representative: cleaner scans, different vendors or layouts, or a language mix missing from it. Drift also matters, such as a new form version or a new scanner. Sample production pages continually, label them, and compare."
+        },
+        {
+          "q": "How do you handle PII with a third-party OCR or LLM provider?",
+          "a": "Confirm contract terms on retention and training use, region and encryption, send only the pages needed, redact what you can before sending, and keep logs free of raw values. For strict cases run models in your own environment."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "Fastest way to extract text from a digital PDF?",
+          "back": "Read the text layer with a PDF library. No OCR, no recognition errors."
+        },
+        {
+          "front": "CER versus WER?",
+          "back": "Edit distance over characters versus over words. CER suits comparing engines, WER exaggerates small slips."
+        },
+        {
+          "front": "Why layout analysis before OCR?",
+          "back": "It keeps columns, tables and reading order intact."
+        },
+        {
+          "front": "OCR then LLM versus vision LLM?",
+          "back": "OCR first is cheaper and traceable; vision handles messy layouts but gives no calibrated confidence. Hybrid with agreement checks is common."
+        },
+        {
+          "front": "What goes to human review?",
+          "back": "Low confidence, failed validation rules, or disagreement between extractors. Corrections become labelled data."
+        }
+      ]
+    }
+  ]
+}

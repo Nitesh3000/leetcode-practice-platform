@@ -1,0 +1,579 @@
+{
+  "title": "AWS Lambda and serverless patterns",
+  "track": "Backend and cloud",
+  "kind": "concept",
+  "level": "Medium",
+  "position": 160,
+  "summary": "How Lambda executes, scales, retries and bills, and the patterns around it: queues, partial batch failure, idempotency, concurrency controls, VPC and when to choose something else.",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Why interviewers ask about Lambda",
+      "body": "Lambda looks simple ('upload a function, it runs') and that is exactly why interviewers probe it: the simple model hides limits and failure behaviour that bite in production. Expect questions on cold starts, concurrency and throttling, what happens when a function fails (it depends on how it was invoked), why a queue-triggered function processed a message twice, why the database ran out of connections, and when you would not use Lambda at all.\n\nAnswer from the execution model: Lambda runs your code in short-lived, isolated environments that it creates and reuses, bills per request and per memory-time, and retries in ways that make **idempotent code** a requirement, not an option."
+    },
+    {
+      "type": "diagram",
+      "heading": "Cold start and warm start",
+      "caption": "Initialisation code is paid once per environment, handler code once per request.",
+      "alt": "Cold start and warm start",
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "client",
+          "label": "Caller",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "svc",
+          "kind": "service",
+          "label": "Lambda service",
+          "sub": "routes the call",
+          "x": 270,
+          "y": 150
+        },
+        {
+          "id": "cold",
+          "kind": "worker",
+          "label": "New sandbox",
+          "sub": "cold start",
+          "x": 470,
+          "y": 60
+        },
+        {
+          "id": "warm",
+          "kind": "worker",
+          "label": "Warm sandbox",
+          "sub": "reused",
+          "x": 470,
+          "y": 260
+        },
+        {
+          "id": "pkg",
+          "kind": "blob",
+          "label": "Code, layers",
+          "sub": "zip or image",
+          "x": 670,
+          "y": 60
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "c",
+          "to": "svc",
+          "label": "invoke"
+        },
+        {
+          "id": "e2",
+          "from": "svc",
+          "to": "cold",
+          "label": "no free sandbox"
+        },
+        {
+          "id": "e3",
+          "from": "pkg",
+          "to": "cold",
+          "label": "download"
+        },
+        {
+          "id": "e4",
+          "from": "svc",
+          "to": "warm",
+          "label": "free sandbox"
+        }
+      ],
+      "steps": [
+        {
+          "title": "An invocation arrives",
+          "text": "The caller (API Gateway, SQS poller, S3 event, another service) invokes the function. The Lambda service looks for an idle execution environment for that function version.",
+          "nodes": [
+            "c",
+            "svc"
+          ],
+          "edges": [
+            "e1"
+          ],
+          "flow": [
+            "e1"
+          ]
+        },
+        {
+          "title": "No idle environment: cold start",
+          "text": "A new environment is created, the code package and layers are fetched, the runtime starts, and your code outside the handler (imports, SDK clients, config) runs once. Only then does the handler run. That extra time is the cold start.",
+          "nodes": [
+            "cold",
+            "pkg"
+          ],
+          "edges": [
+            "e2",
+            "e3"
+          ],
+          "flow": [
+            "e2",
+            "e3"
+          ],
+          "focus": [
+            "cold"
+          ]
+        },
+        {
+          "title": "Idle environment: warm start",
+          "text": "The next request reuses an existing environment. Initialisation is skipped, so only the handler runs. One environment handles one request at a time, so ten concurrent requests need ten environments.",
+          "nodes": [
+            "warm"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ],
+          "focus": [
+            "warm"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Limits worth knowing (check the current quotas page before quoting)",
+      "columns": [
+        "Item",
+        "Value",
+        "Why it matters"
+      ],
+      "rows": [
+        [
+          "Timeout",
+          "Up to 15 minutes, default 3 seconds",
+          "Long jobs belong elsewhere (containers, Step Functions, batch)"
+        ],
+        [
+          "Memory",
+          "128 MB up to 10,240 MB, CPU scales with it",
+          "More memory is often cheaper overall because the function finishes faster"
+        ],
+        [
+          "Synchronous payload",
+          "6 MB request and 6 MB response",
+          "Large data goes through S3, not the invoke payload"
+        ],
+        [
+          "Package size",
+          "50 MB zipped upload, 250 MB unzipped with layers, container images up to 10 GB",
+          "Heavy libraries push you to container images"
+        ],
+        [
+          "Ephemeral storage",
+          "512 MB `/tmp` by default, configurable to 10,240 MB",
+          "Scratch space only, not durable and not shared between environments"
+        ],
+        [
+          "Concurrency",
+          "Account-wide limit per region, 1,000 by default and raisable",
+          "One busy function can starve the others unless you set reserved concurrency"
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Memory, CPU and cost",
+      "body": "You choose memory only. CPU, network share and cost scale with it. Billing is **requests** plus **duration multiplied by memory** (GB-seconds), with duration rounded up to the millisecond. Because CPU rises with memory, a CPU-bound function at 1,024 MB can finish in a quarter of the time of one at 256 MB and cost about the same or less. Measure with a power-tuning approach: run the function at several memory sizes and pick the cheapest or fastest acceptable point.\n\nArm64 (Graviton) functions are billed at a lower rate per GB-second and often run faster, if your dependencies support it. A function that waits on a slow downstream call is billed for the waiting, which is one reason Lambda gets expensive for I/O-heavy work that a small always-on service would do cheaply."
+    },
+    {
+      "type": "calc",
+      "heading": "Rough monthly cost",
+      "inputs": [
+        {
+          "id": "req",
+          "label": "Invocations per month",
+          "value": 30000000
+        },
+        {
+          "id": "ms",
+          "label": "Average duration (ms)",
+          "value": 200
+        },
+        {
+          "id": "gb",
+          "label": "Memory (GB)",
+          "value": 0.5
+        },
+        {
+          "id": "reqprice",
+          "label": "Price per million requests (example)",
+          "value": 0.2
+        },
+        {
+          "id": "gbsprice",
+          "label": "Price per GB-second (example)",
+          "value": 1.66667e-05
+        }
+      ],
+      "outputs": [
+        {
+          "id": "gbs",
+          "label": "GB-seconds used",
+          "formula": "req * ms / 1000 * gb",
+          "fmt": "num"
+        },
+        {
+          "id": "dur",
+          "label": "Compute cost",
+          "formula": "gbs * gbsprice",
+          "fmt": "num",
+          "note": "Example x86 rates in one common region, ignoring the free tier. Check the pricing page for your region and architecture."
+        },
+        {
+          "id": "reqc",
+          "label": "Request cost",
+          "formula": "req / 1000000 * reqprice",
+          "fmt": "num"
+        },
+        {
+          "label": "Total (before free tier)",
+          "formula": "dur + reqc",
+          "fmt": "num"
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "heading": "An event-driven flow: API, queue, worker, dead-letter queue",
+      "caption": "Every arrow is a place where something can fail and be retried.",
+      "alt": "An event-driven flow: API, queue, worker, dead-letter queue",
+      "nodes": [
+        {
+          "id": "cl",
+          "kind": "client",
+          "label": "Client",
+          "x": 70,
+          "y": 150
+        },
+        {
+          "id": "gw",
+          "kind": "lb",
+          "label": "API Gateway",
+          "sub": "HTTP API",
+          "x": 250,
+          "y": 150
+        },
+        {
+          "id": "fn",
+          "kind": "service",
+          "label": "API function",
+          "sub": "validate, enqueue",
+          "x": 430,
+          "y": 150
+        },
+        {
+          "id": "db",
+          "kind": "db",
+          "label": "DynamoDB",
+          "sub": "idempotency keys",
+          "x": 620,
+          "y": 60
+        },
+        {
+          "id": "q",
+          "kind": "queue",
+          "label": "SQS queue",
+          "sub": "buffers work",
+          "x": 620,
+          "y": 260
+        },
+        {
+          "id": "wk",
+          "kind": "worker",
+          "label": "Worker function",
+          "sub": "batch of 10",
+          "x": 800,
+          "y": 260
+        },
+        {
+          "id": "dlq",
+          "kind": "queue",
+          "label": "DLQ",
+          "sub": "poison messages",
+          "x": 800,
+          "y": 150
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "cl",
+          "to": "gw"
+        },
+        {
+          "id": "e2",
+          "from": "gw",
+          "to": "fn",
+          "label": "sync invoke"
+        },
+        {
+          "id": "e3",
+          "from": "fn",
+          "to": "db",
+          "label": "dedupe"
+        },
+        {
+          "id": "e4",
+          "from": "fn",
+          "to": "q",
+          "label": "send"
+        },
+        {
+          "id": "e5",
+          "from": "q",
+          "to": "wk",
+          "label": "poll batch"
+        },
+        {
+          "id": "e6",
+          "from": "q",
+          "to": "dlq",
+          "label": "after N tries"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Synchronous path",
+          "text": "API Gateway invokes the function and waits (a synchronous invocation). The caller sees the function's result or error directly, and any retry is the caller's job.",
+          "nodes": [
+            "cl",
+            "gw",
+            "fn"
+          ],
+          "edges": [
+            "e1",
+            "e2"
+          ],
+          "flow": [
+            "e1",
+            "e2"
+          ]
+        },
+        {
+          "title": "Make the request idempotent",
+          "text": "Clients retry. The function records an idempotency key in DynamoDB with a conditional write so a repeated request is detected and does not do the work twice.",
+          "nodes": [
+            "db"
+          ],
+          "edges": [
+            "e3"
+          ],
+          "flow": [
+            "e3"
+          ]
+        },
+        {
+          "title": "Hand slow work to a queue",
+          "text": "The API function returns quickly after sending a message. The queue absorbs bursts so a spike does not hit the database or a third-party API all at once.",
+          "nodes": [
+            "q"
+          ],
+          "edges": [
+            "e4"
+          ],
+          "flow": [
+            "e4"
+          ]
+        },
+        {
+          "title": "Lambda polls the queue",
+          "text": "An event source mapping polls SQS and invokes the worker with a batch of messages. Lambda scales the number of concurrent workers with the backlog, up to the limits you set.",
+          "nodes": [
+            "wk"
+          ],
+          "edges": [
+            "e5"
+          ],
+          "flow": [
+            "e5"
+          ],
+          "focus": [
+            "wk"
+          ]
+        },
+        {
+          "title": "Failures end in a dead-letter queue",
+          "text": "If the worker fails, the messages become visible again after the visibility timeout. After the queue's `maxReceiveCount` receives they move to the dead-letter queue so one poison message cannot block the rest.",
+          "nodes": [
+            "dlq"
+          ],
+          "edges": [
+            "e6"
+          ],
+          "flow": [
+            "e6"
+          ],
+          "focus": [
+            "dlq"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "How each trigger invokes and retries",
+      "columns": [
+        "Trigger",
+        "Invocation type",
+        "What happens on error"
+      ],
+      "rows": [
+        [
+          "API Gateway, function URL, ALB",
+          "Synchronous",
+          "Error goes back to the caller. No automatic retry by Lambda."
+        ],
+        [
+          "S3 event, SNS, EventBridge, async invoke",
+          "Asynchronous (Lambda queues the event)",
+          "Lambda retries twice by default with delays, event can wait up to 6 hours. Then it goes to an on-failure destination or dead-letter queue if configured, else it is dropped."
+        ],
+        [
+          "SQS",
+          "Lambda polls and invokes synchronously with a batch",
+          "Failed batch returns to the queue after the visibility timeout. Redrive policy sends repeat failures to a DLQ."
+        ],
+        [
+          "Kinesis, DynamoDB Streams",
+          "Polling, ordered per shard",
+          "Lambda retries the same batch until it succeeds or the data expires, which blocks that shard. Use bisect on error, max retry settings and an on-failure destination."
+        ],
+        [
+          "EventBridge Scheduler or rule on a schedule",
+          "Asynchronous",
+          "Same as asynchronous retries."
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "heading": "SQS handler with partial batch failure and a reusable client",
+      "code": "import json, os, boto3\n\n# Runs once per environment, not per request: reuse clients and config.\nddb = boto3.resource(\"dynamodb\").Table(os.environ[\"TABLE\"])\n\ndef handler(event, context):\n    failures = []\n    for record in event[\"Records\"]:\n        try:\n            body = json.loads(record[\"body\"])\n            # Idempotent write: ignore a message we already processed.\n            ddb.put_item(\n                Item={\"pk\": body[\"order_id\"], \"status\": \"done\"},\n                ConditionExpression=\"attribute_not_exists(pk)\",\n            )\n        except ddb.meta.client.exceptions.ConditionalCheckFailedException:\n            continue                      # duplicate delivery, already handled\n        except Exception:\n            failures.append({\"itemIdentifier\": record[\"messageId\"]})\n    return {\"batchItemFailures\": failures}",
+      "caption": "Enable `ReportBatchItemFailures` on the event source mapping and return the IDs of the messages that failed. Only those return to the queue. Without it, one bad message makes the whole batch of ten retry, and the nine good ones are processed again."
+    },
+    {
+      "type": "tradeoff",
+      "heading": "Reserved or provisioned concurrency?",
+      "decision": "They sound alike but solve different problems.",
+      "options": [
+        {
+          "name": "Reserved concurrency",
+          "pros": "Guarantees a function a share of the account limit and caps it at that number, which also protects a fragile downstream (for example a database).",
+          "cons": "Does nothing for cold starts. Reserving takes capacity away from other functions. Requests above the cap are throttled."
+        },
+        {
+          "name": "Provisioned concurrency",
+          "pros": "Keeps a set number of environments initialised and ready, so latency-sensitive paths avoid cold starts.",
+          "cons": "You pay for the warm capacity whether used or not, and requests beyond it still cold start."
+        },
+        {
+          "name": "Neither (on demand)",
+          "pros": "Cheapest, simplest, scales to the account limit.",
+          "cons": "Cold starts on bursts, and one noisy function can consume the account limit."
+        }
+      ],
+      "why": "Use reserved concurrency as a safety cap and an isolation tool. Use provisioned concurrency only for user-facing paths where cold-start latency is a measured problem. For Java, SnapStart is another option that restores a pre-initialised snapshot, and it is available for some other runtimes too."
+    },
+    {
+      "type": "text",
+      "heading": "Cold start mitigation, VPC, secrets and observability",
+      "body": "**Cold starts.** Make the package smaller, import lazily, initialise clients outside the handler, prefer faster-starting runtimes (Python, Node.js and Go start faster than Java or .NET without SnapStart), avoid heavy frameworks, raise memory, and as a last resort use provisioned concurrency. Do not rely on scheduled 'keep warm' pings: they warm one environment, not the many that traffic needs.\n\n**VPC attachment.** Attach a function to a VPC only to reach private resources such as an RDS database. The old large cold-start penalty for VPC functions was removed, but a VPC function has no internet access unless the subnet routes through a NAT gateway, which has hourly and per-GB costs. Use VPC endpoints for AWS services where possible. Many concurrent functions can exhaust database connections, so use RDS Proxy or limit concurrency.\n\n**Configuration and secrets.** Environment variables are encrypted at rest and suit non-secret settings. Fetch real secrets from Secrets Manager or Parameter Store at initialisation and cache them, instead of calling on every request.\n\n**Packaging.** Layers share dependencies between functions but count toward the size limit and are versioned. Container images suit large dependencies and give one build path for the team.\n\n**Observability.** Every `print` or logger call goes to CloudWatch Logs. Watch Invocations, Errors, Throttles, Duration, ConcurrentExecutions and, for streams, IteratorAge. Use structured JSON logs with a request ID and enable X-Ray or another tracing tool to follow a request across services."
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "The classic mistakes",
+      "body": "Assuming exactly-once delivery: SQS and asynchronous invokes are at-least-once, so a handler that is not idempotent will double-charge or double-send. Setting the SQS visibility timeout below the function timeout, so messages reappear while still being processed (a common rule of thumb is at least six times the function timeout). Opening a new database connection per invocation. Using Lambda for a long, steady, CPU-heavy job where a container or batch job is cheaper. Using the default 3 second timeout and wondering why work is cut off."
+    },
+    {
+      "type": "qa",
+      "heading": "Follow-up questions you should expect",
+      "items": [
+        {
+          "q": "What is a cold start and how do you reduce it?",
+          "a": "The extra time when Lambda must create a new environment: fetch the code, start the runtime and run your initialisation code. Reduce it with a smaller package, lazy imports, a faster runtime, more memory, SnapStart where available, and provisioned concurrency for latency-critical paths."
+        },
+        {
+          "q": "How does memory affect CPU and cost?",
+          "a": "CPU and network capacity scale with the memory setting. Cost is memory multiplied by duration, so more memory can make a CPU-bound function finish faster and cost the same or less. Tune by measuring several settings."
+        },
+        {
+          "q": "What is the difference between synchronous and asynchronous invocation?",
+          "a": "Synchronous: the caller waits for the result and handles errors and retries (API Gateway). Asynchronous: Lambda accepts the event, queues it, runs it later and retries failures twice by default, with an optional dead-letter queue or on-failure destination."
+        },
+        {
+          "q": "A Lambda triggered by SQS processed a message twice. Why?",
+          "a": "SQS is at-least-once, so duplicates are normal. Also, if the function timed out or the batch failed, the messages return after the visibility timeout. Make the handler idempotent, for example with a conditional write keyed on the message or business ID."
+        },
+        {
+          "q": "How do you handle one bad message in a batch of ten?",
+          "a": "Turn on partial batch responses and return the IDs of failed messages. Only those are retried, and after the queue's maximum receive count they go to the dead-letter queue. Without it the whole batch retries."
+        },
+        {
+          "q": "How should the SQS visibility timeout relate to the function timeout?",
+          "a": "It must be longer than the function timeout, otherwise a message becomes visible again while still being processed. A commonly given rule of thumb is about six times the function timeout, plus the batching window."
+        },
+        {
+          "q": "What is the difference between reserved and provisioned concurrency?",
+          "a": "Reserved sets a guaranteed share and a maximum for a function, protecting other functions and downstream systems. Provisioned keeps warm environments ready to avoid cold starts. Reserved is free, provisioned is billed."
+        },
+        {
+          "q": "Your function hits a database limit under load. What do you do?",
+          "a": "Each concurrent environment holds its own connection, so concurrency multiplies connections. Create the connection outside the handler and reuse it, put RDS Proxy or a pooler in front, cap the function with reserved concurrency or the event source's maximum concurrency, and consider a queue to smooth bursts."
+        },
+        {
+          "q": "When would you not use Lambda?",
+          "a": "Long-running or steady high-throughput jobs where an always-on container is cheaper, workloads needing more than 15 minutes, large in-memory state or GPUs, very latency-sensitive paths that cannot tolerate cold starts, strict control of the host, and jobs dominated by waiting on slow I/O."
+        },
+        {
+          "q": "A function is throttled. What does that mean and what do you do?",
+          "a": "It tried to run beyond the concurrency available to it (account limit or its reserved cap). Synchronous callers get a 429, asynchronous events are retried for a while, queue pollers slow down. Raise the limit, spread load, add a queue, or fix the function that is consuming the pool."
+        },
+        {
+          "q": "How do you debug a Lambda that fails only in production?",
+          "a": "Check CloudWatch Logs for the request ID, metrics for errors, throttles and duration, and the X-Ray trace. Compare configuration (memory, timeout, environment variables, IAM role, VPC and security groups), look at the event shape that failed, and reproduce locally with the same event. Missing permissions and network paths are the usual causes in a VPC."
+        },
+        {
+          "q": "Does Lambda guarantee ordering?",
+          "a": "No for standard SQS or asynchronous invokes. Stream sources are ordered per shard, and FIFO queues preserve order within a message group, but concurrency across groups is still parallel."
+        }
+      ]
+    },
+    {
+      "type": "flashcards",
+      "heading": "Quick recall",
+      "items": [
+        {
+          "front": "What runs once per environment and what runs per request?",
+          "back": "Code outside the handler runs once at initialisation. The handler runs per request."
+        },
+        {
+          "front": "Maximum Lambda timeout?",
+          "back": "15 minutes."
+        },
+        {
+          "front": "Async invoke retry default?",
+          "back": "Two retries after the first attempt, then the on-failure destination or DLQ if set."
+        },
+        {
+          "front": "Why is the handler required to be idempotent?",
+          "back": "Triggers deliver at least once and retries happen."
+        },
+        {
+          "front": "Reserved concurrency does what?",
+          "back": "Guarantees and caps a function's concurrency. It does not remove cold starts."
+        },
+        {
+          "front": "Why would a VPC function lose internet access?",
+          "back": "Private subnets need a NAT gateway for outbound internet."
+        }
+      ]
+    }
+  ]
+}
