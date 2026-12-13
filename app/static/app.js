@@ -241,9 +241,9 @@ async function viewProblem(slug) {
         <div class="row" style="margin:6px 0 12px"><span class="diff-${P.difficulty}"><b>${P.difficulty}</b></span><span class="plat">${E(P.platform)}</span>${P.tags.map(x => `<span class="tag">${E(x)}</span>`).join("")}
           <span class="sp"></span><select id="stSel">${["todo", "attempted", "solved"].map(s => `<option ${P.progress.status === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
         <div class="statement">${P.statement || '<p class="muted">No statement yet for this problem.</p>'}</div>
-        ${P.has_solutions && !(!mock && mockRunning()) && !(mock) ? '<div class="watchbar"><button id="pvOpen" class="primary">▶ Watch an example run</button><span class="muted small">A step-by-step animation of a reference solution on the examples.</span></div>' : ""}
+        ${P.has_solutions && !(!mock && mockRunning()) && !(mock) ? '<div class="watchbar"><button id="pvOpen" class="primary">👁 Picture the examples</button><span class="muted small">Draws the input and expected output. It does not show how to solve it.</span></div>' : ""}
         <div class="row small muted" style="margin-top:14px">${P.url ? `<a href="${E(P.url)}" target="_blank" rel="noopener">Open original ↗</a>` : ""}${P.has_legacy ? `<a href="/legacy/${slug}/" target="_blank">Classic debugger page ↗</a>` : ""}${P.review ? `<span>Next review: ${E(P.review.due)}</span>` : ""}${!P.has_json ? '<span class="err">No problem.json yet. Add one to enable tests.</span>' : ""}</div>`;
-      if ($("#pvOpen")) $("#pvOpen").onclick = guard(() => PVis.open(slug, P));
+      if ($("#pvOpen")) $("#pvOpen").onclick = guard(() => (P.style === "sql" || SQLSET.has(slug)) ? setLeft("tables") : PVis.example(slug, P));
       $("#fav").onclick = guard(async () => { P.progress.favorite = P.progress.favorite ? 0 : 1; await api("PUT", `/api/problems/${slug}/favorite`, { favorite: !!P.progress.favorite }); setLeft("desc"); });
       $("#stSel").onchange = guard(async e => { const r = await api("PUT", `/api/problems/${slug}/status`, { status: e.target.value }); P.progress = r.progress; P.review = r.review; toast("Status: " + e.target.value, "ok"); });
     } else if (t === "tables") {

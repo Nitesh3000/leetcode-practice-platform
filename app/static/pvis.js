@@ -50,6 +50,36 @@ const PVis = (() => {
     load();
   }
 
+  /* Picture of the examples for the description tab: the input drawn as the data structure it is, and the expected output.
+     It never shows code, steps or an approach. The picture is the first frame of a trace (only the arguments exist then). */
+  async function example(slug, P) {
+    destroy();
+    const examples = (P.official_tests || []).filter(t => t.example);
+    const tests = examples.length ? examples : (P.official_tests || []).slice(0, 2);
+    if (!tests.length) { toast("This problem has no example to draw."); return; }
+    if (slugOf !== slug || !sols) { sols = await api("GET", `/api/problems/${slug}/solutions`); slugOf = slug; }
+    dialog(`<div class="pvw" id="pv"><div class="row pvhead"><h2 style="margin:0">Picture the example</h2><span class="sp"></span>
+        <label class="small muted">Example <select id="pvEx">${tests.map((t, k) => `<option value="${k}">${k + 1}</option>`).join("")}</select></label></div>
+      <p class="muted small">This only draws the input and the expected output. It does not show how to solve it.</p>
+      <div id="pvBody"><div class="muted">Drawing…</div></div></div>`);
+    const dlg = $("#dlg"); dlg.classList.add("pvdlg");
+    const onClose = () => { dlg.classList.remove("pvdlg"); dlg.removeEventListener("close", onClose); };
+    dlg.addEventListener("close", onClose);
+    const load = async () => {
+      const t = tests[+$("#pvEx").value], body = $("#pvBody");
+      body.innerHTML = '<div class="muted">Drawing…</div>';
+      try {
+        const tr = await api("POST", `/api/problems/${slug}/trace`, { code: sols[sols.length - 1].code, test_id: t.id, nosave: true });
+        if (!$("#pvBody")) return;
+        let pic = "";
+        if (tr.steps && tr.steps.length) { try { pic = Viz.render({ trace: tr, an: Viz.analyze(tr), mode: localStorage.getItem("lc.vizmode") || "cells" }, 0); } catch (e) { pic = ""; } }
+        body.innerHTML = `<div class="vcard"><div class="vtitle"><b>Input</b></div>${pic || `<pre class="mono">${E(t.input_text || t.input || "")}</pre>`}</div>
+          <div class="vcard"><div class="vtitle"><b>Expected output</b></div><pre class="mono">${E(t.expected_text != null ? t.expected_text : "(any valid answer)")}</pre></div>`;
+      } catch (e) { if ($("#pvBody")) $("#pvBody").innerHTML = `<div class="err">${E(e.message)}</div>`; }
+    };
+    $("#pvEx").onchange = load; load();
+  }
+
   function drawSql(body, trace, code) {
     body.innerHTML = '<div id="pvSql"></div>';
     const sql = SqlViz.mount($("#pvSql"), trace, { code, start: 0 });
@@ -124,5 +154,5 @@ const PVis = (() => {
     if (!reduced()) setTimeout(() => { if (ctl && !timer && i === 0) play(); }, 500);
   }
 
-  return { open };
+  return { open, example };
 })();
